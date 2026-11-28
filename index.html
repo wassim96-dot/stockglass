@@ -122,7 +122,6 @@ ol.hl{margin:4px 0 8px;padding-left:18px;font-size:12px}ol.hl li{display:flex;ga
 .src{font-size:9.5px;color:var(--ink3);font-weight:600;margin-top:3px}
 #side{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto;padding-right:2px}
 .card{padding:12px 14px;flex:none}
-.foldbar{display:flex;justify-content:flex-end;max-width:var(--maxw,1600px);margin:6px auto 0;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .card h3{font-size:12px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}.card h3 .chip{margin-left:auto}
 .sc{display:flex;align-items:center;gap:14px}
 .sct{min-width:0;flex:1}
@@ -246,6 +245,10 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 .bars{grid-template-columns:1fr 1fr;column-gap:22px;row-gap:12px}
 .br{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "b b";row-gap:5px;column-gap:8px;font-size:14px}
 .br>span{grid-area:l;width:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--ink2)}.br>b{grid-area:v;width:auto;font-size:14px;text-align:right}.br>u{grid-area:b}
+/* Fold all sits beside the search box (28 Nov 2026): the search box shrinks to make room */
+.searchwrap{display:flex;align-items:center;gap:8px}.searchwrap .sbox{flex:1;min-width:0}
+.searchwrap .fold-all{flex:none;height:36px;min-height:0;padding:0 14px;border-radius:12px;font-size:13px;white-space:nowrap}
+@media(max-width:768px){.searchwrap .sbox,.searchwrap .fold-all{height:44px}.searchwrap .fold-all{font-size:14px}}
 </style>
 </head>
 <body>
@@ -253,7 +256,7 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 <div id="app">
  <header id="top" class="glass">
   <div class="brand"><span class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 4v3M6 15v4M4 7h4v8H4zM12 2v4M12 16v5M10 6h4v10h-4zM18 5v3M18 17v3M16 8h4v9h-4z"/></svg></span><b>StockGlass Lite</b></div>
-  <div class="searchwrap"><div class="sbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Ticker or name — AAPL, MSFT, ASML.AS…" autocomplete="off" spellcheck="false" aria-label="Search stocks"><div id="spin"></div></div><div id="drop" class="glass" role="listbox"></div></div>
+  <div class="searchwrap"><div class="sbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Ticker or name — AAPL, MSFT, ASML.AS…" autocomplete="off" spellcheck="false" aria-label="Search stocks"><div id="spin"></div></div><button type="button" class="fold-all" data-fold-all>Fold all</button><div id="drop" class="glass" role="listbox"></div></div>
   <div class="tools"><button class="btn" id="refresh" title="Reload live data" aria-label="Reload">⟳</button><button class="btn" id="copy" title="Copy indices">Copy</button><a class="btn" id="wl" href="history.html" title="Weekly watchlist results" style="text-decoration:none;color:inherit">Watchlist</a><a class="btn" id="mtd" href="today.html" title="Daily Minervini check of the watchlist" style="text-decoration:none;color:inherit">Today</a><button class="btn" id="theme" title="Toggle light / dark" aria-label="Toggle theme"></button></div>
  </header>
  <div id="banner">Live sources unreachable. Retry, or set MY_PROXY in the script (see top of code).<button class="btn" id="retry">Retry</button></div>
@@ -262,7 +265,6 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
   <div class="idm"><div class="l1"><span id="cname">Loading…</span><span id="ctk"></span></div><div class="l2"><span class="chip" id="csec">—</span><span class="chip" id="cex">—</span></div></div>
   <div class="pr"><div class="pl"><span id="price">—</span><span id="chg">—</span></div><div class="seg" id="per" role="group" aria-label="Price change period"><button data-p="1D">1D</button><button data-p="1W">1W</button><button data-p="1M">1M</button><button data-p="6M">6M</button><button data-p="1Y">1Y</button></div><div id="asof"></div></div>
  </section>
- <div class="foldbar"><button type="button" class="fold-all" data-fold-all>Expand all</button></div>
  <main id="main">
   <div id="left"><div id="grid"></div>
    <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><ul>
