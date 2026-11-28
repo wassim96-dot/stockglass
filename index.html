@@ -223,11 +223,29 @@ body{font-size:15px;line-height:1.5}
 .m .mr span{white-space:normal;overflow:visible}.m .mr{align-items:flex-start}.m .mr i{margin-top:6px}
 @media(min-width:1181px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#main{grid-template-columns:minmax(0,1fr) 420px}}
 html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,transparent)}
-/* Score by group (28 Nov 2026): one row per group, label | bar | value, so 15 px labels never run into the bars */
-.bars{grid-template-columns:1fr;gap:4px}.br{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 2.4em;gap:12px;align-items:center;font-size:15px;min-height:34px}
-.br span{width:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br b{width:auto;font-size:15px}.br u{height:8px}
-@media(min-width:700px) and (max-width:1180px){.bars{grid-template-columns:1fr 1fr;column-gap:28px}}
 #srcs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#srcm ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+/* ---------- Layout v3 (28 Nov 2026): less empty space, aligned headers ----------
+   Card header: title ⓘ (wraps if long) · one status chip on the same line · fold button; horizon line under it. */
+.card h3{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;line-height:1.3}
+.card h3>.ht{flex:1 1 0;min-width:0}.card h3>.chip{flex:none;margin-left:0}.card h3>.hzl{flex-basis:100%;order:9;margin-top:0;line-height:1.4}
+.fold-c>h3.fold-h{min-height:44px;margin-top:-4px}
+.fw .fwi{display:flex;align-items:baseline;gap:10px}.fw .fwi h4{flex:none;margin:0}.fw .fwi p{flex:1;min-width:0;margin:0}
+/* header card: name, then sector · exchange; price and day change on one line */
+#id{align-items:center}.l2{margin-top:4px;flex-wrap:nowrap;min-width:0}.l2 .chip{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pl{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}#chg{margin-top:0}
+.pr .seg{margin-top:6px}
+@media(max-width:620px){#id{padding:12px 14px;gap:12px}#lg{width:46px;height:46px;border-radius:13px;font-size:14px}.pr{margin-top:4px}.pl{justify-content:flex-start}}
+/* score cards: ring and title side by side, the explanation uses the full width under them */
+.sc{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:0;align-items:center}
+.sc .ring{grid-row:1/3;width:74px;height:74px}.sc .ring b{font-size:26px}.sct{display:contents}.sct>*{grid-column:1/-1}
+.sc .snm{grid-column:2;align-self:end;margin:0}.sc #sent,.sc #tsent{grid-column:2;justify-self:start;align-self:start}
+.snm{display:block;font-size:17px;font-weight:650;line-height:1.35}.snm .hz{display:inline-block;margin-left:4px;padding:0 7px;vertical-align:2px;line-height:1.45}
+.sc .mean{margin-top:12px}.hzs{display:none}
+@media(max-width:430px){.sc .hzw{display:none}.sc .hzs{display:inline}}
+/* score by group: two columns; each row = name and value, a thin bar under them */
+.bars{grid-template-columns:1fr 1fr;column-gap:22px;row-gap:12px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "b b";row-gap:5px;column-gap:8px;font-size:14px}
+.br>span{grid-area:l;width:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--ink2)}.br>b{grid-area:v;width:auto;font-size:14px;text-align:right}.br>u{grid-area:b}
 </style>
 </head>
 <body>
@@ -241,13 +259,13 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
  <div id="banner">Live sources unreachable. Retry, or set MY_PROXY in the script (see top of code).<button class="btn" id="retry">Retry</button></div>
  <section id="id" class="glass">
   <div id="lg">–</div>
-  <div class="idm"><div class="l1"><span id="cname">Loading…</span><span id="ctk"></span></div><div class="l2"><span class="chip" id="csec">—</span><span class="chip" id="cind" hidden></span><span class="chip" id="cex">—</span></div></div>
-  <div class="pr"><div id="price">—</div><span id="chg">—</span><br><div class="seg" id="per" role="group" aria-label="Price change period"><button data-p="1D">1D</button><button data-p="1W">1W</button><button data-p="1M">1M</button><button data-p="6M">6M</button><button data-p="1Y">1Y</button></div><div id="asof"></div></div>
+  <div class="idm"><div class="l1"><span id="cname">Loading…</span><span id="ctk"></span></div><div class="l2"><span class="chip" id="csec">—</span><span class="chip" id="cex">—</span></div></div>
+  <div class="pr"><div class="pl"><span id="price">—</span><span id="chg">—</span></div><div class="seg" id="per" role="group" aria-label="Price change period"><button data-p="1D">1D</button><button data-p="1W">1W</button><button data-p="1M">1M</button><button data-p="6M">6M</button><button data-p="1Y">1Y</button></div><div id="asof"></div></div>
  </section>
  <div class="foldbar"><button type="button" class="fold-all" data-fold-all>Expand all</button></div>
  <main id="main">
   <div id="left"><div id="grid"></div>
-   <div class="card glass" id="srcm"><h3>Sources &amp; method</h3><div id="srcs"></div><ul>
+   <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><ul>
     <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings); consensus estimates: Nasdaq.</li>
     <li>Market backdrop: VIX, VIX3M and S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
@@ -257,17 +275,17 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
    <p id="disc">Rule-based screen on public data, not investment advice.</p>
   </div>
   <aside id="side">
-   <div class="card glass sc" id="vc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop id="r1" offset="0" stop-color="#0c9f6a"/><stop id="r2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="rfg" cx="46" cy="46" r="38" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="snum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm">Long-term score <i class="hz">1–3 years</i></span><span id="sent">…</span><p class="mean" id="lmean"></p><div id="cov"></div></div></div>
-   <div class="card glass sc" id="tc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="tg" x1="0" y1="1" x2="1" y2="0"><stop id="t1" offset="0" stop-color="#0c9f6a"/><stop id="t2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="tfg" cx="46" cy="46" r="38" fill="none" stroke="url(#tg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="tnum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm" data-g="score_t">Short-term setup score <i class="hz">2–12 weeks</i></span><span id="tsent">…</span><p class="mean" id="tmean"></p><div class="parts" id="tparts"></div></div></div>
+   <div class="card glass sc" id="vc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop id="r1" offset="0" stop-color="#0c9f6a"/><stop id="r2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="rfg" cx="46" cy="46" r="38" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="snum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_lt">Long-term score</span><i class="hz" title="1–3 years">1–3 <span class="hzw">years</span><span class="hzs">yrs</span></i></span><span id="sent">…</span><p class="mean" id="lmean"></p><div id="cov"></div></div></div>
+   <div class="card glass sc" id="tc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="tg" x1="0" y1="1" x2="1" y2="0"><stop id="t1" offset="0" stop-color="#0c9f6a"/><stop id="t2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="tfg" cx="46" cy="46" r="38" fill="none" stroke="url(#tg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="tnum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_t">Short-term setup</span><i class="hz" title="2–12 weeks">2–12 <span class="hzw">weeks</span><span class="hzs">wk</span></i></span><span id="tsent">…</span><p class="mean" id="tmean"></p><div class="parts" id="tparts"></div></div></div>
    <!-- Score by group (long-term weights), right under the two scores -->
-   <div class="card glass"><h3>Score by group <span class="chip">long-term weights</span></h3><div class="bars" id="bars"></div></div>
+   <div class="card glass"><h3><span class="ht">Score by group</span><span class="chip">long-term weights</span></h3><div class="bars" id="bars"></div></div>
    <div id="ctxc" class="ctxc"></div>
-   <div class="card glass" id="mrp"><h3 data-g="p_regime">Market backdrop</h3><p class="muted">Loading…</p></div>
-   <div class="card glass" id="btcp"><h3 data-g="p_btc">BTC Cycle </h3><p class="muted">Loading…</p></div>
+   <div class="card glass" id="mrp"><h3><span class="ht" data-g="p_regime">Market backdrop</span></h3><p class="muted">Loading…</p></div>
+   <div class="card glass" id="btcp"><h3><span class="ht" data-g="p_btc">BTC Cycle</span></h3><p class="muted">Loading…</p></div>
    
-   <div class="card glass" id="fwc"><h3>Future expectations &amp; sales <span class="hzl">long term · 1–3 years</span></h3><div id="fwd"></div></div>
-   <div class="card glass"><h3>Verdict note <span class="hzl">long term · 1–3 years</span></h3><div id="gates"></div><p id="note"></p></div>
-   <div class="card glass" id="finc"><h3>Revenue, net income &amp; margin <span class="chip" id="funit"></span></h3><div id="fin"></div><div class="lgd"><span><i class="d rev"></i>Revenue</span><span><i class="d ni"></i>Net inc.</span><span><i class="d mar"></i>Margin</span><button id="esttog" title="Show or hide estimates"><i></i>Est.</button></div><div id="estnote"></div></div>
+   <div class="card glass" id="fwc"><h3><span class="ht">Future expectations &amp; sales</span><span class="hzl">long term · 1–3 years</span></h3><div id="fwd"></div></div>
+   <div class="card glass"><h3><span class="ht">Verdict note</span><span class="hzl">long term · 1–3 years</span></h3><div id="gates"></div><p id="note"></p></div>
+   <div class="card glass" id="finc"><h3><span class="ht">Revenue, net income &amp; margin</span><span class="chip" id="funit"></span></h3><div id="fin"></div><div class="lgd"><span><i class="d rev"></i>Revenue</span><span><i class="d ni"></i>Net inc.</span><span><i class="d mar"></i>Margin</span><button id="esttog" title="Show or hide estimates"><i></i>Est.</button></div><div id="estnote"></div></div>
   </aside>
  </main>
 </div>
@@ -1006,7 +1024,7 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  const regimeLine=M_?[[`Market trend · ${M_.n}`,`${M_.lab}: ${M_.iv>=0?"+":""}${M_.iv.toFixed(1)}% vs its 200-day average; 50-day ${M_.up?"above":"below"} the 200-day${r24}${bs}`,M_.lab==="Supportive"?"pos":M_.lab==="Hostile"?"neg":"neu",
    M_.lab==="Supportive"?"the index is in an uptrend: new positions tend to work better":M_.lab==="Hostile"?"the index is in a downtrend: breakouts fail more often and losses come faster":"index signals disagree: no tailwind or headwind (most stocks move with their market)"]]
   :fm?[["Market trend · S&P 500",`${fm.above_200d?"above":"below"} its 200-day average${r24.replace(" S&P 500","")}${bs}`,fm.above_200d?"pos":"neg",fm.above_200d?"uptrend: a supportive backdrop":"downtrend: a tougher backdrop"]]:[];
- const sec=(t,g,ts)=>`<h3 class="sub"${g?` data-g="${g}"`:""}>${t}${ts||""}</h3>`,ln=([h,b,ts])=>`<div><h4>${esc(h)}${ts||""}</h4>${b}</div>`,H=[];
+ const sec=(t,g,ts)=>`<h3 class="sub"><span${g?` data-g="${g}"`:""}>${t}</span>${ts||""}</h3>`,ln=([h,b,ts])=>`<div><h4>${esc(h)}${ts||""}</h4>${b}</div>`,H=[];
  /* fear */
  if(F){H.push(sec("Fear","w_fear",fearWhen(F)));
   if(fz)H.push(ln(["Where we are (history)",zoneHTML(fz,"")]));
@@ -1032,7 +1050,7 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  const bad=(F&&F.score<=4.5)||(CR&&/widen/i.test(CR.status))||(M_&&M_.lab==="Hostile"),good=F&&F.score>=6.5&&(!CR||/eas/i.test(CR.status))&&(!M_||M_.lab==="Supportive");
  const st=bad&&good?"Mixed":bad?"Stress":good?"Calm":"Mixed",sc=st==="Stress"?"var(--bad)":st==="Calm"?"var(--good)":"var(--warn)";
  const key=[F?`Fear: ${esc((F.phase_label||"").toLowerCase())}, ${F.score.toFixed(1)}/10`:null,CR&&CR.lines.length?`credit: ${esc(CR.status.toLowerCase())}`:null,M_?`trend: ${esc(M_.lab.toLowerCase())}`:fm?`S&P 500 ${fm.above_200d?"above":"below"} its 200-day`:null].filter(Boolean).join(" · ");
- el.innerHTML=`<h3 data-g="p_regime">Market backdrop <span class="chip" style="color:${sc};border-color:color-mix(in srgb,${sc} 45%,transparent)">${st}</span><span class="hzl">Whole market · short and long term · not in any score</span></h3>${key?`<p class="key">${key.charAt(0).toUpperCase()+key.slice(1)}.</p>`:""}<div class="fw">${H.join("")}</div>`}
+ el.innerHTML=`<h3><span class="ht" data-g="p_regime">Market backdrop</span><span class="chip" style="color:${sc};border-color:color-mix(in srgb,${sc} 45%,transparent)">${st}</span><span class="hzl">Whole market · not in any score</span></h3>${key?`<p class="key">${key.charAt(0).toUpperCase()+key.slice(1)}.</p>`:""}<div class="fw">${H.join("")}</div>`}
 /* ---------- BTC Cycle panel (unscored) ---------- */
 let CH=null,BL=null;
 async function btcTask(){try{if(!CH){const r=await fetch("data/crypto-history.json",{cache:"no-cache"});if(r.ok)CH=await r.json()}
@@ -1040,10 +1058,10 @@ async function btcTask(){try{if(!CH){const r=await fetch("data/crypto-history.js
  renderBTC()}catch(e){console.log("btc",e)}}
 function liveAsset(A,L){if(!A||!L)return A;const c=A.columns.indexOf("PriceUSD"),mv=A.columns.indexOf("CapMVRVCur"),rows=A.rows.slice(),lr=rows[rows.length-1],d=new Date(L.t).toISOString().slice(0,10);
  const nr=lr.slice();nr[0]=d;nr[c]=L.p;if(lr[mv]!=null)nr[mv]=lr[mv]*L.p/lr[c];if(lr[0]>=d)rows[rows.length-1]=nr;else rows.push(nr);return{columns:A.columns,rows}}
-function renderBTC(){const el=$("btcp");if(!el||!window.SGRegime)return;if(!CH||!CH.assets||!CH.assets.btc){el.innerHTML='<h3 data-g="p_btc">BTC Cycle </h3><p class="muted">Crypto data unavailable.</p>';return}
+function renderBTC(){const el=$("btcp");if(!el||!window.SGRegime)return;if(!CH||!CH.assets||!CH.assets.btc){el.innerHTML='<h3><span class="ht" data-g="p_btc">BTC Cycle</span></h3><p class="muted">Crypto data unavailable.</p>';return}
  const A=CH.assets.btc,fng=CH.fng&&CH.fng.length?CH.fng[CH.fng.length-1][1]:null,sv=SGRegime.btcCycle(A,CH.funding&&CH.funding.btc,fng),lv=BL?SGRegime.btcCycle(liveAsset(A,BL),CH.funding&&CH.funding.btc,fng):null,B=lv||sv;if(!B)return;
  const eth=CH.assets.eth?SGRegime.btcCycle(liveAsset(CH.assets.eth,null),CH.funding&&CH.funding.eth,null):null,tm=BL?new Date(BL.t).toLocaleString(undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"}):null;
- el.innerHTML=`<h3 data-g="p_btc">BTC Cycle <span class="chip" style="color:${B.col};border-color:color-mix(in srgb,${B.col} 45%,transparent)">${esc(B.state)}</span>${lv?`<span class="chip" style="color:var(--good)">live ${esc(tm)}</span>`:""}</h3><div class="fw">
+ el.innerHTML=`<h3><span class="ht" data-g="p_btc">BTC Cycle</span><span class="chip" style="color:${B.col};border-color:color-mix(in srgb,${B.col} 45%,transparent)">${esc(B.state)}</span>${lv?`<span class="hzl">🕒 live ${esc(tm)}</span>`:""}</h3><div class="fw">
   <div><h4>BTC cycle state</h4>${zoneHTML({tag:B.state+" · "+B.type,col:B.col,txt:B.note})}${lv?`<p>Live price ${money(BL.p,"USD")} · saved close (${esc(sv.date)}): <b>${esc(sv.state)}</b> at ${money(sv.price,"USD")} (${BL.p>=sv.price?"+":""}${((BL.p/sv.price-1)*100).toFixed(1)}%).</p>`:""}</div>
   ${B.lines.map(l=>{const oc=/^MVRV|^Valuation/.test(l[0]),fs=/^Funding/.test(l[0]),fu=CH.funding&&CH.funding.btc,fl=fu&&fu.length?fu[fu.length-1][0]:null,fg=CH.fng&&CH.fng.length?CH.fng[CH.fng.length-1][0]:null;
     return lineHTML([...l,fs?tsTag(fl?"funding "+tWhen(fl):null,fg?"fear & greed "+fdClose(fg):null):oc?tsTag(lv?"live price × on-chain to "+fdClose(sv.date):"on-chain "+fdClose(sv.date),tComp(CH.updated)):tsTag(lv?tLive(BL.t):tClose(sv.date),lv?null:tComp(CH.updated))])}).join("")}
@@ -1225,7 +1243,7 @@ function fwdSecs(){const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(un
   return parts}
 function render(){try{renderRegime()}catch(e){}
  $("cname").textContent=S.name||S.sym;$("ctk").textContent=S.sym;$("lg").style.background=logoG(S.sym);$("lg").textContent=S.sym.replace(/[^A-Z0-9]/g,"").slice(0,4);
- $("csec").textContent=S.sector||"sector ∅";$("cex").textContent=S.ex||"listed";{const ci=$("cind"),ind=S.industry&&S.industry!==S.sector?S.industry:"";ci.textContent=ind;ci.hidden=!ind}
+ $("csec").textContent=S.sector||"sector ∅";$("csec").title=S.industry&&S.industry!==S.sector?S.industry:"";$("cex").textContent=S.ex||"listed"
  $("price").textContent=S.price!=null?money(S.price,S.cur):"∅";
  const pf=perf(),ce=$("chg");
  $("per").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===S.per));
@@ -1254,8 +1272,8 @@ function render(){try{renderRegime()}catch(e){}
   const HZ={S:"short term · 2–12 weeks",L:"long term · 1–3 years",B:"short and long term"},add=(t,st,sc,secs,cls,hz,ns)=>CW.push({t,st,sc:sc||tone(st||""),secs:secs.filter(x=>x&&x[1]),cls,hz,ns});   /* a section may carry a time tag as its 3rd item */
   const E=S.nextEarn;
   if(E){const days=Math.round((E.t-Date.now())/864e5),ds=new Date(E.t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),cf=E.confirmed?"confirmed":"estimated";
-   if(days>=0&&days<=EVENT_DAYS){const vs=S.groups.value.sT!=null&&S.groups.value.sT<VAL_T;add("Next earnings","inside the window","var(--warn)",[["Date",P(`⚠ ${ds} (${cf}), in ${days} days`)],["What it means",P("The report can move the price sharply and override the short-term score."+(vs?" With valuation this stretched, a disappointment usually costs more than a beat gains."+RD("neg","event risk with a rich price"):RD("mix","a big move either way is possible")))]],"in","S")}
-   else if(days>EVENT_DAYS)add("Next earnings","after the window","var(--ink2)",[["Date",P(`${ds} (${cf}), after the 12-week window`+RD("neu","no report inside the timing window"))]],"","S")}
+   if(days>=0&&days<=EVENT_DAYS){const vs=S.groups.value.sT!=null&&S.groups.value.sT<VAL_T;add("Next earnings",`in ${days} day${days===1?"":"s"}`,"var(--warn)",[["Date",P(`${ds} (${cf})`)],["What it means",P("The report can move the price sharply and override the short-term score."+(vs?" With valuation this stretched, a disappointment usually costs more than a beat gains."+RD("neg","event risk with a rich price"):RD("mix","a big move either way is possible")))]],"in","S")}
+   else if(days>EVENT_DAYS)add("Next earnings",`in ${days} days`,"var(--ink2)",[["Date",P(`${ds} (${cf}), after the 12-week window`+RD("neu","no report inside the timing window"))]],"","S")}
   const M_=S.mkt;
   /* the index trend (Supportive / Mixed / Hostile) now lives in the Market Regime card */
   /* market fear, credit, trend, rates and inflation: one Market backdrop card (renderRegime), context only */
@@ -1275,7 +1293,8 @@ function render(){try{renderRegime()}catch(e){}
   {const part=CW.splice(xfStart),fw=(!S.kind||S.kind==="equity")?fwdSecs():[];if(part.length||fw.length){const rk={Warning:3,Watch:2,OK:1},w=part.length?part.reduce((a,c)=>(rk[c.st]||0)>(rk[a.st]||0)?c:a):{st:"n/a",sc:"var(--ink3)"};
    const xs=part.filter(c=>c.t==="Expectations check").flatMap(c=>c.secs),fs=part.filter(c=>c.t!=="Expectations check").flatMap(c=>c.secs);
    CW.push({t:"Expectations, sales & filings",st:w.st,sc:w.sc,secs:[...xs,...fw.map(([h,b])=>[h,b]),...fs],cls:part.map(c=>c.cls).find(Boolean)||"",hz:"L"})}}
-  $("ctxc").innerHTML=CW.map(c=>`<div class="card glass cw${c.cls?" "+c.cls:""}"><h3>${esc(c.t)}${c.st?` <span class="chip" style="color:${c.sc};border-color:color-mix(in srgb,${c.sc} 45%,transparent)">${esc(c.st)}</span>`:""}${c.hz?`<span class="hzl">${HZ[c.hz]}</span>`:""}</h3><div class="fw">${c.secs.map(([h,b,ts])=>`<div><h4>${esc(h)}${ts||""}</h4>${b}</div>`).join("")}</div></div>`).join("")}
+  $("ctxc").innerHTML=CW.map(c=>`<div class="card glass cw${c.cls?" "+c.cls:""}"><h3><span class="ht">${esc(c.t)}</span>${c.st?`<span class="chip" style="color:${c.sc};border-color:color-mix(in srgb,${c.sc} 45%,transparent)">${esc(c.st)}</span>`:""}${c.hz?`<span class="hzl">${HZ[c.hz]}</span>`:""}</h3><div class="fw">${c.secs.map(([h,b,ts])=>{const one=!ts&&h.length<=16&&/^<p>[^]*<\/p>$/.test(b)&&(b.match(/<p[ >]/g)||[]).length===1&&b.replace(/<[^>]+>/g,"").length<=60;   /* short answer: label and value on one line */
+   return one?`<div class="fwi"><h4>${esc(h)}</h4>${b}</div>`:`<div><h4>${esc(h)}${ts||""}</h4>${b}</div>`}).join("")}</div></div>`).join("")}
  {const nm=k=>(GR.find(x=>x[0]===k)||[,k])[1];
   $("tparts").textContent=S.mchk!=null?`Minervini full check ${S.mchk.toFixed(1)} (50%) · Technicals ${S.tech.toFixed(1)} (50%) · rule-based: in our 2012–2026 test higher scores had smaller dips, not higher returns`
    :Object.keys(TIMING).map(k=>`${nm(k)} ${gp(k)} (${TIMING[k]}%)`).join(" · ")}

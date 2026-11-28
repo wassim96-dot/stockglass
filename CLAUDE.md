@@ -50,7 +50,12 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `folded:[...]` lists exceptions); the viewer's choices are kept per card title (storage ns `sg2`/`today2`, skill `sv2`). A new
   card with an `h3` title gets the arrow automatically; "Fold all / Expand all" is any element with `data-fold-all`.
 - Layout v2 type scale (same in the skill's render.py): 12.5 px tags · 13 notes · 15 body and rows · 17 card titles; nothing under
-  12.5 px; one status chip per header, the horizon as `.hzl` under the title; grey text ≥ 5:1 contrast. Every new row or line needs a
+  12.5 px; one status chip per header, the horizon as `.hzl` under the title; grey text ≥ 5:1 contrast.
+- Layout v3 (28 Nov 2026, same in render.py): card titles sit in `<span class="ht">` (ⓘ right after the title; glossInit marks
+  children before parents), title `flex:1 1 0` so the one status chip stays on the title line; score cards = ring | title + horizon
+  chip (short "yrs"/"wk" ≤ 430 px) + label, explanation full width below; Score by group two columns (name · value, thin bar under);
+  a short context answer (≤ 60 chars, one `<p>`) shows "Label value" on one line (`.fwi`); header: sector chip only (industry in
+  its tooltip), day change beside the price. Every new row or line needs a
   glossary entry (tap-to-explain): `.m[data-k]` rows use the key, `h4`/titles match the `a` aliases.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
