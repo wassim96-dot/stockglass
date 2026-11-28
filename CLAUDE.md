@@ -48,7 +48,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   A new reading on a page → give it a tag (saved: the close/date it describes + "computed" time; live: the quote time).
 - Cards fold to their title (`foldInit`, 44 px chevron button top right; the title keeps opening the glossary). Open by default (28 Nov 2026;
   `folded:[...]` lists exceptions); the viewer's choices are kept per card title (storage ns `sg2`/`today2`, skill `sv2`). A new
-  card with an `h3` title gets the arrow automatically; "Fold all / Expand all" is any element with `data-fold-all`.
+  card with an `h3` title gets the arrow automatically; "Fold all / Expand all" is any element with `data-fold-all` (index.html: beside the search box).
 - Layout v2 type scale (same in the skill's render.py): 12.5 px tags · 13 notes · 15 body and rows · 17 card titles; nothing under
   12.5 px; one status chip per header, the horizon as `.hzl` under the title; grey text ≥ 5:1 contrast. Every new row or line needs a
   glossary entry (tap-to-explain): `.m[data-k]` rows use the key, `h4`/titles match the `a` aliases.
