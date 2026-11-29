@@ -20,6 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { yahooChart, yahooStats, fred, getJSON, lastUsClose } from "./lib/net.mjs";
+import { historyProblems } from "./lib/sane.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const WIN10 = 2520, WIN5 = 1260, RVN = 22, HAR_MIN = 500;
@@ -129,6 +130,11 @@ if (process.argv[1] && process.argv[1].endsWith("market-fear.mjs")) {
   try { const [hyg, ief] = await Promise.all([chart("HYG"), chart("IEF")]); credit = new Map([...hyg].filter(([d]) => ief.has(d)).map(([d, v]) => [d, v / ief.get(d)])); } catch (e) { console.log("HYG/IEF unavailable", e.message); }
   const days = [...spx.keys()].filter(d => vix.has(d)).sort();
   const S = build(days, vix, vix3m, spx, credit), out = reading(S);
+  {   // the series came through public relays: it must agree with the saved history before anything is written
+    let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "market-history.json"), "utf8")); } catch (e) {}
+    const bad = historyProblems(prev, S);
+    if (bad.length) { console.error(`::error::implausible market data, nothing saved (previous data kept): ${bad.join("; ")}`); process.exit(1); }
+  }
   const [oas, fg] = await Promise.all([fredSeries("BAMLH0A0HYM2"), cnnFearGreed()]);
   if (oas) { const k = [...oas.keys()].sort(), v = k.map(x => oas.get(x)), w = v.slice(-WIN10), lv = v[v.length - 1]; out.credit_spread = { date: k[k.length - 1], value: lv, pct: Math.round(100 * w.filter(x => x < lv).length / w.length), high_20d: Math.max(...v.slice(-20)) }; } else out.credit_spread = null;
   out.credit_proxy = credit ? { series: "HYG/IEF total-return ratio", easing: S[S.length - 1].credit_easing } : null;

@@ -121,6 +121,20 @@ section("network helper (scripts/lib/net.mjs)");
   srv.close(); srv.closeAllConnections?.();
 }
 
+// 6d. plausibility checks before saving relay data (scripts/lib/sane.mjs)
+section("plausibility checks (scripts/lib/sane.mjs)");
+{
+  const { historyProblems, priceJump } = await import(P("scripts/lib/sane.mjs"));
+  const H = J("data/market-history.json"), c = Object.fromEntries(H.columns.map((k, i) => [k, i]));
+  const S = H.rows.map(r => ({ date: r[c.date], vix: r[c.vix], spx: r[c.spx] }));
+  ok(historyProblems(H, S).length === 0, "the saved history passes against itself");
+  ok(historyProblems(H, S.map(s => ({ ...s, spx: s.spx * 1.1 }))).length > 0, "a series 10% off the saved closes is refused");
+  ok(historyProblems(H, [...S.slice(0, -1), { ...S[S.length - 1], vix: 500 }]).length > 0, "a VIX of 500 is refused");
+  ok(historyProblems(H, S.slice(-100)).length > 0, "a series that drops most saved days is refused");
+  ok(historyProblems(null, S).length === 0, "first run (no saved history) passes");
+  ok(priceJump(100, 170) && priceJump(100, 30) && !priceJump(100, 140) && !priceJump(null, 100), "price jump: more than 60% in a day is flagged");
+}
+
 // 7. copies of shared rules
 section("copies of shared rules");
 {
