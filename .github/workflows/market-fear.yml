@@ -27,7 +27,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40   # above the two step limits (15 + 12) plus the alert and commit, so a slow day still alerts and saves
     steps:
       - uses: actions/checkout@v5
         with:

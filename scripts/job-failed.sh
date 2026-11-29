@@ -6,7 +6,7 @@ set -u
 name="${1:-StockGlass job}"; day=$(TZ=Europe/Paris date +%F)
 title="Job failed: $name ($day)"
 run="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}"
-if gh issue list --state all --limit 30 --search "in:title \"$title\"" --json title --jq '.[].title' 2>/dev/null | grep -qxF "$title"; then
+if gh issue list --state all --limit 30 --author "app/github-actions" --search "in:title \"$title\"" --json title --jq '.[].title' 2>/dev/null | grep -qxF "$title"; then
   echo "Already reported today: $title"; exit 0
 fi
 body="**$name** did not finish (run started $(TZ=Europe/Paris date '+%a %d %b %H:%M') Paris).
