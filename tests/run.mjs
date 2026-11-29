@@ -141,6 +141,18 @@ section("batch server (scripts/run-watchlist.mjs)");
   }
 }
 
+// 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
+section("own relay");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  ok(/^const MY_PROXY="(https:\/\/[a-z0-9.-]+\.workers\.dev\/\?url=)?";$/m.test(IX), "index.html MY_PROXY is empty or a workers.dev address ending in ?url=");
+  ok(/function race\(url,ok,o=\{\}\)\{if\(!MY_PROXY\)return raceAll/.test(IX), "index.html race(): own relay first, public relays only as a backup");
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e",
+    `import { OWN_RELAY, RELAYS } from ${JSON.stringify(P("scripts/lib/net.mjs"))}; console.log(OWN_RELAY + " " + RELAYS.own("https://query1.finance.yahoo.com/v8/finance/chart/MSFT?range=1d"));`],
+    { env: { ...process.env, SG_RELAY: "https://r.example.workers.dev/?url=" } }).toString().trim();
+  ok(out === "https://r.example.workers.dev/?url= https://r.example.workers.dev/?url=https%3A%2F%2Fquery1.finance.yahoo.com%2Fv8%2Ffinance%2Fchart%2FMSFT%3Frange%3D1d", "jobs: SG_RELAY builds the own route");
+}
+
 // 6. network helper (local server only): a stalled answer times out, dead routes are dropped
 section("network helper (scripts/lib/net.mjs)");
 {
