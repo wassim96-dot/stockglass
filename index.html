@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#10203a">
 <title>StockGlass Lite — one-screen stock verdict</title>
 <script>try{var _t=JSON.parse(localStorage.getItem("sg_theme")||'"dark"');if(_t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>/* Inter, self-hosted (29 Nov 2026): no request to Google Fonts, so visitors' IP addresses stay off third-party servers. SIL OFL 1.1: fonts/OFL.txt */
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <style>
 /* ============ BLUE LIQUID GLASS — DARK (default, same palette as the stock-verdict skill) ============ */
 :root{
@@ -273,7 +273,8 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
     <li>Short-term setup score = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
     <li>Minervini: <i>Trade Like a Stock Market Wizard</i> (2013) and <i>Think &amp; Trade Like a Champion</i> (2017); each ingredient has academic support, the full template has no peer-reviewed test.</li>
-    <li>Colours and "Positive / Negative" after a line are a plain reading of that line, not a score. ∅ = missing: excluded, never guessed. Tap any title or line marked ⓘ for a plain explanation of the measure and its levels.</li></ul></div>
+    <li>Colours and "Positive / Negative" after a line are a plain reading of that line, not a score. ∅ = missing: excluded, never guessed. Tap any title or line marked ⓘ for a plain explanation of the measure and its levels.</li>
+    <li>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis (<a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">FRED terms</a>). ICE BofA series © ICE Data Indices, shown for personal, non-commercial use. Third-party data stays its owners'; this page only reads it.</li></ul></div>
    <p id="disc">Rule-based screen on public data, not investment advice.</p>
   </div>
   <aside id="side">
