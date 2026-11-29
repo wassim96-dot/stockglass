@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { yahooChart, yahooStats, fetchText, sleep } from "./lib/net.mjs";
+import { priceJump } from "./lib/sane.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const P = f => path.join(ROOT, f);
@@ -144,8 +145,10 @@ const idx0 = read("data/daily/index.json") || { files: [] };
 const prevDay = (idx0.files || []).filter(f => f < day).sort().pop();
 const prevF = prevDay ? read(`data/daily/${prevDay}.json`) : null, pmap = new Map((prevF?.items || []).map(x => [x.t, x]));
 const ch = { new_green: [], lost_green: [], new_met: [], lost_met: [], new_falling_200: [] };
+const suspect = [];   // a price far from the previous saved one is treated as a data problem: no alert from it today
 for (const x of items) {
   const o = pmap.get(x.t); if (!o) continue;
+  if (o.cur === x.cur && priceJump(o.price, x.price)) { suspect.push(x.t); x.data_check = `price ${o.price} → ${x.price} since ${prevDay}: not used for alerts`; continue; }
   if (x.icon === "🟢" && o.icon !== "🟢") ch.new_green.push(x.t);
   if (o.icon === "🟢" && x.icon !== "🟢") ch.lost_green.push(x.t);
   if (x.met && !o.met && x.icon !== "🟢") ch.new_met.push(x.t);
@@ -157,8 +160,9 @@ const out = { date: day, generated: new Date().toISOString(), previous: prevDay 
   market_fear: MF ? { date: MF.date, intraday: MF.intraday || null, phase: MF.phase, phase_label: MF.phase_label, score: MF.score, label: MF.label, vix: MF.vix, credit_check: MF.credit_check || null } : null,
   markets: Object.fromEntries(Object.entries(MK).map(([k, v]) => [k, v?.mkt ? { name: v.name, label: v.mkt.lab, vs_200d: Math.round(v.mkt.iv * 10) / 10, last: v.last } : null])),
   counts: { green: cnt("🟢"), yellow: cnt("🟡"), red: cnt("🔴"), stocks: items.length, skipped: skipped.length, failed: failed.length, not_reached: late.length },
-  changes: ch, items, skipped, failed, not_reached: late,
+  changes: ch, items, skipped, failed, not_reached: late, suspect,
   note: "Minervini Trend Template (version 2), same code as the StockGlass card. Context only, not a score, not investment advice." };
+if (suspect.length) console.log(`::warning::price far from the previous day (not used for alerts): ${suspect.join(" ")}`);
 console.log("routes:", JSON.stringify(yahooStats()));
 if (late.length) console.log(`::warning::time budget reached: ${late.length} tickers not priced (${late.slice(0, 8).join(" ")}…)`);
 if (!items.length) { console.error(`No stock could be priced (${failed.length} failed): nothing saved, no alert.`); process.exit(1); }

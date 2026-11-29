@@ -40,6 +40,9 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   check, glossary keys `tt_*`), and "Sources & method" at the end of the left column (all source/method notes live there). `today.html`: daily Minervini page. `history.html`: watchlist history.
 - `regime.js`: shared module for both pages: `liveFear` (today's quotes on the saved history, same rules as
   market-fear.mjs), `fearAt`, `fearZone`/`creditZone` (history phrases), `creditLive`, `ratesRead`, `inflationRead`, `btcCycle`, `glossInit`.
+- `scripts/lib/sane.mjs` (29 Nov 2026): plausibility checks before saving relay data: market-fear refuses a series that disagrees
+  with the saved history (>2% of days off by >1%, VIX outside 5–150, S&P 500 ±25% in a day) and exits 1 (previous data kept,
+  failure alert); daily-minervini keeps a price >60% from the previous day out of the alerts (`suspect`).
 - `scripts/lib/net.mjs`: all job network code: `fetchText` (timeout covers the body), `Routes` (direct + relays, a route
   failing 4× is dropped for the run, the working one moves first), `yahooChart`, `fred` (API key or CSV via relays; after
   one series fails on every route the rest are skipped for the run). New fetches in scripts go through it.
