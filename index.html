@@ -296,8 +296,9 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 <script src="regime.js"></script>
 <script>
 "use strict";
-/* Optional but strongly recommended: your own CORS proxy (e.g. a free Cloudflare Worker). Format: "https://xxx.workers.dev/?url=" */
-const MY_PROXY="";
+/* Own relay (a Cloudflare Worker that only fetches the sites StockGlass uses). Format: "https://xxx.workers.dev/?url=". When set, it is
+   tried first and the public relays are raced only if it fails (29 Nov 2026). Same address as SG_RELAY for the jobs (scripts/lib/net.mjs). */
+const MY_PROXY="https://stockglass-relay.wassim96mhamad.workers.dev/?url=";
 /* URL options: ?s=TICKER opens a stock · ?batch=1 runs watchlist.txt (or ?watchlist=A,B,C) and exports all results · ?direct=1 also tries sources directly (used by the weekly GitHub Action) */
 const QS=new URLSearchParams(location.search),DIRECT=QS.get("direct")==="1",BATCH=QS.has("batch")||QS.has("watchlist");
 
@@ -333,8 +334,12 @@ const PROX=[...(MY_PROXY?[{n:"own",w:u=>MY_PROXY+encodeURIComponent(u)}]:[]),
  {n:"corsproxy",w:u=>"https://corsproxy.io/?url="+encodeURIComponent(u)},
  {n:"jina",w:u=>"https://r.jina.ai/"+u,x:1}];
 const parse=(t,x)=>{try{return JSON.parse(t)}catch(e){if(x){const i=t.indexOf("{"),k=t.lastIndexOf("}");if(i>=0&&k>i)return JSON.parse(t.slice(i,k+1))}throw e}};
-function race(url,ok,{direct=false,t=12000}={}){return new Promise((res,rej)=>{
- const A=[];if(direct||DIRECT)A.push({n:"direct",u:url});PROX.forEach(p=>A.push({n:p.n,u:p.w(url),x:p.x}));
+function race(url,ok,o={}){if(!MY_PROXY)return raceAll(url,ok,o);   // own relay first; the public relays only as a backup
+ const c=new AbortController(),tm=setTimeout(()=>c.abort(),o.t||12000);
+ return fetch(PROX[0].w(url),{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const j=parse(await r.text());if(ok&&!ok(j))throw Error("shape");clearTimeout(tm);return{j,via:"own"}})
+  .catch(()=>{clearTimeout(tm);return raceAll(url,ok,{...o,skipOwn:true})})}
+function raceAll(url,ok,{direct=false,t=12000,skipOwn=false}={}){return new Promise((res,rej)=>{
+ const A=[];if(direct||DIRECT)A.push({n:"direct",u:url});PROX.forEach(p=>{if(!(skipOwn&&p.n==="own"))A.push({n:p.n,u:p.w(url),x:p.x})});
  let n=A.length,done=0,err;const C=[];
  A.forEach(a=>{const c=new AbortController();C.push(c);const tm=setTimeout(()=>c.abort(),t);
   fetch(a.u,{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const j=parse(await r.text(),a.x);if(ok&&!ok(j))throw Error("shape");clearTimeout(tm);if(!done){done=1;C.forEach(k=>k.abort());res({j,via:a.n})}})

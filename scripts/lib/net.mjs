@@ -36,8 +36,13 @@ export async function getJSON(url, opt = {}) {
 // JSON inside a relay answer (some relays wrap the body in text)
 export const parseLoose = t => { try { return JSON.parse(t); } catch { const i = t.indexOf("{"), k = t.lastIndexOf("}"); try { return i >= 0 && k > i ? JSON.parse(t.slice(i, k + 1)) : null; } catch { return null; } } };
 
+// Own relay (a Cloudflare Worker that only fetches the sites StockGlass uses; 29 Nov 2026): tried before the public relays,
+// which stay as a backup. Empty = not set up yet. Same address as MY_PROXY in index.html.
+export const OWN_RELAY = process.env.SG_RELAY ?? "https://stockglass-relay.wassim96mhamad.workers.dev/?url=";
+
 export const RELAYS = {
   direct: u => u,
+  own: u => OWN_RELAY + encodeURIComponent(u),
   allorigins: u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
   codetabs: u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
   corsproxy: u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
@@ -68,7 +73,7 @@ export class Routes {
 
 // Yahoo daily chart: direct (query1, query2) then the relays. Returns the chart result object, null for an unknown symbol,
 // undefined when every route failed.
-const yRoutes = new Routes(["query1", "query2", "allorigins", "codetabs", "corsproxy", "jina"]);
+const yRoutes = new Routes(["query1", "query2", ...(OWN_RELAY ? ["own"] : []), "allorigins", "codetabs", "corsproxy", "jina"]);
 export async function yahooChart(sym, range = "2y", { timeout } = {}) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=1d`;
   return yRoutes.get(url, t => { const j = parseLoose(t), res = j?.chart?.result?.[0];
@@ -78,7 +83,7 @@ export async function yahooChart(sym, range = "2y", { timeout } = {}) {
 export const yahooStats = () => yRoutes.stat;
 
 // FRED series → Map(date → value), or null.
-const fredRoutes = new Routes(["direct", "jina", "allorigins", "codetabs"], { maxStrikes: 2, timeout: 30000 });
+const fredRoutes = new Routes(["direct", ...(OWN_RELAY ? ["own"] : []), "jina", "allorigins", "codetabs"], { maxStrikes: 2, timeout: 30000 });
 export const fredBudget = { failedSeries: 0, maxFailedSeries: 1 };
 export async function fred(id, cosd = "2006-01-01") {
   const key = process.env.FRED_API_KEY;

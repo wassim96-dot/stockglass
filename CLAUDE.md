@@ -43,6 +43,9 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 - `scripts/lib/sane.mjs` (29 Nov 2026): plausibility checks before saving relay data: market-fear refuses a series that disagrees
   with the saved history (>2% of days off by >1%, VIX outside 5–150, S&P 500 ±25% in a day) and exits 1 (previous data kept,
   failure alert); daily-minervini keeps a price >60% from the previous day out of the alerts (`suspect`).
+- Own relay (29 Nov 2026): `relay/worker.js` (Cloudflare Worker, allow-list of hosts) at one address in `MY_PROXY`
+  (index.html: tried first, public relays raced only if it fails) and `OWN_RELAY` (net.mjs, env `SG_RELAY` overrides: route `own`
+  before the public relays for Yahoo and FRED).
 - `scripts/lib/net.mjs`: all job network code: `fetchText` (timeout covers the body), `Routes` (direct + relays, a route
   failing 4× is dropped for the run, the working one moves first), `yahooChart`, `fred` (API key or CSV via relays; after
   one series fails on every route the rest are skipped for the run). New fetches in scripts go through it.
