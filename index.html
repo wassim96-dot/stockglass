@@ -311,7 +311,7 @@ const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).tri
 const col=s=>isLight()?`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 66% 40%)`:`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 88% 64%)`;
 const pc=(v,d=1)=>isN(v)?v.toFixed(d)+"%":"∅",xf=(v,d=1)=>isN(v)?v.toFixed(d)+"×":"∅";
 const CUR={USD:"$",EUR:"€",GBP:"£",JPY:"¥",CHF:"CHF ",CAD:"C$",AUD:"A$",HKD:"HK$",INR:"₹",KRW:"₩",SEK:"kr ",NOK:"kr ",DKK:"kr ",PLN:"zł "},pence=c=>c==="GBp"||c==="GBX";
-const money=(v,c)=>{if(!isN(v))return"∅";if(pence(c))return v.toFixed(2)+"p";return(CUR[c]||c+" ")+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+const money=(v,c)=>{if(!isN(v))return"∅";if(pence(c))return v.toFixed(2)+"p";return(CUR[c]||esc(c)+" ")+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
 const cagr=(a,b,n)=>isN(a)&&isN(b)&&a>0&&n>0?(b<=0?-100:(Math.pow(b/a,1/n)-1)*100):null;
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
 
@@ -616,7 +616,8 @@ async function yahooTask(sym,g){
   if(g!==S.gen)return;const r=j.chart.result[0],m=r.meta||{},q=(r.indicators.quote||[{}])[0],ts=r.timestamp||[];
   S.closes=[];ts.forEach((t,i)=>{if(q.close&&q.close[i]!=null)S.closes.push({t:t*1e3,c:q.close[i],h:q.high[i]??q.close[i],l:q.low[i]??q.close[i],v:q.volume?q.volume[i]:null})});
   S.price=m.regularMarketPrice??last(S.closes)?.c??null;S.qt=m.regularMarketTime?m.regularMarketTime*1e3:last(S.closes)?.t??null;   // time of the price shown
-  S.cur=m.currency||"USD";S.ex=m.fullExchangeName||m.exchangeName||"";S.hi52=m.fiftyTwoWeekHigh??null;
+  S.cur=/^(?:[A-Z]{3}|GBp|GBX)$/.test(m.currency)?m.currency:"USD";   // ISO code only: the relay answer is not trusted as HTML
+  S.ex=m.fullExchangeName||m.exchangeName||"";S.hi52=m.fiftyTwoWeekHigh??null;
   {const it=String(m.instrumentType||"").toUpperCase();S.kind=it==="ETF"||it==="MUTUALFUND"?"fund":it==="INDEX"||sym.startsWith("^")?"index":it==="CRYPTOCURRENCY"?"crypto":"equity"}
   if(m.longName||m.shortName)S.name=m.longName||m.shortName;S.via.yahoo=via;stat("yahoo").className="st ok"}
  catch(e){if(g===S.gen)stat("yahoo").className="st nf"}soon()}
