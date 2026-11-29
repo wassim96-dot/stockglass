@@ -32,7 +32,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 130   # above install 10 + fear 15 + crypto 12 + batch 80, so a slow day still commits and alerts
     steps:
       - uses: actions/checkout@v5
 
@@ -56,6 +56,7 @@ jobs:
 
       - name: Install headless Chromium
         if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 10
         run: |
           npm init -y >/dev/null
           npm install --no-save playwright@1.47.2
@@ -75,6 +76,7 @@ jobs:
 
       - name: Run every watchlist ticker through StockGlass
         if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 80   # the batch stops itself at 75 minutes and saves what it has
         env:
           WATCHLIST: ${{ github.event.inputs.watchlist }}
           RUN_DAY: ${{ steps.guard.outputs.day }}

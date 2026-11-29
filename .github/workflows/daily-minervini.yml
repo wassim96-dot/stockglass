@@ -33,6 +33,9 @@ concurrency:
 
 jobs:
   run:
+    # Only after a scheduled or hand-started Market fear run (29 Nov 2026): a same-named workflow run from a pull request does
+    # not start this job with its write token.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
