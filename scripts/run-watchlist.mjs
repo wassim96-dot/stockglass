@@ -10,13 +10,16 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const PORT = 8765;
 const TYPES = { ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json", ".js": "text/javascript" };
 
+// Local server for the batch page (29 Nov 2026, security check H1/L4): loopback only, never a dot-path (.git/config holds the
+// job's push token, .github the workflows), and a malformed request gets 400 instead of ending the process.
 const server = http.createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  let p;
+  try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { res.writeHead(400); return res.end(); }
   const f = path.join(ROOT, p === "/" ? "index.html" : p);
-  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  if (p.split(/[\/\\]/).some(s => s.startsWith(".")) || (f !== ROOT && !f.startsWith(ROOT + path.sep)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
-  fs.createReadStream(f).pipe(res);
-}).listen(PORT);
+  fs.createReadStream(f).on("error", () => res.destroy()).pipe(res);
+}).listen(PORT, "127.0.0.1");
 
 // Web security off so the page can also call Yahoo / SEC / Nasdaq directly (no CORS relay needed on GitHub's servers).
 const browser = await chromium.launch({ args: ["--disable-web-security", "--disable-features=IsolateOrigins,site-per-process"] });
@@ -46,7 +49,7 @@ await page.route(/^https:\/\/query[12]\.finance\.yahoo\.com\/v10\/finance\/quote
 });
 
 const extra = process.env.WATCHLIST ? "&watchlist=" + encodeURIComponent(process.env.WATCHLIST) : "";
-await page.goto(`http://localhost:${PORT}/index.html?batch=1&direct=1${extra}`, { waitUntil: "domcontentloaded" });
+await page.goto(`http://127.0.0.1:${PORT}/index.html?batch=1&direct=1${extra}`, { waitUntil: "domcontentloaded" });
 
 const deadline = Date.now() + 75 * 60 * 1000;
 let last = -1;
