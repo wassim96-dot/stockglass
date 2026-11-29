@@ -296,12 +296,34 @@ def spark(path):
     W, Hh = 300, 60; n = len(pts) - 1; y = lambda v: Hh - 6 - (v - lo) / (hi - lo) * (Hh - 12)
     line = lambda j, c: '<path d="' + "".join(("M" if i == 0 else "L") + f"{6 + i * (W - 12) / n:.1f} {y(p[j]):.1f}" for i, p in enumerate(pts) if num(p[j])) + f'" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
     return f'<svg class="sp" viewBox="0 0 {W} {Hh}" preserveAspectRatio="none" role="img" aria-label="Average scores over time"><line x1="0" x2="{W}" y1="{y(5):.1f}" y2="{y(5):.1f}" stroke="rgba(150,190,240,.25)" stroke-dasharray="3 4"/>{line(1, "var(--lt)")}{line(2, "var(--tm)")}</svg><p class="sub"><span style="color:var(--lt)">— average long-term</span> · <span style="color:var(--tm)">— average timing</span> · scale {lo + .3:.1f}–{hi - .3:.1f}</p>'
+HZ_ORDER = (("start", "Since the start"), ("month", "Last month"), ("week", "Last week"))
+def hz_groups():
+    """Horizons grouped by their first run, longest first; each group = (keys, labels). An unavailable horizon stays alone."""
+    out = []
+    for k, nm in HZ_ORDER:
+        if H[k]["available"] and out and H[out[-1][0][0]]["available"] and H[out[-1][0][0]]["from"] == H[k]["from"]:
+            out[-1][0].append(k); out[-1][1].append(nm)
+        else: out.append(([k], [nm]))
+    return out
+def sections_html():
+    html_ = ""
+    for keys, names in hz_groups():
+        nts, seen = [], set()
+        for k in keys:
+            t = notes_for(k).strip()
+            if t and t not in seen: seen.add(t); nts.append(t)
+        last = keys[-1]   # the shortest horizon of the group: its data are the same as the others'
+        html_ += section(H[last], label=" · ".join(names), also=[k for k in keys if k != last], nt="\n".join(nts))
+    return html_
+def nav_html():
+    return "".join(f'<a href="#{keys[-1]}">{" · ".join(names)}</a>' for keys, names in hz_groups())
 def notes_for(k):
     f = getattr(A, f"notes_{k}") or (A.notes if k == "week" else None)
     return open(f, encoding="utf-8").read() if f and os.path.exists(f) else ""
 KN = {"equity": "Stocks", "fund": "ETFs", "index": "Indices", "crypto": "Crypto"}
-def section(h):
-    k = h["key"]; nt = notes_for(k)
+def section(h, label=None, also=(), nt=None):
+    k = h["key"]; nt = notes_for(k) if nt is None else nt
+    label = label or h["label"]; anchors = "".join(f'<span id="{a}"></span>' for a in also)
     if not h["available"]:
         why = "Needs at least two weekly runs." if k != "month" else "Needs at least two weekly runs; a full month of history from four weeks on."
         return f'<section class="hz" id="{k}"><h2>{h["label"]}</h2>{f"<div class=c>{nt}</div>" if nt else ""}<p class="sub">{why} Data so far: {len(RUNS)} run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}.</p></section>'
@@ -314,7 +336,7 @@ def section(h):
     aver = "".join(f'<tr><td>{KN[kd]}</td><td>{f1(a["lt_was"])} → <b style="color:{col(a["lt_now"])}">{f1(a["lt_now"])}</b></td><td>{f1(a["tm_was"])} → <b style="color:{col(a["tm_now"])}">{f1(a["tm_now"])}</b></td><td>{pc(a.get("px")) or "–"}</td></tr>' for kd, a in h["averages"].items())
     tw, tn = h["tiers_was"], h["tiers_now"]
     tiers = " · ".join(f'{n} {tw[n]}→{tn[n]}' for n in tn if tw[n] or tn[n])
-    body = f'<div class="c"><h3>Watchlist averages</h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>Avg price</th></tr>{aver}</table></div><p class="sub">Long-term labels: {tiers}</p>{spark(h["path"]) if k != "week" else ""}</div>'
+    body = f'<div class="c"><h3>Watchlist averages</h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>Avg price</th></tr>{aver}</table></div><p class="sub">Long-term labels: {tiers}</p>{spark(h["path"]) if h["runs"] > 2 else ""}</div>'
     grid = (card("Long-term score up", ul(mv(h["lt_up"], "dlt", "lt"), "No rise.")) + card("Long-term score down", ul(mv(h["lt_down"], "dlt", "lt"), "No fall."))
             + card("Timing up", ul(mv(h["tm_up"], "dtm", "tm"), "No rise.")) + card("Timing down", ul(mv(h["tm_down"], "dtm", "tm"), "No fall."))
             + card("Best price change", ul(pxl(h["px_up"]), "∅")) + card("Worst price change", ul(pxl(h["px_down"]), "∅")))
@@ -329,7 +351,7 @@ def section(h):
     if h["added"] or h["removed"]: extra = f'<p class="sub">{"Added: " + ", ".join(h["added"]) + ". " if h["added"] else ""}{"Removed: " + ", ".join(h["removed"]) + "." if h["removed"] else ""}</p>'
     fa, fb = fear_at(h["from"]), fear_at(h["to"])
     fl = (f'<p class="sub">Market fear: VIX {fa["vix"]:.1f} → {fb["vix"]:.1f} · fear score {fa["score"]:.1f} → {fb["score"]:.1f} ({e(fb["label"]).lower()}' + (f'; phase {e(fa.get("phase_label") or "?").lower()} → {e(fb["phase_label"]).lower()}' if fb.get("phase_label") else "") + ')</p>' if fa and fb else "")
-    return f'<section class="hz" id="{k}"><h2>{h["label"]} <span class="sub">{sub}</span></h2>{f"<div class=c>{nt}</div>" if nt else ""}{fl}{body}<div class="g2">{grid}</div>{extra}</section>'
+    return f'<section class="hz" id="{k}">{anchors}<h2>{label} <span class="sub">{sub}</span></h2>{f"<div class=c>{nt}</div>" if nt else ""}{fl}{body}<div class="g2">{grid}</div>{extra}</section>'
 
 wkrows = {x["sym"]: x for x in (H["week"].get("rows") or [])}; strows = {x["sym"]: x for x in (H["start"].get("rows") or [])}
 tables = ""
@@ -352,7 +374,12 @@ def tcard(t):
         x = c[hk]; bits = [f"long-term {dl(x['lt'])}" if num(x["lt"]) and abs(x["lt"]) >= .05 else "", f"timing {dl(x['tm'])}" if num(x["tm"]) and abs(x["tm"]) >= .05 else "", f"price {pc(x['px'])}" if num(x["px"]) else ""]
         bits = [b for b in bits if b]
         return f'<span class="hz2"><em>{nm}</em> {" · ".join(bits) if bits else "<span class=sub>no change</span>"}</span>' if (H[hk]["available"]) else ""
-    hz = "".join(ch(hk, nm) for hk, nm in (("week", "Week"), ("month", "Month"), ("start", "Since start")))
+    hz, seen = "", set()   # one chip per distinct period (week, month and start can share the same first run)
+    for hk, nm in (("week", "Week"), ("month", "Month"), ("start", "Since start")):
+        if H[hk]["available"] and H[hk]["from"] in seen: continue
+        if H[hk]["available"]: seen.add(H[hk]["from"])
+        if hk == "month" and H["start"]["available"] and H["month"]["available"] and H["start"]["from"] == H["month"]["from"]: nm = "Since start"
+        hz += ch(hk, nm)
     grs = sorted(t["groups"].items(), key=lambda g: -g[1][0])
     gtxt = " · ".join(f'{e(n)} <b style="color:{col(v[0])}">{v[0]:.1f}</b>{dl(v[1])}' for n, v in grs)
     def mv(lst, cls): return "; ".join(f'{e(a)} {e(b)} → {e(n)}' for a, b, n, _ in lst)
@@ -414,6 +441,7 @@ if FN:
     fc = "var(--good)" if FN["score"] >= 6.5 else "var(--bad)" if FN["score"] <= 4.5 else "var(--warn)"
     chg = []
     for hk, nm in (("week", "1 week"), ("start", "since start")):
+        if hk == "start" and H["week"]["available"] and H["start"]["available"] and H["start"]["from"] == H["week"]["from"]: continue
         fb = fear_at(H[hk]["from"]) if H[hk]["available"] else None
         if fb: chg.append(f'VIX {nm} {FN["vix"] - fb["vix"]:+.1f}')
     try:
@@ -491,9 +519,9 @@ body{{font-size:15px;line-height:1.5}}
 </style>
 <div class="w">
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
-<nav class="nav"><a href="#start">Since the start</a><a href="#month">Last month</a><a href="#week">Last week</a><a href="#each">Each ticker</a><a href="#all">All scores</a></nav>
+<nav class="nav">{nav_html()}<a href="#each">Each ticker</a><a href="#all">All scores</a></nav>
 <div class="g2">{card("Worth a closer look", watch_html, "Long-term ≥ 6.2 with timing ≥ 6.2 or up 1+ point this week. Scores: long-term · timing.")}{card("Alerts", alert_html, "Earnings within 14 days and data warnings.")}{fear_card}{credit_card}{crypto_card}</div>
-{section(H["start"])}{section(H["month"])}{section(H["week"])}
+{sections_html()}
 <h2 id="each">Each ticker <span class="sub">interpretation · score changes · groups · indicators that moved</span></h2>{interp_note}{cards}
 <h2 id="all">All scores <span class="sub">change vs last week · since start</span></h2>{tables}
 <p class="ft">Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Scores from the weekly GitHub run of StockGlass (Yahoo Finance, SEC, Nasdaq). Rule-based screen on public data, not investment advice.</p>
