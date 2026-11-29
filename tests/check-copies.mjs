@@ -1,7 +1,7 @@
 // Copy check (27 Nov 2026): the rules that live in several files must give the same answers. No network.
 // Runs each copy on the same inputs (the saved data files plus synthetic variants that reach every branch) and lists
 // every input where two copies disagree. In the repo (CI):
-//   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, liveFear, fearAt
+//   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, onchainFlows, liveFear, fearAt
 //   creditRead in index.html ↔ today.html ↔ scripts/weekly_review.py credit_read
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
@@ -97,6 +97,14 @@ export function fixtures() {
     BTC.push([{ ...btc, rows }, cut ? null : fund, fngAt(cut)]);
   }
   BTC.push([CH.assets.eth, null, null], [null, null, null]);
+  // on-chain flows (29 Nov 2026): exchange flows cut at several dates, synthetic stablecoin paths around the ±2% lines
+  const OC = [], st = CH.stables || [];
+  for (const cut of ["2021-11-10", "2022-06-18", "2022-11-12", "2024-03-14", "2025-04-08", null]) {
+    for (const a of ["btc", "eth"]) { const A = CH.assets[a]; if (!A) continue; OC.push([{ ...A, rows: cut ? A.rows.filter(r => r[0] <= cut) : A.rows }, null, a.toUpperCase()]); }
+  }
+  for (const g of [-0.07, -0.021, -0.019, 0, 0.019, 0.021, 0.06]) OC.push([null, Array.from({ length: 120 }, (_, i) => ["2026-" + String(i).padStart(3, "0"), 1000 * Math.pow(1 + g, i / 30) + 0.37]), null]);
+  if (st.length) OC.push([CH.assets.btc, st, "BTC"], [null, st.slice(0, 80), null]);
+  OC.push([null, null, null]);
   const R = MH.rows, c = Object.fromEntries(MH.columns.map((k, i) => [k, i]));
   for (let i = R.length - 60; i < R.length; i++) LIVE.push([{ columns: MH.columns, rows: R.slice(0, i) },
     { date: R[i][c.date], vix: R[i][c.vix], vix3m: R[i][c.vix3m], spx: R[i][c.spx], credit: R[i][c.credit] }, R[i][c.phase]]);
@@ -109,7 +117,7 @@ export function fixtures() {
       hy: { value: 3.72, date: sd, chg_1w: 0.29, chg_4w: 0.54, pct_3y: 97 }, ig: { value: 0.98, date: sd, chg_1w: 0.06, chg_4w: null, pct_3y: 88 }, ccc: { value: 14.05, date: sd, chg_4w: 0.84 } } },
       { HYG: h, LQD: l, IEF: i, t: 1795793000000 }]);
   CL.push([base, { HYG: 78, LQD: 107, IEF: 95 }], [null, null]);
-  return { F, CC, RGs, BTC, LIVE, CL, MH };
+  return { F, CC, RGs, BTC, OC, LIVE, CL, MH };
 }
 
 export function checkCopies({ skill = null, log = console.log } = {}) {
@@ -121,6 +129,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   X.RGs.forEach((rg, i) => { cases.push([`ratesRead #${i}`, G.ratesRead(rg), { fn: "regime.rates_read", args: [rg] }]);
     cases.push([`inflationRead #${i}`, G.inflationRead(rg), { fn: "regime.inflation_read", args: [rg] }]); });
   X.BTC.forEach((a, i) => cases.push([`btcCycle #${i}`, G.btcCycle(...a), { fn: "regime.btc_cycle", args: a }]));
+  X.OC.forEach((a, i) => cases.push([`onchainFlows #${i}`, G.onchainFlows(...a), { fn: "regime.onchain_flows", args: a }]));
   X.LIVE.forEach(([h, live], i) => cases.push([`liveFear ${live.date}`, G.liveFear(h, live), { fn: "regime.live_fear", args: [h, live] }]));
   X.CL.forEach(([cc, live], i) => { const L = G.creditLive(cc, live);
     cases.push([`creditLive #${i}`, L, { fn: "regime.credit_live", args: [cc, live] }]);

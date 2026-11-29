@@ -61,13 +61,17 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   ("→ Positive/Negative/Mixed/Neutral") colours its main value (first number with a sign, decimal, %, ×, pt, bn or /10 within
   the first 60 characters) in the reading's colour; any "x/10" score in a line takes the score-bar scale (red 0 → amber 5 →
   green 10). Counts (`.src`, `.gs`, `.chip`, "6/10 scored") and plain integers (years, "S&P 500") are left alone.
+- On-chain flows (29 Nov 2026, context only): crypto-data.mjs adds Coin Metrics FlowInExNtv / FlowOutExNtv / SplyExNtv and DefiLlama
+  total stablecoin supply (`stables`, million USD, 4 years); `onchainFlows(A, stables, unit)` gives the "On-chain flows" lines in the BTC
+  Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Nansen positioning and
+  cohort flows exist only in the skill (connector at run time). The job drops a trailing day that lacks MVRV (Coin Metrics publishes price first).
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together
 | Logic | Copies |
 |---|---|
 | `creditRead` (credit window) | `index.html`, `today.html`, `scripts/weekly_review.py` (`credit_read`), skill `scripts/render.py` |
-| fear / zones / rates / inflation / BTC cycle | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`) |
+| fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`) |
 | glossary | `data/glossary.json` = skill `assets/glossary.json`; popover code `regime.js glossInit` = skill `assets/gloss.js` |
 | folding cards | `regime.js foldInit` = skill `assets/fold.js` (cards start open, arrow top right, state in localStorage) |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |

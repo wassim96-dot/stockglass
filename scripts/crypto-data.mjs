@@ -18,6 +18,8 @@ for (const a of assets) {
   const rows = []; let url = `https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=${a}&metrics=${METRICS.join(",")}&frequency=1d&start_time=2010-01-01&page_size=10000&ignore_unsupported_errors=true&ignore_forbidden_errors=true`;
   try {
     while (url) { const j = await get(url); for (const d of j.data || []) rows.push([d.time.slice(0, 10), ...METRICS.map(m => d[m] != null ? +(+d[m]).toPrecision(8) : null)]); url = j.next_page_url || null; await new Promise(r => setTimeout(r, 700)); }
+    // Coin Metrics publishes the newest day with price only for a while: drop trailing days missing MVRV that earlier days have (29 Nov 2026)
+    const mi = METRICS.indexOf("CapMVRVCur") + 1; while (rows.length > 1 && rows.at(-1)[mi] == null && rows.some(r => r[mi] != null)) rows.pop();
     const have = METRICS.filter((m, k) => rows.some(r => r[k + 1] != null));
     const old = prev.assets?.[a];
     if (old?.rows?.length && rows.length < 0.9 * old.rows.length) throw Error(`only ${rows.length} days (had ${old.rows.length}): an incomplete answer`);
