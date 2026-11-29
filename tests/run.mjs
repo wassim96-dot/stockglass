@@ -105,22 +105,6 @@ section("Minervini trend template");
   }
 }
 
-// 6. network helper (local server only): a stalled answer times out, dead routes are dropped
-section("network helper (scripts/lib/net.mjs)");
-{
-  const http = await import("node:http"), { fetchText, Routes } = await import(P("scripts/lib/net.mjs"));
-  const srv = http.createServer((q, r) => { r.writeHead(200, { "content-type": "application/json" }); r.write("{"); }).listen(0);   // headers, then nothing
-  await new Promise(r => srv.once("listening", r));
-  const t0 = Date.now(); let e = null;
-  try { await fetchText(`http://127.0.0.1:${srv.address().port}/`, { timeout: 1500 }); } catch (x) { e = x; }
-  const s = (Date.now() - t0) / 1000;
-  ok(e && s < 4, `a server that sends headers then stalls is cut at the timeout (${s.toFixed(1)} s)`);
-  const R = new Routes(["a", "b"], { maxStrikes: 2, timeout: 500 }); let calls = 0;
-  for (let i = 0; i < 5; i++) await R.get("u", () => undefined, { wrap: () => { calls++; return "http://127.0.0.1:1/"; } });
-  ok(calls === 4, `two dead routes are dropped after 2 failures each (${calls} calls for 5 requests)`);
-  srv.close(); srv.closeAllConnections?.();
-}
-
 // 6c. the weekly batch server (scripts/run-watchlist.mjs) serves the pages and data, never a dot-path, and survives a bad request
 section("batch server (scripts/run-watchlist.mjs)");
 {
@@ -141,6 +125,22 @@ section("batch server (scripts/run-watchlist.mjs)");
     ok(st["/%"] === 400, `a malformed request gets 400 and the server keeps running (${st["/%"]}, then ${st["/index.html"]})`);
     srv.close(); srv.closeAllConnections?.();
   }
+}
+
+// 6. network helper (local server only): a stalled answer times out, dead routes are dropped
+section("network helper (scripts/lib/net.mjs)");
+{
+  const http = await import("node:http"), { fetchText, Routes } = await import(P("scripts/lib/net.mjs"));
+  const srv = http.createServer((q, r) => { r.writeHead(200, { "content-type": "application/json" }); r.write("{"); }).listen(0);   // headers, then nothing
+  await new Promise(r => srv.once("listening", r));
+  const t0 = Date.now(); let e = null;
+  try { await fetchText(`http://127.0.0.1:${srv.address().port}/`, { timeout: 1500 }); } catch (x) { e = x; }
+  const s = (Date.now() - t0) / 1000;
+  ok(e && s < 4, `a server that sends headers then stalls is cut at the timeout (${s.toFixed(1)} s)`);
+  const R = new Routes(["a", "b"], { maxStrikes: 2, timeout: 500 }); let calls = 0;
+  for (let i = 0; i < 5; i++) await R.get("u", () => undefined, { wrap: () => { calls++; return "http://127.0.0.1:1/"; } });
+  ok(calls === 4, `two dead routes are dropped after 2 failures each (${calls} calls for 5 requests)`);
+  srv.close(); srv.closeAllConnections?.();
 }
 
 // 7. copies of shared rules
