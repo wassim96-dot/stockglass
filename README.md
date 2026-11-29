@@ -20,6 +20,19 @@ Rule-based screen on public data, not investment advice.
 
 The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; crypto on-chain data and exchange flows from Coin Metrics Community, stablecoin supply from DefiLlama; statements from SEC EDGAR; credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
 
+### Data sources and terms
+
+This is a personal, non-commercial project. The data in `data/` is fetched from these sources and stays theirs:
+
+- **FRED**: this product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis ([terms](https://fred.stlouisfed.org/docs/api/terms_of_use.html)). The ICE BofA spread series are © ICE Data Indices; third-party series may be used beyond personal use only with their owner's permission.
+- **Yahoo Finance**: prices and fundamentals for personal use; not an official API.
+- **Coin Metrics Community**: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), credited on the page.
+- **DefiLlama** (stablecoin supply), **OKX** (funding rates), **alternative.me** (Crypto Fear & Greed, credited next to the data): under each site's terms.
+- **US Treasury, BLS, BEA**: US government data (public domain).
+- **Font**: Inter, self-hosted in `fonts/` (SIL Open Font License 1.1); the pages make no request to Google Fonts.
+
+Rule-based screen, not investment advice.
+
 ## Scheduled jobs (GitHub Actions)
 
 | Job | When (Paris time, GitHub often starts late) | What it saves |
