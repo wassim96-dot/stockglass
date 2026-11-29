@@ -97,7 +97,7 @@ let RUNS=[],DATA={},cur=null;
 $("theme").onclick=()=>{const t=light()?"dark":"light";document.documentElement.dataset.theme=t;store("sg_theme",t);render()};
 
 const fmtD=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-const money=(v,c)=>isN(v)?(({USD:"$",EUR:"€",GBP:"£",CHF:"CHF ",SEK:"kr "})[c]||(c?c+" ":""))+v.toLocaleString("en-US",{maximumFractionDigits:v<10?3:2}):"∅";
+const money=(v,c)=>isN(v)?(({USD:"$",EUR:"€",GBP:"£",CHF:"CHF ",SEK:"kr "})[c]||(c?esc(c)+" ":""))+v.toLocaleString("en-US",{maximumFractionDigits:v<10?3:2}):"∅";
 const pct=v=>isN(v)?`<span class="d ${v>=0?"u":"n"}">${v>=0?"+":""}${v.toFixed(1)}%</span>`:"";
 const delta=v=>isN(v)&&Math.abs(v)>=0.05?`<span class="d ${v>0?"u":"n"}">${v>0?"▲":"▼"}${Math.abs(v).toFixed(1)}</span>`:"";
 
@@ -110,7 +110,7 @@ async function init(){
  $("run").innerHTML=RUNS.slice().reverse().map(d=>`<option value="${d}">${fmtD(d)}</option>`).join("");
  $("run").onchange=e=>{cur=e.target.value;render()};$("sort").onchange=render;$("f").oninput=render;$("kind").onchange=render;
  $("csv").onclick=()=>{const R=rows(),H=["ticker","name","currency","price","chg_1w","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
-  const q=v=>v==null?"":/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v);
+  const q=v=>{if(v==null)return"";let t=String(v);if(/^[=+\-@\t\r]/.test(t)&&typeof v!=="number")t="'"+t;return/[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};   // a text cell starting with = + - @ would run as a formula in Excel
   const t=[H.join(","),...R.map(x=>[x.sym,x.name,x.cur,x.price,x.chg_1w,x.lt,x.dlt,x.long_term.label,x.tm,x.dtm,x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`watchlist-${cur}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),300)};
  render()}

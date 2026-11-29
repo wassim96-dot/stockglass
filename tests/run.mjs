@@ -121,6 +121,24 @@ section("network helper (scripts/lib/net.mjs)");
   srv.close(); srv.closeAllConnections?.();
 }
 
+// 6b. strings from relay answers never reach the page as HTML (29 Nov 2026): money() escapes an unknown currency, the
+// Yahoo currency is accepted only as an ISO code, CSV cells that start like a formula are quoted
+section("relay strings");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), HI = fs.readFileSync(P("history.html"), "utf8");
+  const line = (src, re) => (src.match(re) || [""])[0];
+  const evil = '<img src=x onerror=alert(1)>';
+  const ixCode = [line(IX, /^const esc=.*$/m), line(IX, /^const CUR=.*$/m), line(IX, /^const money=.*$/m)].join("\n");
+  const m1 = vm.runInNewContext(ixCode + "\nmoney", { isN: v => typeof v === "number" && isFinite(v) });
+  ok(!m1(1.5, evil).includes("<") && m1(1.5, "EUR").startsWith("€"), "index.html money(): unknown currency escaped, known ones kept");
+  ok(/S\.cur=\/\^\(\?:\[A-Z\]\{3\}\|GBp\|GBX\)\$\/\.test\(m\.currency\)/.test(IX), "index.html: Yahoo currency accepted only as an ISO code");
+  const hiCode = [line(HI, /^const esc=.*$/m), line(HI, /^const money=.*$/m)].join("\n");
+  const m2 = vm.runInNewContext(hiCode + "\nmoney", { isN: v => typeof v === "number" && isFinite(v) });
+  ok(!m2(1.5, evil).includes("<") && m2(1.5, "USD").startsWith("$"), "history.html money(): unknown currency escaped");
+  const q = vm.runInNewContext(line(HI, /const q=v=>.*?;   \/\//).replace(/;   \/\/$/, "") + "\nq", {});
+  ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
+}
+
 // 7. copies of shared rules
 section("copies of shared rules");
 {
