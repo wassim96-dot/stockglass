@@ -105,6 +105,28 @@ section("Minervini trend template");
   }
 }
 
+// 6c. the weekly batch server (scripts/run-watchlist.mjs) serves the pages and data, never a dot-path, and survives a bad request
+section("batch server (scripts/run-watchlist.mjs)");
+{
+  const src = fs.readFileSync(P("scripts/run-watchlist.mjs"), "utf8");
+  const blk = (src.match(/const server = http\.createServer\([\s\S]*?\}\)\.listen\(PORT, "127\.0\.0\.1"\);/) || [""])[0];
+  ok(blk, "server listens on 127.0.0.1 only");
+  if (blk) {
+    const http = await import("node:http");
+    const TYPES = { ".html": "text/html", ".json": "application/json", ".js": "text/javascript", ".txt": "text/plain" };
+    const srv = vm.runInNewContext(blk.replace('.listen(PORT, "127.0.0.1");', ".listen(0, '127.0.0.1');") + "\nserver", { http, fs, path, ROOT, TYPES, URL });
+    await new Promise(r => srv.once("listening", r));
+    const port = srv.address().port, raw = p => new Promise(res => {
+      const q = http.request({ host: "127.0.0.1", port, path: p, method: "GET" }, r => { r.resume(); r.on("end", () => res(r.statusCode)); });
+      q.on("error", () => res("error")); q.end(); });
+    const st = {}; for (const p of ["/index.html", "/regime.js", "/data/market.json", "/watchlist.txt", "/.git/config", "/.git/HEAD", "/%2egit/config", "/.github/workflows/tests.yml", "/data/../.git/config", "/%", "/index.html"]) st[p] = await raw(p);
+    ok(st["/index.html"] === 200 && st["/regime.js"] === 200 && st["/data/market.json"] === 200 && st["/watchlist.txt"] === 200, "pages, scripts and data are served");
+    ok(["/.git/config", "/.git/HEAD", "/%2egit/config", "/.github/workflows/tests.yml", "/data/../.git/config"].every(p => st[p] === 404), "dot-paths (.git, .github) answer 404");
+    ok(st["/%"] === 400, `a malformed request gets 400 and the server keeps running (${st["/%"]}, then ${st["/index.html"]})`);
+    srv.close(); srv.closeAllConnections?.();
+  }
+}
+
 // 6. network helper (local server only): a stalled answer times out, dead routes are dropped
 section("network helper (scripts/lib/net.mjs)");
 {
