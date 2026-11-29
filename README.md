@@ -18,7 +18,7 @@ Rule-based screen on public data, not investment advice.
 | `today.html` | The daily Minervini check of the watchlist (`watchlist.txt`): who meets the template and what changed. |
 | `history.html` | Past weekly watchlist runs and how the scores moved. |
 
-The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; statements from SEC EDGAR; credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
+The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; crypto on-chain data and exchange flows from Coin Metrics Community, stablecoin supply from DefiLlama; statements from SEC EDGAR; credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
 
 ## Scheduled jobs (GitHub Actions)
 

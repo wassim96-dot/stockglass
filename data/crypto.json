@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28T08:58:10.526Z",
+ "updated": "2026-11-29T01:07:10.721Z",
  "method": "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 8.5, bull 6, bear 3.5, distribution 3.5; timing: 6.5, 6, 4, 5.",
  "phases": {
   "accumulation": {
@@ -89,7 +89,7 @@
     "min_days": 7,
     "max_days": 310
    },
-   "funding_annual": 3.5
+   "funding_annual": 4.2
   },
   "eth": {
    "date": "2026-11-27",
@@ -182,22 +182,22 @@
     "min_days": 6,
     "max_days": 314
    },
-   "funding_annual": 1.7
+   "funding_annual": 2.3
   },
   "near": {
-   "date": "2026-11-27",
-   "price": 3.0165197,
-   "ma200": 2.78672,
+   "date": "2026-11-28",
+   "price": 2.9574408,
+   "ma200": 2.7935,
    "above_200d": true,
-   "ret_1y": 58.2,
+   "ret_1y": 57.4,
    "phase": "bear",
    "phase_source": "Bitcoin's cycle (no on-chain data for this coin)",
-   "funding_annual": 5.5,
+   "funding_annual": 5.7,
    "phase_age": {
     "since": "2026-11-12",
     "days": 16,
     "price_at_start": 3.4120815,
-    "change_since_start": -11.6
+    "change_since_start": -13.3
    },
    "past_accumulation": {
     "episodes": [
@@ -245,7 +245,7 @@
   }
  },
  "fng": {
-  "date": "2026-11-28",
-  "value": 10
+  "date": "2026-11-29",
+  "value": 11
  }
 }
