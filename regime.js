@@ -250,6 +250,38 @@
       document.querySelectorAll(".m[data-k]:not([data-g])").forEach(el => { if (G[el.dataset.k]) el.dataset.g = el.dataset.k; });
       [...document.querySelectorAll(".cws h4:not([data-g]),.fw h4:not([data-g]),.cw h3>span:first-child:not([data-g]),.cw>h3:not([data-g]),#mrp>h3:not([data-g]),#btcp>h3:not([data-g]),.gl-t:not([data-g]),.grp .gh h3:not([data-g]),.snm:not([data-g]),.br>span:first-child:not([data-g]),.tile h3:not([data-g]),.tile>b:not([data-g])")].reverse().forEach(el => { const k = el.querySelector("[data-g]") ? null : find(el.textContent); el.dataset.g = k || ""; });
       document.querySelectorAll('[data-g=""]').forEach(el => el.removeAttribute("data-g"));
+      tint();
+    };
+    // Colour the main value of every line that ends with a reading ("→ Positive / Negative / Mixed / Neutral", 29 Nov 2026):
+    // a score "x/10" takes the score-bar scale (red 0 → amber 5 → green 10), any other value the reading's colour.
+    const VAL = /(?<![\w.,:\-–\/])[−+-]?(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?(?:\s?(?:\/10|%(?:\/yr?)?|×|pt|bp|bn|M)(?![a-z]))?(?![\w\-–\/:])/g;
+    const scale = s => { const h = s <= 5 ? 4 + s / 5 * 44 : 48 + (s - 5) / 5 * 102, lt = document.documentElement.dataset.theme === "light";
+      return `hsl(${h.toFixed(0)} ${lt ? "72% 32%" : "88% 64%"})`; };
+    const tint = () => {
+      for (const r of document.querySelectorAll('b[style*="color"],span.tag[style*="color"]')) {
+        const p = r.parentElement, prev = r.previousSibling;
+        if (!p || p.dataset.tv || !prev || prev.nodeType !== 3 || !/→\s*$/.test(prev.data)) continue;
+        p.dataset.tv = "1";
+        const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, off = 0;   // only a value near the start of the line (prose further on is left as is)
+        while ((n = w.nextNode())) {
+          if (r.contains(n) || n.parentElement.closest(".tv,[style*='color'],.ts,.hz")) { if (n === prev) break; off += n.data.length; continue; }
+          const t = n === prev ? n.data.replace(/→\s*$/, "") : n.data, m = [...t.matchAll(VAL)].find(v => /[−+$€£.%×]|\/10|pt|bp|bn|M$/.test(v[0]));   // a plain integer (a year, "S&P 500") is not a value
+          if (m && off + m.index > 60) break;
+          if (m) { const sp = document.createElement("span"), x = m[0], s10 = /\/10$/.test(x) ? parseFloat(x.replace(/[^\d.]/g, "")) : null;
+            sp.className = "tv"; sp.textContent = x; sp.style.cssText = `color:${s10 != null && s10 <= 10 ? scale(s10) : r.style.color};font-weight:650`;
+            const rest = n.splitText(m.index); rest.data = rest.data.slice(x.length); n.parentNode.insertBefore(sp, rest); break; }
+          if (n === prev) break;
+          off += n.data.length;
+        }
+      }
+      // every other "x/10" score in a line (summary lines, saved readings) takes the score-bar scale too
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: x => /\d\/10\b/.test(x.data) && !x.parentElement.closest(".tv,script,style,svg,.ring,.sc,.br,.src,.gs,.chip,button,#gpop,[data-g]:not(p)") ? 1 : 3 });   // counts ("6/10 scored", "4/10 checks") stay as they are
+      const hits = []; let q; while ((q = tw.nextNode())) hits.push(q);
+      for (const x of hits) { let node = x, m;
+        while (node && (m = node.data.match(/(?<![\w.])(\d{1,2}(?:\.\d)?)\/10\b/))) {
+          const sp = document.createElement("span"); sp.className = "tv"; sp.textContent = m[0]; sp.style.cssText = `color:${scale(+m[1])};font-weight:650`;
+          const rest = node.splitText(m.index); rest.data = rest.data.slice(m[0].length); node.parentNode.insertBefore(sp, rest); node = rest; }
+      }
     };
     document.addEventListener("click", ev => {
       if (ev.target.closest("#gpop .x")) { pop.hidden = true; return; }

@@ -57,6 +57,10 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   chip (short "yrs"/"wk" ≤ 430 px) + label, explanation full width below; Score by group two columns (name · value, thin bar under);
   a short context answer (≤ 60 chars, one `<p>`) shows "Label value" on one line (`.fwi`); header: sector chip only (industry in
   its tooltip), day change beside the price.
+- Value colours (29 Nov 2026, `glossInit` → `tint()`, so both pages and the skill get it): a line ending in a reading
+  ("→ Positive/Negative/Mixed/Neutral") colours its main value (first number with a sign, decimal, %, ×, pt, bn or /10 within
+  the first 60 characters) in the reading's colour; any "x/10" score in a line takes the score-bar scale (red 0 → amber 5 →
+  green 10). Counts (`.src`, `.gs`, `.chip`, "6/10 scored") and plain integers (years, "S&P 500") are left alone.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together
