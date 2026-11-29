@@ -187,6 +187,21 @@ section("relay strings");
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
 }
 
+// 6f. Watchlist Review (scripts/weekly_review.py): horizons that start from the same run share one section (no repeated cards)
+section("watchlist review");
+{
+  const out = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "sg-review-"));
+  const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
+  if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
+    const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
+    const froms = new Set(Object.values(rj.horizons).filter(h => h.available).map(h => h.from));
+    const cards = (html.match(/<h3>Long-term score up/g) || []).length;
+    ok(cards === froms.size, `one set of cards per distinct period (${cards} for ${froms.size} distinct start run${froms.size === 1 ? "" : "s"})`);
+    ok(["start", "month", "week"].every(k => html.includes(`id="${k}"`)), "the #start, #month and #week links still land on a section");
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+}
+
 // 7. copies of shared rules
 section("copies of shared rules");
 {
