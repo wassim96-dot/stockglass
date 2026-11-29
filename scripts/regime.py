@@ -9,6 +9,7 @@ readings (last close, a week ago) for comparison.
   fear_zone(F), credit_zone(cc)   plain, colour-coded readings vs history (near a bottom, bull run, bearish risk); not forecasts
   rates_read(rg), inflation_read(rg)   Market Regime lines from StockGlass data/regime.json
   btc_cycle(asset, funding, fng)       BTC Cycle panel (unscored), from data/crypto-history.json
+  onchain_flows(asset, stables, unit)  on-chain flow lines (exchange flows, stablecoin supply; unscored)
 """
 import math
 
@@ -235,3 +236,33 @@ def btc_cycle(A, funding=None, fng=None):
             "note": S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", "lines": L,
             "flags": {"valuation_zone": valZ, "stress": stress, "capitulation": capit, "early_setup": early, "confirmed_recovery": recov,
                       "defensive": defen, "expansion": expan, "euphoria": euph}}
+
+# ---------- on-chain flows (29 Nov 2026, context only, same rules as regime.js onchainFlows) ----------
+def _sg(x): return ("+" if x >= 0 else "−")
+def _js_round(x): return int(math.floor(x + 0.5))   # = JS Math.round
+def onchain_flows(A, stables=None, unit=None):
+    L = []; date = None; unit = unit or "coins"
+    if A and A.get("rows") and "FlowInExNtv" in A["columns"]:
+        c = {k: i for i, k in enumerate(A["columns"])}
+        R = [r for r in A["rows"] if r[c["FlowInExNtv"]] is not None and r[c["FlowOutExNtv"]] is not None and (r[c["SplyExNtv"]] or 0) > 0]
+        if len(R) >= 400:
+            n = len(R) - 1
+            net = lambda j: sum(R[k][c["FlowInExNtv"]] - R[k][c["FlowOutExNtv"]] for k in range(j - 6, j + 1))
+            x = lambda j: net(j) / R[j][c["SplyExNtv"]] * 100
+            xn = x(n); h = [x(j) for j in range(max(6, n - 1094), n + 1)]
+            p = sum(1 for v in h if v < xn) / len(h); nv = net(n); ex = R[n][c["SplyExNtv"]]; sp = R[n][c["SplyCur"]] if "SplyCur" in c else None
+            ch = (ex / R[n - 30][c["SplyExNtv"]] - 1) * 100 if n >= 30 else None; date = R[n][0]
+            L.append(("Exchange net flow (7 days)", f"{_sg(nv)}{_js_round(abs(nv)):,} {unit} ({_sg(xn)}{abs(xn):.2f}% of exchange balances) · higher than {_js_round(p * 100)}% of the last 3 years",
+                      "neg" if p >= .9 else "pos" if p <= .1 else "neu",
+                      "unusually large inflows: more coins ready to be sold" if p >= .9 else "unusually large outflows: coins moving to long-term storage" if p <= .1 else "normal range"))
+            if ch is not None:
+                L.append(("Coins on exchanges", f"{_js_round(ex):,} {unit}" + (f" · {ex / sp * 100:.1f}% of supply" if sp else "") + f" · {_sg(ch)}{abs(ch):.1f}% over 30 days",
+                          "pos" if ch <= -2 else "neg" if ch >= 2 else "neu",
+                          "exchange balances falling: less supply ready to sell" if ch <= -2 else "exchange balances rising: more supply ready to sell" if ch >= 2 else "stable"))
+    if stables and len(stables) > 91:
+        m = len(stables) - 1; v = stables[m][1]; c30 = (v / stables[m - 30][1] - 1) * 100; c90 = (v / stables[m - 90][1] - 1) * 100
+        L.append(("Stablecoin supply", f"{v / 1000:.0f} bn $ · {_sg(c30)}{abs(c30):.1f}% over 30 days, {_sg(c90)}{abs(c90):.1f}% over 90 days",
+                  "mix" if c30 <= -2 else "neu",
+                  "money leaving crypto; supply follows demand rather than leading prices" if c30 <= -2 else "more cash parked in crypto; on its own this has not predicted prices" if c30 >= 2 else "flat"))
+        if not date: date = stables[m][0]
+    return {"date": date, "stables_date": stables[-1][0] if stables else None, "lines": L} if L else None

@@ -227,6 +227,35 @@
       flags: { valuation_zone: valZ, stress, capitulation: capit, early_setup: early, confirmed_recovery: recov, defensive: defen, expansion: expan, euphoria: euph } };
   }
 
+  /* ---------- on-chain flows (29 Nov 2026, context only, same rules as scripts/regime.py onchain_flows) ----------
+     Exchange net flow over 7 days vs the last 3 years, coins held on exchanges and their 30-day change (Coin Metrics),
+     total stablecoin supply (DefiLlama). Evidence: exchange inflows came with weaker returns over the next days
+     (Hoang & Baur 2021; Chi, Chu & Hao 2024); stablecoin issuance did not predict prices (Lyons & Viswanath-Natraj 2019). */
+  function onchainFlows(A, stables, unit) {
+    const L = []; let date = null;
+    if (A && A.rows && A.columns.indexOf("FlowInExNtv") >= 0) {
+      const c = {}; A.columns.forEach((k, i) => c[k] = i);
+      const R = A.rows.filter(r => r[c.FlowInExNtv] != null && r[c.FlowOutExNtv] != null && r[c.SplyExNtv] > 0);
+      if (R.length >= 400) {
+        const n = R.length - 1, net = j => { let s = 0; for (let k = j - 6; k <= j; k++) s += R[k][c.FlowInExNtv] - R[k][c.FlowOutExNtv]; return s; };
+        const x = j => net(j) / R[j][c.SplyExNtv] * 100, xn = x(n), h = []; for (let j = Math.max(6, n - 1094); j <= n; j++) h.push(x(j));
+        const p = h.filter(v => v < xn).length / h.length, nv = net(n), ex = R[n][c.SplyExNtv], sp = c.SplyCur != null ? R[n][c.SplyCur] : null;
+        const ch = R[n - 30] ? (ex / R[n - 30][c.SplyExNtv] - 1) * 100 : null; date = R[n][0];
+        L.push(["Exchange net flow (7 days)", `${nv >= 0 ? "+" : "−"}${Math.round(Math.abs(nv)).toLocaleString("en-US")} ${unit || "coins"} (${xn >= 0 ? "+" : "−"}${Math.abs(xn).toFixed(2)}% of exchange balances) · higher than ${Math.round(p * 100)}% of the last 3 years`,
+          p >= .9 ? "neg" : p <= .1 ? "pos" : "neu", p >= .9 ? "unusually large inflows: more coins ready to be sold" : p <= .1 ? "unusually large outflows: coins moving to long-term storage" : "normal range"]);
+        if (ch != null) L.push(["Coins on exchanges", `${Math.round(ex).toLocaleString("en-US")} ${unit || "coins"}${sp ? ` · ${(ex / sp * 100).toFixed(1)}% of supply` : ""} · ${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(1)}% over 30 days`,
+          ch <= -2 ? "pos" : ch >= 2 ? "neg" : "neu", ch <= -2 ? "exchange balances falling: less supply ready to sell" : ch >= 2 ? "exchange balances rising: more supply ready to sell" : "stable"]);
+      }
+    }
+    if (stables && stables.length > 91) {
+      const m = stables.length - 1, v = stables[m][1], c30 = (v / stables[m - 30][1] - 1) * 100, c90 = (v / stables[m - 90][1] - 1) * 100;
+      L.push(["Stablecoin supply", `${(v / 1000).toFixed(0)} bn $ · ${c30 >= 0 ? "+" : "−"}${Math.abs(c30).toFixed(1)}% over 30 days, ${c90 >= 0 ? "+" : "−"}${Math.abs(c90).toFixed(1)}% over 90 days`,
+        c30 <= -2 ? "mix" : "neu", c30 <= -2 ? "money leaving crypto; supply follows demand rather than leading prices" : c30 >= 2 ? "more cash parked in crypto; on its own this has not predicted prices" : "flat"]);
+      if (!date) date = stables[m][0];
+    }
+    return L.length ? { date, stables_date: stables && stables.length ? stables[stables.length - 1][0] : null, lines: L } : null;
+  }
+
   /* ---------- tap-to-explain glossary ---------- */
   function glossInit(G) {
     if (!G || W.__gloss) return; W.__gloss = G;
@@ -293,6 +322,6 @@
     mark(); new MutationObserver(() => { clearTimeout(W.__gm); W.__gm = setTimeout(mark, 120); }).observe(document.body, { childList: true, subtree: true });
   }
 
-  W.SGRegime = { liveFear, fearAt, fearZone, creditZone, creditLive, foldInit, ratesRead, inflationRead, btcCycle, glossInit, PH };
+  W.SGRegime = { liveFear, fearAt, fearZone, creditZone, creditLive, foldInit, ratesRead, inflationRead, btcCycle, onchainFlows, glossInit, PH };
   if (typeof module !== "undefined") module.exports = W.SGRegime;
 })(typeof window !== "undefined" ? window : globalThis);
