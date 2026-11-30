@@ -202,6 +202,18 @@ section("watchlist review");
   fs.rmSync(out, { recursive: true, force: true });
 }
 
+// 6g. Cboe's official VIX file (scripts/lib/net.mjs parseCboe): US dates → ISO, closes kept, junk lines skipped
+section("Cboe VIX file");
+{
+  const { parseCboe } = await import(P("scripts/lib/net.mjs"));
+  const m = parseCboe("DATE,OPEN,HIGH,LOW,CLOSE\r\n01/02/1990,17.24,17.24,17.24,17.24\r\n11/27/2026,24.1,24.5,23.6,23.81\r\nbad,line\r\n11/30/2026,,,,\r\n");
+  ok(m.size === 2 && m.get("1990-01-02") === 17.24 && m.get("2026-11-27") === 23.81, "parseCboe: dates to ISO, closes kept, empty and junk rows skipped");
+  const H = J("data/market-history.json"), c = Object.fromEntries(H.columns.map((k, i) => [k, i])), last = H.rows[H.rows.length - 1];
+  ok(m.get(last[c.date]) === undefined || Math.abs(m.get(last[c.date]) / last[c.vix] - 1) < 0.01, "sample close agrees with the saved history where they overlap");
+  const MF = fs.readFileSync(P("scripts/market-fear.mjs"), "utf8");
+  ok(/volIndex\("VIX", "\^VIX", spx\)/.test(MF) && /volIndex\("VIX3M", "\^VIX3M", spx\)/.test(MF), "market-fear reads VIX and VIX3M through volIndex (Cboe first, Yahoo fills and falls back)");
+}
+
 // 7. copies of shared rules
 section("copies of shared rules");
 {
