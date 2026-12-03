@@ -44,6 +44,10 @@ AZN.ST    # AstraZeneca (Stockholm)
 CS.PA     # AXA
 DG.PA     # Vinci
 HO.PA
+AL2SI.PA
+BESI.AS
+IFX.DE
+ALTAI.PA
 ESSITY-B.ST
 IBE.MC    # Iberdrola
 ROP.SW    # Roche participation shares (replaced ROG.SW in 2026) · top 5 CH
