@@ -96,6 +96,8 @@ PKO.WA    # PKO Bank Polski · top 5 PL
 ALE.WA    # Allegro (e-commerce) · top 5 PL, replaces a 2nd bank
 PZU.WA    # PZU (insurance) · top 5 PL, replaces a 2nd bank
 LPP.WA    # LPP (clothing retail) · top 5 PL, replaces a 2nd bank
+GSK.L
+JEN.DE
 
 # --- Canadian stocks ---
 ABX.TO    # Barrick Mining (TSX; NYSE listing B is the same company)
