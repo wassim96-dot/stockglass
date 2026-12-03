@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03T00:21:07.296Z",
+ "updated": "2026-12-03T05:32:45.262Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -61,7 +61,7 @@
   },
   "cpce": {
    "id": "PCEPILFE",
-   "via": "DBnomics BEA/NIPA-T20804/DPCCRG-M",
+   "via": "FRED PCEPILFE",
    "date": "2026-10-01",
    "month": "Oct 2026",
    "mom": 0.29,
@@ -81,30 +81,30 @@
   }
  },
  "previous": {
-  "updated": "2026-12-02T17:45:29.562Z",
+  "updated": "2026-12-03T00:21:07.296Z",
   "rates": {
    "y2": {
-    "value": 4.74,
-    "date": "2026-11-30",
-    "chg_1w": 0.11,
-    "chg_4w": 0.13,
-    "pct_3y": 89,
+    "value": 4.84,
+    "date": "2026-12-01",
+    "chg_1w": 0.21,
+    "chg_4w": 0.28,
+    "pct_3y": 94,
     "source": "FRED DGS2"
    },
    "y10": {
-    "value": 4.93,
-    "date": "2026-11-30",
-    "chg_1w": 0.01,
-    "chg_4w": -0.05,
-    "pct_3y": 94,
+    "value": 5.06,
+    "date": "2026-12-01",
+    "chg_1w": 0.14,
+    "chg_4w": 0.12,
+    "pct_3y": 97,
     "source": "FRED DGS10"
    },
    "real10": {
-    "value": 2.78,
-    "date": "2026-11-30",
-    "chg_1w": 0.01,
-    "chg_4w": 0.15,
-    "pct_3y": 96,
+    "value": 2.88,
+    "date": "2026-12-01",
+    "chg_1w": 0.09,
+    "chg_4w": 0.28,
+    "pct_3y": 98,
     "source": "FRED DFII10"
    }
   },
@@ -132,7 +132,7 @@
    },
    "pce": {
     "id": "PCEPI",
-    "via": "DBnomics BEA/NIPA-T20804/DPCERG-M",
+    "via": "FRED PCEPI",
     "date": "2026-10-01",
     "month": "Oct 2026",
     "mom": 0.32,
