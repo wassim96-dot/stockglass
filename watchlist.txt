@@ -34,6 +34,8 @@ TE
 UBER
 USAR
 WMT
+LAES
+NET
 
 # --- European stocks ---
 AI.PA     # Air Liquide
@@ -41,6 +43,7 @@ AIR.PA    # Airbus
 AZN.ST    # AstraZeneca (Stockholm)
 CS.PA     # AXA
 DG.PA     # Vinci
+HO.PA
 ESSITY-B.ST
 IBE.MC    # Iberdrola
 ROP.SW    # Roche participation shares (replaced ROG.SW in 2026) · top 5 CH
