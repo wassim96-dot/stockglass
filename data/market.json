@@ -1,13 +1,13 @@
 {
- "date": "2026-12-01",
- "vix": 19.26,
- "vix3m": 20.78,
- "vix_vix3m": 0.927,
- "rv22": 940.8,
- "rv_expected": 433.9,
- "vrp": -62.9,
- "vrp_pct": 13,
- "vix_pct": 65,
+ "date": "2026-12-02",
+ "vix": 18.38,
+ "vix3m": 20.25,
+ "vix_vix3m": 0.908,
+ "rv22": 902.3,
+ "rv_expected": 414.9,
+ "vrp": -77.1,
+ "vrp_pct": 10,
+ "vix_pct": 59,
  "window_years": 10,
  "phase": "after",
  "phase_label": "After fear",
@@ -15,15 +15,15 @@
  "vix_peak": null,
  "risk_flag": false,
  "fading_checks": null,
- "premium_score": 3.5,
+ "premium_score": 3.4,
  "phase_score": 4.5,
  "score": 4.2,
  "label": "Unsupportive",
- "note": "After fear: Stress ended within the last month: returns have been below average in both 2007–2016 and 2016–2026. Variance risk premium (HAR) higher than 13% of the last 10 years.",
+ "note": "After fear: Stress ended within the last month: returns have been below average in both 2007–2016 and 2016–2026. Variance risk premium (HAR) higher than 10% of the last 10 years.",
  "market": {
   "index": "S&P 500",
   "above_200d": true,
-  "ret_24m": 23.7,
+  "ret_24m": 22.9,
   "bear_state": false
  },
  "weights": {
@@ -44,7 +44,7 @@
  },
  "credit_check": {
   "version": 2,
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "spreads": {
    "source": "ICE BofA option-adjusted spreads (FRED), percentage points",
    "hy": {
@@ -71,27 +71,27 @@
   },
   "hy_adj": {
    "series": "HYG vs IEF, rate-adjusted",
-   "chg_1w": 0.16,
-   "chg_4w": -0.38
+   "chg_1w": 0.46,
+   "chg_4w": -0.48
   },
   "ig_adj": {
    "series": "LQD vs IEF, rate-adjusted",
-   "chg_1w": 0.35,
-   "chg_4w": 0.39
+   "chg_1w": 0.67,
+   "chg_4w": 0.15
   },
   "hy": {
    "series": "HYG/IEF",
-   "chg_1w": 0.87,
-   "chg_4w": 0.23
+   "chg_1w": 1.23,
+   "chg_4w": -0.02
   },
   "ust10": {
-   "value": 5.05,
-   "chg_1w": 0.14,
-   "chg_4w": 0.16
+   "value": 5.08,
+   "chg_1w": 0.17,
+   "chg_4w": 0.12
   },
   "spx": {
-   "chg_1w": 2.31,
-   "chg_4w": -1.82
+   "chg_1w": 2.78,
+   "chg_4w": -2.22
   },
   "durations": {
    "HYG": 3.2,
@@ -100,7 +100,6 @@
   },
   "fund_closes": {
    "dates": [
-    "2026-11-10",
     "2026-11-11",
     "2026-11-12",
     "2026-11-13",
@@ -114,10 +113,10 @@
     "2026-11-25",
     "2026-11-27",
     "2026-11-30",
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-02"
    ],
    "HYG": [
-    77.18,
     77.35,
     76.98,
     76.94,
@@ -131,10 +130,10 @@
     76.52,
     76.61,
     76.62,
-    76.24
+    76.24,
+    76.33
    ],
    "LQD": [
-    103.88,
     103.96,
     103.05,
     102.81,
@@ -148,10 +147,10 @@
     104.29,
     104,
     103.97,
-    102.85
+    102.85,
+    102.91
    ],
    "IEF": [
-    91.01,
     90.94,
     90.21,
     90.04,
@@ -165,21 +164,22 @@
     92.06,
     91.66,
     91.63,
-    90.52
+    90.52,
+    90.41
    ],
    "raw_last": {
-    "HYG": 76.24,
-    "LQD": 102.85,
-    "IEF": 90.52
+    "HYG": 76.33,
+    "LQD": 102.91,
+    "IEF": 90.41
    }
   }
  },
  "cnn_fear_greed": {
-  "score": 33,
+  "score": 32,
   "rating": "fear",
   "date": "2026-12-02"
  },
- "updated": "2026-12-02T17:45:16.329Z",
+ "updated": "2026-12-03T00:20:55.386Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
