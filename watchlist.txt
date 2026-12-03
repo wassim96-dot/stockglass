@@ -36,6 +36,9 @@ USAR
 WMT
 LAES
 NET
+SDGR
+RXRX
+GENB
 
 # --- European stocks ---
 AI.PA     # Air Liquide
