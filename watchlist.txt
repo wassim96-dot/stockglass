@@ -39,6 +39,7 @@ NET
 SDGR
 RXRX
 GENB
+GMAB
 
 # --- European stocks ---
 AI.PA     # Air Liquide
