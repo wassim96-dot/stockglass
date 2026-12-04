@@ -273,6 +273,10 @@ section("discovery");
   ok(JSON.stringify(D.parseWikiTable(wiki)) === '[{"sym":"BRK-B","name":"Berkshire","sector":"Financials"},{"sym":"MMM","name":"3M","sector":"Industrials"}]', "Wikipedia table → Yahoo symbols (BRK.B → BRK-B)");
   const csv = 'Fund Holdings as of,"Dec 03, 2026"\n\nTicker,Name,Sector,Asset Class,Market Value,Weight (%),Notional Value,Shares,Price,Location,Exchange,Currency\n"ASML","ASML HOLDING NV","Information Technology","Equity","1","3","1","1","1","Netherlands","Euronext Amsterdam","EUR"\n"NOVO B","NOVO NORDISK","Health Care","Equity","1","2","1","1","1","Denmark","Omx Nordic Exchange Copenhagen A/S","DKK"\n"BP.","BP PLC","Energy","Equity","1","1","1","1","1","United Kingdom","London Stock Exchange","GBP"\n"EUR","EUR CASH","Cash","Cash","1","0","1","1","1","Germany","-","EUR"';
   ok(D.parseIshares(csv).map(r => r.sym).join() === "ASML.AS,NOVO-B.CO,BP.L", "iShares holdings → Yahoo symbols (exchange suffix, spaces and trailing dots), cash rows dropped");
+  const sr = [{ sym: "MEDP", region: "us", name: "Medpace", lt: 7.6, st: 6.4 }, { sym: "SRG.MI", region: "eu", name: "Snam", lt: 5.9, st: null }, { sym: "X", region: "eu", name: "A|B", lt: null, st: null }];
+  const sb = D.summaryBody(sr, today, 7.5);
+  ok(D.summaryTitle(sr, today, 7.5) === "Discovery 2026-12-04: 1 hit" && /\| US \| \[\*\*MEDP\*\*\]\([^)]+\?s=MEDP\) Medpace \| \*\*7\.6\*\* → alert \| 6\.4 \|/.test(sb)
+    && /\| EU \| \[SRG\.MI\][^|]+\| 5\.9 \| ∅ \|/.test(sb) && /A\/B/.test(sb) && sb.endsWith("not investment advice."), "daily summary: one table row per stock, hits in bold, no broken table cells");
   ok(D.watchSet("AAPL  # Apple\n# x\nasml.as\n").has("ASML.AS") && D.watchSet("AAPL # a").size === 1, "watchlist symbols read like the page does");
 }
 

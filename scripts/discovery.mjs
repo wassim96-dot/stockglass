@@ -165,6 +165,19 @@ export function issueBody(r, intradayAt) {
     `Picked by the daily Discovery job (${r.slot}). Rule-based screen, not investment advice.`].join("\n");
 }
 
+// daily summary issue: one table with every stock of the day (hits in bold)
+export function summaryTitle(results, today, thr = THRESHOLD) { const n = results.filter(r => r.lt != null && r.lt >= thr).length; return `Discovery ${today}: ${n} hit${n === 1 ? "" : "s"}`; }
+export function summaryBody(results, today, thr = THRESHOLD) {
+  const f = v => v == null ? "∅" : v.toFixed(1), cell = s => String(s).replace(/\|/g, "/");
+  const rows = results.map(r => { const hit = r.lt != null && r.lt >= thr, b = x => hit ? `**${x}**` : x;
+    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " → alert" : ""} | ${f(r.st)} |`; });
+  const intra = results.some(r => r.intraday);
+  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more = alert.`, "",
+    "| Region | Stock | Long-term | Short-term |", "|---|---|---|---|", ...rows, "",
+    ...(intra ? ["US stocks were scored during the US session (live price, not a close).", ""] : []),
+    "Rule-based screen, not investment advice."].join("\n");
+}
+
 // ---------- commands ----------
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
@@ -204,6 +217,17 @@ async function main() {
       const title = `Discovery: ${r.sym} long-term ${r.lt.toFixed(1)}/10`, body = issueBody(r, r.intraday);
       if (process.env.DISCOVERY_DRY_RUN === "1" || !process.env.GH_TOKEN) { console.log(`[alert, not sent] ${title}`); continue; }
       for (let k = 0; k < 3; k++) { try { execFileSync("gh", ["issue", "create", "-R", process.env.GITHUB_REPOSITORY || REPO, "--title", title, "--body", body], { stdio: "inherit" }); opened.push(r.sym); hist.symbols[r.sym].alerted = { date: today, lt: r.lt }; break; } catch (e) { await sleep(5000); } }
+    }
+    // daily summary: a new issue with the table; yesterday's summary issues (opened by the job) are closed
+    const sT = summaryTitle(results, today), sB = summaryBody(results, today);
+    if (process.env.DISCOVERY_DRY_RUN === "1" || !process.env.GH_TOKEN) console.log(`[summary, not sent] ${sT}\n${sB}`);
+    else {
+      const repo = process.env.GITHUB_REPOSITORY || REPO;
+      try {
+        const open = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100`], { encoding: "utf8" }));
+        for (const i of open) if (/^Discovery \d{4}-\d{2}-\d{2}: /.test(i.title) && !i.pull_request) execFileSync("gh", ["api", "-X", "PATCH", `repos/${repo}/issues/${i.number}`, "-f", "state=closed"], { stdio: "ignore" });
+      } catch (e) { console.log("could not close older summaries:", e.message); }
+      for (let k = 0; k < 3; k++) { try { execFileSync("gh", ["issue", "create", "-R", repo, "--title", sT, "--body", sB], { stdio: "inherit" }); break; } catch (e) { await sleep(5000); } }
     }
     fs.mkdirSync(DDIR, { recursive: true });
     hist.updated = new Date().toISOString();

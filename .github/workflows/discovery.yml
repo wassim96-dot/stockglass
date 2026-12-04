@@ -2,7 +2,7 @@ name: Discovery
 
 # Every day at about 20:00 Paris: 5 US + 5 European stocks that are not on watchlist.txt (S&P 500 + S&P 400, STOXX Europe 600;
 # smart rotation, scripts/discovery.mjs) go through StockGlass's own scoring. A long-term score of 7.5 or more opens a GitHub
-# issue (phone alert). Results: data/discovery/<date>.json and history.json. Stock lists: data/universe/ (refreshed monthly).
+# issue (phone alert), and a daily summary issue lists all 10 with both scores (the previous one is closed). Results: data/discovery/<date>.json and history.json. Stock lists: data/universe/ (refreshed monthly).
 # Change the threshold or the number of stocks per region in the env block below. Run it by hand from Actions → "Run workflow".
 on:
   schedule:
