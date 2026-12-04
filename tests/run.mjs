@@ -214,6 +214,15 @@ section("SEC statements");
   const own = toStatements({ facts: { "ifrs-full": { ProfitLoss: { units: { USD: [d("2024-01-01", "2024-12-31", 5, "20-F", "2025-02-01")] } } },
     nvs: { NetSalesToThirdParties: { units: { USD: [d("2024-01-01", "2024-12-31", 50, "20-F", "2025-02-01")] } } } } }, "NVS");
   ok(own.income.annualReports[0].totalRevenue === "50" && own.revenue_concept === "nvs:NetSalesToThirdParties", "revenue from the company's own concept when no standard one exists");
+  const fb = toStatements({ facts: { "us-gaap": {
+      Revenues: { units: { USD: [d("2024-01-01", "2024-12-31", 100, "10-K", "2025-02-01")] } },
+      SellingAndMarketingExpense: { units: { USD: [d("2024-01-01", "2024-12-31", 7, "10-K", "2025-02-01")] } },
+      GeneralAndAdministrativeExpense: { units: { USD: [d("2024-01-01", "2024-12-31", 3, "10-K", "2025-02-01")] } },
+      LongTermDebt: { units: { USD: [{ end: "2024-12-31", val: 50, form: "10-K", filed: "2025-02-01" }] } },
+      LongTermDebtCurrent: { units: { USD: [{ end: "2024-12-31", val: 5, form: "10-K", filed: "2025-02-01" }] } } },
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: "2025-01-20", val: 900, form: "10-K", filed: "2025-02-01" }] } } } } }, "FB");
+  ok(fb.income.annualReports[0].sellingGeneralAndAdministrative === "10" && fb.balance.annualReports[0].longTermDebt === "45" && fb.balance.annualReports[0].commonStockSharesOutstanding === "900",
+    "fallbacks: SG&A = selling + G&A, long-term debt = total − current, shares from the cover page");
   ok(secTicker("NOVN.SW") === "NVS" && secTicker("BRK-B") === "BRK-B" && [secTicker("AI.PA"), secTicker("BTC-USD"), secTicker("^GSPC")].every(v => v === null), "watchlist symbol → SEC ticker");
 }
 

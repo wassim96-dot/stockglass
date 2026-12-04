@@ -53,12 +53,12 @@ export const MAP = {
     shortTermInvestments: [[G, "ShortTermInvestments"], [G, "MarketableSecuritiesCurrent"], [G, "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], [I, "CurrentInvestments"]],
     currentNetReceivables: [[G, "AccountsReceivableNetCurrent"], [G, "ReceivablesNetCurrent"], [I, "TradeAndOtherCurrentReceivables"]],
     inventory: [[G, "InventoryNet"], [I, "Inventories"]],
-    propertyPlantEquipment: [[G, "PropertyPlantAndEquipmentNet"], [I, "PropertyPlantAndEquipment"]],
+    propertyPlantEquipment: [[G, "PropertyPlantAndEquipmentNet"], [G, "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"], [I, "PropertyPlantAndEquipment"]],
     longTermDebt: [[G, "LongTermDebtNoncurrent"], [G, "LongTermDebtAndCapitalLeaseObligations"], [I, "NoncurrentPortionOfNoncurrentBorrowings"], [I, "LongtermBorrowings"]],
     shortTermDebt: [[G, "DebtCurrent"], [G, "LongTermDebtAndCapitalLeaseObligationsCurrent"], [I, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"]],
-    totalShareholderEquity: [[G, "StockholdersEquity"], [I, "EquityAttributableToOwnersOfParent"]],
+    totalShareholderEquity: [[G, "StockholdersEquity"], [G, "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], [I, "EquityAttributableToOwnersOfParent"], [I, "Equity"]],
     retainedEarnings: [[G, "RetainedEarningsAccumulatedDeficit"], [I, "RetainedEarnings"]],
-    commonStockSharesOutstanding: [[G, "CommonStockSharesOutstanding"], ["dei", "EntityCommonStockSharesOutstanding"]],
+    commonStockSharesOutstanding: [[G, "CommonStockSharesOutstanding"]],
   },
   cashflow: {
     operatingCashflow: [[G, "NetCashProvidedByUsedInOperatingActivities"], [G, "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], [I, "CashFlowsFromUsedInOperatingActivities"]],
@@ -151,14 +151,19 @@ export function toStatements(cf, symbol) {
   for (const [tx, c] of keyC) { const v = get(tx, c); for (const [e, p] of v.annual) if (p.first && (!aEnds.has(e) || p.first < aEnds.get(e))) aEnds.set(e, p.first); for (const e of v.quarter.keys()) qEnds.add(e); }
   const annualDates = desc(aEnds).slice(0, YEARS), quarterDates = [...qEnds].sort().reverse().slice(0, QUARTERS);
   const pickDur = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p) return p.val; } return null; };
+  // shares on the cover page (dei, dated a few weeks after the period end) when the balance sheet gives none
+  const coverShares = end => { let best = null; for (const [e, p] of get("dei", "EntityCommonStockSharesOutstanding").ix.inst) { const n = days(end, e); if (n >= 0 && n <= 120 && (!best || n < best.n)) best = { n, v: p.val }; } return best ? best.v : null; };
   const pickInst = (chain, end) => { for (const [tx, c] of chain) { const p = get(tx, c).ix.inst.get(end); if (p) return p.val; } return null; };
   const build = (kind, dates) => {
     const inc = [], bal = [], cfl = [];
     for (const d of dates) {
       const base = { fiscalDateEnding: d, reportedCurrency: cur }; if (kind === "annual") base.filed = aEnds.get(d);
       const i = { ...base }; for (const [f, ch] of Object.entries(MAP.income)) i[f] = pickDur(f === "totalRevenue" ? revChain : ch, d, kind);
+      if (i.sellingGeneralAndAdministrative == null) { const sm = pickDur([[G, "SellingAndMarketingExpense"]], d, kind), ga = pickDur([[G, "GeneralAndAdministrativeExpense"]], d, kind); if (sm != null && ga != null) i.sellingGeneralAndAdministrative = sm + ga; }
       i.ebitda = i.operatingIncome != null && i.depreciationAndAmortization != null ? i.operatingIncome + i.depreciationAndAmortization : null;
       const b = { ...base }; for (const [f, ch] of Object.entries(MAP.balance)) b[f] = pickInst(ch, d);
+      if (b.longTermDebt == null) { const tot = pickInst([[G, "LongTermDebt"]], d); if (tot != null) b.longTermDebt = tot - (pickInst([[G, "LongTermDebtCurrent"]], d) || 0); }   // total minus current portion
+      if (b.commonStockSharesOutstanding == null) b.commonStockSharesOutstanding = coverShares(d) ?? pickDur([[G, "WeightedAverageNumberOfDilutedSharesOutstanding"], [I, "WeightedAverageNumberOfSharesOutstandingBasicAndDiluted"]], d, kind);
       if (b.shortTermDebt == null) { const parts = ST_PARTS.map(([tx, c]) => pickInst([[tx, c]], d)).filter(v => v != null); if (parts.length) b.shortTermDebt = parts.reduce((s, v) => s + v, 0); }
       if (b.cashAndShortTermInvestments == null && b.cashAndCashEquivalentsAtCarryingValue != null) b.cashAndShortTermInvestments = b.cashAndCashEquivalentsAtCarryingValue + (b.shortTermInvestments || 0);
       b.shortLongTermDebtTotal = null;   // no reliable total in XBRL: build_input.py adds long + short and says so
@@ -214,8 +219,9 @@ async function main() {
       if (!cf) { console.log(`${t}: no XBRL facts`); skipped++; continue; }
       const st = toStatements(cf, t), file = path.join(OUT, `${t}.json`);
       const nA = st.income.annualReports.length;
-      let prevA = 0; try { prevA = JSON.parse(fs.readFileSync(file, "utf8")).income.annualReports.length; } catch {}
-      if (!nA || nA < Math.min(prevA, YEARS)) { console.log(`${t}: ${nA} annual reports (saved file has ${prevA}): previous file kept`); kept++; continue; }
+      let prevA = 0, prevCur = null; try { const o = JSON.parse(fs.readFileSync(file, "utf8")); prevA = o.income.annualReports.length; prevCur = o.reportedCurrency; } catch {}
+      // fewer annual years than the saved file → keep it, unless the reporting currency changed (then the new file replaces it)
+      if (!nA || (nA < Math.min(prevA, YEARS) && prevCur === st.reportedCurrency)) { console.log(`${t}: ${nA} annual reports (saved file has ${prevA}): previous file kept`); kept++; continue; }
       const out = { symbol: t, name: c.name, cik: c.cik, watchlist: syms, source: "SEC EDGAR companyfacts (XBRL), public domain",
         updated: new Date().toISOString(), ...st };
       fs.writeFileSync(file, JSON.stringify(out));
