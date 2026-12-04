@@ -71,6 +71,11 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   total stablecoin supply (`stables`, million USD, 4 years); `onchainFlows(A, stables, unit)` gives the "On-chain flows" lines in the BTC
   Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Nansen positioning and
   cohort flows exist only in the skill (connector at run time). The job drops a trailing day that lacks MVRV (Coin Metrics publishes price first).
+- SEC statements (4 Dec 2026, skill only): `scripts/sec-statements.mjs` (weekly `sec-statements.yml`) reads EDGAR XBRL companyfacts for
+  watchlist SEC filers (`SEC_ALIAS` maps foreign symbols to US tickers) → `data/sec/<TICKER>.json` in Alpha Vantage field names +
+  `data/sec/index.json`; the skill reads them with `sec_statements.py` / `build_input.py --sec`. SEC wants a "name + e-mail"
+  User-Agent (optional secret `SEC_UA`; default uses the GitHub no-reply address) and refuses some GitHub runner IPs ("Request Rate
+  Threshold Exceeded"): a refused run keeps the previous files.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together

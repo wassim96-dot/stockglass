@@ -1,0 +1,217 @@
+// SEC statements for the watchlist (4 Dec 2026): for every watchlist company that files with the SEC (10-K/10-Q, 20-F or
+// 40-F), reads EDGAR's XBRL "companyfacts" file and saves income statement, balance sheet and cash flow in Alpha Vantage's
+// field names (annualReports / quarterlyReports, values as strings, "None" when missing), so the stock-verdict skill can use
+// them before Alpha Vantage (free, official, and with each year's `filed` date). Output: data/sec/<SEC ticker>.json and
+// data/sec/index.json (watchlist symbol → SEC ticker, file, last update).
+// Sources: https://www.sec.gov/files/company_tickers.json and https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json
+// (public domain US government data). SEC fair-access rules: a descriptive User-Agent, at most 10 requests a second; this
+// job sends one request at a time. A company that fails keeps its previous file; a new file with fewer annual years than
+// the saved one is not written.
+// Usage: node scripts/sec-statements.mjs [TICKER ...]   (no arguments = watchlist.txt)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { fetchText, sleep } from "./lib/net.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "data", "sec");
+const SEC_UA = process.env.SEC_UA || "StockGlass personal research wassim96-dot@users.noreply.github.com";   // SEC wants "name + e-mail"; GitHub no-reply address, never a real one
+const YEARS = 10, QUARTERS = 12;
+
+// Watchlist symbols listed outside the US whose company also files with the SEC under another ticker (ADR or US listing).
+export const SEC_ALIAS = {
+  "AZN.ST": "AZN", "SAN.PA": "SNY", "TTE.PA": "TTE", "ABI.BR": "BUD", "EQNR.OL": "EQNR", "RACE.MI": "RACE", "ENI.MI": "E",
+  "SAN.MC": "SAN", "NOVN.SW": "NVS", "GSK.L": "GSK", "ABX.TO": "B", "RY.TO": "RY", "ENB.TO": "ENB", "SHOP.TO": "SHOP",
+  "CP.TO": "CP", "BN.TO": "BN",
+};
+// watchlist symbol → SEC ticker to try (null = not an SEC filer: suffix without alias, index, crypto)
+export const secTicker = s => SEC_ALIAS[s] ?? (/^[A-Z][A-Z0-9-]*$/.test(s) && !/-USD$/.test(s) ? s : null);
+
+// Alpha Vantage field → XBRL concepts, first match wins for each period (companies switch concepts over the years).
+const G = "us-gaap", I = "ifrs-full";
+export const MAP = {
+  income: {
+    totalRevenue: [[G, "Revenues"], [G, "RevenueFromContractWithCustomerExcludingAssessedTax"], [G, "RevenueFromContractWithCustomerIncludingAssessedTax"],
+      [G, "SalesRevenueNet"], [G, "RevenuesNetOfInterestExpense"], [I, "Revenue"], [I, "RevenueFromContractsWithCustomers"]],
+    grossProfit: [[G, "GrossProfit"], [I, "GrossProfit"]],
+    operatingIncome: [[G, "OperatingIncomeLoss"], [I, "ProfitLossFromOperatingActivities"]],
+    netIncome: [[G, "NetIncomeLoss"], [G, "ProfitLoss"], [I, "ProfitLossAttributableToOwnersOfParent"], [I, "ProfitLoss"]],
+    interestExpense: [[G, "InterestExpense"], [G, "InterestExpenseNonoperating"], [G, "InterestExpenseDebt"], [I, "FinanceCosts"], [I, "InterestExpense"]],
+    incomeBeforeTax: [[G, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"],
+      [G, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"], [I, "ProfitLossBeforeTax"]],
+    incomeTaxExpense: [[G, "IncomeTaxExpenseBenefit"], [I, "IncomeTaxExpenseContinuingOperations"]],
+    sellingGeneralAndAdministrative: [[G, "SellingGeneralAndAdministrativeExpense"], [I, "SellingGeneralAndAdministrativeExpense"]],
+    depreciationAndAmortization: [[G, "DepreciationDepletionAndAmortization"], [G, "DepreciationAndAmortization"], [G, "DepreciationAmortizationAndAccretionNet"],
+      [G, "Depreciation"], [I, "DepreciationAndAmortisationExpense"], [I, "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"]],
+  },
+  balance: {
+    totalAssets: [[G, "Assets"], [I, "Assets"]],
+    totalCurrentAssets: [[G, "AssetsCurrent"], [I, "CurrentAssets"]],
+    totalCurrentLiabilities: [[G, "LiabilitiesCurrent"], [I, "CurrentLiabilities"]],
+    cashAndCashEquivalentsAtCarryingValue: [[G, "CashAndCashEquivalentsAtCarryingValue"], [I, "CashAndCashEquivalents"]],
+    cashAndShortTermInvestments: [[G, "CashCashEquivalentsAndShortTermInvestments"]],
+    shortTermInvestments: [[G, "ShortTermInvestments"], [G, "MarketableSecuritiesCurrent"], [G, "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], [I, "CurrentInvestments"]],
+    currentNetReceivables: [[G, "AccountsReceivableNetCurrent"], [G, "ReceivablesNetCurrent"], [I, "TradeAndOtherCurrentReceivables"]],
+    inventory: [[G, "InventoryNet"], [I, "Inventories"]],
+    propertyPlantEquipment: [[G, "PropertyPlantAndEquipmentNet"], [I, "PropertyPlantAndEquipment"]],
+    longTermDebt: [[G, "LongTermDebtNoncurrent"], [G, "LongTermDebtAndCapitalLeaseObligations"], [I, "NoncurrentPortionOfNoncurrentBorrowings"], [I, "LongtermBorrowings"]],
+    shortTermDebt: [[G, "DebtCurrent"], [G, "LongTermDebtAndCapitalLeaseObligationsCurrent"], [I, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"]],
+    totalShareholderEquity: [[G, "StockholdersEquity"], [I, "EquityAttributableToOwnersOfParent"]],
+    retainedEarnings: [[G, "RetainedEarningsAccumulatedDeficit"], [I, "RetainedEarnings"]],
+    commonStockSharesOutstanding: [[G, "CommonStockSharesOutstanding"], ["dei", "EntityCommonStockSharesOutstanding"]],
+  },
+  cashflow: {
+    operatingCashflow: [[G, "NetCashProvidedByUsedInOperatingActivities"], [G, "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], [I, "CashFlowsFromUsedInOperatingActivities"]],
+    capitalExpenditures: [[G, "PaymentsToAcquirePropertyPlantAndEquipment"], [G, "PaymentsToAcquireProductiveAssets"], [I, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"]],
+    dividendPayout: [[G, "PaymentsOfDividends"], [G, "PaymentsOfDividendsCommonStock"], [I, "DividendsPaidClassifiedAsFinancingActivities"]],
+    dividendPayoutCommonStock: [[G, "PaymentsOfDividendsCommonStock"]],
+    paymentsForRepurchaseOfCommonStock: [[G, "PaymentsForRepurchaseOfCommonStock"], [I, "PaymentsToAcquireOrRedeemEntitysShares"]],
+    paymentsForRepurchaseOfEquity: [[G, "PaymentsForRepurchaseOfEquity"]],
+    proceedsFromIssuanceOfCommonStock: [[G, "ProceedsFromIssuanceOfCommonStock"], [I, "ProceedsFromIssuingShares"]],
+  },
+};
+// short-term debt pieces, summed when no total current debt is given
+const ST_PARTS = [[G, "LongTermDebtCurrent"], [G, "ShortTermBorrowings"], [G, "CommercialPaper"], [I, "ShorttermBorrowings"], [I, "CurrentPortionOfLongtermBorrowings"]];
+const ANNUAL_FORMS = /^(10-K|10-KT|20-F|40-F)(\/A)?$/;
+const DAY = 864e5, days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+
+// Facts of one concept in one unit → { dur: Map("start|end" → {start,end,val,filed,first,annual}), inst: Map(end → {val,filed}) }
+// Restated values win (latest filing); `first` keeps the first time the period was published (for `filed`).
+function index(list = []) {
+  const dur = new Map(), inst = new Map();
+  for (const f of list) {
+    if (!isFinite(f.val) || !f.end) continue;
+    if (f.start) {
+      const k = f.start + "|" + f.end, o = dur.get(k), annual = ANNUAL_FORMS.test(f.form || "");
+      if (!o) dur.set(k, { start: f.start, end: f.end, val: f.val, filed: f.filed, first: annual ? f.filed : null });
+      else {
+        if ((f.filed || "") >= (o.filed || "")) { o.val = f.val; o.filed = f.filed; }
+        if (annual && (!o.first || f.filed < o.first)) o.first = f.filed;
+      }
+    } else {
+      const o = inst.get(f.end);
+      if (!o || (f.filed || "") >= (o.filed || "")) inst.set(f.end, { val: f.val, filed: f.filed });
+    }
+  }
+  return { dur, inst };
+}
+// Annual values (period 340–380 days) by end date, and discrete quarters (80–100 days) by end date: given directly, or
+// the difference of two year-to-date values with the same start (10-Q cash flows are year-to-date; Q4 = year − 9 months).
+export function periods({ dur }) {
+  const annual = new Map(), quarter = new Map(), byStart = new Map();
+  for (const p of dur.values()) {
+    const n = days(p.start, p.end);
+    if (n >= 340 && n <= 380) { const o = annual.get(p.end); if (!o || Math.abs(n - 365) < Math.abs(days(o.start, o.end) - 365)) annual.set(p.end, p); }
+    if (n >= 80 && n <= 100) quarter.set(p.end, { val: p.val, filed: p.filed });
+    if (n >= 80 && n <= 380) { if (!byStart.has(p.start)) byStart.set(p.start, []); byStart.get(p.start).push(p); }
+  }
+  for (const list of byStart.values()) {
+    list.sort((a, b) => a.end < b.end ? -1 : 1);
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i], gap = days(a.end, b.end);
+      if (gap >= 80 && gap <= 100 && !quarter.has(b.end)) quarter.set(b.end, { val: b.val - a.val, filed: b.filed });
+    }
+  }
+  return { annual, quarter };
+}
+
+// The reporting currency: the money unit most used by the main concepts.
+function currencyOf(facts) {
+  const n = {};
+  for (const [tx, c] of [[G, "Revenues"], [G, "Assets"], [G, "NetIncomeLoss"], [I, "Revenue"], [I, "Assets"], [I, "ProfitLoss"],
+    [G, "RevenueFromContractWithCustomerExcludingAssessedTax"], [G, "StockholdersEquity"], [I, "EquityAttributableToOwnersOfParent"]])
+    for (const [u, l] of Object.entries(facts[tx]?.[c]?.units || {})) if (/^[A-Z]{3}$/.test(u)) n[u] = (n[u] || 0) + l.length;
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
+}
+
+const S = v => v == null || !isFinite(v) ? "None" : String(Math.round(v));
+const desc = m => [...m.keys()].sort().reverse();
+
+// companyfacts JSON → { income, balance, cashflow } in Alpha Vantage's shape (newest first)
+export function toStatements(cf, symbol) {
+  const facts = cf.facts || {}, cur = currencyOf(facts);
+  const series = (tx, c, unit) => index(facts[tx]?.[c]?.units?.[unit]);
+  const memo = new Map(), get = (tx, c) => {
+    const k = tx + ":" + c; if (memo.has(k)) return memo.get(k);
+    const unit = c.includes("SharesOutstanding") ? "shares" : cur, ix = series(tx, c, unit), v = { ix, ...periods(ix) }; memo.set(k, v); return v;
+  };
+  // the statement dates: annual ends published in an annual report, and quarter ends, from revenue / net income / cash flow
+  const keyC = [...MAP.income.totalRevenue, ...MAP.income.netIncome, ...MAP.cashflow.operatingCashflow];
+  const aEnds = new Map(), qEnds = new Set();
+  for (const [tx, c] of keyC) { const v = get(tx, c); for (const [e, p] of v.annual) if (p.first && (!aEnds.has(e) || p.first < aEnds.get(e))) aEnds.set(e, p.first); for (const e of v.quarter.keys()) qEnds.add(e); }
+  const annualDates = desc(aEnds).slice(0, YEARS), quarterDates = [...qEnds].sort().reverse().slice(0, QUARTERS);
+  const pickDur = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p) return p.val; } return null; };
+  const pickInst = (chain, end) => { for (const [tx, c] of chain) { const p = get(tx, c).ix.inst.get(end); if (p) return p.val; } return null; };
+  const build = (kind, dates) => {
+    const inc = [], bal = [], cfl = [];
+    for (const d of dates) {
+      const base = { fiscalDateEnding: d, reportedCurrency: cur }; if (kind === "annual") base.filed = aEnds.get(d);
+      const i = { ...base }; for (const [f, ch] of Object.entries(MAP.income)) i[f] = pickDur(ch, d, kind);
+      i.ebitda = i.operatingIncome != null && i.depreciationAndAmortization != null ? i.operatingIncome + i.depreciationAndAmortization : null;
+      const b = { ...base }; for (const [f, ch] of Object.entries(MAP.balance)) b[f] = pickInst(ch, d);
+      if (b.shortTermDebt == null) { const parts = ST_PARTS.map(([tx, c]) => pickInst([[tx, c]], d)).filter(v => v != null); if (parts.length) b.shortTermDebt = parts.reduce((s, v) => s + v, 0); }
+      if (b.cashAndShortTermInvestments == null && b.cashAndCashEquivalentsAtCarryingValue != null) b.cashAndShortTermInvestments = b.cashAndCashEquivalentsAtCarryingValue + (b.shortTermInvestments || 0);
+      b.shortLongTermDebtTotal = null;   // no reliable total in XBRL: build_input.py adds long + short and says so
+      const c = { ...base }; for (const [f, ch] of Object.entries(MAP.cashflow)) c[f] = pickDur(ch, d, kind);
+      for (const [arr, o] of [[inc, i], [bal, b], [cfl, c]]) arr.push(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "fiscalDateEnding" || k === "reportedCurrency" || k === "filed" ? v : S(v)])));
+    }
+    return [inc, bal, cfl];
+  };
+  const [ia, ba, ca] = build("annual", annualDates), [iq, bq, cq] = build("quarter", quarterDates);
+  // a "quarter" whose income fields are all missing (e.g. only a cash-flow difference exists) is dropped from all three
+  const keepQ = iq.map(r => ["totalRevenue", "netIncome", "operatingIncome"].some(k => r[k] !== "None"));
+  const q = arr => arr.filter((_, k) => keepQ[k]);
+  return {
+    reportedCurrency: cur,
+    income: { symbol, annualReports: ia, quarterlyReports: q(iq) },
+    balance: { symbol, annualReports: ba, quarterlyReports: q(bq) },
+    cashflow: { symbol, annualReports: ca, quarterlyReports: q(cq) },
+  };
+}
+
+async function secJSON(url) {
+  for (let k = 0; k < 3; k++) {
+    try {
+      const r = await fetchText(url, { timeout: 60000, accept: "application/json", headers: { "user-agent": SEC_UA } });
+      if (r.status === 404) return null;
+      if (r.ok) return JSON.parse(r.text);
+      if (r.status === 403) throw Error(`HTTP 403 for ${url} (SEC refused the request): ${r.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)}`);
+      throw Error(`HTTP ${r.status}`);
+    } catch (e) { if (k === 2 || /403/.test(e.message)) throw e; await sleep(2000 * (k + 1)); }
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const watch = args.length ? args : [...new Set(fs.readFileSync(path.join(ROOT, "watchlist.txt"), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]).filter(Boolean))];
+  const want = new Map(); for (const s of watch) { const t = secTicker(s); if (t) { if (!want.has(t)) want.set(t, []); want.get(t).push(s); } }
+  const tickers = await secJSON("https://www.sec.gov/files/company_tickers.json");
+  const cik = new Map(Object.values(tickers || {}).map(o => [String(o.ticker).toUpperCase(), { cik: String(o.cik_str).padStart(10, "0"), name: o.title }]));
+  if (cik.size < 5000) throw Error(`company_tickers.json has only ${cik.size} rows`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const ixPath = path.join(OUT, "index.json"); let ix = {}; try { ix = JSON.parse(fs.readFileSync(ixPath, "utf8")).symbols || {}; } catch {}
+  let ok = 0, kept = 0, skipped = 0;
+  for (const [t, syms] of want) {
+    const c = cik.get(t);
+    if (!c) { skipped++; continue; }   // not an SEC filer under that ticker (funds, delisted ADRs): nothing to save
+    await sleep(150);
+    try {
+      const cf = await secJSON(`https://data.sec.gov/api/xbrl/companyfacts/CIK${c.cik}.json`);
+      if (!cf) { console.log(`${t}: no XBRL facts`); skipped++; continue; }
+      const st = toStatements(cf, t), file = path.join(OUT, `${t}.json`);
+      const nA = st.income.annualReports.length;
+      let prevA = 0; try { prevA = JSON.parse(fs.readFileSync(file, "utf8")).income.annualReports.length; } catch {}
+      if (!nA || nA < Math.min(prevA, YEARS)) { console.log(`${t}: ${nA} annual reports (saved file has ${prevA}): previous file kept`); kept++; continue; }
+      const out = { symbol: t, name: c.name, cik: c.cik, watchlist: syms, source: "SEC EDGAR companyfacts (XBRL), public domain",
+        updated: new Date().toISOString(), ...st };
+      fs.writeFileSync(file, JSON.stringify(out));
+      const last = st.income.annualReports[0] || {};
+      for (const s of syms) ix[s] = { sec: t, file: `${t}.json`, currency: st.reportedCurrency, last_annual: last.fiscalDateEnding, last_quarter: st.income.quarterlyReports[0]?.fiscalDateEnding || null, updated: out.updated };
+      ok++; console.log(`${t}: ${nA} years, ${st.income.quarterlyReports.length} quarters, ${st.reportedCurrency}`);
+    } catch (e) { console.log(`${t}: ${e.message}; previous file kept`); kept++; if (/403/.test(e.message)) break; }
+  }
+  fs.writeFileSync(ixPath, JSON.stringify({ source: "SEC EDGAR companyfacts (XBRL), public domain", updated: new Date().toISOString(), symbols: ix }, null, 1));
+  console.log(`SEC statements: ${ok} saved, ${kept} kept from before, ${skipped} not SEC filers`);
+  if (!ok && kept) process.exit(1);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main().catch(e => { console.error(e.message); process.exit(1); });

@@ -28,7 +28,7 @@ This is a personal, non-commercial project. The data in `data/` is fetched from 
 - **Yahoo Finance**: prices and fundamentals for personal use; not an official API.
 - **Coin Metrics Community**: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), credited on the page.
 - **DefiLlama** (stablecoin supply), **OKX** (funding rates), **alternative.me** (Crypto Fear & Greed, credited next to the data): under each site's terms.
-- **US Treasury, BLS, BEA**: US government data (public domain).
+- **US Treasury, BLS, BEA, SEC EDGAR** (company statements in `data/sec/`): US government data (public domain).
 - **Font**: Inter, self-hosted in `fonts/` (SIL Open Font License 1.1); the pages make no request to Google Fonts.
 
 Rule-based screen, not investment advice.
@@ -41,6 +41,7 @@ Rule-based screen, not investment advice.
 | Daily Minervini | when Market fear finishes, plus one backup | `data/daily/` |
 | Crypto data | daily | `data/crypto.json`, `data/crypto-history.json` |
 | Weekly watchlist | Friday after the close, Saturday backup | `data/runs/`, `data/latest.json` |
+| SEC statements | Saturday morning, Sunday backup | `data/sec/` (statements of watchlist SEC filers, read by the stock-verdict skill) |
 | Clean up merged branches | by hand, and on the 1st of each month | deletes branches already merged into main |
 
 Alerts reach the phone as GitHub issues (no e-mail): a fear-phase change, a stock that starts or stops meeting the Minervini template, or a job that failed. A new alert closes the previous open one of the same kind. Any job can also be started by hand from the Actions tab ("Run workflow").
