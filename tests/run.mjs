@@ -52,8 +52,10 @@ ok(!badG.length, `glossary: ${Object.keys(GL).length} entries with a name, a "wh
   const si = process.argv.indexOf("--skill"), sk = si > 0 ? path.resolve(process.argv[si + 1]) : null;
   const files = ["index.html", "today.html", "history.html"].map(f => [f, fs.readFileSync(P(f), "utf8")]);
   if (sk && fs.existsSync(path.join(sk, "scripts/render.py"))) files.push(["skill render.py", fs.readFileSync(path.join(sk, "scripts/render.py"), "utf8")]);
+  if (sk && fs.existsSync(path.join(sk, "scripts/score.py"))) files.push(["skill score.py", fs.readFileSync(path.join(sk, "scripts/score.py"), "utf8")]);
   for (const [f, src] of files) {
-    const keys = new Set([...src.matchAll(/data-g=\\?"([a-z][a-z0-9_]*)\\?"/g)].map(m => m[1]).concat([...src.matchAll(/row\(\s*"((?:tt_|w_)[a-z0-9_]+)"/g)].map(m => m[1])));
+    const keys = new Set([...src.matchAll(/data-g=\\?"([a-z][a-z0-9_]*)\\?"/g)].map(m => m[1]).concat([...src.matchAll(/row\(\s*"((?:tt_|w_)[a-z0-9_]+)"/g)].map(m => m[1]))
+      .concat([...src.matchAll(/["'](au_[a-z0-9_]+)["']/g)].map(m => m[1])));   // Aurelion card rows (4 Dec 2026)
     const miss = [...keys].filter(k => !GL[k]);
     ok(!miss.length, `${f}: ${keys.size} tap-to-explain keys all in the glossary${miss.length ? "; missing " + miss.join(", ") : ""}`);
   }

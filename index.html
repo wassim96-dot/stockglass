@@ -281,6 +281,7 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
   <aside id="side">
    <div class="card glass sc" id="vc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop id="r1" offset="0" stop-color="#0c9f6a"/><stop id="r2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="rfg" cx="46" cy="46" r="38" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="snum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_lt">Long-term score</span><i class="hz" title="1–3 years">1–3 <span class="hzw">years</span><span class="hzs">yrs</span></i></span><span id="sent">…</span><p class="mean" id="lmean"></p><div id="cov"></div></div></div>
    <div class="card glass sc" id="tc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="tg" x1="0" y1="1" x2="1" y2="0"><stop id="t1" offset="0" stop-color="#0c9f6a"/><stop id="t2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="tfg" cx="46" cy="46" r="38" fill="none" stroke="url(#tg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="tnum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_t">Short-term setup</span><i class="hz" title="2–12 weeks">2–12 <span class="hzw">weeks</span><span class="hzs">wk</span></i></span><span id="tsent">…</span><p class="mean" id="tmean"></p><div class="parts" id="tparts"></div></div></div>
+   <div id="aucw"></div>
    <!-- Score by group (long-term weights), right under the two scores -->
    <div class="card glass"><h3><span class="ht">Score by group</span><span class="chip">long-term weights</span></h3><div class="bars" id="bars"></div></div>
    <div id="ctxc" class="ctxc"></div>
@@ -503,6 +504,77 @@ const LW_S={growth:8,profit:21,health:9,value:22,quality:14,div:3,tech:7.5,mkt:9
    stock-verdict skill's setup_score). Valuation, the EPS surprise and market fear are context: in the 2012–2026 backtest none of them
    (nor the old timing score) predicted 2–12 week returns; high setup scores had smaller dips, not higher returns (backtest-timing branch). */
 const TIMING_S={tech:100},SETUP_W=.5;
+/* Aurelion card (4 Dec 2026, context only, not in any score): checklist inspired by Aurelion Research's published investment
+   philosophy. Aurelion publishes the method, not thresholds: every threshold here is ours. Same rules and wording as the skill's
+   score.py aurelion_check (tests/check-copies.mjs). Inputs: see the skill's docstring. */
+const AU_FX={"USD":1,"EUR":1.087,"GBP":1.27,"GBp":.0127,"GBX":.0127,"CHF":1.15,"SEK":.095,"NOK":.092,"DKK":.146,"PLN":.25,"CAD":.72,"JPY":.0065,"HKD":.128,"AUD":.65};
+const AU_FIN="bank|insur|financial services|capital markets|credit services|asset management|reit";
+const AU_CYC="energy|oil|gas|coal|basic materials|materials|mining|metal|gold|silver|copper|steel|alumin|chemical|fertili|shipping|marine|tanker|drilling|paper|forest";
+function aurelionCheck(x){const g=k=>x[k]??null,f1=v=>v.toFixed(1),sg=v=>(v>=0?"+":"")+v.toFixed(1),sec=String(g("sector")||"");
+ if(new RegExp(AU_FIN,"i").test(sec))return{na:"banks, insurers and other financials: free cash flow and EBITDA do not apply"};
+ const fx=AU_FX[g("cur")||"USD"]??null,mc=g("mcap"),mu=mc!=null&&fx!=null?mc*fx:null;
+ if(mu==null)return{na:"market cap in US dollars not available"};
+ if(mu<2.5e8||mu>1.5e10)return{na:`market cap about $${f1(mu/1e9)} bn, outside Aurelion's $0.25–15 bn universe`};
+ const cyc=new RegExp(AU_CYC,"i").test(sec),fcf=g("fcf"),avg=g("fcf_avg5"),base=cyc&&avg!=null?avg:fcf;
+ const fy=base!=null&&mc?base/mc*100:null,pf=base!=null&&base>0?mc/base:null,rows=[];
+ const row=(k,label,ok,val,det)=>rows.push({k,label,pass:ok,value:val,detail:det});
+ /* 1 funds itself */
+ const nd=g("nd_ebitda"),nc=g("net_cash"),dl=g("dilut"),lev=nc?true:(nd==null?null:nd<=3);
+ const ok1=fcf==null?null:fcf<=0?false:(lev==null?null:(lev&&(dl==null||dl<=5)));
+ row("au_self","Funds itself",ok1,nc?"net cash":(nd!=null?`${f1(nd)}× EBITDA`:"∅"),
+  "Free cash flow "+(fcf==null?"∅":fcf>0?"positive":"negative")+", net debt "+(nc?"below zero":nd==null?"∅":`${f1(nd)} × EBITDA`)
+  +(dl!=null?`, shares ${sg(dl)}%/yr`:"")+". Wanted: positive cash flow, net debt ≤ 3 × EBITDA, dilution ≤ 5%/yr, so no new capital is needed.");
+ /* 2 return on capital */
+ const r=g("roic");
+ row("au_roic","High return on capital",r==null?null:r>=12,r==null?"∅":`${f1(r)}%`,"After-tax operating profit / invested capital. Aurelion asks for high returns on capital; 12% is used here.");
+ /* 3 cash conversion */
+ const fs_=g("fcf_sum5"),ns_=g("ni_sum5"),n5=g("n5")||0;let cv,basis;
+ if(fs_!=null&&ns_!=null&&ns_>0&&n5>=3){cv=fs_/ns_*100;basis=`${n5}-year total`}else{cv=g("conv");basis="latest year"}
+ row("au_conv","Profits turn into cash",cv==null?null:cv>=90,cv==null?"∅":`${cv.toFixed(0)}%`,`Free cash flow / net income, ${basis}. 90% or more = earnings backed by cash (Aurelion's Medpace example: 104% over 10 years).`);
+ /* 4 cash-flow yield */
+ row("au_fcfy","Cash-flow yield",fy==null?null:fy>=6,fy==null?"∅":`${f1(fy)}%`,
+  (cyc&&avg!=null?"5-year average free cash flow / market cap (cyclical: one good year can mislead)":"Free cash flow / market cap")+". 6% meets, 8% strong"+(fy!=null&&fy>15?"; above 15%, check for one-offs":"")+".");
+ /* 5 steady growth */
+ const rg=g("rev_cagr5"),dn=g("rev_down5"),ny=g("rev_years")||0;
+ const ok5=rg==null||ny<4?null:(rg>=5&&(dn||0)<=1);
+ row("au_growth","Steady growth",ok5,rg==null?"∅":`${sg(rg)}%/yr`,"Revenue growth over 5 years ≥ 5%/yr with at most one down year"+(ny>=4?` (${dn||0} of the last ${ny-1})`:"")+".");
+ /* 6 low expectations */
+ const fg=g("fcf_cagr5"),fps=fg==null?null:(dl!=null?((1+fg/100)/(1+dl/100)-1)*100:fg);
+ const hs=[fps,rg].filter(v=>v!=null),hist=hs.length?Math.max(...hs):null,ig=g("imp_g"),hi=g("hi52");
+ row("au_expect","Low expectations",ig==null||hist==null?null:ig<=hist-2,ig==null?"∅":`${f1(ig)}%/yr priced`,
+  ("Reverse DCF: the price assumes "+(ig==null?"∅":`${f1(ig)}%/yr`)+" free-cash-flow growth forever; the company delivered "
+   +(hist==null?"∅":`${sg(hist)}%/yr`)+" over 5 years (best of FCF per share and revenue). Low = at least 2 points below.")
+  +(hi!=null?` Price ${sg(hi)}% vs its 52-week high.`:""));
+ /* 7 recovery visible */
+ const su=g("surprise");
+ const sig=[["price above the 50-day",g("above50")],["200-day rising",g("rising200")],[su==null?null:(su>=0?"recent earnings beat (":"recent earnings miss (")+`${sg(su)}%)`,su==null?null:su>=0]].filter(z=>z[1]!=null);
+ const nOk=sig.filter(z=>z[1]).length;
+ row("au_recov","Recovery visible",sig.length<2?null:nOk>=2,`${nOk}/${sig.length}`,
+  (sig.length?"Signs: "+sig.map(([n,o])=>`${n} ${o?"yes":"no"}`).join(", ")+". ":"")+"Two of three needed: the market has started to agree.");
+ /* hurdle (shown, not counted): +150% in 5 years at a conservative exit multiple */
+ let hd=null;
+ if(pf!=null){const ex=Math.min(pf,20),need=(Math.pow(2.5*pf/ex,.2)-1)*100;
+  hd={k:"au_hurdle",label:"+150% in 5 years needs",pass:fps==null?null:fps>=need,value:`${f1(need)}%/yr`,
+   detail:`Free cash flow per share growth needed for Aurelion's 150% five-year hurdle if the price ends at ${f1(ex)}× free cash flow (today ${f1(pf)}×, capped at 20×); it grew `
+    +(fps==null?"∅":`${sg(fps)}%/yr`)+" over 5 years. A hurdle, not a price target."}}
+ const met=rows.filter(z=>z.pass===true).length,known=rows.filter(z=>z.pass!=null).length;
+ const lo=rows[5].pass,rec=rows[6].pass,mr=g("mratio");let sk,st;
+ if(ok1===false){sk="trap";st="Trap risk: fails the survival test (cash flow or balance sheet)"}
+ else if(lo&&rec){sk="s3";st="Stage 3 · recovery visible"+(mr==null?"":mr>=.6?", price trend confirms":", price trend not confirmed yet")}
+ else if(lo&&hi!=null&&hi<=-25&&su!=null&&su<0){sk="s1";st="Stage 1 · after a negative surprise, expectations still falling"}
+ else if(lo){sk="s2";st="Stage 2 · low expectations, recovery not visible yet"}
+ else if(hi!=null&&hi>=-10){sk="s4";st="Stage 4 · re-rated, expectations high"+(cyc?": Aurelion exits cyclicals at this stage":"")}
+ else{sk="none";st="No J-curve setup: expectations not low and price not near its high"}
+ return{na:null,cyclical:cyc,rows,hurdle:hd,met,known,total:7,stage:st,stage_key:sk,tone:met>=6?"good":met>=4?"warn":"bad"}}
+/* the card, right after the two score cards (same markup and wording as the skill's render.py aurelion_card) */
+function aurelionCard(A){if(!A)return"";const G="var(--good)",B="var(--bad)",N="var(--ink3)";
+ const head=chip=>`<div class="gh"><h3 style="--gc:#c9a227"><span class="ht" data-g="p_aurelion">Aurelion card</span></h3>${chip}</div>`;
+ if(A.na)return`<section class="grp glass" id="auc">${head('<span class="gs" style="color:var(--ink3)">n/a</span>')}<p class="key" style="color:var(--ink2)">Not applicable: ${esc(A.na)}.</p><div class="src">Long term · 1–3 years · context, not scored.</div></section>`;
+ const row=r=>{const ok=r.pass;return`<div class="m ${ok==null?"nf":"ok"}" data-k="${r.k}" style="--c:${ok==null?N:ok?G:B}"><div class="mr"><i></i><span>${esc(r.label)}</span><b>${esc(r.value)}</b></div><p class="md">${esc(r.detail)}</p></div>`};
+ const tc={good:G,warn:"var(--warn)",bad:B}[A.tone],sk=A.stage_key,sc=sk==="trap"?B:sk==="s3"?G:["s1","s2","s4"].includes(sk)?"var(--warn)":"var(--ink2)";
+ return`<section class="grp glass" id="auc">${head(`<span class="gs" style="color:${tc}">${A.met}/${A.total} met</span>`)}<p class="key" style="color:${sc}" data-k="au_stage">${esc(A.stage)}</p>`
+  +`<div class="rows">${A.rows.map(row).join("")}</div>`+(A.hurdle?`<h4 class="gsub">Five-year hurdle</h4><div class="rows">${row(A.hurdle)}</div>`:"")
+  +`<div class="src">Inspired by Aurelion Research’s published investment philosophy; the thresholds are ours.${A.cyclical?" Cyclical: cash flow averaged over 5 years.":""} Long term · 1–3 years · context only, not a buy or sell signal.</div></section>`}
 function setupScore(t,full){if(t==null)return[null,null];const m=full&&full.total?10*full.passed/full.total:null;
  return m==null?[Math.round(t*10)/10,null]:[Math.round((SETUP_W*m+(1-SETUP_W)*t)*10)/10,Math.round(m*10)/10]}
 const LW_F={cost:20,size:12,divers:13,value:25,risk:10,tech:20},TIMING_F={tech:100},LW_M={risk:40,tech:60},TIMING_M={tech:100},LW_C={chain:40,risk:20,tech:40},TIMING_C={tech:75,chain:25};
@@ -927,6 +999,12 @@ function calc(){
  {const pb=nd.beta!=null?null:priceBeta();set("beta",nd.beta!=null?nd.beta:pb,nd.beta!=null?{src:"Nasdaq"}:pb!=null?{src:"weekly returns vs "+S.mktN+", 1 year"}:{})}set("dilut",cg("shares",3));
  /* sector fit: ratios that mean nothing for banks and insurers are marked n/a instead of scored */
  S.isFin=(!S.kind||S.kind==="equity")&&FIN_RX.test([S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" "));
+ /* Aurelion card inputs (stocks only; the rules live in aurelionCheck, shared with the skill) */
+ {const vv=k=>V[k]&&isN(V[k].v)?V[k].v:null,fa=A.filter(r=>r.fcf!=null).map(r=>r.fcf).slice(-5),pr=A.filter(r=>r.fcf!=null&&r.ni!=null).slice(-5),rv=A.filter(r=>r.rev!=null).map(r=>r.rev).slice(-6);
+  S.auIn=(!S.kind||S.kind==="equity")?{mcap,cur:pence(S.cur)?"GBP":S.cur,sector:[S.sector,S.industry,S.ySec,S.yInd].filter(Boolean).join(" "),fcf,
+   fcf_avg5:fa.length>=3?fa.reduce((p,q)=>p+q,0)/fa.length:null,fcf_sum5:pr.length?pr.reduce((p,q)=>p+q.fcf,0):null,ni_sum5:pr.length?pr.reduce((p,q)=>p+q.ni,0):null,n5:pr.length,
+   conv:vv("conv"),nd_ebitda:vv("ndEbitda"),net_cash:!!(V.ndEbitda&&V.ndEbitda.d==="net cash"),dilut:vv("dilut"),roic:vv("roic"),rev_cagr5:vv("revCagr5"),
+   rev_down5:rv.filter((v,i)=>i>0&&v<rv[i-1]).length,rev_years:rv.length,fcf_cagr5:vv("fcfCagr5"),imp_g:vv("impG"),hi52:vv("hi52"),surprise:S.surp!=null?S.surp:null}:null}
  let WE=S.isFin?{...WI,...FIN_OVR}:WI;if(/utilit|telecom/i.test([S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" "))&&WE.capexAb)WE={...WE,capexAb:[WE.capexAb[0]/2,WE.capexAb[1]]};S.WE=WE;
  if(S.isFin){FIN_NA.forEach(k=>{V[k]={v:null,s:"na",d:"n/m",src:"not meaningful for banks and insurers"}});
   const r5=V.roe5.v!=null?V.roe5.v:V.roe.v;if(r5!=null){const sp=r5-(RF+(nd.beta!=null?nd.beta:1)*ERP);set("spread",sp,{src:"ROE minus cost of equity (bank/insurer)"})}}
@@ -1281,6 +1359,9 @@ function render(){try{renderRegime()}catch(e){}
   $("asof").textContent=[S.qt?(fresh?"price live "+tClock(S.qt):"price of "+tWhen(S.qt)):null,"indicators computed "+tClock(Date.now()),
    fy?"statements: year to "+mo(fy)+(tt&&tt>fy?", last 12 months to "+mo(tt):""):null].filter(Boolean).join(" · ")}
  S.tt=trendTemplate();
+ S.au=S.auIn?aurelionCheck({...S.auIn,above50:S.tt&&S.tt.ma&&S.tt.ma.p!=null&&S.tt.ma.s50!=null?S.tt.ma.p>S.tt.ma.s50:null,rising200:S.tt?S.tt.blocks[1][1]:null,
+  mratio:S.tt&&S.tt.full&&S.tt.full.total?S.tt.full.passed/S.tt.full.total:null}):null;
+ $("aucw").innerHTML=aurelionCard(S.au);
  $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{},gc=G.s!=null?col(G.s):"var(--ink3)";
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k],wi=(S.WE||WI)[m.k],tw_=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw_;const cc=v.s==="ok"&&!ctx?col(v.sc):"var(--ink3)";
    const tip=`${m.l}: ${m.tip}${v.src?" Source: "+v.src+".":""} ${ctx?"Shown for context, not scored.":(v.s==="ok"?"Score "+v.sc.toFixed(1)+"/10.":v.s==="na"?"Not applicable, excluded.":"Not found, excluded.")+` Weight: long-term ×${wi[0]}${tw_?", short-term ×"+tw_:""}.`}`;
@@ -1432,6 +1513,7 @@ function snap(){
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
   long_term:{score:S.score,label:S.sent?S.sent[0]:null,confidence:S.score!=null?S.conf:null},
   timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
+  aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,entry_missing:S.tt.full.entryMissing}:null,
   groups:g,metrics:m,coverage:S.cov||null,filing_check:S.fil&&S.fil.lab||null,
   next_earnings:S.nextEarn?{date:new Date(S.nextEarn.t).toISOString().slice(0,10),confirmed:S.nextEarn.confirmed}:null,

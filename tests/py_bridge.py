@@ -6,7 +6,8 @@ stdin: JSON list of calls [{"fn": "regime.fear_zone", "args": [...]}, ...]; stdo
 weekly.credit_read = credit_read() taken from scripts/weekly_review.py (that file is a script, so only the function is loaded);
 skill_render.credit_read = credit_read() from the skill's scripts/render.py when --render is given;
 skill_score.consts = the WI, LENS, LENS_ETF, LENS_CRYPTO, TM_TIERS, TM_TIERS_ETF and SETUP_W literals of the skill's scripts/score.py
-when --score is given; skill_score.setup_score = its setup_score() (short-term setup score, 28 Nov 2026).
+when --score is given; skill_score.setup_score = its setup_score() (short-term setup score, 28 Nov 2026); skill_score.aurelion_check =
+its aurelion_check() (Aurelion card, 4 Dec 2026).
 """
 import ast, importlib.util, json, os, sys
 
@@ -47,6 +48,7 @@ def main():
         sys.path.insert(0, os.path.dirname(os.path.abspath(opt("--score"))))   # its imports (catalyst, ownership, flows) resolve from the skill folder
         fns["skill_score.consts"] = lambda: (lambda: load_consts(opt("--score"), {"WI", "LENS", "LENS_ETF", "LENS_CRYPTO", "TM_TIERS", "TM_TIERS_ETF", "SETUP_W"}))
         fns["skill_score.setup_score"] = lambda: load_function(opt("--score"), "setup_score", load_consts(opt("--score"), {"SETUP_W"}))
+        fns["skill_score.aurelion_check"] = lambda: load_function(opt("--score"), "aurelion_check", load_consts(opt("--score"), {"AU_FX", "AU_FIN", "AU_CYC"}))
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")
     cache, out = {}, []
     for call in json.load(sys.stdin):
