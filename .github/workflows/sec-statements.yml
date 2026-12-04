@@ -1,0 +1,68 @@
+name: SEC statements
+
+# Once a week (Saturday 06:20 UTC, backup Sunday 06:20 UTC): income statement, balance sheet and cash flow from SEC EDGAR
+# (XBRL companyfacts) for every watchlist company that files with the SEC → data/sec/. Read by the stock-verdict skill
+# before Alpha Vantage. Filings change a few times a year, so the guard skips the backup once this week's index exists.
+# Run it any time from the Actions tab (also in the GitHub mobile app): "Run workflow".
+on:
+  schedule:
+    - cron: "20 6 * * 6"
+    - cron: "20 6 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sec-statements
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+
+      - name: Once per week
+        id: guard
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f data/sec/index.json ]; then
+            last=$(grep -m1 '"updated"' data/sec/index.json | cut -d'"' -f4 | cut -c1-10)
+            if [ -n "$last" ] && [ $(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 )) -lt 5 ]; then go=false; echo "updated $last, skipping"; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
+        if: steps.guard.outputs.go == 'true'
+        with:
+          node-version: "22"
+
+      - name: Fetch SEC statements
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 12
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+        run: node scripts/sec-statements.mjs
+
+      - name: Commit results
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          git config user.name "stockglass-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sec
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "SEC statements $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done
+          git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::the data commit could not be pushed after 3 tries"; exit 1; }
+
+      - name: Phone alert if the job failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/job-failed.sh "SEC statements"

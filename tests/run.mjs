@@ -187,6 +187,30 @@ section("relay strings");
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
 }
 
+// 6h. SEC statements (scripts/sec-statements.mjs): XBRL facts → Alpha Vantage fields (concept switch, restatement,
+// year-to-date cash flows turned into quarters, watchlist symbol → SEC ticker)
+section("SEC statements");
+{
+  const { toStatements, secTicker } = await import(P("scripts/sec-statements.mjs"));
+  const d = (start, end, val, form, filed) => ({ start, end, val, form, filed });
+  const cf = { facts: { "us-gaap": {
+    Revenues: { units: { USD: [d("2023-01-01", "2023-12-31", 400, "10-K", "2024-02-01"), d("2023-01-01", "2023-12-31", 410, "10-K", "2025-02-01"),
+      d("2024-01-01", "2024-03-31", 100, "10-Q", "2024-05-01"), d("2024-04-01", "2024-06-30", 105, "10-Q", "2024-08-01"), d("2024-07-01", "2024-09-30", 110, "10-Q", "2024-11-01")] } },
+    RevenueFromContractWithCustomerExcludingAssessedTax: { units: { USD: [d("2024-01-01", "2024-12-31", 440, "10-K", "2025-02-01")] } },
+    NetCashProvidedByUsedInOperatingActivities: { units: { USD: [d("2024-01-01", "2024-03-31", 30, "10-Q", "2024-05-01"), d("2024-01-01", "2024-06-30", 70, "10-Q", "2024-08-01"),
+      d("2024-01-01", "2024-09-30", 100, "10-Q", "2024-11-01"), d("2024-01-01", "2024-12-31", 150, "10-K", "2025-02-01")] } },
+    Assets: { units: { USD: [{ end: "2023-12-31", val: 900, form: "10-K", filed: "2024-02-01" }, { end: "2024-12-31", val: 1000, form: "10-K", filed: "2025-02-01" }] } },
+  } } };
+  const st = toStatements(cf, "TEST"), A = st.income.annualReports, Q = st.cashflow.quarterlyReports;
+  ok(A.map(r => r.fiscalDateEnding).join() === "2024-12-31,2023-12-31", "annual dates newest first");
+  ok(A[0].totalRevenue === "440" && A[1].totalRevenue === "410", "revenue follows the concept switch and takes the restated value");
+  ok(A[1].filed === "2024-02-01", "`filed` = first publication of the year");
+  ok(st.balance.annualReports[0].totalAssets === "1000" && A[0].grossProfit === "None", "instants by year end; missing fields are \"None\"");
+  ok(Q.find(r => r.fiscalDateEnding === "2024-06-30")?.operatingCashflow === "40", "year-to-date cash flow → quarter (H1 − Q1)");
+  ok(!Q.some(r => r.fiscalDateEnding === "2024-12-31"), "a quarter with no income figure is dropped");
+  ok(secTicker("NOVN.SW") === "NVS" && secTicker("BRK-B") === "BRK-B" && [secTicker("AI.PA"), secTicker("BTC-USD"), secTicker("^GSPC")].every(v => v === null), "watchlist symbol → SEC ticker");
+}
+
 // 6f. Watchlist Review (scripts/weekly_review.py): horizons that start from the same run share one section (no repeated cards)
 section("watchlist review");
 {
