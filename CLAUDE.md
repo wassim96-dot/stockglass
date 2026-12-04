@@ -80,6 +80,11 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   "Watchlist: add|remove SYM"; `watchlist-edit.yml` (issues opened by the repo owner only, title passed through env) runs
   `scripts/watchlist-edit.mjs` (strict symbol pattern; adds under "# --- Added from the page ---", removes the symbol's line),
   commits watchlist.txt, comments and closes the issue. No token in the page.
+- Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FX`/`AU_FIN`/`AU_CYC`) + `aurelionCard` in index.html,
+  mounted in `#aucw` right after the two score cards; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
+  ROIC ≥ 12%, FCF/NI ≥ 90% over ≤ 5 yrs, FCF yield ≥ 6%, revenue ≥ 5%/yr with ≤ 1 down year, reverse-DCF growth ≤ delivered − 2 pt,
+  2 of 3 recovery signs), stage (trap / 1–4 / none), five-year hurdle (FCF/share growth for +150% at min(P/FCF, 20×)). $0.25–15 bn
+  only; financials n/a; cyclicals use 5-yr average FCF. Thresholds are ours (skill methodology §5p). Glossary `p_aurelion`, `au_*`.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together
@@ -91,6 +96,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | folding cards | `regime.js foldInit` = skill `assets/fold.js` (cards start open, arrow top right, state in localStorage) |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
 | short-term setup score (`setupScore`, `SETUP_W`, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
+| Aurelion card rules (`aurelionCheck`, `AU_FX`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must

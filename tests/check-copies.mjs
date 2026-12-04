@@ -6,7 +6,8 @@
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
 //   glossInit in regime.js = skill assets/gloss.js, creditRead = skill render.py credit_read,
-//   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto.
+//   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
+//   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
 import path from "node:path";
@@ -54,6 +55,22 @@ const objFrom = (file, name) => { const src = fs.readFileSync(P(file), "utf8"), 
 function python(calls, extra = []) {
   const out = execFileSync("python3", [P("tests/py_bridge.py"), ...extra], { input: JSON.stringify(calls), maxBuffer: 256 << 20 });
   return JSON.parse(out.toString());
+}
+
+// Aurelion card inputs: a base company and one change at a time on both sides of each threshold (values avoid exact halves)
+export function auFixtures() {
+  const base = { mcap: 5e9, cur: "USD", sector: "Technology Software", fcf: 4e8, fcf_avg5: 3e8, fcf_sum5: 1.81e9, ni_sum5: 1.6e9, n5: 5, conv: 110,
+    nd_ebitda: 1.04, net_cash: false, dilut: -1.03, roic: 18.2, rev_cagr5: 9.06, rev_down5: 0, rev_years: 6, fcf_cagr5: 12.3, imp_g: 3.07,
+    hi52: -12.4, surprise: 4.1, above50: true, rising200: true, mratio: .8 };
+  const V = [{}, { mcap: 2.4e8 }, { mcap: 1.6e10 }, { cur: "EUR", mcap: 1.4e10 }, { cur: "GBp", mcap: 3e10 }, { cur: "XYZ" }, { mcap: null },
+    { sector: "Financial Services Banks—Regional" }, { sector: "Insurance" }, { sector: "Energy Oil & Gas E&P" }, { sector: "Basic Materials Gold", fcf_avg5: null },
+    { fcf: -2e8 }, { fcf: null }, { fcf: 0 }, { nd_ebitda: 3.21 }, { nd_ebitda: 2.91 }, { nd_ebitda: null }, { nd_ebitda: null, net_cash: true }, { dilut: 5.32 }, { dilut: null },
+    { roic: 11.93 }, { roic: null }, { fcf_sum5: 1.4e9 }, { n5: 2, conv: 87.3 }, { ni_sum5: -1e8, conv: null }, { fcf: 2.9e8 }, { fcf: 8.1e8 },
+    { rev_cagr5: 4.87 }, { rev_down5: 2 }, { rev_years: 3 }, { rev_cagr5: null }, { imp_g: 11.4 }, { imp_g: null }, { fcf_cagr5: null, rev_cagr5: 2.1 }, { dilut: null, fcf_cagr5: 5.2 },
+    { above50: false }, { above50: false, rising200: false }, { surprise: -3.3, above50: false }, { surprise: null, rising200: null }, { mratio: .43 }, { mratio: null },
+    { above50: false, rising200: false, surprise: -6.2, hi52: -41.3 }, { above50: false, rising200: false, surprise: -6.2, hi52: -21.3 }, { imp_g: 14.1, hi52: -4.2 },
+    { imp_g: 14.1, hi52: -4.2, sector: "Industrials Marine Shipping" }, { imp_g: 14.1, hi52: -31.2 }, { fcf: 1.2e8 }, { fcf: 9e7, fcf_cagr5: 31.2 }];
+  return V.map(v => ({ ...base, ...v }));
 }
 
 // ---------- inputs: saved data + variants that reach every branch ----------
@@ -193,6 +210,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const techs = [null, 0, 2.3, 4.1, 5.0, 6.04, 7.6, 10], fulls = [null, { passed: 0, total: 0 }, { passed: 0, total: 10 }, { passed: 4, total: 9 }, { passed: 5, total: 10 }, { passed: 7, total: 11 }, { passed: 9, total: 11 }, { passed: 11, total: 11 }];
     const ss = []; techs.forEach(t => fulls.forEach(f => { for (const d of [0, .01, .05, .11]) { const tt = t == null ? null : Math.round((t + d) * 100) / 100; ss.push([`setupScore #${ss.length}`, SSf(tt, f), { fn: "skill_score.setup_score", args: [tt, f] }]); } }));
     compare("index.html ↔ skill score.py", ss, python(ss.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // Aurelion card (4 Dec 2026): index.html aurelionCheck = skill aurelion_check on inputs that cross every threshold and branch
+    const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
+    const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
+    compare("index.html aurelionCheck ↔ skill score.py aurelion_check", au, python(au.map(c => c[2]), ["--score", S("scripts/score.py")]));
     if (!K.err) for (const [js, py] of [["TM_T_S", K.ok.TM_TIERS], ["TM_T_F", K.ok.TM_TIERS_ETF]]) {
       const m = new RegExp(`const ${js}=`).exec(html), seg = m ? html.slice(m.index + m[0].length, html.indexOf(";", html.indexOf("]]", m.index)) ) : null;
       let arr = null; try { arr = vm.runInNewContext(`(()=>{const tiers=a=>a.map(([l,m],i)=>[[7.5,6.2,4.5,3,-1][i],l,m]);return ${seg}})()`, {}); } catch (e) { arr = null; }
