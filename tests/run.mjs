@@ -226,6 +226,20 @@ section("SEC statements");
   ok(secTicker("NOVN.SW") === "NVS" && secTicker("BRK-B") === "BRK-B" && [secTicker("AI.PA"), secTicker("BTC-USD"), secTicker("^GSPC")].every(v => v === null), "watchlist symbol → SEC ticker");
 }
 
+// 6i. Watchlist edits from the page (scripts/watchlist-edit.mjs, used by watchlist-edit.yml)
+section("watchlist edit");
+{
+  const { parseTitle, editWatchlist } = await import(P("scripts/watchlist-edit.mjs"));
+  const base = "# head\nAAPL\nCB        # Chubb\n# --- EU ---\nASML.AS\n";
+  ok(JSON.stringify(parseTitle("Watchlist: add asml.as")) === '{"op":"add","sym":"ASML.AS"}' && parseTitle("Watchlist: remove ^GSPC").sym === "^GSPC", "title → add/remove + symbol");
+  ok([parseTitle("Watchlist: add AAPL; rm -rf"), parseTitle("Watchlist: delete AAPL"), parseTitle("add AAPL"), parseTitle("Watchlist: add $(x)")].every(v => v === null), "anything else is refused");
+  const a = editWatchlist(base, "add", "NVDA");
+  ok(a.changed && a.text.endsWith("# --- Added from the page ---\nNVDA\n") && editWatchlist(a.text, "add", "MSFT").text.endsWith("NVDA\nMSFT\n"), "add: appended under one 'Added from the page' section");
+  ok(!editWatchlist(base, "add", "ASML.AS").changed && !editWatchlist(base, "remove", "MSFT").changed, "no change when already there / not there");
+  const r = editWatchlist(base, "remove", "CB");
+  ok(r.changed && !/Chubb/.test(r.text) && /# --- EU ---\nASML.AS/.test(r.text), "remove: the symbol's line goes (with its comment), headers stay");
+}
+
 // 6f. Watchlist Review (scripts/weekly_review.py): horizons that start from the same run share one section (no repeated cards)
 section("watchlist review");
 {

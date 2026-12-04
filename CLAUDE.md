@@ -76,6 +76,10 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `data/sec/index.json`; the skill reads them with `sec_statements.py` / `build_input.py --sec`. SEC wants a "name + e-mail"
   User-Agent (optional secret `SEC_UA`; default uses the GitHub no-reply address) and refuses some GitHub runner IPs ("Request Rate
   Threshold Exceeded"): a refused run keeps the previous files.
+- Watchlist chip (4 Dec 2026): "+ Watchlist" / "− Watchlist" in the header (`wlChip`, index.html) opens a pre-filled issue
+  "Watchlist: add|remove SYM"; `watchlist-edit.yml` (issues opened by the repo owner only, title passed through env) runs
+  `scripts/watchlist-edit.mjs` (strict symbol pattern; adds under "# --- Added from the page ---", removes the symbol's line),
+  commits watchlist.txt, comments and closes the issue. No token in the page.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together

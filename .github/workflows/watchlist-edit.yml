@@ -1,0 +1,65 @@
+name: Watchlist edit
+
+# The "+ Watchlist" / "− Watchlist" chip on the stock page opens a GitHub issue "Watchlist: add SYM" or "Watchlist: remove SYM".
+# Only issues opened by the repository owner are acted on: watchlist.txt is edited and committed, then the issue is closed
+# with a comment. The change counts from the next daily and weekly runs.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: watchlist-edit
+  cancel-in-progress: false
+
+jobs:
+  edit:
+    if: github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Watchlist:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+
+      - name: Edit watchlist.txt
+        id: edit
+        env:
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          set +e
+          msg=$(node scripts/watchlist-edit.mjs); code=$?
+          echo "$msg"
+          { echo "msg=$msg"; echo "code=$code"; } >> "$GITHUB_OUTPUT"
+
+      - name: Commit
+        if: steps.edit.outputs.code == '0'
+        env:
+          MSG: ${{ steps.edit.outputs.msg }}
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "stockglass-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add watchlist.txt
+          git commit -m "watchlist: $MSG (#$NUM)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done
+          git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::push failed 3 times"; exit 1; }
+
+      - name: Reply and close
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ steps.edit.outputs.msg }}
+          CODE: ${{ steps.edit.outputs.code }}
+          NUM: ${{ github.event.issue.number }}
+          OK: ${{ job.status }}
+        run: |
+          if [ "$OK" != "success" ]; then body="Could not save the change (see the workflow run). watchlist.txt is unchanged."
+          elif [ "$CODE" = "0" ]; then body="✅ $MSG. It counts from the next daily and weekly runs."
+          else body="ℹ️ $MSG. Nothing changed."; fi
+          gh issue comment "$NUM" -R "$GITHUB_REPOSITORY" --body "$body"
+          gh issue close "$NUM" -R "$GITHUB_REPOSITORY"
