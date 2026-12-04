@@ -2,18 +2,18 @@
  "fear": {
   "phase": "after",
   "label": "After fear",
-  "date": "2026-11-27"
+  "date": "2026-12-03"
  },
  "crypto": {
   "btc": {
    "phase": "bear",
    "label": "Bear market",
-   "date": "2026-11-29"
+   "date": "2026-12-02"
   },
   "eth": {
    "phase": "accumulation",
    "label": "Accumulation",
-   "date": "2026-11-29"
+   "date": "2026-12-02"
   }
  }
 }

@@ -34,6 +34,13 @@ TE
 UBER
 USAR
 WMT
+LAES
+NET
+SDGR
+RXRX
+GENB
+GMAB
+RMBS
 
 # --- European stocks ---
 AI.PA     # Air Liquide
@@ -41,6 +48,11 @@ AIR.PA    # Airbus
 AZN.ST    # AstraZeneca (Stockholm)
 CS.PA     # AXA
 DG.PA     # Vinci
+HO.PA
+AL2SI.PA
+BESI.AS
+IFX.DE
+ALTAI.PA
 ESSITY-B.ST
 IBE.MC    # Iberdrola
 ROP.SW    # Roche participation shares (replaced ROG.SW in 2026) · top 5 CH
@@ -85,6 +97,8 @@ PKO.WA    # PKO Bank Polski · top 5 PL
 ALE.WA    # Allegro (e-commerce) · top 5 PL, replaces a 2nd bank
 PZU.WA    # PZU (insurance) · top 5 PL, replaces a 2nd bank
 LPP.WA    # LPP (clothing retail) · top 5 PL, replaces a 2nd bank
+GSK.L
+JEN.DE
 
 # --- Canadian stocks ---
 ABX.TO    # Barrick Mining (TSX; NYSE listing B is the same company)
