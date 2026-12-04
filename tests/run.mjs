@@ -208,6 +208,21 @@ section("SEC statements");
   ok(st.balance.annualReports[0].totalAssets === "1000" && A[0].grossProfit === "None", "instants by year end; missing fields are \"None\"");
   ok(Q.find(r => r.fiscalDateEnding === "2024-06-30")?.operatingCashflow === "40", "year-to-date cash flow → quarter (H1 − Q1)");
   ok(!Q.some(r => r.fiscalDateEnding === "2024-12-31"), "a quarter with no income figure is dropped");
+  const { currencyOf } = await import(P("scripts/sec-statements.mjs"));
+  ok(currencyOf({ "us-gaap": { Revenues: { units: { RUB: [1, 2, 3, 4].map(k => ({ end: `201${k}-12-31`, val: 1 })), USD: [{ end: "2025-12-31", val: 1 }] } } } }) === "USD",
+    "currency = the one of the latest facts, not the most used (Nebius: roubles → dollars)");
+  const own = toStatements({ facts: { "ifrs-full": { ProfitLoss: { units: { USD: [d("2024-01-01", "2024-12-31", 5, "20-F", "2025-02-01")] } } },
+    nvs: { NetSalesToThirdParties: { units: { USD: [d("2024-01-01", "2024-12-31", 50, "20-F", "2025-02-01")] } } } } }, "NVS");
+  ok(own.income.annualReports[0].totalRevenue === "50" && own.revenue_concept === "nvs:NetSalesToThirdParties", "revenue from the company's own concept when no standard one exists");
+  const fb = toStatements({ facts: { "us-gaap": {
+      Revenues: { units: { USD: [d("2024-01-01", "2024-12-31", 100, "10-K", "2025-02-01")] } },
+      SellingAndMarketingExpense: { units: { USD: [d("2024-01-01", "2024-12-31", 7, "10-K", "2025-02-01")] } },
+      GeneralAndAdministrativeExpense: { units: { USD: [d("2024-01-01", "2024-12-31", 3, "10-K", "2025-02-01")] } },
+      LongTermDebt: { units: { USD: [{ end: "2024-12-31", val: 50, form: "10-K", filed: "2025-02-01" }] } },
+      LongTermDebtCurrent: { units: { USD: [{ end: "2024-12-31", val: 5, form: "10-K", filed: "2025-02-01" }] } } },
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: "2025-01-20", val: 900, form: "10-K", filed: "2025-02-01" }] } } } } }, "FB");
+  ok(fb.income.annualReports[0].sellingGeneralAndAdministrative === "10" && fb.balance.annualReports[0].longTermDebt === "45" && fb.balance.annualReports[0].commonStockSharesOutstanding === "900",
+    "fallbacks: SG&A = selling + G&A, long-term debt = total − current, shares from the cover page");
   ok(secTicker("NOVN.SW") === "NVS" && secTicker("BRK-B") === "BRK-B" && [secTicker("AI.PA"), secTicker("BTC-USD"), secTicker("^GSPC")].every(v => v === null), "watchlist symbol → SEC ticker");
 }
 
