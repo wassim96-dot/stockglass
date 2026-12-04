@@ -82,6 +82,24 @@ export async function yahooChart(sym, range = "2y", { timeout } = {}) {
 }
 export const yahooStats = () => yRoutes.stat;
 
+// Cboe's official daily index history (VIX, VIX3M, VIX9D…; 30 Nov 2026): a public CSV on Cboe's CDN, "DATE,OPEN,HIGH,LOW,CLOSE"
+// with US dates (MM/DD/YYYY). Read directly (no relay). → Map(ISO date → close), or throws.
+export function parseCboe(text) {
+  const m = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    const p = line.split(","); const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(p[0] || ""); const c = +p[4];
+    if (d && isFinite(c) && c > 0) m.set(`${d[3]}-${d[1]}-${d[2]}`, c);
+  }
+  return m;
+}
+export async function cboeIndex(name, { timeout = 30000 } = {}) {
+  const r = await fetchText(`https://cdn-api.cboe.com/api/global/us_indices/daily_prices/${encodeURIComponent(name)}_History.csv`, { timeout, accept: "text/csv" });
+  if (!r.ok) throw Error(`Cboe ${name}: HTTP ${r.status}`);
+  const m = parseCboe(r.text);
+  if (m.size < 500) throw Error(`Cboe ${name}: only ${m.size} rows`);
+  return m;
+}
+
 // FRED series → Map(date → value), or null.
 const fredRoutes = new Routes(["direct", ...(OWN_RELAY ? ["own"] : []), "jina", "allorigins", "codetabs"], { maxStrikes: 2, timeout: 30000 });
 export const fredBudget = { failedSeries: 0, maxFailedSeries: 1 };
