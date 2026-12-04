@@ -57,6 +57,19 @@ function python(calls, extra = []) {
   return JSON.parse(out.toString());
 }
 
+// RSI context inputs: [[date, close], …] series (calendar days or weekdays; trend, crash, flat, short, with a null)
+export function rsiFixtures() {
+  const series = (n, weekdays, f) => { const o = []; let t = Date.UTC(2025, 0, 6), i = 0; while (o.length < n) { const d = new Date(t), wd = d.getUTCDay();
+    if (!weekdays || (wd > 0 && wd < 6)) { o.push([d.toISOString().slice(0, 10), Math.round(f(i++) * 1e4) / 1e4]); } t += 864e5; } return o; };
+  const up = i => 100 + i * 0.37 + 4.1 * Math.sin(i / 3.3), down = i => 300 - i * 0.61 + 6.3 * Math.sin(i / 2.7), crash = i => i < 300 ? 90 + 7 * Math.sin(i / 5.1) + i * 0.05 : 105 - (i - 300) * 1.9 + 3 * Math.cos(i);
+  const out = [];
+  for (const wd of [false, true]) for (const n of [10, 16, 40, 120, 420]) for (const f of [up, down, crash]) out.push(series(n, wd, f));
+  out.push(series(60, true, () => 50));                                           // flat: no gains, no losses
+  const withNull = series(80, true, up); withNull[30][1] = null; out.push(withNull);
+  out.push([]);
+  return out;
+}
+
 // Aurelion card inputs: a base company and one change at a time on both sides of each threshold (values avoid exact halves)
 export function auFixtures() {
   const base = { mcap: 5e9, cur: "USD", sector: "Technology Software", fcf: 4e8, fcf_avg5: 3e8, fcf_sum5: 1.81e9, ni_sum5: 1.6e9, n5: 5, conv: 110,
@@ -210,6 +223,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const techs = [null, 0, 2.3, 4.1, 5.0, 6.04, 7.6, 10], fulls = [null, { passed: 0, total: 0 }, { passed: 0, total: 10 }, { passed: 4, total: 9 }, { passed: 5, total: 10 }, { passed: 7, total: 11 }, { passed: 9, total: 11 }, { passed: 11, total: 11 }];
     const ss = []; techs.forEach(t => fulls.forEach(f => { for (const d of [0, .01, .05, .11]) { const tt = t == null ? null : Math.round((t + d) * 100) / 100; ss.push([`setupScore #${ss.length}`, SSf(tt, f), { fn: "skill_score.setup_score", args: [tt, f] }]); } }));
     compare("index.html ↔ skill score.py", ss, python(ss.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // RSI context line (4 Dec 2026): index.html rsiNote = skill rsi_note on daily (crypto) and weekday (stock) series of several shapes and lengths
+    const RNf = vm.runInNewContext(extract(html, "function rsiSeries(") + ";" + extract(html, "function rsiNote(") + ";rsiNote", {});
+    const rn = rsiFixtures().map((x, i) => [`rsiNote #${i}`, RNf(x), { fn: "skill_score.rsi_note", args: [x] }]);
+    compare("index.html rsiNote ↔ skill score.py rsi_note", rn, python(rn.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Aurelion card (4 Dec 2026): index.html aurelionCheck = skill aurelion_check on inputs that cross every threshold and branch
     const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);

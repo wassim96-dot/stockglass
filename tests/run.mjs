@@ -55,7 +55,7 @@ ok(!badG.length, `glossary: ${Object.keys(GL).length} entries with a name, a "wh
   if (sk && fs.existsSync(path.join(sk, "scripts/score.py"))) files.push(["skill score.py", fs.readFileSync(path.join(sk, "scripts/score.py"), "utf8")]);
   for (const [f, src] of files) {
     const keys = new Set([...src.matchAll(/data-g=\\?"([a-z][a-z0-9_]*)\\?"/g)].map(m => m[1]).concat([...src.matchAll(/row\(\s*"((?:tt_|w_)[a-z0-9_]+)"/g)].map(m => m[1]))
-      .concat([...src.matchAll(/["'](au_[a-z0-9_]+)["']/g)].map(m => m[1])));   // Aurelion card rows (4 Dec 2026)
+      .concat([...src.matchAll(/["'](au_[a-z0-9_]+|rsi_ctx)["']/g)].map(m => m[1])));   // Aurelion card rows (4 Dec 2026)
     const miss = [...keys].filter(k => !GL[k]);
     ok(!miss.length, `${f}: ${keys.size} tap-to-explain keys all in the glossary${miss.length ? "; missing " + miss.join(", ") : ""}`);
   }
