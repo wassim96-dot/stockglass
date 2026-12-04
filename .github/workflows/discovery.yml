@@ -1,0 +1,107 @@
+name: Discovery
+
+# Every day at about 20:00 Paris: 5 US + 5 European stocks that are not on watchlist.txt (S&P 500 + S&P 400, STOXX Europe 600;
+# smart rotation, scripts/discovery.mjs) go through StockGlass's own scoring. A long-term score of 7.5 or more opens a GitHub
+# issue (phone alert). Results: data/discovery/<date>.json and history.json. Stock lists: data/universe/ (refreshed monthly).
+# Change the threshold or the number of stocks per region in the env block below. Run it by hand from Actions → "Run workflow".
+on:
+  schedule:
+    - cron: "0 19 * * *"    # 20:00 Paris in winter (CET)
+    - cron: "0 18 * * *"    # 20:00 Paris in summer (CEST); the guard skips it in winter
+    - cron: "30 22 * * *"   # backup if GitHub dropped the first one
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: discovery
+  cancel-in-progress: false
+
+env:
+  DISCOVERY_THRESHOLD: "7.5"     # long-term score that sends an alert
+  DISCOVERY_PER_REGION: "5"      # stocks per region per day
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+
+      - name: Once per Paris day, from 19:30
+        id: guard
+        run: |
+          go=true; day=$(TZ=Europe/Paris date +%F); HM=$((10#$(TZ=Europe/Paris date +%H%M)))
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "$HM" -lt 1930 ] && [ "$HM" -ge 400 ]; then go=false; echo "Paris $(TZ=Europe/Paris date +%H:%M): before 19:30, skipping"; fi
+            if [ "$HM" -lt 400 ]; then day=$(TZ=Europe/Paris date -d yesterday +%F); fi   # a run GitHub started after midnight counts for the day before
+            if [ -f "data/discovery/$day.json" ]; then go=false; echo "data/discovery/$day.json already exists, skipping"; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"; echo "day=$day" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
+        if: steps.guard.outputs.go == 'true'
+        with:
+          node-version: "22"
+
+      - name: Install headless Chromium
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 10
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+      - name: Stock lists (monthly refresh)
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 8
+        run: node scripts/discovery.mjs universe
+
+      - name: Pick today's stocks
+        id: pick
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 2
+        env:
+          DISCOVERY_DAY: ${{ steps.guard.outputs.day }}
+        run: |
+          node scripts/discovery.mjs pick --out "$RUNNER_TEMP/picks.json" | tee "$RUNNER_TEMP/pick.log"
+          echo "symbols=$(grep '^symbols=' "$RUNNER_TEMP/pick.log" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Score them with StockGlass
+        if: steps.guard.outputs.go == 'true' && steps.pick.outputs.symbols != ''
+        timeout-minutes: 20
+        env:
+          WATCHLIST: ${{ steps.pick.outputs.symbols }}
+          RUN_FILE: ${{ runner.temp }}/run.json
+          RUN_MINUTES: "16"
+        run: node scripts/run-watchlist.mjs
+
+      - name: History, daily file and alerts
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCOVERY_DAY: ${{ steps.guard.outputs.day }}
+        run: node scripts/discovery.mjs finish --picks "$RUNNER_TEMP/picks.json" --run "$RUNNER_TEMP/run.json"
+
+      - name: Commit results
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          git config user.name "stockglass-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/universe data/discovery
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Discovery ${{ steps.guard.outputs.day }}"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done
+          git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::the data commit could not be pushed after 3 tries"; exit 1; }
+
+      - name: Phone alert if the job failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/job-failed.sh "Discovery"

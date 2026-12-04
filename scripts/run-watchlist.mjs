@@ -1,6 +1,8 @@
 // Weekly watchlist run: serves the site locally, opens index.html?batch=1 in headless Chromium,
 // waits until every ticker is done, then writes data/runs/<date>.json, data/latest.json and data/runs/index.json.
 // Usage: node scripts/run-watchlist.mjs   (needs: npm i playwright && npx playwright install chromium)
+// Env: WATCHLIST=A,B,C (instead of watchlist.txt); RUN_FILE=path writes only that file (the Discovery job), not data/runs or latest.json;
+// RUN_MINUTES (default 75) stops the batch and saves what it has.
 import { chromium } from "playwright";
 import http from "node:http";
 import fs from "node:fs";
@@ -51,7 +53,7 @@ await page.route(/^https:\/\/query[12]\.finance\.yahoo\.com\/v10\/finance\/quote
 const extra = process.env.WATCHLIST ? "&watchlist=" + encodeURIComponent(process.env.WATCHLIST) : "";
 await page.goto(`http://127.0.0.1:${PORT}/index.html?batch=1&direct=1${extra}`, { waitUntil: "domcontentloaded" });
 
-const deadline = Date.now() + 75 * 60 * 1000;
+const deadline = Date.now() + (+process.env.RUN_MINUTES || 75) * 60 * 1000;
 let last = -1;
 while (Date.now() < deadline) {
   const st = await page.evaluate(() => window.SG_BATCH ? { done: window.SG_BATCH.done, n: window.SG_BATCH.results ? window.SG_BATCH.results.length : 0, total: window.SG_BATCH.total } : null);
@@ -68,6 +70,12 @@ const day = /^\d{4}-\d{2}-\d{2}$/.test(process.env.RUN_DAY || "") ? process.env.
 let market = null;
 try { const m = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "market.json"), "utf8")); delete m.history; market = m; } catch (e) {}
 const out = { date: day, run_at: new Date().toISOString(), seconds: batch.seconds, total: batch.total, market, results: batch.results };
+if (process.env.RUN_FILE) {   // Discovery job: its own file only, the watchlist history stays untouched
+  fs.mkdirSync(path.dirname(path.resolve(process.env.RUN_FILE)), { recursive: true });
+  fs.writeFileSync(path.resolve(process.env.RUN_FILE), JSON.stringify({ ...out, market: null }));
+  for (const r of batch.results) console.log(`${r.sym.padEnd(12)} LT ${r.long_term?.score ?? "∅"}  ST ${r.timing?.score ?? "∅"}  ${r.status}`);
+  process.exit(0);
+}
 const dir = path.join(ROOT, "data", "runs");
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, `${day}.json`), JSON.stringify(out));
