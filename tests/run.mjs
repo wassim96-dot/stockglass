@@ -242,6 +242,44 @@ section("watchlist edit");
   ok(r.changed && !/Chubb/.test(r.text) && /# --- EU ---\nASML.AS/.test(r.text), "remove: the symbol's line goes (with its comment), headers stay");
 }
 
+// 6j. Discovery job (scripts/discovery.mjs): rotation, alerts, universe parsers
+section("discovery");
+{
+  const D = await import(P("scripts/discovery.mjs"));
+  const secs = ["Tech", "Health", "Energy", "Financials", "Industrials"];
+  const U = Array.from({ length: 50 }, (_, i) => ({ sym: `S${i}`, sector: secs[i % 5], name: `Co ${i}` }));
+  const today = "2026-12-04", watch = new Set(["S0", "S1", "S2"]);
+  const H = { S10: { region: "us", sector: "Tech", checked: "2026-10-20", lt: 7.1, picked: "2026-10-20" },     // near miss, 45 days ago
+              S11: { region: "us", sector: "Health", checked: "2026-11-20", lt: 7.3, picked: "2026-11-20" },   // near miss but only 14 days ago
+              S12: { region: "us", sector: "Energy", checked: "2026-08-01", lt: 4.0, picked: "2026-08-01" },   // oldest check
+              S13: { region: "us", sector: "Energy", checked: "2026-09-01", lt: 5.0, picked: "2026-09-01" },
+              S14: { region: "us", sector: "Financials", fails: 1, fail_until: "2027-01-10", picked: "2026-10-12" },
+              S15: { region: "us", sector: "Tech", checked: "2026-11-30", lt: 5, picked: "2026-11-30" }, S20: { region: "us", sector: "Tech", checked: "2026-11-28", lt: 5, picked: "2026-11-28" } };
+  const p = D.pickRegion(U, H, watch, today, "us", 5), syms = p.map(x => x.sym);
+  ok(p.length === 5 && new Set(syms).size === 5 && !syms.some(s => watch.has(s)) && !syms.includes("S14"), "5 distinct picks; watchlist and recently failed stocks excluded");
+  ok(p.filter(x => x.slot === "new").length === 3 && p.filter(x => x.slot === "new").every(x => !H[x.sym]), "3 never-checked stocks");
+  ok(p.find(x => x.slot === "near miss")?.sym === "S10" && p.find(x => x.slot === "re-check")?.sym === "S12", "near miss = 6.5–7.49 checked 30+ days ago; re-check = oldest check 60+ days ago");
+  ok(!p.filter(x => x.slot === "new").some(x => x.sector === "Tech"), "new picks avoid the sector most picked in the last 30 days");
+  ok(JSON.stringify(D.pickRegion(U, H, watch, today, "us", 5)) === JSON.stringify(p) && JSON.stringify(D.pickRegion(U, H, watch, "2026-12-05", "us", 5)) !== JSON.stringify(p), "same date = same picks; another date = other picks");
+  const p2 = D.pickRegion(U.slice(0, 12), { S10: H.S10 }, watch, today, "us", 5);
+  ok(p2.length === 5 && p2.filter(x => x.slot === "new").length === 4, "no re-check candidate: the slot falls back to a never-checked stock");
+  ok(D.pickRegion(U.slice(0, 3), {}, watch, today, "us", 5).length === 0, "nothing eligible: no picks");
+  const hist = { A: { alerted: { date: "2026-11-20", lt: 7.6 } }, B: { alerted: { date: "2026-11-20", lt: 7.6 } }, C: { alerted: { date: "2026-10-01", lt: 7.9 } } };
+  const al = D.alertsFor([{ sym: "A", lt: 7.8 }, { sym: "B", lt: 7.9 }, { sym: "C", lt: 7.6 }, { sym: "E", lt: 7.5 }, { sym: "F", lt: 7.49 }, { sym: "G", lt: null }], hist, today, 7.5).map(r => r.sym);
+  ok(al.join() === "B,C,E", "alerts: ≥ 7.5; same stock again only after 30 days or +0.3");
+  const h2 = D.updateHistory({}, [{ sym: "X", region: "eu", sector: "Tech", lt: 7.2, st: 5 }, { sym: "Y", region: "eu", sector: "Energy", lt: null }], today);
+  ok(h2.X.checked === today && h2.X.lt === 7.2 && h2.Y.fail_until === "2027-03-04" && !h2.Y.checked, "history: scored → checked; no data → skipped for 90 days");
+  const wiki = '<table class="wikitable sortable" id="constituents"><tr><th>Symbol</th><th>Security</th><th>GICS Sector</th></tr><tr><td><a href="x">BRK.B</a></td><td><a>Berkshire</a></td><td>Financials</td></tr><tr><td>MMM</td><td>3M</td><td>Industrials<sup>[1]</sup></td></tr></table>';
+  ok(JSON.stringify(D.parseWikiTable(wiki)) === '[{"sym":"BRK-B","name":"Berkshire","sector":"Financials"},{"sym":"MMM","name":"3M","sector":"Industrials"}]', "Wikipedia table → Yahoo symbols (BRK.B → BRK-B)");
+  const csv = 'Fund Holdings as of,"Dec 03, 2026"\n\nTicker,Name,Sector,Asset Class,Market Value,Weight (%),Notional Value,Shares,Price,Location,Exchange,Currency\n"ASML","ASML HOLDING NV","Information Technology","Equity","1","3","1","1","1","Netherlands","Euronext Amsterdam","EUR"\n"NOVO B","NOVO NORDISK","Health Care","Equity","1","2","1","1","1","Denmark","Omx Nordic Exchange Copenhagen A/S","DKK"\n"BP.","BP PLC","Energy","Equity","1","1","1","1","1","United Kingdom","London Stock Exchange","GBP"\n"EUR","EUR CASH","Cash","Cash","1","0","1","1","1","Germany","-","EUR"';
+  ok(D.parseIshares(csv).map(r => r.sym).join() === "ASML.AS,NOVO-B.CO,BP.L", "iShares holdings → Yahoo symbols (exchange suffix, spaces and trailing dots), cash rows dropped");
+  const sr = [{ sym: "MEDP", region: "us", name: "Medpace", lt: 7.6, st: 6.4 }, { sym: "SRG.MI", region: "eu", name: "Snam", lt: 5.9, st: null }, { sym: "X", region: "eu", name: "A|B", lt: null, st: null }];
+  const sb = D.summaryBody(sr, today, 7.5);
+  ok(D.summaryTitle(sr, today, 7.5) === "Discovery 2026-12-04: 1 hit" && /\| US \| \[\*\*MEDP\*\*\]\([^)]+\?s=MEDP\) Medpace \| \*\*7\.6\*\* → alert \| 6\.4 \|/.test(sb)
+    && /\| EU \| \[SRG\.MI\][^|]+\| 5\.9 \| ∅ \|/.test(sb) && /A\/B/.test(sb) && sb.endsWith("not investment advice."), "daily summary: one table row per stock, hits in bold, no broken table cells");
+  ok(D.watchSet("AAPL  # Apple\n# x\nasml.as\n").has("ASML.AS") && D.watchSet("AAPL # a").size === 1, "watchlist symbols read like the page does");
+}
+
 // 6f. Watchlist Review (scripts/weekly_review.py): horizons that start from the same run share one section (no repeated cards)
 section("watchlist review");
 {
