@@ -76,8 +76,12 @@ async function sourceUS() {
   return { rows: [...m.values()], src: `S&P 500 (${sp5.length}) + S&P 400 (${sp4.length}): Wikipedia constituents tables${a.length < 450 ? "; S&P 500 from datasets/s-and-p-500-companies" : ""}` };
 }
 async function sourceEU() {
-  const url = "https://www.ishares.com/uk/individual/en/products/251931/ishares-stoxx-europe-600-ucits-etf-de-fund/1506575576011.ajax?fileType=csv&fileName=EXSA_holdings&dataType=fund";
-  const rows = parseIshares(await getText(url));
+  // the holdings link of the product page (Swiss site), then the German site's
+  const urls = ["https://www.ishares.com/ch/individual/en/products/251931/ishares-stoxx-europe-600-ucits-etf-de-fund/1495092304805.ajax?fileType=csv&fileName=EXSA_holdings&dataType=fund",
+    "https://www.ishares.com/de/privatanleger/de/produkte/251931/ishares-stoxx-europe-600-ucits-etf-de-fund/1478358465952.ajax?fileType=csv&fileName=EXSA_holdings&dataType=fund"];
+  let rows = [], err = null;
+  for (const u of urls) { try { rows = parseIshares(await getText(u)); if (rows.length > 500) break; err = Error(`${rows.length} equities parsed from ${u.split("/")[2]}`); } catch (e) { err = e; } }
+  if (rows.length <= 500) throw err;
   return { rows, src: `STOXX Europe 600: iShares STOXX Europe 600 UCITS ETF (DE) holdings CSV (${rows.length} equities)` };
 }
 async function refresh(region, getter, min, force) {
