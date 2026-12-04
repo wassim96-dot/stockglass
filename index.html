@@ -828,6 +828,20 @@ async function wkTask(sym,g){
   if(g!==S.gen)return;const r=j.chart.result[0],ts=r.timestamp||[],q=(r.indicators.quote||[{}])[0],ad=((r.indicators.adjclose||[])[0]||{}).adjclose;
   S.wk=[];ts.forEach((t,i)=>{const c=ad&&ad[i]!=null?ad[i]:q.close?q.close[i]:null;if(c!=null)S.wk.push({t:t*1e3,c})});stat("wk").className=S.wk.length>100?"st ok":"st nf"}catch(e){if(g===S.gen)stat("wk").className="st nf"}soon()}
 const sma=(a,n)=>a.length<n?null:sum(a.slice(-n))/n;
+/* RSI context line under "RSI 14" (4 Dec 2026, context only, never scored): weekly RSI 14 (weekly closes = last daily close of each
+   Monday-based week, current week included) and the daily RSI path over the last 14 trading days. Same rules and wording as the
+   skill's score.py rsi_note (tests/check-copies.mjs). rows = [[YYYY-MM-DD, close], ...] oldest → newest. */
+function rsiSeries(c,n=14){if(c.length<n+1)return[];let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;
+ const o=[l===0?100:100-100/(1+g/l)];for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o.push(l===0?100:100-100/(1+g/l))}return o}
+function rsiNote(rows){rows=(rows||[]).filter(r=>r&&r[0]&&r[1]!=null);if(!rows.length)return null;
+ const s=rsiSeries(rows.map(r=>r[1])),wk=[],keys=[];
+ for(const[d,v]of rows){const t=new Date(String(d).slice(0,10)+"T00:00:00Z"),k=new Date(t.getTime()-((t.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10);
+  if(keys.length&&keys[keys.length-1]===k)wk[wk.length-1]=v;else{keys.push(k);wk.push(v)}}
+ const w=rsiSeries(wk),W=w.length?w[w.length-1]:null,zone=v=>v>=70?"overbought":v<=30?"oversold":"neutral",parts=[],out={weekly:W,then:null,now:null,lo:null,hi:null};
+ if(W!=null)parts.push(`Weekly RSI ${W.toFixed(0)} (${zone(W)})`);
+ if(s.length>=15){const p=s.slice(-15),lo=Math.min(...p),hi=Math.max(...p);Object.assign(out,{then:p[0],now:p[14],lo,hi});
+  parts.push(`14 trading days ago ${p[0].toFixed(0)} → ${p[14].toFixed(0)} (low ${lo.toFixed(0)}, high ${hi.toFixed(0)})`)}
+ if(!parts.length)return null;out.text=parts.join(" · ");return out}
 function rsiC(c,n=14){if(c.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
 function tech(){const d=S.closes;if(d.length<60)return{};
  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),p=last(c),E=n=>last(ema(c,n));
@@ -870,7 +884,7 @@ function calcFund(){
   set("mvrv",own?r.mvrv:null,own?{src:`realised price ${money(r.realized_price,"USD")}`}:{});set("mvrvP",own?r.mvrv_pct_4y:null);set("adg",r?r.adr_growth_1y:null);
   set("fund",r?r.funding_annual:null,{src:"OKX perpetual swaps"});set("cfng",CR&&CR.fng?CR.fng.value:null,CR&&CR.fng?{src:CR.fng.date}:{})}
  /* technicals: identical to stock mode */
- set("rsi",t.rsi);
+ set("rsi",t.rsi);S.rsiNote=rsiNote((S.closes||[]).map(x=>[new Date(x.t).toISOString().slice(0,10),x.c]));
  set("macd",t.hist,t.hist!=null?{force:t.hist>0?(t.hist>=t.hp?8.5:6.5):(t.hist>=t.hp?4.5:2),dd:(t.hist>0?"bull ":"bear ")+t.hist.toFixed(2)}:{});
  set("adx",t.adx,t.adx!=null?{force:t.adx>=25?(t.pdi>=t.mdi?9:1.5):(t.pdi>=t.mdi?7:4),dd:t.adx.toFixed(0)+(t.pdi>=t.mdi?" ↑":" ↓")}:{});
  set("boll",t.bu>t.bl?(t.p-t.bl)/(t.bu-t.bl):null);set("stack",t.s200!=null?(t.p>t.s200)+(t.s50>t.s200):null);
@@ -984,7 +998,7 @@ function calc(){
   const full=Object.keys(dy).map(Number).filter(y=>y<new Date().getUTCFullYear()).sort((a,b)=>a-b);
   if(full.length>=2){const e=last(full);set("divCagr",dy[e-5]>0?cagr(dy[e-5],dy[e],5):null);let s=0;for(let i=full.length-1;i>0;i--){if(dy[full[i]]>dy[full[i-1]]*1.001)s++;else break}set("streak",s)}else{set("divCagr",null);set("streak",null)}}
  /* technicals */
- set("rsi",t.rsi);
+ set("rsi",t.rsi);S.rsiNote=rsiNote((S.closes||[]).map(x=>[new Date(x.t).toISOString().slice(0,10),x.c]));
  set("macd",t.hist,t.hist!=null?{force:t.hist>0?(t.hist>=t.hp?8.5:6.5):(t.hist>=t.hp?4.5:2),dd:(t.hist>0?"bull ":"bear ")+t.hist.toFixed(2)}:{});
  set("adx",t.adx,t.adx!=null?{force:t.adx>=25?(t.pdi>=t.mdi?9:1.5):(t.pdi>=t.mdi?7:4),dd:t.adx.toFixed(0)+(t.pdi>=t.mdi?" ↑":" ↓")}:{});
  set("boll",t.bu>t.bl?(t.p-t.bl)/(t.bu-t.bl):null);
@@ -1365,7 +1379,7 @@ function render(){try{renderRegime()}catch(e){}
  $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{},gc=G.s!=null?col(G.s):"var(--ink3)";
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k],wi=(S.WE||WI)[m.k],tw_=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw_;const cc=v.s==="ok"&&!ctx?col(v.sc):"var(--ink3)";
    const tip=`${m.l}: ${m.tip}${v.src?" Source: "+v.src+".":""} ${ctx?"Shown for context, not scored.":(v.s==="ok"?"Score "+v.sc.toFixed(1)+"/10.":v.s==="na"?"Not applicable, excluded.":"Not found, excluded.")+` Weight: long-term ×${wi[0]}${tw_?", short-term ×"+tw_:""}.`}`;
-   return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}</p></div>`}).join("");
+   return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}</p>${m.k==="rsi"&&S.rsiNote?`<p class="md rx" data-k="rsi_ctx"><em class="cmp cx">Context:</em> ${esc(S.rsiNote.text)}</p>`:""}</div>`}).join("");
   return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)">${G.s!=null?G.s.toFixed(1):"∅"}</span></div><div class="rows">${rows}</div><div class="src">${G.n||0}/${G.tot||0} scored</div></section>`}).join("")+minerviniCard(S.tt);
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
