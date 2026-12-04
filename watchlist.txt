@@ -124,3 +124,6 @@ VDE
 BTC-USD
 ETH-USD
 NEAR-USD  # NEAR (WNEAR-USD is the wrapped version of the same token)
+
+# --- Added from the page ---
+CHKP
