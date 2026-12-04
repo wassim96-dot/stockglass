@@ -1,0 +1,414 @@
+{
+ "source": "SEC EDGAR companyfacts (XBRL), public domain",
+ "updated": "2026-12-04T09:13:27.169Z",
+ "symbols": {
+  "AAPL": {
+   "sec": "AAPL",
+   "file": "AAPL.json",
+   "currency": "USD",
+   "last_annual": "2026-09-26",
+   "last_quarter": "2026-09-26",
+   "updated": "2026-12-04T09:13:13.060Z"
+  },
+  "ADBE": {
+   "sec": "ADBE",
+   "file": "ADBE.json",
+   "currency": "USD",
+   "last_annual": "2025-11-28",
+   "last_quarter": "2026-08-28",
+   "updated": "2026-12-04T09:13:13.292Z"
+  },
+  "AMD": {
+   "sec": "AMD",
+   "file": "AMD.json",
+   "currency": "USD",
+   "last_annual": "2025-12-27",
+   "last_quarter": "2026-09-26",
+   "updated": "2026-12-04T09:13:13.535Z"
+  },
+  "ASTS": {
+   "sec": "ASTS",
+   "file": "ASTS.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:13.897Z"
+  },
+  "BE": {
+   "sec": "BE",
+   "file": "BE.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:14.114Z"
+  },
+  "BRK-B": {
+   "sec": "BRK-B",
+   "file": "BRK-B.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:14.486Z"
+  },
+  "BTI": {
+   "sec": "BTI",
+   "file": "BTI.json",
+   "currency": "GBP",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:14.801Z"
+  },
+  "CAT": {
+   "sec": "CAT",
+   "file": "CAT.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:15.048Z"
+  },
+  "CB": {
+   "sec": "CB",
+   "file": "CB.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:15.268Z"
+  },
+  "COST": {
+   "sec": "COST",
+   "file": "COST.json",
+   "currency": "USD",
+   "last_annual": "2026-08-30",
+   "last_quarter": "2026-05-10",
+   "updated": "2026-12-04T09:13:15.867Z"
+  },
+  "GOOG": {
+   "sec": "GOOG",
+   "file": "GOOG.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:16.091Z"
+  },
+  "INTC": {
+   "sec": "INTC",
+   "file": "INTC.json",
+   "currency": "USD",
+   "last_annual": "2025-12-27",
+   "last_quarter": "2026-09-26",
+   "updated": "2026-12-04T09:13:16.531Z"
+  },
+  "KO": {
+   "sec": "KO",
+   "file": "KO.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-10-02",
+   "updated": "2026-12-04T09:13:16.775Z"
+  },
+  "META": {
+   "sec": "META",
+   "file": "META.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:16.997Z"
+  },
+  "MS": {
+   "sec": "MS",
+   "file": "MS.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:17.259Z"
+  },
+  "MSTR": {
+   "sec": "MSTR",
+   "file": "MSTR.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:17.474Z"
+  },
+  "NBIS": {
+   "sec": "NBIS",
+   "file": "NBIS.json",
+   "currency": "RUB",
+   "last_annual": "2023-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:17.707Z"
+  },
+  "NFLX": {
+   "sec": "NFLX",
+   "file": "NFLX.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:17.931Z"
+  },
+  "NOK": {
+   "sec": "NOK",
+   "file": "NOK.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:18.131Z"
+  },
+  "NOW": {
+   "sec": "NOW",
+   "file": "NOW.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:18.347Z"
+  },
+  "NVDA": {
+   "sec": "NVDA",
+   "file": "NVDA.json",
+   "currency": "USD",
+   "last_annual": "2026-01-25",
+   "last_quarter": "2026-07-26",
+   "updated": "2026-12-04T09:13:18.581Z"
+  },
+  "PLTR": {
+   "sec": "PLTR",
+   "file": "PLTR.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:18.753Z"
+  },
+  "RDDT": {
+   "sec": "RDDT",
+   "file": "RDDT.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:19.042Z"
+  },
+  "SAP": {
+   "sec": "SAP",
+   "file": "SAP.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:19.359Z"
+  },
+  "SNDK": {
+   "sec": "SNDK",
+   "file": "SNDK.json",
+   "currency": "USD",
+   "last_annual": "2026-07-03",
+   "last_quarter": "2026-10-02",
+   "updated": "2026-12-04T09:13:19.549Z"
+  },
+  "TE": {
+   "sec": "TE",
+   "file": "TE.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:20.010Z"
+  },
+  "UBER": {
+   "sec": "UBER",
+   "file": "UBER.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:20.420Z"
+  },
+  "USAR": {
+   "sec": "USAR",
+   "file": "USAR.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:20.680Z"
+  },
+  "WMT": {
+   "sec": "WMT",
+   "file": "WMT.json",
+   "currency": "USD",
+   "last_annual": "2026-01-31",
+   "last_quarter": "2026-10-31",
+   "updated": "2026-12-04T09:13:20.873Z"
+  },
+  "LAES": {
+   "sec": "LAES",
+   "file": "LAES.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:21.185Z"
+  },
+  "NET": {
+   "sec": "NET",
+   "file": "NET.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:21.393Z"
+  },
+  "SDGR": {
+   "sec": "SDGR",
+   "file": "SDGR.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:21.594Z"
+  },
+  "RXRX": {
+   "sec": "RXRX",
+   "file": "RXRX.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:21.893Z"
+  },
+  "GMAB": {
+   "sec": "GMAB",
+   "file": "GMAB.json",
+   "currency": "DKK",
+   "last_annual": "2024-12-31",
+   "last_quarter": "2024-06-30",
+   "updated": "2026-12-04T09:13:22.366Z"
+  },
+  "RMBS": {
+   "sec": "RMBS",
+   "file": "RMBS.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:22.593Z"
+  },
+  "AZN.ST": {
+   "sec": "AZN",
+   "file": "AZN.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-06-30",
+   "updated": "2026-12-04T09:13:22.789Z"
+  },
+  "SAN.PA": {
+   "sec": "SNY",
+   "file": "SNY.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:22.985Z"
+  },
+  "TTE.PA": {
+   "sec": "TTE",
+   "file": "TTE.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-06-30",
+   "updated": "2026-12-04T09:13:23.190Z"
+  },
+  "ABI.BR": {
+   "sec": "BUD",
+   "file": "BUD.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:23.576Z"
+  },
+  "EQNR.OL": {
+   "sec": "EQNR",
+   "file": "EQNR.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-12-31",
+   "updated": "2026-12-04T09:13:23.778Z"
+  },
+  "RACE.MI": {
+   "sec": "RACE",
+   "file": "RACE.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:23.969Z"
+  },
+  "ENI.MI": {
+   "sec": "E",
+   "file": "E.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:24.162Z"
+  },
+  "SAN.MC": {
+   "sec": "SAN",
+   "file": "SAN.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:24.373Z"
+  },
+  "NOVN.SW": {
+   "sec": "NVS",
+   "file": "NVS.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-06-30",
+   "updated": "2026-12-04T09:13:24.568Z"
+  },
+  "GSK.L": {
+   "sec": "GSK",
+   "file": "GSK.json",
+   "currency": "GBP",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-04T09:13:24.880Z"
+  },
+  "ABX.TO": {
+   "sec": "B",
+   "file": "B.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-06-30",
+   "updated": "2026-12-04T09:13:25.229Z"
+  },
+  "RY.TO": {
+   "sec": "RY",
+   "file": "RY.json",
+   "currency": "CAD",
+   "last_annual": "2025-10-31",
+   "last_quarter": "2026-01-31",
+   "updated": "2026-12-04T09:13:25.404Z"
+  },
+  "ENB.TO": {
+   "sec": "ENB",
+   "file": "ENB.json",
+   "currency": "CAD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:25.907Z"
+  },
+  "SHOP.TO": {
+   "sec": "SHOP",
+   "file": "SHOP.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:26.199Z"
+  },
+  "CP.TO": {
+   "sec": "CP",
+   "file": "CP.json",
+   "currency": "CAD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-04T09:13:26.683Z"
+  },
+  "BN.TO": {
+   "sec": "BN",
+   "file": "BN.json",
+   "currency": "USD",
+   "last_annual": "2025-12-31",
+   "last_quarter": "2025-06-30",
+   "updated": "2026-12-04T09:13:27.169Z"
+  }
+ }
+}
