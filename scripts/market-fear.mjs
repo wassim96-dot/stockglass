@@ -19,7 +19,7 @@
 // Usage: node scripts/market-fear.mjs   (Node 18+, no dependencies)
 import fs from "node:fs";
 import path from "node:path";
-import { yahooChart, yahooStats, fred, getJSON, lastUsClose } from "./lib/net.mjs";
+import { yahooChart, cboeIndex, yahooStats, fred, getJSON, lastUsClose } from "./lib/net.mjs";
 import { historyProblems } from "./lib/sane.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -44,7 +44,24 @@ async function chart(sym, range = "20y") {   // Yahoo daily closes (adjusted whe
     if (m.size > 500) return m; }
   throw Error("no data for " + sym + " " + JSON.stringify(yahooStats()));
 }
-// FRED series (kept as an export: market-regime.mjs and older callers use it). Routes, timeouts and the once-per-run stop
+// Volatility indices (30 Nov 2026): Cboe's official file first (direct, no relay); Yahoo through the relays fills the days
+// Cboe hasn't published yet (on a manual run: today's live session) and takes over when Cboe fails.
+export const VOL_SOURCE = {};
+async function volIndex(name, ysym, spx) {
+  let m = null;
+  try { m = await cboeIndex(name); for (const d of [...m.keys()]) if (d > CUT) m.delete(d); VOL_SOURCE[name] = "Cboe"; }
+  catch (e) { console.log(`${name}: Cboe file unavailable (${e.message}); Yahoo instead`); m = null; }
+  const last = m ? [...m.keys()].sort().pop() : null, spxLast = [...spx.keys()].sort().pop();
+  if (m && last >= spxLast) return m;
+  try {
+    const y = await chart(ysym);
+    if (!m) { VOL_SOURCE[name] = "Yahoo"; return y; }
+    let n = 0; for (const [d, v] of y) if (d > last) { m.set(d, v); n++; }
+    if (n) { VOL_SOURCE[name] = `Cboe + Yahoo (${n} newer day${n > 1 ? "s" : ""})`; console.log(`${name}: ${n} day(s) after Cboe's last (${last}) taken from Yahoo`); }
+  } catch (e) { if (!m) throw e; console.log(`${name}: Yahoo unavailable for the newest day(s) (${e.message})`); }
+  return m;
+}
+// FRED series (kept as an export// FRED series (kept as an export: market-regime.mjs and older callers use it). Routes, timeouts and the once-per-run stop
 // after FRED fails on every route are in lib/net.mjs.
 export const fredSeries = (id, cosd = "2006-01-01") => fred(id, cosd);
 async function cnnFearGreed() {
@@ -124,8 +141,9 @@ export function reading(S) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith("market-fear.mjs")) {
-  const [vix, spx] = await Promise.all([chart("^VIX"), chart("^GSPC")]);
-  let vix3m = new Map(); try { vix3m = await chart("^VIX3M"); } catch (e) { console.log("VIX3M unavailable"); }
+  const spx = await chart("^GSPC");
+  const vix = await volIndex("VIX", "^VIX", spx);
+  let vix3m = new Map(); try { vix3m = await volIndex("VIX3M", "^VIX3M", spx); } catch (e) { console.log("VIX3M unavailable"); }
   let credit = null;
   try { const [hyg, ief] = await Promise.all([chart("HYG"), chart("IEF")]); credit = new Map([...hyg].filter(([d]) => ief.has(d)).map(([d, v]) => [d, v / ief.get(d)])); } catch (e) { console.log("HYG/IEF unavailable", e.message); }
   const days = [...spx.keys()].filter(d => vix.has(d)).sort();
@@ -177,6 +195,7 @@ if (process.argv[1] && process.argv[1].endsWith("market-fear.mjs")) {
     out.intraday = new Date().toISOString(); if (out.credit_check) out.credit_check.intraday = out.intraday;
     console.log(`manual run during the session: reading of ${out.date} saved as intraday (${out.intraday})`);
   }
+  out.vix_source = { ...VOL_SOURCE };   // "Cboe" (official file), "Yahoo" or "Cboe + Yahoo (n newer days)"
   out.updated = new Date().toISOString();
   out.method = "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.";
   out.history = "data/market-history.json";

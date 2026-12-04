@@ -29,6 +29,7 @@ This is a personal, non-commercial project. The data in `data/` is fetched from 
 - **Coin Metrics Community**: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), credited on the page.
 - **DefiLlama** (stablecoin supply), **OKX** (funding rates), **alternative.me** (Crypto Fear & Greed, credited next to the data): under each site's terms.
 - **US Treasury, BLS, BEA**: US government data (public domain).
+- **Cboe** (VIX and VIX3M daily history): Cboe Global Markets' published index files, under Cboe's terms.
 - **Font**: Inter, self-hosted in `fonts/` (SIL Open Font License 1.1); the pages make no request to Google Fonts.
 
 Rule-based screen, not investment advice.
