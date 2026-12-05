@@ -1,0 +1,176 @@
+{
+ "date": "2026-12-04",
+ "run_at": "2026-12-05T00:22:49.295Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "EL",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "The Estée Lauder Companies Inc.",
+   "status": "scored",
+   "lt": 5.4,
+   "st": 7,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $41.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "VMRK",
+   "region": "us",
+   "slot": "new",
+   "sector": "Real Estate",
+   "name": "AvalonBay Communities, Inc.",
+   "status": "scored",
+   "lt": 4.3,
+   "st": 6.3,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LNTH",
+   "region": "us",
+   "slot": "new",
+   "sector": "Health Care",
+   "name": "Lantheus Holdings, Inc.",
+   "status": "scored",
+   "lt": 7.9,
+   "st": 7.9,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 6,
+    "total": 7,
+    "stage": "s3"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ASB",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Associated Banc-Corp",
+   "status": "scored",
+   "lt": 6.7,
+   "st": 5.5,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "EQT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Energy",
+   "name": "EQT Corporation",
+   "status": "scored",
+   "lt": 6.5,
+   "st": 3.6,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $31.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HBAN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Helvetia Baloise Holding AG",
+   "status": "scored",
+   "lt": 4.4,
+   "st": 7.2,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SRG.MI",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Utilities",
+   "name": "Snam S.p.A.",
+   "status": "scored",
+   "lt": 5.9,
+   "st": 5.8,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $22.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CTEC.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Convatec Group PLC",
+   "status": "scored",
+   "lt": 7.3,
+   "st": 6.4,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ALLN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Real Estate",
+   "name": "Allreal Holding AG",
+   "status": "scored",
+   "lt": 5.6,
+   "st": 4.1,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 0,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HEN3.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Henkel AG & Co. KGaA",
+   "status": "scored",
+   "lt": 7.4,
+   "st": 7.1,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $39.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": [
+  "LNTH"
+ ]
+}
