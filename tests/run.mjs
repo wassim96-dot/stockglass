@@ -287,10 +287,10 @@ section("watchlist review");
   const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
   if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
-    const n = Object.keys(rj.tickers || {}).length, rows = (html.match(/class="sr"/g) || []).length, tcs = (html.match(/<article class="tc"/g) || []).length;
-    ok(rows === n && tcs === n, `dense list and cards: one row and one card per ticker (${rows} rows, ${tcs} cards, ${n} tickers)`);
-    ok(html.includes('id="q"') && html.includes('<details class="c fc">') && !html.includes("<h3>Long-term score up") && !html.includes('class="nav"'),
-       "review layout (5 Dec 2026): search box, folded market cards, no horizon sections or nav");
+    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, more = (html.match(/class="more"/g) || []).length;
+    ok(mcs === n && more === n, `one mini card with a "Full analysis" button per ticker (${mcs} cards, ${more} buttons, ${n} tickers)`);
+    ok(html.includes('id="q"') && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
+       "review layout (5 Dec 2026): search, mini cards with three dated prices, folded market cards, no big cards or horizon sections");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }
