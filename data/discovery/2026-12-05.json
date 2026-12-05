@@ -1,0 +1,184 @@
+{
+ "date": "2026-12-05",
+ "run_at": "2026-12-05T23:37:38.543Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "CL",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Colgate-Palmolive Company",
+   "status": "scored",
+   "lt": 7,
+   "st": 8,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $78.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ITT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "ITT Inc.",
+   "status": "scored",
+   "lt": 5.2,
+   "st": 7.4,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $20.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "BRO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Brown & Brown, Inc.",
+   "status": "scored",
+   "lt": 4.8,
+   "st": 6.7,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "NYT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "The New York Times Company",
+   "status": "scored",
+   "lt": 7.9,
+   "st": 5.4,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ADI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Analog Devices, Inc.",
+   "status": "scored",
+   "lt": 6.4,
+   "st": 5.8,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $169.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TUI1.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "TUI AG",
+   "status": "scored",
+   "lt": 5.8,
+   "st": 3.4,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LISP.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Chocoladefabriken Lindt & Sprüngli AG",
+   "status": "scored",
+   "lt": 7.6,
+   "st": 3.5,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GETI-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Getinge AB (publ)",
+   "status": "scored",
+   "lt": 7.1,
+   "st": 7.4,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GBF.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Bilfinger SE",
+   "status": "scored",
+   "lt": 7.2,
+   "st": 3.7,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "EDV.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Endeavour Mining plc",
+   "status": "scored",
+   "lt": 8.4,
+   "st": 3.3,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": [
+  "NYT",
+  "LISP.SW",
+  "EDV.L"
+ ]
+}
