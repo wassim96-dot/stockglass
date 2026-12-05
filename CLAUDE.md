@@ -107,7 +107,7 @@ checker: `WI_S.surprise` keeps a timing weight the skill moves to its third scor
 names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add its inputs to `fixtures()`.
 
 ## Gotchas
-- Backtests (branch `backtest-timing`, draft PR #59, never merge): no score predicted 2–12 week returns in 2012–2026; the setup
+- Backtests (`docs/backtest-timing.md`; code and data on branch `backtest-timing`, never merge or delete): no score predicted 2–12 week returns in 2012–2026; the setup
   score is shown as trend quality (smaller dips), never as a forecast. Minervini's full check also differs slightly by data: the
   page uses daily bars for the RS line and the sector ETF, the skill weekly bars.
 - Yahoo refuses GitHub's servers and browsers' CORS: always go through the relays (`race`/`yCh` in index.html; jina,
