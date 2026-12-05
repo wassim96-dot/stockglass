@@ -2,7 +2,9 @@
 """Watchlist Review: analyses the saved weekly runs over three horizons (since the start, last month, last week)
    and writes review.html (published as the "Watchlist Review" artifact) and review.json (the facts behind the written analysis).
    Usage: python3 scripts/weekly_review.py [--notes-start F] [--notes-month F] [--notes-week F] [--out DIR]
-   Each notes file holds HTML paragraphs (<p>…</p>) written for that horizon; they appear at the top of its section."""
+   Page (5 Dec 2026, owner's layout): search box, dense list of every ticker (long-term and timing with the change since last week),
+   market fear / credit / crypto cards folded, then one foldable card per ticker (price, interpretation from --interp, groups, indicators).
+   The --notes-* options are still accepted but no longer shown (the horizon facts stay in review.json)."""
 import json, os, html, argparse, datetime as dt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -482,49 +484,114 @@ if CRY and CRY.get("assets"):
         + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"])}</p>' if btc.get("phase") else "")
         + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(CRY["fng"]["date"])}), context only.</p>' if CRY.get("fng") else ""),
         "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
+# ---- page (5 Dec 2026, owner's layout): search · dense score list · folded market cards · one foldable card per ticker ----
+KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
+def srow(t):
+    c = t["chg"]["week"]; kb = KB.get(t["kind"])
+    return (f'<a class="sr" href="#t-{e(t["sym"])}" data-q="{e((t["sym"] + " " + (t["name"] or "")).lower())}"><span class="sn"><b>{e(t["sym"])}</b>'
+            + (f'<i class="kb">{kb}</i>' if kb else "") + f'<small>{e(t["name"] or "")}</small></span>'
+            f'<span class="sv"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{dl(c["lt"]) or "<span class=d0>·</span>"}</span>'
+            f'<span class="sv"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{dl(c["tm"]) or "<span class=d0>·</span>"}</span></a>')
+ALL = sorted(TK, key=lambda t: -(t["lt"] if num(t["lt"]) else -1))
+wk_from = fd(H["week"]["from"]) if H["week"]["available"] else None
+def fold(title, body, note="", chip=""):
+    return (f'<details class="c fc"><summary><span class="ht">{title}</span>{chip}<span class="chev" aria-hidden="true"></span></summary>'
+            f'{body}{f"<p class=sub>{note}</p>" if note else ""}</details>')
+def refold(html_):   # the market cards are built with card(); turn each into a folded <details>
+    if not html_: return ""
+    t0 = html_.index("<h3>") + 4; t1 = html_.index("</h3>")
+    return fold(html_[t0:t1], html_[t1 + 5:-len("</section>")])
+cards = ""
+for kd, n in KN.items():
+    ts = [t for t in ALL if t["kind"] == kd]
+    if ts: cards += f'<h2 class="kh" data-grp>{n} <span class="sub">{len(ts)}</span></h2><div class="tg">' + "".join(tcard(t) for t in ts) + "</div>"
 page = f"""<title>Watchlist Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{{--bg:#12243d;--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#8199ba;--ln:rgba(150,190,240,.2);--good:#3ddc97;--ok:#9be36b;--warn:#ffb84a;--bad:#ff6b81;--lt:#3ddc97;--tm:#5aa9ff;--acc:#9fd0ff;color-scheme:dark}}
 *{{box-sizing:border-box}}
-body{{margin:0;font:13.5px/1.5 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);background-image:linear-gradient(160deg,#10203a 0%,#152a49 55%,#183153 100%);background-attachment:fixed;min-height:100vh;font-variant-numeric:tabular-nums}}
-.w{{max-width:900px;margin:0 auto;padding-block:18px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
-h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0;text-wrap:balance}}h2{{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:24px 0 10px;text-wrap:balance}}
-h3{{font-size:13px;font-weight:700;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}}
-.sub{{color:var(--ink3);font-size:14px;font-weight:500}}.top{{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:10px}}
-.nav{{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}}.nav a{{text-decoration:none;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600}}
-.c{{background:linear-gradient(150deg,rgba(84,120,172,.42),rgba(38,66,110,.34));border:1px solid rgba(160,200,245,.22);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 34px rgba(3,10,30,.4);padding:14px 16px;margin-bottom:12px;min-width:0}}
-.c p{{margin:.3em 0 .6em;max-width:72ch;color:var(--ink)}}.c p.sub{{color:var(--ink3);font-size:13px}}
-.g2{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}}.g2 .c{{margin:0}}
-ul{{list-style:none;margin:0;padding:0}}li{{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--ln)}}li:last-child{{border:0}}
-li b{{font-weight:800}}.nm{{color:var(--ink3);font-size:14px;min-width:0}}.r{{margin-left:auto;white-space:nowrap}}.r i{{font-style:normal;font-weight:800;margin-left:6px}}.mt{{color:var(--ink3)}}
-.k{{font-size:12.5px;padding:0 7px;border-radius:99px;border:1px solid var(--ln);color:var(--ink3);font-weight:600}}
-.d{{font-size:13px;font-weight:800;margin-left:5px}}.d.u{{color:var(--good)}}.d.n{{color:var(--bad)}}
-.tw{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;font-size:12.5px}}td,th{{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}}td{{color:var(--ink2)}}
-td:first-child,th:first-child{{text-align:left;white-space:normal}}th{{color:var(--ink3);font-size:12.5px;font-weight:600}}td b{{color:var(--ink);font-weight:800}}
-td small{{display:block;color:var(--ink3);font-size:13px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-svg.sp{{width:100%;height:64px;display:block;margin-top:8px}}
-.kh{{margin:16px 0 8px}}.tg{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}}
-.tc{{background:linear-gradient(150deg,rgba(84,120,172,.42),rgba(38,66,110,.34));border:1px solid rgba(160,200,245,.22);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 34px rgba(3,10,30,.4);padding:12px 14px;min-width:0}}
-.th{{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}}.tn{{min-width:0}}.tn b{{font-size:16px;font-weight:800}}.tn small{{display:block;color:var(--ink3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+body{{margin:0;font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);background-image:linear-gradient(160deg,#10203a 0%,#152a49 55%,#183153 100%);background-attachment:fixed;min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}}
+.w{{max-width:920px;margin:0 auto;padding-block:16px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}}h2{{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:20px 0 8px}}
+h3{{font-size:17px;font-weight:800;margin:0 0 6px}}
+.sub{{color:var(--ink3);font-size:13px;font-weight:500}}
+.top{{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}}
+.bar{{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 0;margin-bottom:6px;background:linear-gradient(#11223b 70%,rgba(17,34,59,0))}}
+.bar input{{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(160,200,245,.3);border-radius:12px;padding:9px 12px;outline:none}}
+.bar input:focus{{border-color:var(--acc)}}.bar input::placeholder{{color:var(--ink3)}}
+.bt{{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:99px;padding:8px 12px;white-space:nowrap;cursor:pointer}}
+.glass,.c,.tc{{background:linear-gradient(150deg,rgba(84,120,172,.44),rgba(38,66,110,.36));border:1px solid rgba(160,200,245,.24);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 34px rgba(3,10,30,.4)}}
+/* dense list: two score columns (long-term, timing) with the change since last week; two lists side by side on wide screens */
+.sl{{padding:6px 12px 8px}}.sh,.sr{{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:6px;align-items:center}}
+.sh{{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);padding:4px 0;border-bottom:1px solid var(--ln)}}.sh span:not(:first-child){{text-align:right}}
+.sr{{text-decoration:none;color:inherit;padding:4px 0;border-bottom:1px solid var(--ln);min-height:34px}}.sr:last-child{{border:0}}
+.sn{{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.sn b{{font-weight:800}}.sn small{{color:var(--ink3);font-size:13px;margin-left:6px}}
+.kb{{font-style:normal;font-size:12.5px;color:var(--ink3);border:1px solid var(--ln);border-radius:99px;padding:0 6px;margin-left:5px}}
+.sv{{text-align:right;white-space:nowrap}}.sv b{{font-weight:800}}
+.d{{font-size:13px;font-weight:800;margin-left:5px}}.d.u{{color:var(--good)}}.d.n{{color:var(--bad)}}.d0{{color:var(--ink3);margin-left:5px;display:inline-block;width:2.4em;text-align:center}}
+@media (min-width:760px){{.cols{{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}}}}
+/* folded market cards */
+.fs{{display:grid;gap:8px;margin-top:12px}}
+details.c{{padding:0 14px}}details.c summary{{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:17px;font-weight:800}}details.c summary::-webkit-details-marker{{display:none}}
+details.c[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px}}
+.chev{{width:44px;height:44px;display:grid;place-items:center;margin-right:-10px}}.chev::before{{content:"";width:9px;height:9px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin-top:-4px;transition:transform .15s}}
+details[open]>summary .chev::before{{transform:rotate(-135deg);margin-top:4px}}
+.c p{{margin:.3em 0 .6em;max-width:72ch}}.c p.sub{{font-size:13px}}
+/* ticker cards (unchanged content) + fold button */
+.kh{{margin:20px 0 8px}}.tg{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;align-items:start}}
+.tc{{padding:12px 14px;min-width:0;scroll-margin-top:70px}}
+.th{{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}}.tn{{min-width:0;flex:1 1 0}}.tn b{{font-size:17px;font-weight:800}}.tn small{{display:block;color:var(--ink3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .ts{{display:flex;gap:12px;white-space:nowrap}}.ts span{{display:flex;flex-direction:column;align-items:flex-end}}.ts i{{font-style:normal;font-size:12.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}}.ts b{{font-size:19px;font-weight:800;line-height:1.1}}
-.tc p{{margin:6px 0 0;font-size:12.5px;color:var(--ink2)}}.tc p.tl{{color:var(--ink);font-weight:600}}.tc p.it{{color:var(--ink);background:rgba(255,255,255,.06);border-left:3px solid var(--tm);border-radius:6px;padding:6px 9px}}
+.fb{{flex:none;width:44px;height:44px;margin:-8px -12px 0 -4px;border:0;background:none;cursor:pointer;display:grid;place-items:center}}.fb::before{{content:"";width:9px;height:9px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(-135deg);margin-top:4px;transition:transform .15s}}
+.tc.f .fb::before{{transform:rotate(45deg);margin-top:-4px}}.tc.f .tb{{display:none}}
+.tc p{{margin:6px 0 0;font-size:13px;color:var(--ink2)}}.tc p.tl{{color:var(--ink);font-weight:600;font-size:15px}}.tc p.it{{color:var(--ink);font-size:15px;background:rgba(255,255,255,.06);border-left:3px solid var(--tm);border-radius:6px;padding:6px 9px}}
 .tc em{{font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-right:4px}}
-.hz2{{display:inline-block;margin-right:12px}}.tc p.pl b{{color:var(--ink);font-weight:700}}svg.ps{{width:100%;height:34px;display:block;margin-top:6px}}.tc p.ps2{{margin-top:2px;font-size:13px}}.tc .u{{color:var(--good)}}.tc .n{{color:var(--bad)}}.tc p.gl b,.tc p.kl b{{color:var(--ink);font-weight:700}}.mws{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}}.mw{{background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:10px;padding:6px 9px;min-width:0}}.mw i{{display:block;font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}}.mw b{{display:block;font-size:14px;font-weight:700;line-height:1.3}}.mw small{{display:block;font-size:12.5px;color:var(--ink3)}}.mw em{{display:block;font-size:12.5px;color:var(--ink3);opacity:.85}}a{{color:var(--acc)}}.ft{{color:var(--ink3);font-size:13px;margin-top:16px}}
-
-/* layout v2 (28 Nov 2026): same type scale as StockGlass — nothing under 12.5 px, body 15 px */
-body{{font-size:15px;line-height:1.5}}
+.hz2{{display:inline-block;margin-right:12px}}.tc p.pl{{font-size:15px}}.tc p.pl b{{color:var(--ink);font-weight:700}}svg.ps{{width:100%;height:34px;display:block;margin-top:6px}}.tc p.ps2{{margin-top:2px;font-size:13px}}.tc .u{{color:var(--good)}}.tc .n{{color:var(--bad)}}.tc p.gl,.tc p.kl{{font-size:15px}}.tc p.gl b,.tc p.kl b{{color:var(--ink);font-weight:700}}
+.k{{font-size:12.5px;padding:0 7px;border-radius:99px;border:1px solid var(--ln);color:var(--ink3);font-weight:600;margin-left:6px}}
+.mws{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}}.mw{{background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:10px;padding:6px 9px;min-width:0}}.mw i{{display:block;font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}}.mw b{{display:block;font-size:14px;font-weight:700;line-height:1.3}}.mw small,.mw em{{display:block;font-size:12.5px;color:var(--ink3);font-style:normal}}
+.hid{{display:none!important}}.none{{color:var(--ink3);padding:8px 0}}a{{color:var(--acc)}}.ft{{color:var(--ink3);font-size:13px;margin-top:16px}}
 </style>
 <div class="w">
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
-<nav class="nav">{nav_html()}<a href="#each">Each ticker</a><a href="#all">All scores</a></nav>
-<div class="g2">{card("Worth a closer look", watch_html, "Long-term ≥ 6.2 with timing ≥ 6.2 or up 1+ point this week. Scores: long-term · timing.")}{card("Alerts", alert_html, "Earnings within 14 days and data warnings.")}{fear_card}{credit_card}{crypto_card}</div>
-{sections_html()}
-<h2 id="each">Each ticker <span class="sub">interpretation · score changes · groups · indicators that moved</span></h2>{interp_note}{cards}
-<h2 id="all">All scores <span class="sub">change vs last week · since start</span></h2>{tables}
+<div class="bar"><input id="q" type="search" placeholder="Search a stock (ticker or name)" autocomplete="off" aria-label="Search a stock"><button class="bt" id="fa" type="button">Fold all</button></div>
+<section class="glass sl" aria-label="All tickers"><div class="cols">
+{"".join(f'<div><div class="sh"><span>Ticker</span><span>LT</span><span>Timing</span></div>' + "".join(srow(t) for t in part) + "</div>" for part in (ALL[:(len(ALL) + 1) // 2], ALL[(len(ALL) + 1) // 2:]) if part)}
+</div><p class="none hid" id="nn">No ticker matches.</p><p class="sub">LT = long-term (1–3 years), Timing = short-term setup (2–12 weeks): score now and change since last week{f" ({wk_from})" if wk_from else ""}. Tap a ticker for its card.</p></section>
+<div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}</div>
+{cards}
 <p class="ft">Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Scores from the weekly GitHub run of StockGlass (Yahoo Finance, SEC, Nasdaq). Rule-based screen on public data, not investment advice.</p>
-</div>"""
+</div>
+<script>
+(function(){{
+  var K='wr2', st={{}}; try{{st=JSON.parse(localStorage.getItem(K)||'{{}}')}}catch(_){{}}
+  function save(){{try{{localStorage.setItem(K,JSON.stringify(st))}}catch(_){{}}}}
+  var cards=[].slice.call(document.querySelectorAll('.tc'));
+  cards.forEach(function(c){{
+    var b=document.createElement('button'); b.className='fb'; b.type='button';
+    var body=document.createElement('div'); body.className='tb';
+    while(c.children.length>1) body.appendChild(c.children[1]); c.appendChild(body);
+    c.querySelector('.th').appendChild(b);
+    function set(f){{c.classList.toggle('f',f); b.setAttribute('aria-expanded',String(!f)); b.setAttribute('aria-label',(f?'Expand ':'Minimise ')+c.id.slice(2))}}
+    set(!!st[c.id]);
+    b.onclick=function(){{var f=!c.classList.contains('f'); set(f); if(f) st[c.id]=1; else delete st[c.id]; save()}};
+    c._set=set;
+  }});
+  var fa=document.getElementById('fa');
+  function label(){{fa.textContent=cards.every(function(c){{return c.classList.contains('f')}})?'Expand all':'Fold all'}}
+  label(); document.addEventListener('click',function(){{setTimeout(label,0)}});
+  fa.onclick=function(){{var f=fa.textContent==='Fold all'; cards.forEach(function(c){{c._set(f); if(f) st[c.id]=1; else delete st[c.id]}}); save(); label()}};
+  [].forEach.call(document.querySelectorAll('.sr'),function(a){{a.addEventListener('click',function(){{var c=document.querySelector(a.getAttribute('href')); if(c&&c._set){{c._set(false); delete st[c.id]; save()}}}})}});
+  var q=document.getElementById('q');
+  q.addEventListener('input',function(){{
+    var v=q.value.trim().toLowerCase(), n=0;
+    [].forEach.call(document.querySelectorAll('.sr'),function(r){{var m=!v||r.getAttribute('data-q').indexOf(v)>-1; r.classList.toggle('hid',!m); if(m) n++}});
+    document.getElementById('nn').classList.toggle('hid',n>0);
+    cards.forEach(function(c){{var t=(c.id.slice(2)+' '+(c.querySelector('.tn small')||{{}}).textContent).toLowerCase(); c.classList.toggle('hid',!!v&&t.indexOf(v)<0)}});
+    [].forEach.call(document.querySelectorAll('[data-grp]'),function(h){{var g=h.nextElementSibling; var any=[].some.call(g.children,function(c){{return !c.classList.contains('hid')}}); h.classList.toggle('hid',!any); g.classList.toggle('hid',!any)}});
+  }});
+}})();
+</script>"""
 open(os.path.join(A.out, "review.html"), "w", encoding="utf-8").write(page)
 print(f"review.html + review.json written: {cur_d}, {len(RUNS)} runs since {RUNS[0]}; horizons: " + ", ".join(f'{k} {"from " + v["from"] if v["available"] else "n/a"}' for k, v in H.items()))

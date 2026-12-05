@@ -287,10 +287,10 @@ section("watchlist review");
   const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
   if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
-    const froms = new Set(Object.values(rj.horizons).filter(h => h.available).map(h => h.from));
-    const cards = (html.match(/<h3>Long-term score up/g) || []).length;
-    ok(cards === froms.size, `one set of cards per distinct period (${cards} for ${froms.size} distinct start run${froms.size === 1 ? "" : "s"})`);
-    ok(["start", "month", "week"].every(k => html.includes(`id="${k}"`)), "the #start, #month and #week links still land on a section");
+    const n = Object.keys(rj.tickers || {}).length, rows = (html.match(/class="sr"/g) || []).length, tcs = (html.match(/<article class="tc"/g) || []).length;
+    ok(rows === n && tcs === n, `dense list and cards: one row and one card per ticker (${rows} rows, ${tcs} cards, ${n} tickers)`);
+    ok(html.includes('id="q"') && html.includes('<details class="c fc">') && !html.includes("<h3>Long-term score up") && !html.includes('class="nav"'),
+       "review layout (5 Dec 2026): search box, folded market cards, no horizon sections or nav");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }
