@@ -289,8 +289,8 @@ section("watchlist review");
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
     const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, more = (html.match(/class="more"/g) || []).length;
     ok(mcs === n && more === n, `one mini card with a "Full analysis" button per ticker (${mcs} cards, ${more} buttons, ${n} tickers)`);
-    ok(html.includes('id="q"') && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
-       "review layout (5 Dec 2026): search, mini cards with three dated prices, folded market cards, no big cards or horizon sections");
+    ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
+       "review layout (5 Dec 2026): search + sector filter (one name per sector), mini cards with dd/mm/yyyy dates with three dated prices, folded market cards, no big cards or horizon sections");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }

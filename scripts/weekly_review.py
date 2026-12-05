@@ -487,15 +487,20 @@ if CRY and CRY.get("assets"):
         "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
 # ---- page (5 Dec 2026, owner's layout v2): search · one mini card per ticker (full analysis behind "Full analysis") · folded market cards ----
 KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
+# one name per sector: the runs mix Yahoo's names (Healthcare, Consumer Cyclical…) and Nasdaq's (Health Care, Consumer Discretionary…)
+SECT = {"Health Care": "Healthcare", "Finance": "Financial Services", "Financials": "Financial Services", "Consumer Discretionary": "Consumer Cyclical",
+        "Consumer Staples": "Consumer Defensive", "Telecommunications": "Communication Services", "Information Technology": "Technology",
+        "Materials": "Basic Materials", "Miscellaneous": "Other"}
+sector_of = lambda t: KB.get(t["kind"]) or SECT.get((CUR.get(t["sym"]) or {}).get("sector") or "", (CUR.get(t["sym"]) or {}).get("sector")) or "Other"
 def bd(v, suf="", dec=1):   # change badge: ▲/▼ pill, "–" when no change
     if not num(v) or abs(v) < .05: return '<span class="bd z">–</span>'
     return f'<span class="bd {"u" if v > 0 else "n"}">{"▲" if v > 0 else "▼"} {abs(v):.{dec}f}{suf}</span>'
 def pb(v): return '<span class="bd z">–</span>' if not num(v) else f'<span class="bd {"u" if v >= 0 else "n"}">{v:+.1f}%</span>'.replace("-", "−")
 def fpx(v): return "∅" if not num(v) else (f"{v:,.0f}" if v >= 1000 else f"{v:,.2f}" if v >= 1 else f"{v:.4f}")
-dm = lambda d: D(d).strftime("%-d %b")
+dm = lambda d: D(d).strftime("%d/%m/%Y")
 def mcard(t):
     sym, c = t["sym"], t["chg"]; r = CUR.get(sym) or {}; P = t["px"]; runs = P["runs"]
-    chip = KB.get(t["kind"]) or r.get("sector") or ""
+    chip = sector_of(t)
     # three prices: when added (first run with this ticker), last week (previous run), now
     added = runs[0] if runs else None; now = runs[-1] if runs else None
     prev = runs[-2] if len(runs) >= 2 and runs[-2][0] != (added or [None])[0] else None
@@ -555,7 +560,7 @@ def mcard(t):
     if t["warning"]: cx.append(tile("Warning", "⚠ " + e(t["warning"]), "var(--bad)"))
     if cx: out.append(sec("Context · not scored", '<div class="cx">' + "".join(cx) + "</div>"))
     q = e((sym + " " + (t["name"] or "") + " " + chip).lower())
-    return (f'<article class="mc" id="t-{e(sym)}" data-q="{q}">{head}<div class="ex" hidden>{"".join(out)}</div>'
+    return (f'<article class="mc" id="t-{e(sym)}" data-q="{q}" data-s="{e(chip or "Other")}">{head}<div class="ex" hidden>{"".join(out)}</div>'
             f'<button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button></article>')
 ALL = sorted(TK, key=lambda t: -(t["lt"] if num(t["lt"]) else -1))
 def fold(title, body):
@@ -565,6 +570,10 @@ def refold(html_):   # the market cards are built with card(); turn each into a 
     t0 = html_.index("<h3>") + 4; t1 = html_.index("</h3>")
     return fold(html_[t0:t1], html_[t1 + 5:-len("</section>")])
 cards = "".join(mcard(t) for t in ALL)
+_sec = {}
+for t in ALL:
+    k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
+sector_opts = '<option value="">All sectors</option>' + "".join(f'<option value="{e(k)}">{e(k)}</option>' for k, n in sorted(_sec.items(), key=lambda x: (x[0] in KB.values(), x[0])))
 page = f"""<title>Watchlist Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -578,6 +587,8 @@ h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}}h2{{font-size
 .sub{{color:var(--ink3);font-size:13px;font-weight:500}}.top{{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}}
 .bar{{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 0;margin-bottom:4px;background:linear-gradient(#11223b 72%,rgba(17,34,59,0))}}
 .bar input{{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(160,200,245,.3);border-radius:12px;padding:9px 12px;outline:none}}.bar input:focus{{border-color:var(--acc)}}.bar input::placeholder{{color:var(--ink3)}}
+.bar select{{flex:0 1 150px;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(160,200,245,.3);border-radius:12px;padding:9px 8px;outline:none}}.bar select option{{background:#152a49}}
+.bar{{flex-wrap:wrap}}.bar input{{flex-basis:160px}}
 .bt{{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:99px;padding:8px 12px;white-space:nowrap;cursor:pointer}}
 .mc,details.fc{{background:linear-gradient(150deg,rgba(84,120,172,.44),rgba(38,66,110,.36));border:1px solid rgba(160,200,245,.24);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 28px rgba(3,10,30,.4)}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;align-items:start}}
@@ -611,7 +622,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 </style>
 <div class="w">
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
-<div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><button class="bt" id="fa" type="button">Expand all</button></div>
+<div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by sector">{sector_opts}</select><button class="bt" id="fa" type="button">Expand all</button></div>
 <div class="grid" id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
 <h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}</div>
 <p class="ft">Long-term = 1–3 years; Timing = short-term setup, 2–12 weeks. Changes are since last week's run. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
@@ -630,9 +641,11 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
   function label(){{fa.textContent=cards.some(function(c){{return c.classList.contains('open')}})?'Close all':'Expand all'}}
   fa.onclick=function(){{var o=fa.textContent==='Expand all';cards.forEach(function(c){{if(!c.classList.contains('hid'))set(c,o)}});label()}};
   var q=document.getElementById('q');
-  q.addEventListener('input',function(){{var v=q.value.trim().toLowerCase(),n=0;
-    cards.forEach(function(c){{var m=!v||c.getAttribute('data-q').indexOf(v)>-1;c.classList.toggle('hid',!m);if(m)n++}});
-    document.getElementById('nn').classList.toggle('hid',n>0)}});
+  var sf=document.getElementById('sf');
+  function filt(){{var v=q.value.trim().toLowerCase(),f=sf.value,n=0;
+    cards.forEach(function(c){{var m=(!v||c.getAttribute('data-q').indexOf(v)>-1)&&(!f||c.getAttribute('data-s')===f);c.classList.toggle('hid',!m);if(m)n++}});
+    document.getElementById('nn').classList.toggle('hid',n>0)}}
+  q.addEventListener('input',filt);sf.addEventListener('change',filt);
 }})();
 </script>"""
 open(os.path.join(A.out, "review.html"), "w", encoding="utf-8").write(page)
