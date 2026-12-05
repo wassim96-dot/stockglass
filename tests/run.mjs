@@ -288,10 +288,10 @@ section("watchlist review");
   const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
   if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
-    const froms = new Set(Object.values(rj.horizons).filter(h => h.available).map(h => h.from));
-    const cards = (html.match(/<h3>Long-term score up/g) || []).length;
-    ok(cards === froms.size, `one set of cards per distinct period (${cards} for ${froms.size} distinct start run${froms.size === 1 ? "" : "s"})`);
-    ok(["start", "month", "week"].every(k => html.includes(`id="${k}"`)), "the #start, #month and #week links still land on a section");
+    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, more = (html.match(/class="more"/g) || []).length;
+    ok(mcs === n && more === n, `one mini card with a "Full analysis" button per ticker (${mcs} cards, ${more} buttons, ${n} tickers)`);
+    ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
+       "review layout (5 Dec 2026): search + sector filter (one name per sector), mini cards with dd/mm/yyyy dates with three dated prices, folded market cards, no big cards or horizon sections");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }
