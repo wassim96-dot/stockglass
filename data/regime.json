@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T03:44:54.264Z",
+ "updated": "2026-12-05T10:36:45.284Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -81,7 +81,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-04T11:11:58.118Z",
+  "updated": "2026-12-05T03:44:54.264Z",
   "rates": {
    "y2": {
     "value": 4.86,
@@ -132,7 +132,7 @@
    },
    "pce": {
     "id": "PCEPI",
-    "via": "FRED PCEPI",
+    "via": "DBnomics BEA/NIPA-T20804/DPCERG-M",
     "date": "2026-10-01",
     "month": "Oct 2026",
     "mom": 0.32,

@@ -87,7 +87,7 @@
   "ust10": {
    "value": 5.02,
    "chg_1w": 0.09,
-   "chg_4w": 0.19
+   "chg_4w": 0.18
   },
   "spx": {
    "chg_1w": -0.01,
@@ -183,7 +183,7 @@
   "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-05T03:44:43.671Z",
+ "updated": "2026-12-05T10:36:34.523Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
