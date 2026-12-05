@@ -154,6 +154,8 @@ export function updateHistory(history, results, today) {
 }
 const usSessionOpen = (now = new Date()) => { const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" })), m = ny.getHours() * 60 + ny.getMinutes();
   return ny.getDay() > 0 && ny.getDay() < 6 && m >= 570 && m < 975; };
+// the owner's @mention is what makes GitHub push a phone notification for an issue opened by github-actions (same as the other alerts)
+const MENTION = "@" + (process.env.ALERT_MENTION || "wassim96-dot");
 export function issueBody(r, intradayAt) {
   const au = r.aurelion ? (r.aurelion.na ? `Aurelion card: not applicable (${r.aurelion.na}).` : `Aurelion card: ${r.aurelion.met}/${r.aurelion.total} checks met, stage ${String(r.aurelion.stage).replace(/^s/, "")}.`) : "";
   const wl = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Watchlist: add ${r.sym}`)}&body=${encodeURIComponent(`Tap Submit. The "Watchlist edit" job will add ${r.sym} to watchlist.txt and close this issue.`)}`;
@@ -162,7 +164,7 @@ export function issueBody(r, intradayAt) {
     `- Short-term setup (2–12 weeks): ${r.st != null ? r.st.toFixed(1) + "/10" : "∅"}${r.st_label ? ` · ${r.st_label}` : ""}`,
     ...(au ? [`- ${au}`] : []), ...(intradayAt ? [`- Scored during the US session (${intradayAt} New York): the price is not a close.`] : []), "",
     `[Open in StockGlass](${SITE}?s=${encodeURIComponent(r.sym)}) · [+ Watchlist](${wl})`, "",
-    `Picked by the daily Discovery job (${r.slot}). Rule-based screen, not investment advice.`].join("\n");
+    `Picked by the daily Discovery job (${r.slot}). Rule-based screen, not investment advice.`, "", MENTION].join("\n");
 }
 
 // daily summary issue: one table with every stock of the day (hits in bold)
@@ -175,7 +177,7 @@ export function summaryBody(results, today, thr = THRESHOLD) {
   return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more = alert.`, "",
     "| Region | Stock | Long-term | Short-term |", "|---|---|---|---|", ...rows, "",
     ...(intra ? ["US stocks were scored during the US session (live price, not a close).", ""] : []),
-    "Rule-based screen, not investment advice."].join("\n");
+    "Rule-based screen, not investment advice.", "", MENTION].join("\n");
 }
 
 // ---------- commands ----------
