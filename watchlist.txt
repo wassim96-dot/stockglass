@@ -129,3 +129,4 @@ NEAR-USD  # NEAR (WNEAR-USD is the wrapped version of the same token)
 CHKP
 MEDP
 CTEC.L
+LNTH
