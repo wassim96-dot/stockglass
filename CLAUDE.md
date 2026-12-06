@@ -34,7 +34,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 
 ## Architecture
 - `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; short-term setup =
-  0.5 × Minervini full check + 0.5 × technicals, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026),
+  0.5 × Minervini full check + 0.5 × technicals, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
   context windows (Next earnings; Expectations, sales & filings = reverse DCF + `fwdSecs()` analysts/contracted sales/guidance + filing check), one "Market backdrop" card (`renderRegime`: Fear, Credit, Trend, Rates,
   Inflation, every reading once), BTC Cycle, the indicator groups plus the Minervini card (`minerviniCard`, one tappable row per
   check, glossary keys `tt_*`), and "Sources & method" at the end of the left column (all source/method notes live there). `today.html`: daily Minervini page. `history.html`: watchlist history.
@@ -85,6 +85,11 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   ROIC ≥ 12%, FCF/NI ≥ 90% over ≤ 5 yrs, FCF yield ≥ 6%, revenue ≥ 5%/yr with ≤ 1 down year, reverse-DCF growth ≤ delivered − 2 pt,
   2 of 3 recovery signs), stage (trap / 1–4 / none), five-year hurdle (FCF/share growth for +150% at min(P/FCF, 20×)). $0.25–15 bn
   only; financials n/a; cyclicals use 5-yr average FCF. Thresholds are ours (skill methodology §5p). Glossary `p_aurelion`, `au_*`.
+- Long-term volatility (6 Dec 2026): `ltVol` (rules `LV_W`/`LV_ABS`/`LV_REL`) in index.html replaces Technicals in the long-term score
+  (`LW_S.ltvol` 7.5, `tech` 0; `vol` is timing-only). Four measures from weekly closes (`wkTask`, now also run for stocks): volatility 3y
+  (.45) and 1y (.15), downside volatility 3y (.2), max drawdown 3y (.2); each = ½ level band + ½ band of the ratio to the sector fund over
+  the same weeks (`secWkTask`: SPDR sector ETFs, `SECTOR_ETF_EU` iShares STOXX 600 sector funds on Xetra, else SPY / ^STOXX / ^GSPTSE
+  labelled "market"). Score by group lists the long-term groups, then "Short-term scores" (Technicals, Minervini). Skill: `scripts/ltvol.py`, methodology §5u.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together
@@ -96,6 +101,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | folding cards | `regime.js foldInit` = skill `assets/fold.js` (cards start open, arrow top right, state in localStorage) |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
 | short-term setup score (`setupScore`, `SETUP_W`, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
+| Long-term volatility (`ltVol`, `LV_W`, `LV_ABS`, `LV_REL`) | `index.html` ↔ skill `scripts/ltvol.py` (`lt_vol`); fixtures in `lvFixtures()` |
 | Aurelion card rules (`aurelionCheck`, `AU_FX`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
 | RSI context line under RSI 14 (`rsiSeries`, `rsiNote`: weekly RSI 14 + 14-day path) | `index.html` ↔ skill `scripts/score.py` (`rsi_series`, `rsi_note`); fixtures in `rsiFixtures()` |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
