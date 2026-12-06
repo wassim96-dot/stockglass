@@ -1,0 +1,178 @@
+{
+ "date": "2026-12-06",
+ "run_at": "2026-12-06T23:45:00.407Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "MOS",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "The Mosaic Company",
+   "status": "scored",
+   "lt": 4.5,
+   "st": 4.4,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "NXST",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Nexstar Media Group, Inc.",
+   "status": "scored",
+   "lt": 6.3,
+   "st": 5.8,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FORM",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "FormFactor, Inc.",
+   "status": "scored",
+   "lt": 5.3,
+   "st": 3,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Altria Group, Inc.",
+   "status": "scored",
+   "lt": 7.4,
+   "st": 8.3,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $131.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "UBSI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "United Bankshares, Inc.",
+   "status": "scored",
+   "lt": 6.5,
+   "st": 6.2,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "PAF.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Pan African Resources PLC",
+   "status": "scored",
+   "lt": 7.2,
+   "st": 3,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ML.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Compagnie Générale des Établissements Michelin Société en commandite par actions",
+   "status": "scored",
+   "lt": 7.4,
+   "st": 4.7,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $23.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FRO.OL",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Energy",
+   "name": "Frontline plc",
+   "status": "scored",
+   "lt": 4.8,
+   "st": 6.6,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MUV2.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Münchener Rückversicherungs-Gesellschaft Aktiengesellschaft in München",
+   "status": "scored",
+   "lt": 6.6,
+   "st": 7.2,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HEIA.AS",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Heineken N.V.",
+   "status": "scored",
+   "lt": 6.4,
+   "st": 7.2,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $53.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
