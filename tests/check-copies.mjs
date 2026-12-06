@@ -6,6 +6,7 @@
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
 //   glossInit in regime.js = skill assets/gloss.js, creditRead = skill render.py credit_read,
+//   ltVol in index.html = skill scripts/ltvol.py lt_vol (6 Dec 2026),
 //   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
@@ -84,6 +85,20 @@ export function auFixtures() {
     { above50: false, rising200: false, surprise: -6.2, hi52: -41.3 }, { above50: false, rising200: false, surprise: -6.2, hi52: -21.3 }, { imp_g: 14.1, hi52: -4.2 },
     { imp_g: 14.1, hi52: -4.2, sector: "Industrials Marine Shipping" }, { imp_g: 14.1, hi52: -31.2 }, { fcf: 1.2e8 }, { fcf: 9e7, fcf_cagr5: 31.2 }];
   return V.map(v => ({ ...base, ...v }));
+}
+
+// Long-term volatility inputs (6 Dec 2026): weekly series of several shapes and lengths (calm, wild, crash, flat, short, too short,
+// with junk values), against sector series of other lengths, and without a sector. Values are rounded to 4 decimals.
+export function lvFixtures() {
+  const ser = (n, f) => Array.from({ length: n }, (_, i) => Math.round(f(i) * 1e4) / 1e4);
+  const calm = i => 50 * Math.exp(0.002 * i + 0.012 * Math.sin(i / 2.3)), wild = i => 80 * Math.exp(0.004 * i + 0.09 * Math.sin(i / 1.7) + 0.05 * Math.cos(i / 4.1)),
+    crash = i => i < 90 ? 120 + 6 * Math.sin(i / 3.1) + i * 0.3 : 147 - (i - 90) * 1.31 + 4 * Math.cos(i / 2.2), flat = () => 20, sect = i => 300 * Math.exp(0.0015 * i + 0.03 * Math.sin(i / 2.9)),
+    tiny = i => 100 + 0.2 * Math.sin(i);
+  const out = [];
+  for (const f of [calm, wild, crash]) for (const n of [20, 30, 60, 104, 105, 130, 157, 200, 260]) for (const [sf, sn] of [[sect, 260], [sect, 120], [sect, 40], [tiny, 260], [null, 0]])
+    out.push([ser(n, f), sf ? ser(sn, sf) : null, sf ? "XLK" : null]);
+  out.push([ser(200, flat), ser(200, sect), "Flat sector"], [ser(200, sect), ser(200, flat), null], [[], ser(200, sect), "X"], [[1, null, 2, -3, "a", 4, ...ser(150, calm)], [0, ...ser(160, sect)], "Junk"]);
+  return out;
 }
 
 // ---------- inputs: saved data + variants that reach every branch ----------
@@ -231,6 +246,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
     compare("index.html aurelionCheck ↔ skill score.py aurelion_check", au, python(au.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
+    const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
+    const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);
+    compare("index.html ltVol ↔ skill ltvol.py lt_vol", lvc, python(lvc.map(c => c[2]), ["--score", S("scripts/score.py")]));
     if (!K.err) for (const [js, py] of [["TM_T_S", K.ok.TM_TIERS], ["TM_T_F", K.ok.TM_TIERS_ETF]]) {
       const m = new RegExp(`const ${js}=`).exec(html), seg = m ? html.slice(m.index + m[0].length, html.indexOf(";", html.indexOf("]]", m.index)) ) : null;
       let arr = null; try { arr = vm.runInNewContext(`(()=>{const tiers=a=>a.map(([l,m],i)=>[[7.5,6.2,4.5,3,-1][i],l,m]);return ${seg}})()`, {}); } catch (e) { arr = null; }
