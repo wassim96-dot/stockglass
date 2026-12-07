@@ -187,7 +187,7 @@ section("relay strings");
   ok(!m2(1.5, evil).includes("<") && m2(1.5, "USD").startsWith("$"), "history.html money(): unknown currency escaped");
   const q = vm.runInNewContext(line(HI, /const q=v=>.*?;   \/\//).replace(/;   \/\/$/, "") + "\nq", {});
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
-  ok(HI.includes('id="sec"') && HI.includes(">Added<") && HI.includes(">Last week<") && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
+  ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last week"`) && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
      "history.html (7 Dec 2026): mini cards like the Watchlist Review (sector filter, dated prices, Full analysis), no summary tiles");
 }
 
