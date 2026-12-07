@@ -10,78 +10,74 @@
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <style>
-:root{color-scheme:dark;--bg1:#10203a;--bg2:#183153;--card:linear-gradient(150deg,rgba(84,120,172,.40),rgba(38,66,110,.32));--card2:rgba(84,120,172,.22);--ink:#eef5ff;--ink2:#c9d7ea;--ink3:#a3b6d0;--ln:rgba(150,190,240,.2);--btn:rgba(150,190,240,.12);--up:#3ddc97;--dn:#ff6b81;--acc:#8fc4ff;--trk:rgba(150,190,240,.18)}
-:root[data-theme="light"]{color-scheme:light;--bg1:#e8f1fc;--bg2:#d6e6f8;--card:rgba(255,255,255,.8);--card2:rgba(255,255,255,.58);--ink:#0f2440;--ink2:#3d5878;--ink3:#566f8f;--ln:rgba(30,70,130,.14);--btn:rgba(30,90,170,.06);--up:#0e8a57;--dn:#c4314b;--acc:#1f6fd1;--trk:rgba(30,70,130,.12)}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
-.wrap{max-width:980px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top)) 40px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-h1{font-size:18px;margin:0;letter-spacing:-.01em;text-wrap:balance}
-.sub{color:var(--ink3);font-size:12px}
-.sp{flex:1}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 11px;border-radius:10px;background:var(--btn);border:1px solid var(--ln);color:inherit;font:600 12px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-select.btn{appearance:none;padding-right:12px}
-input.btn{font-weight:500;min-width:0;flex:1 1 140px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;min-width:0}
-.tile b{display:block;font-size:11px;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-.tile span{font-size:13px}
-.list{display:flex;flex-direction:column;gap:8px}
-.row{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;cursor:pointer}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
-.nm{min-width:0}.nm b{font-size:14px}.nm small{display:block;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{text-align:center;min-width:64px}
-.pill i{display:block;font-style:normal;font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
-.pill strong{font-size:16px}
-.d{font-size:11px;font-weight:600;margin-left:3px}.d.u{color:var(--up)}.d.n{color:var(--dn)}
-.lab{color:var(--ink2);font-size:12px;margin-top:4px}
-.more{display:none;margin-top:10px;border-top:1px solid var(--ln);padding-top:10px}
-.row.open .more{display:block}
-.g{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:12px;margin:3px 0}
-.trk{height:6px;border-radius:4px;background:var(--trk);overflow:hidden}.trk div{height:100%;border-radius:4px}
-.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--ink3);font-size:12px;margin-top:8px}
-svg.sp{width:100%;height:56px;display:block;margin-top:8px}
-.kind{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);border:1px solid var(--ln);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:2px}
-details.ind{margin-top:10px}details.ind summary{cursor:pointer;font-weight:600;font-size:12.5px;color:var(--acc)}
-table.it{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}table.it td,table.it th{padding:4px 4px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
-table.it td:first-child,table.it th:first-child{text-align:left;white-space:normal}table.it th{color:var(--ink3);font-weight:600;font-size:11px}table.it tr.gh td{color:var(--ink2);font-weight:700;text-align:left;padding-top:9px}
-table.it td.cx{color:var(--ink3);font-style:italic}svg.mini{width:64px;height:16px;vertical-align:middle}.itw{overflow-x:auto}
+:root{color-scheme:dark;--bg1:#10203a;--bg2:#183153;--card:linear-gradient(150deg,rgba(84,120,172,.44),rgba(38,66,110,.36));--tile:rgba(255,255,255,.05);--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#8199ba;--ln:rgba(150,190,240,.2);--btn:rgba(255,255,255,.08);--up:#3ddc97;--dn:#ff6b81;--acc:#9fd0ff;--tm:#5aa9ff;--trk:rgba(255,255,255,.08);--sh:inset 0 1px 0 rgba(255,255,255,.2),0 10px 28px rgba(3,10,30,.4);--barbg:#11223b}
+:root[data-theme="light"]{color-scheme:light;--bg1:#e8f1fc;--bg2:#d6e6f8;--card:rgba(255,255,255,.82);--tile:rgba(30,70,130,.04);--ink:#0f2440;--ink2:#3d5878;--ink3:#566f8f;--ln:rgba(30,70,130,.14);--btn:rgba(30,90,170,.06);--up:#0e8a57;--dn:#c4314b;--acc:#1f6fd1;--tm:#1f6fd1;--trk:rgba(30,70,130,.1);--sh:0 6px 18px rgba(30,70,130,.1);--barbg:#e3eefb}
+*{box-sizing:border-box}[hidden],.hid{display:none!important}
+body{margin:0;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top)) 40px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}
+.sub{color:var(--ink3);font-size:13px;font-weight:500}.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:12px;background:var(--btn);border:1px solid var(--ln);color:inherit;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+select.btn{appearance:none;padding:0 10px;min-width:0;flex:0 1 150px;font-size:16px;font-weight:500}select.btn option{background:var(--barbg);color:var(--ink)}
+input.btn{font-size:16px;font-weight:500;min-width:0;flex:1 1 160px;justify-content:flex-start;padding:0 12px}input.btn::placeholder{color:var(--ink3)}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;margin:6px 0 4px;background:linear-gradient(var(--barbg) 75%,transparent)}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.bar2 select.btn{flex:1 1 140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;align-items:start}
+.mc{background:var(--card);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);padding:12px 14px;min-width:0}
+.hd{display:flex;align-items:center;gap:8px}.hd b{font-size:17px;font-weight:800;white-space:nowrap}.hd .nm{color:var(--ink3);font-size:13px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:12.5px;font-weight:600;color:var(--ink2);border:1px solid var(--ln);background:var(--tile);border-radius:99px;padding:1px 8px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.st{background:var(--tile);border:1px solid var(--ln);border-radius:12px;padding:7px 10px}
+.st i,.pr i,.sec>h4{display:block;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.st .v{display:flex;align-items:baseline;gap:8px}.st .v b{font-size:22px;font-weight:800;line-height:1.15}
+.bd{font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 7px;white-space:nowrap}.bd.u{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.bd.n{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}.bd.z{color:var(--ink3);background:var(--tile)}
+.pr{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}.pr div{padding:0 6px;min-width:0}.pr div+div{border-left:1px solid var(--ln)}.pr div:first-child{padding-left:0}
+.pr em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}.pr b{font-size:15px;font-weight:700}.pr small{font-size:12.5px;color:var(--ink3);margin-left:3px}
+.ch{display:flex;gap:6px 10px;margin-top:8px;flex-wrap:wrap}.ch>span{font-size:12.5px;color:var(--ink3)}.ch .bd{margin-left:5px}
+.more{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;font:700 13px Inter,system-ui,sans-serif;color:var(--ink);background:var(--tile);border:1px solid var(--ln);border-radius:10px;padding:8px;min-height:40px;cursor:pointer}
+.cv{width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin-top:-3px}.mc.open .cv{transform:rotate(-135deg);margin-top:3px}
+.ex{margin-top:12px;display:grid;gap:12px;border-top:1px solid var(--ln);padding-top:12px}.sec>h4{margin:0 0 6px}
+.lb{display:flex;gap:6px;flex-wrap:wrap}.lb span{font-size:12.5px;font-weight:600;border-radius:99px;padding:2px 9px;border:1px solid var(--ln)}
+.warn{font-size:13px;color:var(--dn)}
+.leg{font-size:12.5px;color:var(--ink3);margin:2px 0 0}svg.sp{width:100%;height:46px;display:block}
+.gr{display:grid;grid-template-columns:1fr auto 52px;align-items:center;column-gap:8px;padding:4px 0;font-size:14px}.gr b{font-weight:800}.gr .bd{justify-self:end}
+.gr i{grid-column:1/-1;height:3px;border-radius:2px;background:var(--trk);margin-top:3px}.gr s{display:block;height:100%;border-radius:2px;opacity:.85}
+.cx{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cx div{background:var(--tile);border:1px solid var(--ln);border-radius:10px;padding:6px 9px;min-width:0}.cx i{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}.cx b{display:block;font-size:14px;font-weight:700;line-height:1.3}
+.lnk{font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
+details.ind summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc);min-height:32px;display:flex;align-items:center}
+table.it{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}table.it td,table.it th{padding:4px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+table.it td:first-child,table.it th:first-child{text-align:left;white-space:normal}table.it th{color:var(--ink3);font-weight:600;font-size:12.5px}table.it tr.gh td{color:var(--ink2);font-weight:700;text-align:left;padding-top:9px}
+table.it td.cx2{color:var(--ink3);font-style:italic}svg.mini{width:64px;height:16px;vertical-align:middle}.itw{overflow-x:auto}.d{font-size:12.5px;font-weight:600}.d.u{color:var(--up)}.d.n{color:var(--dn)}
 @media(max-width:520px){table.it .pv{display:none}svg.mini{width:48px}}
-.empty{background:var(--card2);border:1px dashed var(--ln);border-radius:14px;padding:18px;color:var(--ink2)}
-footer{color:var(--ink3);font-size:11.5px;margin-top:18px}
-
-/* layout v2 (28 Nov 2026): same type scale as index.html — 12.5 tags · 13 notes · 15 body · 17 titles; no all-caps labels */
-body{font-size:15px;line-height:1.5}h1{font-size:20px}.sub{font-size:13px}
-.tile b{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink2)}.tile span{font-size:15px}.nm b{font-size:16px}
-.pill i{font-size:12.5px;text-transform:none;letter-spacing:0}.pill strong{font-size:18px}.d{font-size:12.5px}.lab{font-size:13px}
-.g{font-size:14px;grid-template-columns:128px 1fr 38px}.meta{font-size:13px}.kind{font-size:12px;text-transform:none;letter-spacing:0}
-details.ind summary{font-size:14px}table.it{font-size:14px}table.it th{font-size:12.5px}footer{font-size:13px}.btn{font-size:14px;min-height:40px}
+.empty{background:var(--tile);border:1px dashed var(--ln);border-radius:14px;padding:18px;color:var(--ink2)}
+footer{color:var(--ink3);font-size:13px;margin-top:18px}
 </style>
 </head>
 <body>
 <div class="wrap">
  <header>
-  <h1>StockGlass · Weekly watchlist</h1>
+  <h1>Weekly watchlist</h1>
   <span class="sub" id="when"></span>
   <span class="sp"></span>
   <a class="btn" href="index.html">StockGlass</a><a class="btn" href="today.html">Minervini today</a>
   <button class="btn" id="theme" aria-label="Toggle theme">◐</button>
  </header>
- <div class="sum" id="sum"></div>
  <div class="bar">
-  <input class="btn" id="f" type="search" placeholder="Filter ticker or name" aria-label="Filter">
+  <input class="btn" id="f" type="search" placeholder="Search a stock" aria-label="Search a stock (ticker, name or sector)">
+  <select class="btn" id="sec" aria-label="Sector"><option value="">All sectors</option></select>
+ </div>
+ <div class="bar2">
   <select class="btn" id="sort" aria-label="Sort">
-   <option value="lt">Long-term score</option><option value="tm">Entry timing</option>
+   <option value="lt">Long-term score</option><option value="tm">Timing</option>
    <option value="dlt">Long-term change</option><option value="dtm">Timing change</option>
-   <option value="w">1-week price change</option><option value="sym">Ticker</option>
+   <option value="w">1-week price change</option><option value="sa">Since added</option><option value="sym">Ticker</option>
   </select>
-  <select class="btn" id="kind" aria-label="Type"><option value="">All types</option><option value="equity">Stocks</option><option value="fund">ETFs</option><option value="index">Indices</option><option value="crypto">Crypto</option></select>
   <select class="btn" id="run" aria-label="Week"></select>
+  <button class="btn" id="fa" type="button">Expand all</button>
   <button class="btn" id="csv">CSV</button>
  </div>
- <div class="list" id="list"><div class="empty">Loading…</div></div>
- <footer>Run every Friday after the US close (about 22:40 Paris) by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Changes compare with the previous weekly run. Stocks, ETFs, indices and crypto each use their own indicator set; every indicator value is saved weekly. Rule-based screen on public data, not investment advice.</footer>
+ <div class="grid" id="list"><div class="empty">Loading…</div></div>
+ <footer>Long-term = 1–3 years; Timing = short-term setup, 2–12 weeks. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Rule-based screen on public data, not investment advice.</footer>
 </div>
 <script>
 "use strict";
@@ -91,15 +87,20 @@ const light=()=>document.documentElement.dataset.theme==="light";
 const col=s=>light()?`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 66% 40%)`:`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 88% 64%)`;
 const GN={growth:"Growth",profit:"Profitability",health:"Financial health",value:"Valuation",quality:"Quality",div:"Dividend",tech:"Technicals",mkt:"Market & sentiment",cost:"Cost",size:"Size & liquidity",divers:"Diversification",risk:"Risk & return",fear:"Market fear (VIX)",chain:"Cycle & on-chain"};
 const KL={fund:"ETF",index:"Index",crypto:"Crypto"};
+// one name per sector (the runs mix Yahoo's and Nasdaq's names); same map as scripts/weekly_review.py SECT
+const SECT={"Health Care":"Healthcare","Finance":"Financial Services","Financials":"Financial Services","Consumer Discretionary":"Consumer Cyclical","Consumer Staples":"Consumer Defensive","Telecommunications":"Communication Services","Information Technology":"Technology","Materials":"Basic Materials","Miscellaneous":"Other"};
 const kindOf=r=>r.kind||(r.sym.startsWith("^")?"index":/-USD$/.test(r.sym)?"crypto":"equity");
+const sectorOf=r=>KL[kindOf(r)]||SECT[r.sector]||r.sector||"Other";
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let RUNS=[],DATA={},cur=null;
 $("theme").onclick=()=>{const t=light()?"dark":"light";document.documentElement.dataset.theme=t;store("sg_theme",t);render()};
 
 const fmtD=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+const dmy=d=>d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"–";
 const money=(v,c)=>isN(v)?(({USD:"$",EUR:"€",GBP:"£",CHF:"CHF ",SEK:"kr "})[c]||(c?esc(c)+" ":""))+v.toLocaleString("en-US",{maximumFractionDigits:v<10?3:2}):"∅";
-const pct=v=>isN(v)?`<span class="d ${v>=0?"u":"n"}">${v>=0?"+":""}${v.toFixed(1)}%</span>`:"";
-const delta=v=>isN(v)&&Math.abs(v)>=0.05?`<span class="d ${v>0?"u":"n"}">${v>0?"▲":"▼"}${Math.abs(v).toFixed(1)}</span>`:"";
+const px=v=>isN(v)?v.toLocaleString("en-US",{minimumFractionDigits:v>=1000?0:2,maximumFractionDigits:v>=1000?0:v<1?4:2}):"–";
+const bd=v=>isN(v)&&Math.abs(v)>=0.05?`<span class="bd ${v>0?"u":"n"}">${v>0?"▲":"▼"} ${Math.abs(v).toFixed(1)}</span>`:'<span class="bd z">–</span>';
+const pb=v=>isN(v)?`<span class="bd ${v>=0?"u":"n"}">${(v>=0?"+":"−")+Math.abs(v).toFixed(1)}%</span>`:'<span class="bd z">–</span>';
 
 async function getJSON(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error(r.status);return r.json()}
 async function init(){
@@ -108,50 +109,75 @@ async function init(){
  await Promise.all(RUNS.map(async d=>{try{DATA[d]=await getJSON(`data/runs/${d}.json`)}catch(e){}}));
  RUNS=RUNS.filter(d=>DATA[d]);cur=RUNS[RUNS.length-1];
  $("run").innerHTML=RUNS.slice().reverse().map(d=>`<option value="${d}">${fmtD(d)}</option>`).join("");
- $("run").onchange=e=>{cur=e.target.value;render()};$("sort").onchange=render;$("f").oninput=render;$("kind").onchange=render;
- $("csv").onclick=()=>{const R=rows(),H=["ticker","name","currency","price","chg_1w","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
+ $("run").onchange=e=>{cur=e.target.value;render()};$("sort").onchange=render;$("f").oninput=filt;$("sec").onchange=filt;
+ $("fa").onclick=()=>{const o=$("fa").textContent==="Expand all";document.querySelectorAll(".mc:not(.hid)").forEach(c=>setOpen(c,o));label()};
+ $("csv").onclick=()=>{const R=rows(),H=["ticker","name","sector","currency","added","price_added","last_week","price_last_week","price","chg_1w_run","chg_since_added","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
   const q=v=>{if(v==null)return"";let t=String(v);if(/^[=+\-@\t\r]/.test(t)&&typeof v!=="number")t="'"+t;return/[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};   // a text cell starting with = + - @ would run as a formula in Excel
-  const t=[H.join(","),...R.map(x=>[x.sym,x.name,x.cur,x.price,x.chg_1w,x.lt,x.dlt,x.long_term.label,x.tm,x.dtm,x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
+  const t=[H.join(","),...R.map(x=>[x.sym,x.name,sectorOf(x),x.cur,x.P.a&&x.P.a.d,x.P.a&&x.P.a.p,x.P.l&&x.P.l.d,x.P.l&&x.P.l.p,x.price,x.w1,x.sa,x.lt,x.dlt,x.long_term&&x.long_term.label,x.tm,x.dtm,x.timing&&x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`watchlist-${cur}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),300)};
  render()}
 
+/* each ticker of the chosen week, with the change since the previous run and its prices when added / last week / now */
 function rows(){
- const i=RUNS.indexOf(cur),prev=i>0?DATA[RUNS[i-1]]:null,pm={};
+ const i=RUNS.indexOf(cur),upto=RUNS.slice(0,i+1),prev=i>0?DATA[RUNS[i-1]]:null,pm={};
  if(prev)prev.results.forEach(r=>pm[r.sym]=r);
  return DATA[cur].results.map(r=>{const p=pm[r.sym],lt=r.long_term&&r.long_term.score,tm=r.timing&&r.timing.score;
-  return{...r,lt,tm,dlt:p&&isN(lt)&&isN(p.long_term&&p.long_term.score)?lt-p.long_term.score:null,dtm:p&&isN(tm)&&isN(p.timing&&p.timing.score)?tm-p.timing.score:null}})}
+  const seen=upto.map(d=>({d,r:DATA[d].results.find(x=>x.sym===r.sym)})).filter(x=>x.r&&isN(x.r.price));
+  const a=seen[0]?{d:seen[0].d,p:seen[0].r.price}:null,n={d:cur,p:r.price},l=p&&isN(p.price)?{d:RUNS[i-1],p:p.price}:null;
+  return{...r,lt,tm,P:{a,l,n},w1:l&&isN(r.price)?(r.price/l.p-1)*100:null,sa:a&&a.d!==cur&&isN(r.price)?(r.price/a.p-1)*100:null,
+   dlt:p&&isN(lt)&&isN(p.long_term&&p.long_term.score)?lt-p.long_term.score:null,dtm:p&&isN(tm)&&isN(p.timing&&p.timing.score)?tm-p.timing.score:null}})}
 
 function spark(sym){
  const pts=RUNS.slice(0,RUNS.indexOf(cur)+1).map(d=>{const r=DATA[d].results.find(x=>x.sym===sym);return{d,lt:r&&r.long_term?r.long_term.score:null,tm:r&&r.timing?r.timing.score:null}});
- if(pts.length<2)return'<div class="meta">Trend appears after the second weekly run.</div>';
- const W=300,H=56,x=i=>6+i*(W-12)/(pts.length-1),y=v=>H-6-(v/10)*(H-12);
- const line=(k,c)=>{let d="";pts.forEach((p,i)=>{if(isN(p[k]))d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(p[k]).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:""};
- return`<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score history"><line x1="0" x2="${W}" y1="${y(5)}" y2="${y(5)}" stroke="var(--ln)" stroke-dasharray="3 4"/>${line("lt","var(--acc)")}${line("tm","var(--ink3)")}</svg><div class="meta"><span style="color:var(--acc)">— long-term</span><span>— entry timing</span><span>${fmtD(pts[0].d)} → ${fmtD(pts[pts.length-1].d)}</span></div>`}
+ if(pts.length<2)return'<p class="leg">The trend appears after the second weekly run.</p>';
+ const W=300,H=46,x=i=>6+i*(W-12)/(pts.length-1),y=v=>H-5-(v/10)*(H-10);
+ const line=(k,c,dash)=>{let d="";pts.forEach((p,i)=>{if(isN(p[k]))d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(p[k]).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="4 3"':""} stroke-linecap="round" stroke-linejoin="round"/>`:""};
+ return`<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score history"><line x1="0" x2="${W}" y1="${y(5)}" y2="${y(5)}" stroke="var(--ln)" stroke-dasharray="3 4"/>${line("lt","var(--up)")}${line("tm","var(--tm)",1)}</svg><p class="leg"><span style="color:var(--up)">— long-term</span> · <span style="color:var(--tm)">- - timing</span> · ${dmy(pts[0].d)} → ${dmy(pts[pts.length-1].d)}</p>`}
+
+function card(r){
+ const P=r.P,cell=(nm,x,c)=>`<div><i>${nm}</i><em>${x?dmy(x.d):"–"}</em><b>${x?px(x.p):"–"}</b>${c?`<small>${esc(c)}</small>`:""}</div>`;
+ const g=Object.entries(r.groups||{}).map(([k,o])=>[o&&o.n||GN[k]||k,o?o.lt:null,k]).sort((a,b)=>(isN(b[1])?b[1]:-1)-(isN(a[1])?a[1]:-1));
+ const pg=r._pg||{};
+ const TT=r.trend_template,ne=r.next_earnings;
+ const cx=[TT&&isN(TT.passed)?`<div><i>Minervini template</i><b style="color:${TT.verdict==="🟢"?"var(--up)":TT.verdict==="🔴"?"var(--dn)":"#ffb84a"}">${esc(TT.verdict||"")} ${TT.passed}/${TT.total}${isN(TT.full_passed)?` · full ${TT.full_passed}/${TT.full_total}`:""}</b></div>`:"",
+  ne?`<div><i>Next earnings</i><b>${esc(dmy(ne.date))}${ne.confirmed?"":" (est.)"}</b></div>`:"",
+  isN(r.chg_1m)?`<div><i>1 month · 1 year</i><b>${r.chg_1m>=0?"+":""}${r.chg_1m.toFixed(1)}%${isN(r.chg_1y)?` · ${r.chg_1y>=0?"+":""}${r.chg_1y.toFixed(1)}%`:""}</b></div>`:""].join("");
+ return`<article class="mc" data-s="${esc(r.sym)}" data-q="${esc((r.sym+" "+(r.name||"")+" "+sectorOf(r)).toLowerCase())}" data-sec="${esc(sectorOf(r))}">
+ <div class="hd"><b>${esc(r.sym)}</b><span class="nm">${esc(r.name||"")}</span><span class="chip">${esc(sectorOf(r))}</span></div>
+ <div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:${isN(r.lt)?col(r.lt):"var(--ink3)"}">${isN(r.lt)?r.lt.toFixed(1):"∅"}</b>${bd(r.dlt)}</div></div>
+  <div class="st"><i>Timing</i><div class="v"><b style="color:${isN(r.tm)?col(r.tm):"var(--ink3)"}">${isN(r.tm)?r.tm.toFixed(1):"∅"}</b>${bd(r.dtm)}</div></div></div>
+ <div class="pr">${cell("Added",P.a)}${cell("Last week",P.l)}${cell("Now",P.n,r.cur)}</div>
+ <div class="ch"><span>1 week${pb(r.w1)}</span><span>Since added${pb(r.sa)}</span></div>
+ <div class="ex" hidden>
+  <div class="lb"><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
+  ${r.warning?`<div class="warn">⚠ ${esc(r.warning)}</div>`:""}
+  <section class="sec"><h4>Scores at each run</h4>${spark(r.sym)}</section>
+  ${g.length?`<section class="sec"><h4>Score by group</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}
+  ${cx?`<section class="sec"><h4>Context · not scored</h4><div class="cx">${cx}</div></section>`:""}
+  ${indTable(r)}
+  <a class="lnk" href="index.html?s=${encodeURIComponent(r.sym)}">Open in StockGlass →</a>
+ </div>
+ <button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button>
+</article>`}
+
+function setOpen(c,o){c.classList.toggle("open",o);c.querySelector(".ex").hidden=!o;const b=c.querySelector(".more");b.setAttribute("aria-expanded",String(o));b.firstElementChild.textContent=o?"Hide analysis":"Full analysis"}
+function label(){$("fa").textContent=document.querySelector(".mc.open")?"Close all":"Expand all"}
+function filt(){const v=$("f").value.trim().toLowerCase(),s=$("sec").value;let n=0;
+ document.querySelectorAll(".mc").forEach(c=>{const m=(!v||c.dataset.q.includes(v))&&(!s||c.dataset.sec===s);c.classList.toggle("hid",!m);if(m)n++});
+ $("nn")&&$("nn").classList.toggle("hid",n>0)}
 
 function render(){
  if(!cur)return;const D=DATA[cur];let R=rows();
+ const i=RUNS.indexOf(cur),prev=i>0?DATA[RUNS[i-1]]:null,pm={};if(prev)prev.results.forEach(r=>pm[r.sym]=r);
+ R.forEach(r=>{const p=pm[r.sym];r._pg={};if(p&&p.groups)Object.entries(p.groups).forEach(([k,o])=>r._pg[k]=o?o.lt:null)});
  $("when").textContent=`${fmtD(cur)} · ${D.results.length} tickers`;
- const sc=R.filter(r=>isN(r.lt)),avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):"∅";
- const mv=R.filter(r=>isN(r.dlt)).sort((a,b)=>b.dlt-a.dlt);
- const top=R.filter(r=>isN(r.lt)).sort((a,b)=>b.lt-a.lt).slice(0,3).map(r=>esc(r.sym)).join(", ")||"∅";
- $("sum").innerHTML=`<div class="tile"><b>Scored</b><span>${sc.length} of ${R.length}</span></div>
-  <div class="tile"><b>Average long-term</b><span>${avg(sc.map(r=>r.lt))}/10 · timing ${avg(R.filter(r=>isN(r.tm)).map(r=>r.tm))}</span></div>
-  <div class="tile"><b>Top long-term</b><span>${top}</span></div>
-  <div class="tile"><b>Biggest moves</b><span>${mv.length?`${esc(mv[0].sym)} ${delta(mv[0].dlt)} · ${esc(mv[mv.length-1].sym)} ${delta(mv[mv.length-1].dlt)}`:"after next run"}</span></div>`;
- const f=$("f").value.trim().toLowerCase();if(f)R=R.filter(r=>(r.sym+" "+r.name).toLowerCase().includes(f));
- const kf=$("kind").value;if(kf)R=R.filter(r=>kindOf(r)===kf);
+ const keep=$("sec").value,secs=[...new Set(R.map(sectorOf))].sort((a,b)=>(Object.values(KL).includes(a)-Object.values(KL).includes(b))||a.localeCompare(b));
+ $("sec").innerHTML='<option value="">All sectors</option>'+secs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");$("sec").value=secs.includes(keep)?keep:"";
  const k=$("sort").value,num=(v,dir=-1)=>isN(v)?v*dir:Infinity;
- R.sort((a,b)=>k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.chg_1w)-num(b.chg_1w):num(a[k])-num(b[k]));
- const pill=(lab,v,d)=>`<div class="pill"><i>${lab}</i><strong style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</strong>${delta(d)}</div>`;
- $("list").innerHTML=R.map(r=>`<div class="row" data-s="${esc(r.sym)}">
-  <div class="top"><div class="nm"><b>${esc(r.sym)}</b>${KL[kindOf(r)]?`<span class="kind">${KL[kindOf(r)]}</span>`:""} <span class="sub">${money(r.price,r.cur)}${pct(r.chg_1w)}</span><small>${esc(r.name)}</small></div>${pill("Long-term",r.lt,r.dlt)}${pill("Timing",r.tm,r.dtm)}</div>
-  <div class="lab">${esc(r.long_term&&r.long_term.label||r.status)}${r.timing&&r.timing.label?" · "+esc(r.timing.label):""}${r.warning?`<br><span style="color:var(--dn)">⚠ ${esc(r.warning)}</span>`:""}</div>
-  <div class="more">${Object.entries(r.groups||{}).map(([g,o])=>{const v=o?o.lt:null;return`<div class="g"><span>${esc(o&&o.n||GN[g]||g)}</span><div class="trk"><div style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></div></div><span>${isN(v)?v.toFixed(1):"∅"}</span></div>`}).join("")}
-   ${indTable(r)}
-   ${spark(r.sym)}
-   <div class="meta">${r.next_earnings?`<span>Next earnings ${esc(r.next_earnings.date)}${r.next_earnings.confirmed?"":" (est.)"}</span>`:""}${isN(r.chg_1m)?`<span>1 month ${r.chg_1m>=0?"+":""}${r.chg_1m.toFixed(1)}%</span>`:""}${isN(r.chg_1y)?`<span>1 year ${r.chg_1y>=0?"+":""}${r.chg_1y.toFixed(1)}%</span>`:""}<a href="index.html?s=${encodeURIComponent(r.sym)}" style="color:var(--acc)">Open in StockGlass →</a></div>
-  </div></div>`).join("")||'<div class="empty">No match.</div>';
- document.querySelectorAll(".row").forEach(el=>el.onclick=e=>{if(e.target.closest("a,details"))return;el.classList.toggle("open")})}
+ R.sort((a,b)=>k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.w1)-num(b.w1):k==="sa"?num(a.sa)-num(b.sa):num(a[k])-num(b[k]));
+ $("list").innerHTML=R.map(card).join("")+'<div class="empty hid" id="nn">No match.</div>';
+ document.querySelectorAll(".mc").forEach(c=>c.querySelector(".more").onclick=()=>{const o=!c.classList.contains("open");setOpen(c,o);if(!o)c.scrollIntoView({block:"nearest"});label()});
+ filt();label()}
 /* every saved indicator: value now, previous week, change, and its path over all weekly runs */
 function hist(sym){return RUNS.slice(0,RUNS.indexOf(cur)+1).map(d=>(DATA[d].results.find(x=>x.sym===sym)||{}))}
 function mini(vals){const p=vals.map((v,i)=>[i,v]).filter(x=>isN(x[1]));if(p.length<2)return"";const lo=Math.min(...p.map(x=>x[1])),hi=Math.max(...p.map(x=>x[1])),W=64,H=16,n=vals.length-1;
@@ -161,8 +187,8 @@ function indTable(r){
  const groups=[...new Set(keys.map(k=>M[k].g||"other"))],gname=g=>(r.groups&&r.groups[g]&&r.groups[g].n)||GN[g]||"Other";
  const dv=(a,b)=>{if(!isN(a)||!isN(b))return"";const x=a-b;if(Math.abs(x)<1e-9)return"<span class='sub'>=</span>";const big=Math.abs(b)>=100||Math.abs(a)>=100;return`<span class="d ${x>0?"u":"n"}">${x>0?"+":""}${big?x.toFixed(1):x.toFixed(2)}</span>`};
  const rows=groups.map(g=>`<tr class="gh"><td colspan="5">${esc(gname(g))}</td></tr>`+keys.filter(k=>(M[k].g||"other")===g).map(k=>{const m=M[k],p=P[k]||{};
-  return`<tr><td class="${m.ctx?"cx":""}">${esc(m.l||k)}</td><td>${esc(m.d)}</td><td class="sub pv">${esc(p.d||"")}</td><td>${dv(m.v,p.v)}</td><td>${mini(H.map(x=>x.metrics&&x.metrics[k]?x.metrics[k].v:null))}</td></tr>`}).join("")).join("");
- return`<details class="ind"><summary>Indicators (${keys.length}) · evolution</summary><div class="itw"><table class="it"><tr><th>Indicator</th><th>Now</th><th class="pv">Prev. week</th><th>Change</th><th>Trend</th></tr>${rows}</table></div><div class="meta">Italic = shown for context, not scored. Change is in the indicator's own unit (fund size in millions). Trend lines start once two weekly runs exist.</div></details>`}
+  return`<tr><td class="${m.ctx?"cx2":""}">${esc(m.l||k)}</td><td>${esc(m.d)}</td><td class="sub pv">${esc(p.d||"")}</td><td>${dv(m.v,p.v)}</td><td>${mini(H.map(x=>x.metrics&&x.metrics[k]?x.metrics[k].v:null))}</td></tr>`}).join("")).join("");
+ return`<details class="ind sec"><summary>Indicators (${keys.length}) · evolution</summary><div class="itw"><table class="it"><tr><th>Indicator</th><th>Now</th><th class="pv">Prev. week</th><th>Change</th><th>Trend</th></tr>${rows}</table></div><div class="meta">Italic = shown for context, not scored. Change is in the indicator's own unit (fund size in millions). Trend lines start once two weekly runs exist.</div></details>`}
 init();
 </script>
 </body>
