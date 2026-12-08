@@ -113,6 +113,8 @@ EUNL.DE
 EXV4.DE
 MEUD.PA
 VDE
+C50.PA    # Amundi Core EURO STOXX 50 UCITS ETF EUR Acc (LU1681047236)
+EUDV.PA   # SPDR S&P Euro Dividend Aristocrats UCITS ETF Dist (IE00B5M1WJ87)
 
 # --- Indices ---
 ^GDAXI
