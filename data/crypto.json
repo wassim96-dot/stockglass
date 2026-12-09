@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T11:55:32.026Z",
+ "updated": "2026-12-09T12:56:06.113Z",
  "method": "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 8.5, bull 6, bear 3.5, distribution 3.5; timing: 6.5, 6, 4, 5.",
  "phases": {
   "accumulation": {
@@ -29,23 +29,23 @@
  },
  "assets": {
   "btc": {
-   "date": "2026-12-07",
-   "price": 47682.121,
-   "ma200": 70540.8,
+   "date": "2026-12-08",
+   "price": 47362.327,
+   "ma200": 70399.7,
    "above_200d": false,
-   "ret_1y": -47.1,
-   "mvrv": 0.923,
+   "ret_1y": -47.8,
+   "mvrv": 0.92,
    "mvrv_pct_4y": 3,
-   "realized_price": 51652.4,
+   "realized_price": 51476,
    "phase": "accumulation",
    "phase_source": "own on-chain data",
    "phase_age": {
     "since": "2026-12-04",
-    "days": 4,
+    "days": 5,
     "price_at_start": 45168.3,
-    "change_since_start": 5.6
+    "change_since_start": 4.9
    },
-   "adr_growth_1y": 1.2,
+   "adr_growth_1y": 1.3,
    "past_accumulation": {
     "episodes": [
      {
@@ -89,26 +89,26 @@
     "min_days": 7,
     "max_days": 310
    },
-   "funding_annual": 1.9
+   "funding_annual": 0.8
   },
   "eth": {
-   "date": "2026-12-07",
-   "price": 1450.8148,
-   "ma200": 2074.06,
+   "date": "2026-12-08",
+   "price": 1431.1093,
+   "ma200": 2070.88,
    "above_200d": false,
-   "ret_1y": -52.4,
-   "mvrv": 0.764,
+   "ret_1y": -54.2,
+   "mvrv": 0.759,
    "mvrv_pct_4y": 0,
-   "realized_price": 1898.18,
+   "realized_price": 1886.67,
    "phase": "accumulation",
    "phase_source": "own on-chain data",
    "phase_age": {
     "since": "2026-11-08",
-    "days": 30,
+    "days": 31,
     "price_at_start": 2136.78,
-    "change_since_start": -32.1
+    "change_since_start": -33
    },
-   "adr_growth_1y": 18,
+   "adr_growth_1y": 18.6,
    "past_accumulation": {
     "episodes": [
      {
@@ -182,22 +182,22 @@
     "min_days": 6,
     "max_days": 314
    },
-   "funding_annual": 0.4
+   "funding_annual": 0
   },
   "near": {
-   "date": "2026-12-07",
-   "price": 2.9284672,
-   "ma200": 2.85796,
+   "date": "2026-12-08",
+   "price": 2.9425728,
+   "ma200": 2.86221,
    "above_200d": true,
-   "ret_1y": 72.5,
+   "ret_1y": 68.8,
    "phase": "accumulation",
    "phase_source": "Bitcoin's cycle (no on-chain data for this coin)",
-   "funding_annual": 3.9,
+   "funding_annual": 4.2,
    "phase_age": {
     "since": "2026-12-04",
-    "days": 4,
+    "days": 5,
     "price_at_start": 2.9375233,
-    "change_since_start": -0.3
+    "change_since_start": 0.2
    },
    "past_accumulation": {
     "episodes": [
@@ -245,7 +245,7 @@
   }
  },
  "fng": {
-  "date": "2026-12-08",
-  "value": 7
+  "date": "2026-12-09",
+  "value": 5
  }
 }
