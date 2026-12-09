@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T07:00:24.241Z",
+ "updated": "2026-12-09T14:44:39.282Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -81,30 +81,30 @@
   }
  },
  "previous": {
-  "updated": "2026-12-08T17:07:25.618Z",
+  "updated": "2026-12-09T07:00:24.241Z",
   "rates": {
    "y2": {
-    "value": 4.79,
-    "date": "2026-12-07",
-    "chg_1w": 0.05,
-    "chg_4w": 0.33,
-    "pct_3y": 92,
+    "value": 4.83,
+    "date": "2026-12-08",
+    "chg_1w": -0.01,
+    "chg_4w": 0.32,
+    "pct_3y": 94,
     "source": "US Treasury"
    },
    "y10": {
     "value": 5.01,
-    "date": "2026-12-07",
-    "chg_1w": 0.08,
-    "chg_4w": 0.17,
-    "pct_3y": 96,
+    "date": "2026-12-08",
+    "chg_1w": -0.05,
+    "chg_4w": 0.15,
+    "pct_3y": 95,
     "source": "US Treasury"
    },
    "real10": {
-    "value": 2.89,
-    "date": "2026-12-07",
-    "chg_1w": 0.11,
-    "chg_4w": 0.29,
-    "pct_3y": 98,
+    "value": 2.88,
+    "date": "2026-12-08",
+    "chg_1w": 0,
+    "chg_4w": 0.25,
+    "pct_3y": 97,
     "source": "US Treasury"
    }
   },
