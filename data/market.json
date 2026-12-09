@@ -1,13 +1,13 @@
 {
- "date": "2026-12-07",
- "vix": 23.26,
- "vix3m": 23.8,
- "vix_vix3m": 0.977,
- "rv22": 906.8,
- "rv_expected": 432.4,
- "vrp": 108.6,
+ "date": "2026-12-08",
+ "vix": 21.83,
+ "vix3m": 22.82,
+ "vix_vix3m": 0.957,
+ "rv22": 682.2,
+ "rv_expected": 371.5,
+ "vrp": 105.1,
  "vrp_pct": 76,
- "vix_pct": 81,
+ "vix_pct": 76,
  "window_years": 10,
  "phase": "after",
  "phase_label": "After fear",
@@ -15,7 +15,7 @@
  "vix_peak": null,
  "risk_flag": false,
  "fading_checks": null,
- "premium_score": 6.1,
+ "premium_score": 6,
  "phase_score": 4.5,
  "score": 5,
  "label": "Neutral",
@@ -23,7 +23,7 @@
  "market": {
   "index": "S&P 500",
   "above_200d": false,
-  "ret_24m": 19.4,
+  "ret_24m": 20,
   "bear_state": false
  },
  "weights": {
@@ -33,9 +33,9 @@
   "beta_scaled": "5 + (score − 5) × clip(beta, 0.5, 1.5)"
  },
  "credit_spread": {
-  "date": "2026-12-04",
-  "value": 3.55,
-  "pct": 93,
+  "date": "2026-12-07",
+  "value": 3.63,
+  "pct": 95,
   "high_20d": 3.77
  },
  "credit_proxy": {
@@ -44,54 +44,54 @@
  },
  "credit_check": {
   "version": 2,
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "spreads": {
    "source": "ICE BofA option-adjusted spreads (FRED), percentage points",
    "hy": {
-    "value": 3.55,
-    "date": "2026-12-04",
-    "chg_1w": -0.13,
-    "chg_4w": 0.13,
-    "pct_3y": 95
+    "value": 3.63,
+    "date": "2026-12-07",
+    "chg_1w": 0.03,
+    "chg_4w": 0.29,
+    "pct_3y": 96
    },
    "ig": {
-    "value": 0.94,
-    "date": "2026-12-04",
-    "chg_1w": -0.03,
-    "chg_4w": 0.01,
-    "pct_3y": 80
+    "value": 0.96,
+    "date": "2026-12-07",
+    "chg_1w": 0,
+    "chg_4w": 0.05,
+    "pct_3y": 84
    },
    "ccc": {
-    "value": 13.58,
-    "date": "2026-12-04",
-    "chg_1w": -0.51,
-    "chg_4w": 0.41,
+    "value": 13.64,
+    "date": "2026-12-07",
+    "chg_1w": -0.07,
+    "chg_4w": 0.53,
     "pct_3y": 99
    }
   },
   "hy_adj": {
    "series": "HYG vs IEF, rate-adjusted",
-   "chg_1w": -0.28,
-   "chg_4w": -0.96
+   "chg_1w": -0.21,
+   "chg_4w": -1.24
   },
   "ig_adj": {
    "series": "LQD vs IEF, rate-adjusted",
-   "chg_1w": 0.09,
-   "chg_4w": -0.16
+   "chg_1w": -0.07,
+   "chg_4w": -0.23
   },
   "hy": {
    "series": "HYG/IEF",
-   "chg_1w": 0.12,
-   "chg_4w": -0.42
+   "chg_1w": -0.42,
+   "chg_4w": -0.67
   },
   "ust10": {
    "value": 5,
-   "chg_1w": 0.08,
+   "chg_1w": -0.05,
    "chg_4w": 0.14
   },
   "spx": {
-   "chg_1w": -1.66,
-   "chg_4w": -2.09
+   "chg_1w": -1.99,
+   "chg_4w": -3.88
   },
   "durations": {
    "HYG": 3.2,
@@ -100,7 +100,6 @@
   },
   "fund_closes": {
    "dates": [
-    "2026-11-16",
     "2026-11-17",
     "2026-11-18",
     "2026-11-19",
@@ -114,10 +113,10 @@
     "2026-12-02",
     "2026-12-03",
     "2026-12-04",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
    ],
    "HYG": [
-    76.73,
     76.63,
     76.65,
     76.53,
@@ -131,10 +130,10 @@
     76.33,
     76.33,
     76.35,
-    76.16
+    76.16,
+    76.21
    ],
    "LQD": [
-    102.8,
     102.74,
     103.15,
     103.08,
@@ -148,10 +147,10 @@
     102.91,
     102.97,
     103.24,
-    103.21
+    103.21,
+    103.23
    ],
    "IEF": [
-    90.24,
     90.41,
     90.67,
     90.82,
@@ -165,25 +164,26 @@
     90.41,
     90.39,
     90.88,
-    90.97
+    90.97,
+    90.87
    ],
    "raw_last": {
-    "HYG": 76.16,
-    "LQD": 103.21,
-    "IEF": 90.97
+    "HYG": 76.21,
+    "LQD": 103.23,
+    "IEF": 90.87
    }
   }
  },
  "cnn_fear_greed": {
-  "score": 29,
+  "score": 31,
   "rating": "fear",
-  "date": "2026-12-08"
+  "date": "2026-12-09"
  },
  "vix_source": {
   "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-08T17:07:12.902Z",
+ "updated": "2026-12-09T07:00:13.754Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
