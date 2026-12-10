@@ -277,7 +277,7 @@ section("discovery");
   ok(D.parseIshares(csv).map(r => r.sym).join() === "ASML.AS,NOVO-B.CO,BP.L", "iShares holdings → Yahoo symbols (exchange suffix, spaces and trailing dots), cash rows dropped");
   const sr = [{ sym: "MEDP", region: "us", name: "Medpace", lt: 7.6, st: 6.4 }, { sym: "SRG.MI", region: "eu", name: "Snam", lt: 5.9, st: null }, { sym: "X", region: "eu", name: "A|B", lt: null, st: null }];
   const sb = D.summaryBody(sr, today, 7.5);
-  ok(D.summaryTitle(sr, today, 7.5) === "Discovery 2026-12-04: 1 hit" && /\| US \| \[\*\*MEDP\*\*\]\([^)]+\?s=MEDP\) Medpace \| \*\*7\.6\*\* → alert \| 6\.4 \|/.test(sb)
+  ok(D.summaryTitle(sr, today, 7.5) === "Discovery 2026-12-04: 1 hit" && /\| US \| \[\*\*MEDP\*\*\]\([^)]+\?s=MEDP\) Medpace \| \*\*7\.6\*\* ★ \| 6\.4 \|/.test(sb)
     && /\| EU \| \[SRG\.MI\][^|]+\| 5\.9 \| ∅ \|/.test(sb) && /A\/B/.test(sb) && sb.includes("not investment advice.") && sb.endsWith("@wassim96-dot"), "daily summary: one table row per stock, hits in bold, no broken table cells, owner mentioned (phone notification)");
   ok(D.issueBody({ sym: "LNTH", region: "us", name: "Lantheus", sector: "Health", lt: 7.9, st: 7.9, slot: "new" }).endsWith("@wassim96-dot"), "Discovery alert mentions the owner (phone notification)");
   ok(D.watchSet("AAPL  # Apple\n# x\nasml.as\n").has("ASML.AS") && D.watchSet("AAPL # a").size === 1, "watchlist symbols read like the page does");
