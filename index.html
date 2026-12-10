@@ -776,6 +776,28 @@ async function nasdaqTask(sym,g){
   if(m1)t=new Date(+m1[3],+m1[1]-1,+m1[2]).getTime();else if(m2)t=Date.parse(m2[1].replace(".",""));
   if(isN(t))S.nextEarn={t,confirmed:!/estimat|project|expect/i.test(tx)}}catch(e){}soon()}
 
+/* ---------- Yahoo analyst data (10 Dec 2026): quoteSummary needs Yahoo's cookie + crumb, which only the own relay (relay/worker.js) adds.
+   European listings get consensus EPS, its 7/30/60/90-day trend (revisions), the mean target, the last two EPS surprises and the next
+   earnings date; US stocks use it only to fill what Nasdaq did not give. Source: Yahoo (S&P Global consensus). ---------- */
+async function ownJSON(url,t=12000){if(!MY_PROXY)throw Error("no own relay");const ac=new AbortController(),to=setTimeout(()=>ac.abort(),t);
+ try{const r=await fetch(MY_PROXY+encodeURIComponent(url),{signal:ac.signal});const x=await r.text();if(!r.ok)throw Error("HTTP "+r.status);return JSON.parse(x)}finally{clearTimeout(to)}}
+async function yAnalystTask(sym,g){
+ if(!MY_PROXY||/^\^|=|-USD$/i.test(sym))return;
+ try{const j=await cached("ya1_"+sym,6*36e5,()=>ownJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(sym)}?modules=earningsTrend,earningsHistory,calendarEvents,financialData`));
+  const R=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0];if(!R||g!==S.gen)return;
+  const fd=R.financialData||{},tr=((R.earningsTrend||{}).trend)||[],per=p=>tr.find(x=>x.period===p),y0=per("0y"),y1=per("+1y"),q0=per("0q");
+  const est=x=>x&&x.earningsEstimate&&rw(x.earningsEstimate.avg);
+  S.nd=S.nd||{};if(S.nd.target==null&&rw(fd.targetMeanPrice)>0)S.nd.target=rw(fd.targetMeanPrice);
+  if(!(S.est&&S.est.length)){const rows=[y0,y1].filter(x=>x&&isN(est(x))&&x.endDate).map(x=>({y:+x.endDate.slice(0,4),eps:est(x),n:rw(x.earningsEstimate.numberOfAnalysts)}));
+   if(rows.length){S.est=rows;S.estSrc="Yahoo consensus EPS (S&P Global)";if(q0&&isN(est(q0)))S.estQ=[{p:q0.endDate||"next quarter",eps:est(q0),n:rw(q0.earningsEstimate.numberOfAnalysts)}];stat("est").className="st ok"}}
+  /* revisions: next fiscal year's consensus now vs 90 days ago, and analysts raising / cutting over 30 days */
+  const T=y1&&y1.epsTrend,RV=y1&&y1.epsRevisions;
+  if(T&&rw(T.current)!=null&&rw(T["90daysAgo"])){const c=rw(T.current),a=rw(T["90daysAgo"]);S.rev={fy:y1.endDate?+y1.endDate.slice(0,4):null,pct:a!==0?(c/a-1)*100*Math.sign(a):null,up:RV?rw(RV.upLast30days):null,down:RV?rw(RV.downLast30days):null}}
+  if(S.nd.fpe==null){const e=est(y0)>0?est(y0):est(y1)>0?est(y1):null,px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null;if(e&&px)S.nd.fpe=px/e,S.nd.fpeSrc="Yahoo consensus (S&P Global), current fiscal year"}
+  if(S.surp==null){const h=((R.earningsHistory||{}).history||[]).map(x=>rw(x.surprisePercent)).filter(isN).slice(-2);if(h.length){S.surp=sum(h)/h.length*100;stat("surp").className="st ok"}}
+  if(!S.nextEarn){const ce=(R.calendarEvents||{}).earnings||{},d=(ce.earningsDate||[]).map(rw).filter(isN)[0];if(d&&d*1e3>Date.now()-864e5)S.nextEarn={t:d*1e3,confirmed:ce.isEarningsDateEstimate===false}}
+  S.via.yAnalyst="own relay (Yahoo quoteSummary)"}catch(e){}soon()}
+
 /* ---------- benchmark for relative strength: US sector ETF, else STOXX Europe 600 ---------- */
 const SECTOR_ETF=[[/health|pharma|biotech|medical/i,"XLV"],[/tech|software|semicond|computer|electronic/i,"XLK"],[/communic|telecom|media|internet|entertain/i,"XLC"],
  [/financ|bank|insur|capital market/i,"XLF"],[/discretionary|cyclical|retail|auto|apparel|leisure|restaurant/i,"XLY"],[/staples|defensive|food|beverage|household|tobacco/i,"XLP"],
@@ -1002,7 +1024,7 @@ function calc(){
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&cl>0?(ca-inv)/cl:null);
  const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC;
  eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)"}:{});
- let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs="Nasdaq consensus";
+ let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
  if(fe==null&&eps>0&&px&&!S.clsWarn){const e5=V.epsCagr5.v,gr=e5!=null?clamp(e5,-10,25):6;fe=px/(eps*(1+gr/100));fs="model: trailing EPS × historical growth"}
  set("peFwd",fe,{src:fs});
  const gr=V.epsCagr5.v;set("peg",pe>0&&gr>0?pe/gr:null);
@@ -1225,6 +1247,16 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  H.push(R.length?R.map(l=>{const x=RG.rates[/^2-year/.test(l[0])?"y2":/real/.test(l[0])?"real10":"y10"];return lineHTML([...l,x?tsTag(tDay(x.date,/^FRED/.test(x.source||"")?"FRED":"Treasury")+(x.stale?" (last value)":""),tComp(RG.updated)):""])}).join("")+(isN(tnx)&&y10?`<p class="muted">Live 10-year yield ${tnx.toFixed(2)}% vs ${y10.value.toFixed(2)}% at the saved close (${esc(y10.date)}).</p>`:""):'<p class="muted">Waiting for the first nightly run with rates.</p>');
  H.push(sec("Inflation","inf_trend"));
  H.push(I.length?I.map(l=>{const x=Object.values(RG.inflation||{}).find(v=>v&&l[1].startsWith(v.month+":"));return lineHTML([...l,tsTag(x?x.month+" data (monthly)":null,x&&x.stale?"last value":null,tComp(RG.updated))])}).join(""):'<p class="muted">Waiting for the first nightly run with inflation data.</p>');
+ /* euro area (10 Dec 2026, data/regime.json → eu, ECB Data Portal): same reading rules as the US lines */
+ {const E=RG&&RG.eu;if(E){const r=E.rates||{},inf=E.inflation||{},pt2=v=>isN(v)?(v>=0?"+":"")+v.toFixed(2)+" pt":"∅",out=[];
+  const yl=(x,nm,up,dn)=>{if(!x)return;const c=x.chg_4w,k=!isN(c)?"neu":c>=.25?"neg":c<=-.25?"pos":"neu";out.push(lineHTML([nm,`${x.value.toFixed(2)}% · ${pt2(x.chg_1w)} over 1 week, ${pt2(c)} over 4 weeks`,k,k==="neg"?up:k==="pos"?dn:"little change",tsTag(tDay(x.date,"ECB")+(x.stale?" (last value)":""),tComp(RG.updated))]))};
+  if(r.dfr){const c=r.dfr.chg_4w,k=isN(c)&&c>0?"neg":isN(c)&&c<0?"pos":"neu";out.push(lineHTML(["ECB deposit rate",`${r.dfr.value.toFixed(2)}%${isN(c)&&c!==0?` · ${pt2(c)} over 4 weeks`:" · unchanged over 4 weeks"}`,k,k==="neg"?"the ECB raised rates: a headwind for European stocks":k==="pos"?"the ECB cut rates: support for European stocks":"no change in the policy rate",tsTag(tDay(r.dfr.date,"ECB")+(r.dfr.stale?" (last value)":""),tComp(RG.updated))]))}
+  yl(r.y2,"Euro area 2-year yield (AAA)","markets price higher ECB rates: a headwind","markets price lower ECB rates");
+  yl(r.y10,"Euro area 10-year yield (AAA)","rising long rates weigh on valuations","falling long rates support valuations");
+  const il=(x,nm)=>{if(!x||!isN(x.yoy))return;const k=x.yoy>=3?"neg":x.yoy<=2.2?"pos":"neu",tr=isN(x.prev_yoy)?(x.yoy>x.prev_yoy+.1?"accelerating":x.yoy<x.prev_yoy-.1?"decelerating":"steady"):null;
+   out.push(lineHTML([nm,`${esc(x.month)}: ${x.yoy.toFixed(1)}% on the year${isN(x.prev_yoy)?` (previous month ${x.prev_yoy.toFixed(1)}%)`:""}`,k,(k==="neg"?"above 3%: keeps pressure on ECB rates":k==="pos"?"near the 2% target: room for lower rates":"above target, not alarming")+(tr?`; ${tr}`:""),tsTag(x.month+" data (monthly)",x.stale?"last value":null,tComp(RG.updated))]))};
+  il(inf.hicp,"Euro area inflation (HICP)");il(inf.chicp,"Euro area core inflation");
+  if(out.length){H.push(sec("Euro area","eu_area"));H.push(out.join(""))}}}
  /* one status chip and one summary line */
  const bad=(F&&F.score<=4.5)||(CR&&/widen/i.test(CR.status))||(M_&&M_.lab==="Hostile"),good=F&&F.score>=6.5&&(!CR||/eas/i.test(CR.status))&&(!M_||M_.lab==="Supportive");
  const st=bad&&good?"Mixed":bad?"Stress":good?"Calm":"Mixed",sc=st==="Stress"?"var(--bad)":st==="Calm"?"var(--good)":"var(--warn)";
@@ -1430,7 +1462,8 @@ function fwdSecs(){const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(un
    if(ey.length)t+=ey.map(r=>`FY${r.y}: EPS ${r.eps.toFixed(2)}`).join(" · ")+(ey.length===2&&ey[0].eps>0?` (${((ey[1].eps/ey[0].eps-1)*100).toFixed(0)}% growth expected)`:"")+".";
    const gx=ey.length===2&&ey[0].eps>0?(ey[1].eps/ey[0].eps-1)*100:null;
    t+=gx==null?(ey.length&&ey[0].eps<=0?RD("neg","losses expected"):RD("na","no two-year comparison")):gx>=10?RD("pos","double-digit earnings growth expected"):gx<0?RD("neg","earnings expected to fall"):RD("neu","modest earnings growth expected");
-   parts.push(["What analysts expect",`<p>${t}</p><p class="muted">Nasdaq consensus EPS.</p>`])}
+   const rv=S.rev;let rt="";if(rv&&isN(rv.pct))rt=`<p>Revisions: FY${rv.fy||""} EPS ${rv.pct>=0?"+":""}${rv.pct.toFixed(1)}% vs 90 days ago${isN(rv.up)||isN(rv.down)?` (${rv.up||0} raised, ${rv.down||0} cut in 30 days)`:""}`+(rv.pct>=2?RD("pos","estimates rising"):rv.pct<=-2?RD("neg","estimates falling"):RD("neu","estimates stable"))+"</p>";
+   parts.push(["What analysts expect",`<p>${t}</p>${rt}<p class="muted">${esc(S.estSrc||"Nasdaq consensus EPS")}.</p>`])}
   const rp=S.sec&&S.sec.rpo;
   if(rp)parts.push(["Future sales already contracted",`<p>Remaining performance obligations: ${S.cur==="USD"?"$":""}${bn(rp.v)} at ${esc(fdt(rp.end))}${isN(rp.yoy)?` (${rp.yoy>=0?"+":""}${rp.yoy.toFixed(0)}% vs a year earlier)`:""}: revenue under signed contracts not yet booked.${!isN(rp.yoy)?RD("na","no year-earlier figure"):rp.yoy>=10?RD("pos","contracted future sales are growing"):rp.yoy<=-10?RD("neg","contracted future sales are shrinking"):RD("neu","contracted sales roughly stable")}</p><p class="muted">SEC XBRL (10-Q/10-K).</p>`]);
   else if(S.sec)parts.push(["Future sales already contracted",`<p>Not reported in SEC data (many companies don't disclose backlog or RPO).</p>`]);
@@ -1586,10 +1619,11 @@ function chart(){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,yf:null,nd:null,est:null,estQ:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
  await Promise.allSettled([secTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
+ await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}
  if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wkTask(sym,g)])}
  if(g!==S.gen)return;
