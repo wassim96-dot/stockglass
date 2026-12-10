@@ -1,13 +1,13 @@
 {
- "date": "2026-12-08",
- "vix": 21.83,
- "vix3m": 22.82,
- "vix_vix3m": 0.957,
- "rv22": 682.2,
- "rv_expected": 371.5,
- "vrp": 105.1,
- "vrp_pct": 76,
- "vix_pct": 76,
+ "date": "2026-12-09",
+ "vix": 20.73,
+ "vix3m": 22.08,
+ "vix_vix3m": 0.939,
+ "rv22": 681.1,
+ "rv_expected": 368.6,
+ "vrp": 61.2,
+ "vrp_pct": 66,
+ "vix_pct": 71,
  "window_years": 10,
  "phase": "after",
  "phase_label": "After fear",
@@ -15,15 +15,15 @@
  "vix_peak": null,
  "risk_flag": false,
  "fading_checks": null,
- "premium_score": 6,
+ "premium_score": 5.6,
  "phase_score": 4.5,
- "score": 5,
+ "score": 4.8,
  "label": "Neutral",
- "note": "After fear: Stress ended within the last month: returns have been below average in both 2007–2016 and 2016–2026. Variance risk premium (HAR) higher than 76% of the last 10 years.",
+ "note": "After fear: Stress ended within the last month: returns have been below average in both 2007–2016 and 2016–2026. Variance risk premium (HAR) higher than 66% of the last 10 years.",
  "market": {
   "index": "S&P 500",
   "above_200d": false,
-  "ret_24m": 20,
+  "ret_24m": 19.2,
   "bear_state": false
  },
  "weights": {
@@ -44,7 +44,7 @@
  },
  "credit_check": {
   "version": 2,
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "spreads": {
    "source": "ICE BofA option-adjusted spreads (FRED), percentage points",
    "hy": {
@@ -71,27 +71,27 @@
   },
   "hy_adj": {
    "series": "HYG vs IEF, rate-adjusted",
-   "chg_1w": -0.21,
-   "chg_4w": -1.24
+   "chg_1w": -0.4,
+   "chg_4w": -0.85
   },
   "ig_adj": {
    "series": "LQD vs IEF, rate-adjusted",
-   "chg_1w": -0.07,
-   "chg_4w": -0.23
+   "chg_1w": -0.34,
+   "chg_4w": -0.48
   },
   "hy": {
    "series": "HYG/IEF",
-   "chg_1w": -0.42,
-   "chg_4w": -0.67
+   "chg_1w": -0.92,
+   "chg_4w": -1.18
   },
   "ust10": {
-   "value": 5,
-   "chg_1w": -0.05,
-   "chg_4w": 0.14
+   "value": 4.94,
+   "chg_1w": -0.14,
+   "chg_4w": -0.05
   },
   "spx": {
-   "chg_1w": -1.99,
-   "chg_4w": -3.88
+   "chg_1w": -1.93,
+   "chg_4w": -3.5
   },
   "durations": {
    "HYG": 3.2,
@@ -100,7 +100,6 @@
   },
   "fund_closes": {
    "dates": [
-    "2026-11-17",
     "2026-11-18",
     "2026-11-19",
     "2026-11-20",
@@ -114,76 +113,77 @@
     "2026-12-03",
     "2026-12-04",
     "2026-12-07",
-    "2026-12-08"
+    "2026-12-08",
+    "2026-12-09"
    ],
    "HYG": [
-    76.63,
-    76.65,
-    76.53,
-    76.33,
-    76.52,
-    76.43,
-    76.52,
-    76.61,
-    76.62,
+    76.2548,
+    76.1355,
+    75.9365,
+    76.1255,
+    76.036,
+    76.1255,
+    76.215,
+    76.225,
     76.24,
     76.33,
     76.33,
     76.35,
     76.16,
-    76.21
+    76.21,
+    76.34
    ],
    "LQD": [
-    102.74,
-    103.15,
-    103.08,
-    103.69,
-    103.93,
-    103.79,
-    104.29,
-    104,
-    103.97,
+    102.7145,
+    102.6448,
+    103.2522,
+    103.4912,
+    103.3518,
+    103.8496,
+    103.5609,
+    103.531,
     102.85,
     102.91,
     102.97,
     103.24,
     103.21,
-    103.23
+    103.23,
+    103.66
    ],
    "IEF": [
-    90.41,
-    90.67,
-    90.82,
-    91.65,
-    91.64,
-    91.64,
-    92.06,
-    91.66,
-    91.63,
+    90.3672,
+    90.5167,
+    91.3439,
+    91.334,
+    91.334,
+    91.7526,
+    91.3539,
+    91.324,
     90.52,
     90.41,
     90.39,
     90.88,
     90.97,
-    90.87
+    90.87,
+    91.26
    ],
    "raw_last": {
-    "HYG": 76.21,
-    "LQD": 103.23,
-    "IEF": 90.87
+    "HYG": 76.34,
+    "LQD": 103.66,
+    "IEF": 91.26
    }
   }
  },
  "cnn_fear_greed": {
-  "score": 28,
+  "score": 29,
   "rating": "fear",
-  "date": "2026-12-09"
+  "date": "2026-12-10"
  },
  "vix_source": {
   "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-09T19:22:29.838Z",
+ "updated": "2026-12-10T10:41:25.813Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
