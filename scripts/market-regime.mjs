@@ -5,6 +5,7 @@
 //   inflation CPI, core CPI, PCE, core PCE and PPI final demand (FRED: CPIAUCSL, CPILFESL, PCEPI, PCEPILFE, PPIFIS):
 //             latest month, change on the month, on the year (null when the year-ago month is missing, as for Oct 2025) and the
 //             3-month annualised pace, with the previous month for comparison.
+//   eu        euro area: ECB deposit rate, AAA 2-year and 10-year yields, HICP and core HICP (ECB Data Portal, no key).
 // A series that cannot be fetched keeps its last good value (with "stale": true), so the page always shows something dated.
 // Usage: node scripts/market-regime.mjs   (Node 18+, no dependencies)
 import fs from "node:fs";
@@ -84,8 +85,45 @@ for (const [key, id, bls, dbn] of [["cpi", "CPIAUCSL", "CUSR0000SA0", "BLS/cu/CU
   await new Promise(res => setTimeout(res, 1500));   // the relays refuse parallel calls
 }
 
-const out = { updated: new Date().toISOString(), rates, inflation, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
+// Euro area (10 Dec 2026, context only): ECB Data Portal API (no key; reuse with attribution to the ECB).
+// Deposit facility rate, AAA government yield curve 2-year and 10-year spot rates (daily), HICP headline and core annual rates (monthly).
+// HICP moved from the ICP to the HICP dataset on 4 Feb 2026: both keys are tried, the one with the latest month wins.
+async function ecb(flowKey, start) {
+  try {
+    const r = await fetch(`https://data-api.ecb.europa.eu/service/data/${flowKey}?format=csvdata&startPeriod=${start}`, { headers: { "user-agent": UA, accept: "text/csv" }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw Error("HTTP " + r.status);
+    const lines = (await r.text()).trim().split(/\r?\n/), h = lines.shift().split(","), it = h.indexOf("TIME_PERIOD"), iv = h.indexOf("OBS_VALUE"), m = new Map();
+    if (it < 0 || iv < 0) throw Error("unexpected CSV header");
+    for (const l of lines) { const c = l.split(","), v = parseFloat(c[iv]); if (c[it] && Number.isFinite(v)) m.set(/^\d{4}-\d{2}$/.test(c[it]) ? c[it] + "-01" : c[it], v); }
+    if (!m.size) throw Error("no rows"); return m;
+  } catch (e) { console.log("ECB", flowKey, e.message); return null; }
+}
+const back = d => { const t = new Date(d + "T00:00:00Z"); return days => { const x = new Date(t); x.setUTCDate(x.getUTCDate() - days); return x.toISOString().slice(0, 10); }; };
+function dailyPoint(m, source) {
+  if (!m) return null; const k = [...m.keys()].sort(), last = k[k.length - 1], v = m.get(last), b = back(last);
+  const at = d => { let r = null; for (const x of k) { if (x <= d) r = m.get(x); else break; } return r; };
+  const ch = d => { const p = at(d); return p != null ? +(v - p).toFixed(2) : null; };
+  return { value: +v.toFixed(2), date: last, chg_1w: ch(b(7)), chg_4w: ch(b(28)), source };
+}
+const startD = (() => { const t = new Date(); t.setUTCDate(t.getUTCDate() - 120); return t.toISOString().slice(0, 10); })(), startM = `${new Date().getUTCFullYear() - 2}-01`;
+const euRates = { source: "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)" };
+euRates.dfr = keep(dailyPoint(await ecb("FM/D.U2.EUR.4F.KR.DFR.LEV", startD), "ECB"), prev.eu && prev.eu.rates && prev.eu.rates.dfr);
+euRates.y2 = keep(dailyPoint(await ecb("YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y", startD), "ECB"), prev.eu && prev.eu.rates && prev.eu.rates.y2);
+euRates.y10 = keep(dailyPoint(await ecb("YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y", startD), "ECB"), prev.eu && prev.eu.rates && prev.eu.rates.y10);
+const euInfl = { source: "Eurostat HICP via the ECB Data Portal, annual rate of change (not seasonally adjusted)" };
+for (const [key, keys] of [["hicp", ["HICP/M.U2.N.000000.4D0.ANR", "ICP/M.U2.N.000000.4.ANR"]], ["chicp", ["HICP/M.U2.N.XEF000.4D0.ANR", "ICP/M.U2.N.XEF000.4.ANR"]]]) {
+  let best = null, via = null;
+  for (const fk of keys) { const m = await ecb(fk, startM); if (m) { const l = [...m.keys()].sort().pop(); if (!best || l > [...best.keys()].sort().pop()) { best = m; via = fk; } } }
+  let x = null;
+  if (best) { const k = [...best.keys()].sort(), last = k[k.length - 1], t = new Date(last + "T00:00:00Z");
+    x = { via: "ECB " + via, date: last, month: `${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`, yoy: +best.get(last).toFixed(1), prev_yoy: k.length > 1 ? +best.get(k[k.length - 2]).toFixed(1) : null }; }
+  euInfl[key] = keep(x, prev.eu && prev.eu.inflation && prev.eu.inflation[key]);
+}
+const eu = { rates: euRates, inflation: euInfl };
+
+const out = { updated: new Date().toISOString(), rates, inflation, eu, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
 if (out.previous) { delete out.previous.rates?.source; }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
+console.log(`euro area: deposit ${eu.rates.dfr?.value ?? "∅"}%, 2y ${eu.rates.y2?.value ?? "∅"}, 10y ${eu.rates.y10?.value ?? "∅"}; HICP ${eu.inflation.hicp?.month ?? "∅"} ${eu.inflation.hicp?.yoy ?? "∅"}%, core ${eu.inflation.chicp?.yoy ?? "∅"}%`);
 console.log(`rates: 2y ${rates.y2?.value ?? "∅"}, 10y ${rates.y10?.value ?? "∅"}, real 10y ${rates.real10?.value ?? "∅"}; core PCE ${inflation.cpce?.month ?? "∅"} ${inflation.cpce?.yoy ?? "∅"}% y/y`);
