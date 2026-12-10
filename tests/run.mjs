@@ -115,6 +115,16 @@ section("EPS fallback");
   ok(!e && L && Math.abs(L.eps - 800 / 92) < 1e-9 && L.epsC === 1 && P0.eps === 8 && !P0.epsC, `missing EPS = net income / diluted shares, flagged; reported EPS kept${e ? ": " + e : ""}`);
 }
 
+// 4c. index valuations job (scripts/index-pe.mjs): parse the Siblis answer, merge without losing saved points
+section("Index valuations");
+{
+  const X = await import(P("scripts/index-pe.mjs"));
+  const s = X.parseSeries({ data: [{ "trading_day (EOD)": "2026-09-30", value: 14.891 }, { "trading_day (EOD)": "bad", value: 3 }, { "trading_day (EOD)": "2026-06-30", value: null }] });
+  ok(JSON.stringify(s) === '{"2026-09-30":14.89}', "Siblis answer → {date: value}, bad rows dropped");
+  const m = X.mergeIndex({ series: { fpe: { "2025-12-31": 15.99 }, pe: { "2025-12-31": 18 } } }, { fpe: { "2026-09-30": 14.89 } });
+  ok(m.series.fpe["2025-12-31"] === 15.99 && m.latest.fpe === 14.89 && m.latest.fpe_date === "2026-09-30" && m.latest.pe === 18, "new month-ends are added, saved points and other series kept");
+}
+
 // 5. Minervini block (the code between @tt-begin and @tt-end in index.html)
 section("Minervini trend template");
 {

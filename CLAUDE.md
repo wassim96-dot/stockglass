@@ -25,7 +25,7 @@ gh workflow run market-fear.yml --ref <branch>       # test a job on a branch (i
 ```
 Jobs (cron in UTC; GitHub starts them 6–10 hours late, so each has backups and a once-per-period guard):
 `market-fear.yml` (weekdays after the US close, then regime step), `crypto-data.yml` (daily), `daily-minervini.yml`
-(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
+(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `index-pe.yml` (3rd and 17th of each month: index valuations), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
 Claude Code sessions cannot delete branches or change repo settings).
 Phase alerts go through `scripts/send-alerts.sh` (5 retries; never blocks the save; a new alert closes the older open
 issue of the same kind, the title up to the first ":"; "Job failed" issues are closed by hand). A failed or timed-out job opens one
@@ -90,6 +90,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   (.45) and 1y (.15), downside volatility 3y (.2), max drawdown 3y (.2); each = ½ level band + ½ band of the ratio to the sector fund over
   the same weeks (`secWkTask`: SPDR sector ETFs, `SECTOR_ETF_EU` iShares STOXX 600 sector funds on Xetra, else SPY / ^STOXX / ^GSPTSE
   labelled "market"). Score by group lists the long-term groups, then "Short-term scores" (Technicals, Minervini). Skill: `scripts/ltvol.py`, methodology §5u.
+- Index valuations (10 Dec 2026): `scripts/index-pe.mjs` (monthly `index-pe.yml`) → `data/index-pe.json` from Siblis Research's free API (no key, 500 calls/day, month-end snapshots only, non-commercial with attribution): trailing/forward P/E, CAPE, dividend yield for STOXX 600, CAC 40, DAX, FTSE 100, US large cap, NASDAQ 100, US small cap, World, ACWI, EM. Points are only added, so a 10-year baseline builds up over time. The page matches an ETF by name (`idxFor`, sector/factor funds skipped): `ipe` falls back to the index P/E when Yahoo has no holdings P/E, and the fund facts table shows an "Index valuation" row. No EURO STOXX 50 in the free list.
 - `data/glossary.json`: tap-to-explain texts. `data/regime.json`: rates/inflation. `data/market*.json`: fear + credit.
 
 ## Rules copied in several places: change all copies together
