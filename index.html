@@ -927,7 +927,8 @@ function calcFund(){
  if(K==="fund"){
   set("ter",Q.ter,{src:Q.src});set("turn",Q.turn);set("aum",isN(Q.aum)?Q.aum/1e6:null,{src:Q.src});set("age",isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null);
   const d=(S.closes||[]).slice(-63).filter(x=>x.v!=null&&x.c);set("adv",d.length>=20?sum(d.map(x=>x.v*x.c))/d.length/1e6/(pence(S.cur)?100:1):null,{src:"Yahoo daily volume × price"});
-  set("prem",Q.nav>0&&px?(px/Q.nav-1)*100:null);set("top10",Q.top10);set("maxsect",Q.maxsect);set("ipe",Q.pe,{src:Q.src});set("ipb",Q.pb);
+  set("prem",Q.nav>0&&px?(px/Q.nav-1)*100:null);set("top10",Q.top10);set("maxsect",Q.maxsect);const ix=idxFor(S.name),il=ix&&ix.latest||{},idt=d=>d?d.split("-").reverse().join("/"):"";S.ix=ix&&(il.pe||il.fpe||il.cape)?ix:null;
+  set("ipe",Q.pe!=null?Q.pe:S.ix&&il.pe?il.pe:null,{src:Q.pe!=null?Q.src:S.ix&&il.pe?`index P/E, ${ix.name}, Siblis Research month-end ${idt(il.pe_date)} (no holdings P/E from Yahoo)`:Q.src});set("ipb",Q.pb);
   const D=S.divs||[],dps=D.filter(x=>x.t>=Date.now()-366*864e5).reduce((a,x)=>a+x.a,0);set("idy",dps>0&&px?dps/px*100:Q.yld!=null?Q.yld:D.length?0:null)}
  /* risk & return from 5 years of weekly closes (dividend-adjusted when Yahoo provides it) */
  {const now=W.length?W[W.length-1].t:0,at=y=>{let b=null;for(const x of W){if(x.t<=now-y*31557600000)b=x;else break}return b},lastC=W.length?W[W.length-1].c:null;
@@ -1174,6 +1175,12 @@ function liveCredHTML(L){if(!L)return "";const P=t=>`<p>${t}</p>`,mu=t=>`<p clas
 let MFS=null,MH=null,RG=null,LFT=null;
 const mhReady=(async()=>{try{const r=await fetch("data/market-history.json",{cache:"no-cache"});if(r.ok)MH=await r.json()}catch(e){}})();
 const rgReady=(async()=>{try{const r=await fetch("data/regime.json",{cache:"no-cache"});if(r.ok)RG=await r.json()}catch(e){}})();
+/* index valuations (data/index-pe.json, monthly job index-pe.yml, Siblis Research free month-end snapshots): matched to an ETF by its name */
+let IPE=null;const ipeReady=(async()=>{try{const r=await fetch("data/index-pe.json",{cache:"no-cache"});if(r.ok){const m=await r.json();if(m&&m.indices)IPE=m}}catch(e){}})();
+const IPE_SKIP=/sector|information tech|technology|health|financ|energy|utilit|real estate|material|industrial|consumer|communication|equal weight|dividend|value|growth|momentum|quality|min(imum)? vol|small|mid cap|leverag|short|inverse|hedged/i;
+function idxFor(name){if(!IPE||!name)return null;const n=" "+String(name).toLowerCase().replace(/[®™]/g,"")+" ";
+ for(const[tk,x]of Object.entries(IPE.indices)){if(tk!=="US-SMALL"&&IPE_SKIP.test(n))continue;
+  if((x.match||[]).some(m=>new RegExp("(^|[^a-z0-9])"+m.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9]|$)").test(n)))return{tk,...x}}return null}
 const nyDate=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"America/New_York"});
 async function liveFearTask(){try{await mfReady;await mhReady;if(!MFS&&MF)MFS=MF;if(!MH||!window.SGRegime)return;
  const q=async s=>{const {j}=await race(yCh(s,"1d","5m"),j=>isN(j?.chart?.result?.[0]?.meta?.regularMarketPrice));const m=j.chart.result[0].meta;return{p:m.regularMarketPrice,t:(m.regularMarketTime||0)*1e3}};
@@ -1537,7 +1544,8 @@ function fundFacts(){
  const dt=t=>t?new Date(t).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):null;
  const h=(Q.hold||[]).slice(0,10).map(x=>`<li>${esc(x.n||x.s)}${x.s?` <span class="muted">${esc(x.s)}</span>`:""}<b>${x.w.toFixed(2)}%</b></li>`).join("");
  const sc=(Q.sect||[]).slice(0,5).map(x=>`${esc(String(x.k).replace(/_/g," "))} ${x.w.toFixed(1)}%`).join(" · ");
- el.innerHTML=`<div><table class="ff">${row("Fund family",esc(Q.fam||""))}${row("Category",esc(Q.cat||""))}${row("Legal type",esc(Q.legal||""))}${row("Launched",dt(Q.inc))}${row("TER",V.ter.d!=="∅"?V.ter.d:null)}${row("Fund size",V.aum.d!=="∅"?V.aum.d+" "+esc(S.cur):null)}${row("NAV",isN(Q.nav)?money(Q.nav,S.cur):null)}${row("Price vs NAV",V.prem.d!=="∅"?V.prem.d:null)}${row("Stocks / bonds",isN(Q.stocks)?Q.stocks.toFixed(1)+"% / "+(Q.bonds||0).toFixed(1)+"%":null)}${row("Yahoo 3y Sharpe",isN(Q.ysharpe)?Q.ysharpe.toFixed(2):null)}</table>
+ el.innerHTML=`<div><table class="ff">${row("Fund family",esc(Q.fam||""))}${row("Category",esc(Q.cat||""))}${row("Legal type",esc(Q.legal||""))}${row("Launched",dt(Q.inc))}${row("TER",V.ter.d!=="∅"?V.ter.d:null)}${row("Fund size",V.aum.d!=="∅"?V.aum.d+" "+esc(S.cur):null)}${row("NAV",isN(Q.nav)?money(Q.nav,S.cur):null)}${row("Price vs NAV",V.prem.d!=="∅"?V.prem.d:null)}${row("Stocks / bonds",isN(Q.stocks)?Q.stocks.toFixed(1)+"% / "+(Q.bonds||0).toFixed(1)+"%":null)}${row("Yahoo 3y Sharpe",isN(Q.ysharpe)?Q.ysharpe.toFixed(2):null)}${(()=>{const x=S.ix;if(!x)return"";const l=x.latest,p=[l.pe?"P/E "+l.pe.toFixed(1):"",l.fpe?"forward "+l.fpe.toFixed(1):"",l.cape?"CAPE "+l.cape.toFixed(1):"",l.dy?"yield "+l.dy.toFixed(1)+"%":""].filter(Boolean).join(" · "),d=(l.pe_date||l.fpe_date||l.cape_date||"").split("-").reverse().join("/");
+   return row("Index valuation",`${esc(x.name)}: ${p} <span class="muted">(month-end ${esc(d)}, Siblis Research)</span>`)})()}</table>
   ${h?`<h4>Top holdings</h4><ol class="hl">${h}</ol>`:""}${sc?`<h4>Largest sectors</h4><p>${sc}</p>`:""}
   <p class="muted">${Q.src?esc(Q.src):"Fund data not reachable"}${S.fq?"":": TER, size, holdings and valuation are missing, so only risk and trend are scored"}. Not available from free sources: tracking difference, replication, bid-ask spread.</p></div>`}
 function riskPanel(){
@@ -1576,7 +1584,7 @@ function chart(){
 
 /* ---------- orchestration ---------- */
 async function load(sym,fresh){
- sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;
+ sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
  Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,yf:null,nd:null,est:null,estQ:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");

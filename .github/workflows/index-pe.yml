@@ -1,0 +1,47 @@
+name: Index valuations
+
+# Monthly: index P/E (trailing, forward), CAPE and dividend yield from Siblis Research's free API (month-end snapshots)
+# → data/index-pe.json (scripts/index-pe.mjs). The page uses it for ETFs on these indices (P/E of holdings when Yahoo has none,
+# plus forward P/E and CAPE as context). Points are only added, never removed, so the history grows month by month.
+on:
+  schedule:
+    - cron: "40 6 3 * *"    # 3rd of each month (month-end snapshots appear with a delay)
+    - cron: "40 6 17 * *"   # mid-month retry
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: index-pe
+  cancel-in-progress: false
+
+jobs:
+  index-pe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
+        with: { node-version: "22" }
+      - name: Fetch index valuations
+        timeout-minutes: 5
+        run: node scripts/index-pe.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/index-pe.json
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Index valuations $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done
+          git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::the data commit could not be pushed after 3 tries"; exit 1; }
+      - name: Phone alert if the job failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/job-failed.sh "Index valuations"
