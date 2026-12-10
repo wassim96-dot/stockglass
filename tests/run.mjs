@@ -100,6 +100,21 @@ section("plausibility checks (scripts/lib/sane.mjs)");
   ok(priceJump(100, 170) && priceJump(100, 30) && !priceJump(100, 140) && !priceJump(null, 100), "price jump: more than 60% in a day is flagged");
 }
 
+// 4b. EPS fallback in merge(): a year without an EPS figure gets net income / diluted weighted shares, flagged as computed (10 Dec 2026, VeriSign case)
+section("EPS fallback");
+{
+  const html = fs.readFileSync(P("index.html"), "utf8"), line = re => (html.match(re) || [""])[0];
+  const a = html.indexOf("function merge(){"), b = html.indexOf("/* ---------- technicals");
+  const code = [line(/^const YM=.*$/m), line(/^const YF1=.*$/m), html.slice(a, b)].join("\n");
+  const ctx = vm.createContext({ Math, Date, Object, Array, Number, isFinite, sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], S: null });
+  let F = null, e = null;
+  try { vm.runInContext(code, ctx);
+    ctx.S = { yf: {}, sec: { annual: [{ end: "2024-12-31", rev: 1500, ni: 780, eps: 8.0, dsh: 97 }, { end: "2025-12-31", rev: 1600, ni: 800, dsh: 92 }] } };
+    F = vm.runInContext("merge()", ctx); } catch (x) { e = x.message; }
+  const L = F && F.A.at(-1), P0 = F && F.A.at(-2);
+  ok(!e && L && Math.abs(L.eps - 800 / 92) < 1e-9 && L.epsC === 1 && P0.eps === 8 && !P0.epsC, `missing EPS = net income / diluted shares, flagged; reported EPS kept${e ? ": " + e : ""}`);
+}
+
 // 5. Minervini block (the code between @tt-begin and @tt-end in index.html)
 section("Minervini trend template");
 {
