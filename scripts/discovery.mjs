@@ -172,9 +172,9 @@ export function summaryTitle(results, today, thr = THRESHOLD) { const n = result
 export function summaryBody(results, today, thr = THRESHOLD) {
   const f = v => v == null ? "∅" : v.toFixed(1), cell = s => String(s).replace(/\|/g, "/");
   const rows = results.map(r => { const hit = r.lt != null && r.lt >= thr, b = x => hit ? `**${x}**` : x;
-    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " → alert" : ""} | ${f(r.st)} |`; });
+    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " ★" : ""} | ${f(r.st)} |`; });
   const intra = results.some(r => r.intraday);
-  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more = alert.`, "",
+  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more in bold (★).`, "",
     "| Region | Stock | Long-term | Short-term |", "|---|---|---|---|", ...rows, "",
     ...(intra ? ["US stocks were scored during the US session (live price, not a close).", ""] : []),
     "Rule-based screen, not investment advice.", "", MENTION].join("\n");
@@ -214,12 +214,7 @@ async function main() {
         lt_label: r.long_term?.label || null, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && lt != null ? at : null }; });
     const alerts = alertsFor(results, hist.symbols, today);
     updateHistory(hist.symbols, results, today);
-    let opened = [];
-    for (const r of alerts) {
-      const title = `Discovery: ${r.sym} long-term ${r.lt.toFixed(1)}/10`, body = issueBody(r, r.intraday);
-      if (process.env.DISCOVERY_DRY_RUN === "1" || !process.env.GH_TOKEN) { console.log(`[alert, not sent] ${title}`); continue; }
-      for (let k = 0; k < 3; k++) { try { execFileSync("gh", ["issue", "create", "-R", process.env.GITHUB_REPOSITORY || REPO, "--title", title, "--body", body], { stdio: "inherit" }); opened.push(r.sym); hist.symbols[r.sym].alerted = { date: today, lt: r.lt }; break; } catch (e) { await sleep(5000); } }
-    }
+    const opened = [];   // 10 Dec 2026: no separate issue per hit any more; the daily summary is the only notification
     // daily summary: a new issue with the table; yesterday's summary issues (opened by the job) are closed
     const sT = summaryTitle(results, today), sB = summaryBody(results, today);
     if (process.env.DISCOVERY_DRY_RUN === "1" || !process.env.GH_TOKEN) console.log(`[summary, not sent] ${sT}\n${sB}`);
@@ -236,7 +231,7 @@ async function main() {
     fs.writeFileSync(path.join(DDIR, "history.json"), JSON.stringify(hist));
     fs.writeFileSync(path.join(DDIR, `${today}.json`), JSON.stringify({ date: today, run_at: new Date().toISOString(), threshold: THRESHOLD, results, alerts: opened }, null, 1));
     for (const r of results) console.log(`${r.region} ${r.sym.padEnd(10)} ${r.slot.padEnd(9)} LT ${r.lt ?? "∅"}  ST ${r.st ?? "∅"}  ${r.status}${r.intraday ? " (intraday)" : ""}`);
-    console.log(`Discovery ${today}: ${results.filter(r => r.lt != null).length}/${results.length} scored, ${alerts.length} at or above ${THRESHOLD}, ${opened.length} issue(s) opened`);
+    console.log(`Discovery ${today}: ${results.filter(r => r.lt != null).length}/${results.length} scored, ${alerts.length} at or above ${THRESHOLD}, summary issue only`);
     return;
   }
   console.log("usage: discovery.mjs universe [--force] | pick --out FILE | finish --picks FILE --run FILE");
