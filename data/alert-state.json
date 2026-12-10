@@ -1,8 +1,8 @@
 {
  "fear": {
-  "phase": "after",
-  "label": "After fear",
-  "date": "2026-12-09"
+  "phase": "early",
+  "label": "Early fear",
+  "date": "2026-12-10"
  },
  "crypto": {
   "btc": {
