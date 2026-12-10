@@ -1,0 +1,176 @@
+{
+ "date": "2026-12-10",
+ "run_at": "2026-12-10T10:03:15.862Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "FOUR",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Shift4 Payments, Inc.",
+   "status": "scored",
+   "lt": 4.6,
+   "st": 4.1,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 5,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "VRSN",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "VeriSign, Inc.",
+   "status": "scored",
+   "lt": 7.5,
+   "st": 7.3,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $29.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LYV",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Live Nation Entertainment, Inc.",
+   "status": "scored",
+   "lt": 5,
+   "st": 8.2,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $45.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "KDP",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Staples",
+   "name": "Keurig Dr Pepper Inc.",
+   "status": "scored",
+   "lt": 4.9,
+   "st": 6.8,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $48.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "NFG",
+   "region": "us",
+   "slot": "new",
+   "sector": "Utilities",
+   "name": "National Fuel Gas Company",
+   "status": "scored",
+   "lt": 5,
+   "st": 4.1,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TELIA.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Telia Company AB (publ)",
+   "status": "scored",
+   "lt": 6.5,
+   "st": 7.4,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $19.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "DHER.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Delivery Hero SE",
+   "status": "scored",
+   "lt": 4,
+   "st": 7.7,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HOLN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Holcim AG",
+   "status": "scored",
+   "lt": 5.8,
+   "st": 5.9,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $49.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "EBP.WA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Erste Bank Polska S.A.",
+   "status": "scored",
+   "lt": 5.7,
+   "st": 6.8,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ZEAL.CO",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Zealand Pharma A/S",
+   "status": "scored",
+   "lt": 6.7,
+   "st": 3,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
