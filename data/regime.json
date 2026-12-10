@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T10:41:35.559Z",
+ "updated": "2026-12-10T10:58:55.252Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -80,31 +80,74 @@
    "ann3m": 9.01
   }
  },
+ "eu": {
+  "rates": {
+   "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
+   "dfr": {
+    "value": 2.5,
+    "date": "2026-12-10",
+    "chg_1w": 0,
+    "chg_4w": 0,
+    "source": "ECB"
+   },
+   "y2": {
+    "value": 2.99,
+    "date": "2026-12-08",
+    "chg_1w": -0.09,
+    "chg_4w": -0.03,
+    "source": "ECB"
+   },
+   "y10": {
+    "value": 3.23,
+    "date": "2026-12-08",
+    "chg_1w": -0.12,
+    "chg_4w": -0.1,
+    "source": "ECB"
+   }
+  },
+  "inflation": {
+   "source": "Eurostat HICP via the ECB Data Portal, annual rate of change (not seasonally adjusted)",
+   "hicp": {
+    "via": "ECB HICP/M.U2.N.000000.4D0.ANR",
+    "date": "2026-11-01",
+    "month": "Nov 2026",
+    "yoy": 3.7,
+    "prev_yoy": 4
+   },
+   "chicp": {
+    "via": "ECB HICP/M.U2.N.XEF000.4D0.ANR",
+    "date": "2026-11-01",
+    "month": "Nov 2026",
+    "yoy": 2.4,
+    "prev_yoy": 2.6
+   }
+  }
+ },
  "previous": {
-  "updated": "2026-12-09T19:22:39.707Z",
+  "updated": "2026-12-10T10:41:35.559Z",
   "rates": {
    "y2": {
-    "value": 4.83,
-    "date": "2026-12-08",
-    "chg_1w": -0.01,
-    "chg_4w": 0.32,
-    "pct_3y": 94,
+    "value": 4.78,
+    "date": "2026-12-09",
+    "chg_1w": -0.08,
+    "chg_4w": 0.22,
+    "pct_3y": 91,
     "source": "US Treasury"
    },
    "y10": {
-    "value": 5.01,
-    "date": "2026-12-08",
-    "chg_1w": -0.05,
-    "chg_4w": 0.15,
-    "pct_3y": 95,
+    "value": 4.92,
+    "date": "2026-12-09",
+    "chg_1w": -0.15,
+    "chg_4w": 0.04,
+    "pct_3y": 93,
     "source": "US Treasury"
    },
    "real10": {
-    "value": 2.88,
-    "date": "2026-12-08",
-    "chg_1w": 0,
-    "chg_4w": 0.25,
-    "pct_3y": 97,
+    "value": 2.81,
+    "date": "2026-12-09",
+    "chg_1w": -0.1,
+    "chg_4w": 0.15,
+    "pct_3y": 96,
     "source": "US Treasury"
    }
   },
