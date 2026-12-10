@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T10:58:55.252Z",
+ "updated": "2026-12-10T16:47:41.397Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -31,23 +31,23 @@
   "source": "BLS CPI and PPI, BEA PCE (BLS API, DBnomics mirror or FRED), seasonally adjusted monthly index",
   "cpi": {
    "id": "CPIAUCSL",
-   "via": "BLS CUSR0000SA0",
-   "date": "2026-10-01",
-   "month": "Oct 2026",
-   "mom": 0.35,
-   "prev_mom": 0.65,
-   "yoy": null,
-   "ann3m": 5.72
+   "via": "DBnomics BLS/cu/CUSR0000SA0",
+   "date": "2025-01-01",
+   "month": "Jan 2025",
+   "mom": 0.47,
+   "prev_mom": 0.36,
+   "yoy": 3,
+   "ann3m": 4.54
   },
   "ccpi": {
    "id": "CPILFESL",
    "via": "BLS CUSR0000SA0L1E",
-   "date": "2026-10-01",
-   "month": "Oct 2026",
-   "mom": 0.3,
-   "prev_mom": 0.33,
-   "yoy": null,
-   "ann3m": 3.75
+   "date": "2026-11-01",
+   "month": "Nov 2026",
+   "mom": 0.24,
+   "prev_mom": 0.3,
+   "yoy": 2.93,
+   "ann3m": 3.56
   },
   "pce": {
    "id": "PCEPI",
@@ -91,17 +91,17 @@
     "source": "ECB"
    },
    "y2": {
-    "value": 2.99,
-    "date": "2026-12-08",
-    "chg_1w": -0.09,
-    "chg_4w": -0.03,
+    "value": 2.98,
+    "date": "2026-12-09",
+    "chg_1w": -0.11,
+    "chg_4w": -0.07,
     "source": "ECB"
    },
    "y10": {
     "value": 3.23,
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "chg_1w": -0.12,
-    "chg_4w": -0.1,
+    "chg_4w": -0.11,
     "source": "ECB"
    }
   },
@@ -124,7 +124,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-10T10:41:35.559Z",
+  "updated": "2026-12-10T10:58:55.252Z",
   "rates": {
    "y2": {
     "value": 4.78,
