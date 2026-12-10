@@ -121,6 +121,7 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
 - FRED (credit spreads, CCC) often times out or refuses from GitHub (jina 401, codetabs 522, allorigins 403/500): one
   pass per run through `lib/net.mjs`, last good value kept up to 5 days (`stale: true`). Rates come from home.treasury.gov CSV; inflation from the BLS API, then
   DBnomics (BEA PCE), FRED last. The FRED ICE series now only keep 3 years.
+- EPS fallback (10 Dec 2026, `merge()` in index.html): SEC EPS tags Diluted → BasicAndDiluted → Basic; a year still without EPS gets net income ÷ diluted weighted shares (`dsh`), flagged `epsC` (P/E shows "EPS computed"). ROIC: debt + equity − cash ≤ 0 → operating capital (assets − cash − current liabilities); both ≤ 0 with operating profit > 0 → "n/m (neg. capital)", not scored.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

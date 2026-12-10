@@ -353,8 +353,8 @@ async function cached(k,ttl,fn){const h=read("sg_"+k,null);if(h&&Date.now()-h.t<
 const Y="https://query1.finance.yahoo.com";
 const yCh=(s,r,i)=>`${Y}/v8/finance/chart/${encodeURIComponent(s)}?range=${r}&interval=${i}&events=div`;
 const ySr=q=>`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
-const YM={rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA"};
-const YQ=["TotalRevenue","NetIncome","DilutedEPS","FreeCashFlow","OperatingCashFlow","CapitalExpenditure","OperatingIncome","GrossProfit","TotalDebt","CashCashEquivalentsAndShortTermInvestments","StockholdersEquity","TotalAssets","CurrentAssets","CurrentLiabilities","OrdinarySharesNumber","Inventory"];
+const YM={rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA",dsh:"DilutedAverageShares"};
+const YQ=["TotalRevenue","NetIncome","DilutedEPS","FreeCashFlow","OperatingCashFlow","CapitalExpenditure","OperatingIncome","GrossProfit","TotalDebt","CashCashEquivalentsAndShortTermInvestments","StockholdersEquity","TotalAssets","CurrentAssets","CurrentLiabilities","OrdinarySharesNumber","Inventory","DilutedAverageShares"];
 const YF1=["debt","cash","int","ebitda"];
 const yTS=s=>{const n=Math.floor(Date.now()/1e3);return`${Y}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?symbol=${encodeURIComponent(s)}&period1=${n-346e6}&period2=${n}&type=${[...Object.values(YM).map(x=>"annual"+x),...YQ.map(x=>"quarterly"+x)].join(",")}&merge=false`};
 
@@ -663,9 +663,9 @@ function cikOf(sym){if(CIKP[sym])return CIKP[sym];
  CIKP[sym]=(async()=>{let cik=read("sg_cik_"+sym,null);if(cik)return cik;
   const{j}=await race("https://www.sec.gov/files/company_tickers.json",j=>j&&typeof j==="object",{direct:true});const r=Object.values(j).find(x=>String(x.ticker).toUpperCase()===sym);if(!r)throw Error("no cik");
   cik=String(r.cik_str).padStart(10,"0");store("sg_cik_"+sym,cik);return cik})().catch(e=>{delete CIKP[sym];throw e});return CIKP[sym]}
-const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
-const IM={rev:["Revenue"],ni:["ProfitLoss"],eps:["DilutedEarningsLossPerShare"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
-const DUR=new Set(["rev","ni","eps","ocf","capex","op","gross","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
+const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
+const IM={rev:["Revenue"],ni:["ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
+const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
 function ser(facts,names,unit,dur){for(const n of names){const c=facts[n];if(!c||!c.units||!c.units[unit])continue;const o={};
  for(const e of c.units[unit]){if(!e.end||e.val==null||!AF.includes(e.form))continue;
   if(dur){if(!e.start)continue;const d=(new Date(e.end)-new Date(e.start))/864e5;if(d<340||d>390)continue}else if(e.start)continue;
@@ -673,11 +673,11 @@ function ser(facts,names,unit,dur){for(const n of names){const c=facts[n];if(!c|
  const s=Object.values(o).sort((a,b)=>a.end<b.end?-1:1);if(s.length)return s}return[]}
 async function secTask(sym,g){
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
- try{const d=await cached("sec4_"+sym,12*36e5,async()=>{
+ try{const d=await cached("sec5_"+sym,12*36e5,async()=>{
    const cik=await cikOf(sym);
    const{j,via}=await race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000});
    const us=j.facts["us-gaap"]||{},ifr=j.facts["ifrs-full"]||{},by={};
-   for(const f in SM){const u=f==="eps"?"USD/shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));s.slice(-9).forEach(p=>{(by[p.end]=by[p.end]||{end:p.end})[f]=p.v})}
+   for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));s.slice(-9).forEach(p=>{(by[p.end]=by[p.end]||{end:p.end})[f]=p.v})}
    const annual=Object.values(by).filter(x=>x.rev!=null||x.ni!=null).sort((a,b)=>a.end<b.end?-1:1);
    const dei=j.facts.dei&&j.facts.dei.EntityCommonStockSharesOutstanding,sh=dei&&dei.units&&dei.units.shares?last(dei.units.shares.filter(e=>e.val>0).sort((a,b)=>(a.filed||"")<(b.filed||"")?-1:1)):null;
    /* remaining performance obligations = contracted revenue not yet recognised (future sales), any 10-Q/10-K */
@@ -739,7 +739,7 @@ async function divTask(sym,g){
  try{const{j}=await cached("yd_"+sym,12*36e5,()=>race(yCh(sym,"10y","3mo"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const e=j.chart.result[0].events;S.divs=e&&e.dividends?Object.values(e.dividends).map(d=>({t:d.date*1e3,a:d.amount})).sort((a,b)=>a.t-b.t):[]}catch(e){}soon()}
 async function fundTask(sym,g){
- try{const{j}=await cached("yf4_"+sym,6*36e5,()=>race(yTS(sym),j=>j.timeseries&&j.timeseries.result));
+ try{const{j}=await cached("yf5_"+sym,6*36e5,()=>race(yTS(sym),j=>j.timeseries&&j.timeseries.result));
   if(g!==S.gen)return;const o={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate)m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});S.yf=o}catch(e){}soon()}
 
 /* ---------- Yahoo profile: sector and industry for every listing (Nasdaq covers US stocks only).
@@ -835,12 +835,15 @@ function merge(){
  for(const f in YM)ya(YM[f]).forEach(p=>{const o=row(p.end.slice(0,4));o.end=o.end||p.end;if(o[f]==null||YF1.includes(f))o[f]=p.v});
  const A=Object.values(rows).filter(x=>x.end&&(x.rev!=null||x.ni!=null)).sort((a,b)=>a.end<b.end?-1:1);
  A.forEach(x=>{if(x.capex!=null)x.capex=-Math.abs(x.capex);if(x.div!=null)x.div=-Math.abs(x.div);if(x.buy!=null)x.buy=-Math.abs(x.buy);if(x.int!=null)x.int=Math.abs(x.int);
-  if(x.ocf!=null&&x.capex!=null){const r=x.ocf+x.capex;if(x.fcf==null||Math.abs(x.fcf-r)>.05*Math.abs(r))x.fcf=r}if(x.ebitda==null&&x.op!=null&&x.dep!=null)x.ebitda=x.op+Math.abs(x.dep)});
+  if(x.ocf!=null&&x.capex!=null){const r=x.ocf+x.capex;if(x.fcf==null||Math.abs(x.fcf-r)>.05*Math.abs(r))x.fcf=r}if(x.ebitda==null&&x.op!=null&&x.dep!=null)x.ebitda=x.op+Math.abs(x.dep);
+  /* EPS missing for the year (filer tagged it once, with a custom tag or per share class): net income / diluted weighted shares, flagged as computed */
+  if(x.eps==null&&x.ni!=null&&x.dsh>0){x.eps=x.ni/x.dsh;x.epsC=1}});
  const T={},B={},q=yq("TotalRevenue");
  if(q.length>=4){const l=q.slice(-4),sp=(new Date(last(l).end)-new Date(l[0].end))/864e5;
   if(sp>240&&sp<300)T.end=last(l).end;
   if(sp>240&&sp<300)[["rev","TotalRevenue"],["ni","NetIncome"],["eps","DilutedEPS"],["fcf","FreeCashFlow"],["op","OperatingIncome"],["gross","GrossProfit"],["ocf","OperatingCashFlow"],["capex","CapitalExpenditure"]].forEach(([f,n])=>{const z=yq(n).slice(-4);if(z.length===4)T[f]=sum(z.map(p=>p.v))});
-  if(T.ocf!=null&&T.capex!=null){const r=T.ocf-Math.abs(T.capex);if(T.fcf==null||Math.abs(T.fcf-r)>.05*Math.abs(r))T.fcf=r}}
+  if(T.ocf!=null&&T.capex!=null){const r=T.ocf-Math.abs(T.capex);if(T.fcf==null||Math.abs(T.fcf-r)>.05*Math.abs(r))T.fcf=r}
+  if(T.eps==null&&T.ni!=null&&T.end){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0){T.eps=T.ni/z.v;T.epsC=1}}}
  [["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].forEach(([f,n])=>{const z=last(yq(n));if(z)B[f]=z.v});
  return{A,T,B}}
 
@@ -983,7 +986,12 @@ function calc(){
  [["gross","gross"],["op","op"],["net","ni"],["fcfM","fcf"]].forEach(([k,f])=>{const[a,d]=same(f);set(k,a!=null&&d>0?a/d*100:null)});
  const roes=A.filter(x=>x.ni!=null&&x.equity>0).map(x=>x.ni/x.equity*100);
  set("roe",ni!=null&&eq>0?ni/eq*100:last(roes));set("roe5",roes.length>=3?sum(roes.slice(-5))/Math.min(5,roes.length):null);
- const tr=L.pretax>0&&L.tax!=null?clamp(L.tax/L.pretax,0,.4):.25,ic=(debt||0)+(eq||0)-(cash||0),roic=op!=null&&ic>0?op*(1-tr)/ic*100:null;set("roic",roic);
+ const tr=L.pretax>0&&L.tax!=null?clamp(L.tax/L.pretax,0,.4):.25,ic=(debt||0)+(eq||0)-(cash||0);
+ /* negative equity (big buybacks) makes debt + equity − cash ≤ 0: fall back to operating capital = assets − cash − current liabilities;
+    if that is ≤ 0 too while operating profit is positive, the business runs on customers' money: ROIC is not meaningful, shown as such and left out of the score */
+ const ic2=as!=null&&cl!=null?as-(cash||0)-cl:null,icU=ic>0?ic:ic2>0?ic2:null,roic=op!=null&&icU?op*(1-tr)/icU*100:null;
+ if(roic!=null)set("roic",roic,ic>0?{}:{src:"ROIC on operating capital (assets − cash − current liabilities): debt + equity − cash is ≤ 0"});
+ else set("roic",null,op>0&&(ic<=0||ic2<=0)&&ic2!=null?{dd:"n/m (neg. capital)",s:"na"}:{});
  const beta=nd.beta!=null?nd.beta:1,ke=(RF+beta*ERP)/100,kd=debt>0&&lat("int")>0?clamp(lat("int")/debt,.02,.12):ke,wacc=mcap&&debt!=null?(mcap*ke+debt*kd*(1-tr))/(mcap+debt):ke;
  set("spread",roic!=null?roic-wacc*100:null);
  const net=(debt||0)-(cash||0);
@@ -991,8 +999,8 @@ function calc(){
  if(debt===0)set("intCov",999,{force:10});else if(debt>0&&lat("int")>0&&op!=null)set("intCov",op/lat("int"));else set("intCov",null);
  set("de",eq>0&&debt!=null?debt/eq*100:null,eq<=0&&debt>0?{dd:"neg. equity",force:0}:{});
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&cl>0?(ca-inv)/cl:null);
- const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null);
- eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe);
+ const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC;
+ eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)"}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs="Nasdaq consensus";
  if(fe==null&&eps>0&&px&&!S.clsWarn){const e5=V.epsCagr5.v,gr=e5!=null?clamp(e5,-10,25):6;fe=px/(eps*(1+gr/100));fs="model: trailing EPS × historical growth"}
  set("peFwd",fe,{src:fs});
