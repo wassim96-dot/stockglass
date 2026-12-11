@@ -255,10 +255,57 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name"
+  },
+  "AIR.PA": {
+   "lei": "MINO79WLOO247M1IL051",
+   "entity": "AIRBUS SE",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "ELI.BR": {
+   "lei": "549300S1MP1NFDIKT460",
+   "entity": "ELIA GROUP",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "RACE.MI": {
+   "lei": "984500Y7F9EB3DRC4406",
+   "entity": "FERRARI GROUP PLC",
+   "currency": null,
+   "years": 3,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "GSK.L": {
+   "lei": "5493000HZTVUYLO1D793",
+   "entity": "GSK PLC",
+   "currency": "GBP",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "CTEC.L": {
+   "lei": "213800LS272L4FIDOH92",
+   "entity": "CONVATEC GROUP PLC",
+   "currency": "USD",
+   "years": 5,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "EDV.L": {
+   "lei": "529900NI5MXQ91GHXR07",
+   "entity": "ENDEAVOUR MINING PLC",
+   "currency": "USD",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
   }
  },
  "unmatched": [
-  "AIR.PA",
   "AL2SI.PA",
   "ALE.WA",
   "ALTAI.PA",
@@ -276,7 +323,6 @@
   "JEN.DE",
   "MEUD.PA",
   "PZU.WA",
-  "RACE.MI",
   "SIE.DE"
  ],
  "stale": [
@@ -287,11 +333,7 @@
   "PKO.WA",
   "UCB.BR"
  ],
- "left_for_next_run": [
-  "GSK.L",
-  "CTEC.L",
-  "EDV.L"
- ],
- "updated": "2026-12-11T16:42:29.343Z",
+ "left_for_next_run": [],
+ "updated": "2026-12-11T16:58:28.100Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page."
 }
