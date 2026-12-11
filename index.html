@@ -270,13 +270,13 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
  <main id="main">
   <div id="left"><div id="grid"></div>
    <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><ul>
-    <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings); consensus estimates: Nasdaq.</li>
+    <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings; a copy saved daily on this site from SEC's bulk file, public domain); European watchlist companies: their ESEF annual reports via filings.xbrl.org (XBRL International), then Yahoo; consensus estimates: Nasdaq.</li>
     <li>Market backdrop: VIX, VIX3M and S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
     <li>Short-term setup score = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
     <li>Minervini: <i>Trade Like a Stock Market Wizard</i> (2013) and <i>Think &amp; Trade Like a Champion</i> (2017); each ingredient has academic support, the full template has no peer-reviewed test.</li>
     <li>Colours and "Positive / Negative" after a line are a plain reading of that line, not a score. ∅ = missing: excluded, never guessed. Tap any title or line marked ⓘ for a plain explanation of the measure and its levels.</li>
-    <li>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis (<a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">FRED terms</a>). ICE BofA series © ICE Data Indices, shown for personal, non-commercial use. Third-party data stays its owners'; this page only reads it.</li></ul></div>
+    <li>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis (<a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">FRED terms</a>). ICE BofA series © ICE Data Indices, shown for personal, non-commercial use. Financial stress: St. Louis Fed Financial Stress Index (FRED) and the ECB's CISS (source: ECB statistics). Third-party data stays its owners'; this page only reads it.</li></ul></div>
    <p id="disc">Rule-based screen on public data, not investment advice.</p>
   </div>
   <aside id="side">
@@ -302,9 +302,11 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 /* Own relay (a Cloudflare Worker that only fetches the sites StockGlass uses). Format: "https://xxx.workers.dev/?url=". When set, it is
    tried first and the public relays are raced only if it fails (29 Nov 2026). Same address as SG_RELAY for the jobs (scripts/lib/net.mjs). */
 const MY_PROXY="https://stockglass-relay.wassim96mhamad.workers.dev/?url=";
-/* SEC statements API (11 Dec 2026): a Vercel function (sec-api/api/sec.js, project "stockglass-sec") that answers only SEC's
-   company_tickers, companyfacts and submissions files, trimmed. SEC refuses the Cloudflare relay (403); tried first for sec.gov. */
-const SEC_API="https://stockglass-sec.vercel.app/api/sec?u=";
+/* SEC statements API (11 Dec 2026): a Vercel function (sec-api/api/sec.js, project "stockglass-sec") that answered SEC's company_tickers,
+   companyfacts and submissions files. Off since 11 Dec 2026 (empty): SEC refuses Vercel like Cloudflare, and Vercel's acceptable-use
+   policy forbids proxying. The page now reads SEC's figures from this site (data/edgar/, saved daily by sec-statements.yml from SEC's
+   bulk file) and asks SEC live only for companies not saved there. */
+const SEC_API="";
 /* URL options: ?s=TICKER opens a stock · ?batch=1 runs watchlist.txt (or ?watchlist=A,B,C) and exports all results · ?direct=1 also tries sources directly (used by the weekly GitHub Action) */
 const QS=new URLSearchParams(location.search),DIRECT=QS.get("direct")==="1",BATCH=QS.has("batch")||QS.has("watchlist");
 
@@ -666,8 +668,12 @@ const stat=k=>$("srcs").querySelector(`[data-k="${k}"]`);
 /* ---------- SEC EDGAR (official filings, annual 10-K / 20-F / 40-F) ---------- */
 const dDiff=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
 const CIKP={};
+/* saved SEC files on this site (data/edgar/, sec-statements.yml, daily from SEC's bulk file): read first, SEC live only as a fallback */
+async function siteJSON(p,ok){const r=await fetch(p,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(ok&&!ok(j))throw Error("shape");return{j,via:"SEC EDGAR (copy saved daily on this site)"}}
+let TICK=null;const tickMap=()=>TICK||(TICK=siteJSON("data/edgar/tickers.json",j=>j&&typeof j==="object"&&j.AAPL).then(x=>x.j).catch(e=>{TICK=null;throw e}));
 function cikOf(sym){if(CIKP[sym])return CIKP[sym];
  CIKP[sym]=(async()=>{let cik=read("sg_cik_"+sym,null);if(cik)return cik;
+  try{const m=await tickMap();if(m[sym]){cik=m[sym];store("sg_cik_"+sym,cik);return cik}}catch(e){}
   const{j}=await race("https://www.sec.gov/files/company_tickers.json",j=>j&&typeof j==="object",{direct:true});const r=Object.values(j).find(x=>String(x.ticker).toUpperCase()===sym);if(!r)throw Error("no cik");
   cik=String(r.cik_str).padStart(10,"0");store("sg_cik_"+sym,cik);return cik})().catch(e=>{delete CIKP[sym];throw e});return CIKP[sym]}
 const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
@@ -690,7 +696,7 @@ async function secTask(sym,g){
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
  try{const d=await cached("sec6_"+sym,12*36e5,async()=>{
    const cik=await cikOf(sym);
-   const{j,via}=await race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000});
+   const{j,via}=await siteJSON(`data/edgar/facts/CIK${cik}.json`,j=>j&&j.facts).catch(()=>race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000}));
    const us=j.facts["us-gaap"]||{},ifr=j.facts["ifrs-full"]||{},by={};
    for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));
     if(f==="rev"){const ow=ownRev(j.facts),have=new Set(s.map(x=>x.end));if(ow.length){const x=ser(Object.fromEntries(ow.map((c,i)=>["c"+i,c])),ow.map((c,i)=>"c"+i),u,true).filter(p=>!have.has(p.end));if(x.length)s=[...s,...x].sort((a,b)=>a.end<b.end?-1:1)}}
@@ -705,6 +711,16 @@ async function secTask(sym,g){
   if(g!==S.gen)return;S.sec=d;S.via.sec=d.via;if(!S.name)S.name=d.name;stat("sec").className="st ok"}
  catch(e){if(g===S.gen)stat("sec").className="st nf"}soon()}
 
+/* ---------- ESEF annual reports (11 Dec 2026): European watchlist companies' IFRS figures from their official annual reports,
+   saved weekly by esef-statements.yml (filings.xbrl.org, XBRL International) in data/esef/<SYMBOL>.json, same fields as SEC.
+   merge() uses them before Yahoo when the reporting currency is the listing's currency (S.cur). ---------- */
+async function esefTask(sym,g){
+ if(!/\.[A-Z]{1,2}$/.test(sym))return;addStat("esef","ESEF reports");
+ try{const r=await fetch(`data/esef/${encodeURIComponent(sym)}.json`,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();
+  if(!j||!Array.isArray(j.annual)||!j.annual.length)throw Error("empty");
+  if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
+ catch(e){if(g===S.gen&&stat("esef"))stat("esef").className="st nf"}soon()}
+
 /* ---------- SEC filing check (context, not scored): were the last three reports filed on time? ---------- */
 /* Deadlines after period end: 10-Q 40 d (45 small filers), 10-K 60/75/90 d, 20-F/40-F 120 d; a weekend deadline moves to Monday. */
 const FDL={"10-Q":{L:40,A:40,N:45},"10-K":{L:60,A:75,N:90},"20-F":120,"40-F":120};
@@ -714,7 +730,8 @@ async function filingTask(sym,g){
  if(/[.^=]/.test(sym)){S.fil={na:true};stat("fil").className="st nf";return}
  try{const d=await cached("subm1_"+sym,6*36e5,async()=>{
    const cik=await cikOf(sym);
-   const{j,via}=await race(`https://data.sec.gov/submissions/CIK${cik}.json`,j=>j&&j.filings&&j.filings.recent&&Array.isArray(j.filings.recent.form),{direct:true,t:20000});
+   const okS=j=>j&&j.filings&&j.filings.recent&&Array.isArray(j.filings.recent.form);
+   const{j,via}=await siteJSON(`data/edgar/sub/CIK${cik}.json`,okS).catch(()=>race(`https://data.sec.gov/submissions/CIK${cik}.json`,okS,{direct:true,t:20000}));
    const r=j.filings.recent,F=[];
    for(let i=0;i<r.form.length;i++){const f=r.form[i];if(/^(10-Q|10-K|20-F|40-F|NT 10-Q|NT 10-K|NT 20-F|8-K)$/.test(f))F.push({f,fd:r.filingDate[i],rd:r.reportDate[i]||"",it:(r.items&&r.items[i])||"",acc:r.accessionNumber[i]})}
    return{cik,cat:j.category||"",F,via}});
@@ -893,6 +910,7 @@ function merge(){
  const yf=S.yf||{},ya=n=>yf["annual"+n]||[],yq=n=>yf["quarterly"+n]||[],rows={},row=y=>rows[y]||(rows[y]={});
  (S.sec?S.sec.annual:[]).forEach(r=>Object.assign(row(r.end.slice(0,4)),r));
  (S.ndf||[]).forEach(r=>{const o=row(r.end.slice(0,4));o.end=o.end||r.end;for(const k in r)if(k!=="end"&&o[k]==null)o[k]=r[k]});   // Nasdaq fills SEC's gaps
+ if(S.esef&&S.esef.cur&&S.esef.cur===S.cur)S.esef.annual.forEach(r=>{const o=row(r.end.slice(0,4));o.end=o.end||r.end;for(const k in r)if(k!=="end"&&o[k]==null)o[k]=r[k]});   // ESEF annual reports (Europe), before Yahoo
  for(const f in YM)ya(YM[f]).forEach(p=>{const o=row(p.end.slice(0,4));o.end=o.end||p.end;if(o[f]==null||YF1.includes(f))o[f]=p.v});
  const A=Object.values(rows).filter(x=>x.end&&(x.rev!=null||x.ni!=null)).sort((a,b)=>a.end<b.end?-1:1);
  A.forEach(x=>{if(x.capex!=null)x.capex=-Math.abs(x.capex);if(x.div!=null)x.div=-Math.abs(x.div);if(x.buy!=null)x.buy=-Math.abs(x.buy);if(x.int!=null)x.int=Math.abs(x.int);
@@ -1297,6 +1315,14 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
    out.push(lineHTML([nm,`${esc(x.month)}: ${x.yoy.toFixed(1)}% on the year${isN(x.prev_yoy)?` (previous month ${x.prev_yoy.toFixed(1)}%)`:""}`,k,(k==="neg"?"above 3%: keeps pressure on ECB rates":k==="pos"?"near the 2% target: room for lower rates":"above target, not alarming")+(tr?`; ${tr}`:""),tsTag(x.month+" data (monthly)",x.stale?"last value":null,tComp(RG.updated))]))};
   il(inf.hicp,"Euro area inflation (HICP)");il(inf.chicp,"Euro area core inflation");
   if(out.length){H.push(sec("Euro area","eu_area"));H.push(out.join(""))}}}
+ /* financial stress with long history (11 Dec 2026, data/regime.json → stress): St. Louis Fed index (US) and ECB CISS (euro area),
+    ranked against their whole history; context only. They replace the long view the ICE credit series lost (3 years on FRED since April 2026). */
+ {const X=RG&&RG.stress;if(X){const out=[],y=d=>String(d||"").slice(0,4),sg=v=>isN(v)?(v>=0?"+":"")+v.toFixed(2):"∅";
+  const sl=(x,nm,unit,src)=>{if(!x||!isN(x.value))return;const k=x.pct>=80?"neg":x.pct>=60?"mix":"neu";
+   out.push(lineHTML([nm,`${x.value.toFixed(2)}${unit} · higher than ${x.pct}% of readings since ${y(x.since)} · ${sg(x.chg_4w)} over 4 weeks`,k,
+    k==="neg"?"stress in the top fifth of its history: markets under strain":k==="mix"?"stress above its usual level":"normal or low stress",tsTag(tDay(x.date,src)+(x.stale?" (last value)":""),tComp(RG.updated))]))};
+  sl(X.us,"US financial stress (St. Louis Fed)"," (0 = normal)","FRED");sl(X.ea,"Euro area financial stress (CISS)"," (0–1 scale)","ECB");
+  if(out.length){H.push(sec("Financial stress","fin_stress"));H.push(out.join(""))}}}
  /* one status chip and one summary line */
  const bad=(F&&F.score<=4.5)||(CR&&/widen/i.test(CR.status))||(M_&&M_.lab==="Hostile"),good=F&&F.score>=6.5&&(!CR||/eas/i.test(CR.status))&&(!M_||M_.lab==="Supportive");
  const st=bad&&good?"Mixed":bad?"Stress":good?"Calm":"Mixed",sc=st==="Stress"?"var(--bad)":st==="Calm"?"var(--good)":"var(--warn)";
@@ -1659,10 +1685,10 @@ function chart(){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,ndf:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
- await Promise.allSettled([secTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
+ await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
  await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}
  if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wkTask(sym,g)])}

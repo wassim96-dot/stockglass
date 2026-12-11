@@ -6,6 +6,10 @@
 //             latest month, change on the month, on the year (null when the year-ago month is missing, as for Oct 2025) and the
 //             3-month annualised pace, with the previous month for comparison.
 //   eu        euro area: ECB deposit rate, AAA 2-year and 10-year yields, HICP and core HICP (ECB Data Portal, no key).
+//   stress    financial stress with long history (11 Dec 2026), replacing what the ICE credit series lost (FRED keeps only 3 years
+//             of them since April 2026): St. Louis Fed Financial Stress Index (FRED STLFSI4, weekly since 1993, the Fed's own
+//             series) and the ECB's Composite Indicator of Systemic Stress for the euro area (CISS, daily since 1999). Saved as
+//             summaries only (latest value, 4-week change, rank against the whole history), no raw series.
 // A series that cannot be fetched keeps its last good value (with "stale": true), so the page always shows something dated.
 // Usage: node scripts/market-regime.mjs   (Node 18+, no dependencies)
 import fs from "node:fs";
@@ -121,9 +125,24 @@ for (const [key, keys] of [["hicp", ["HICP/M.U2.N.000000.4D0.ANR", "ICP/M.U2.N.0
 }
 const eu = { rates: euRates, inflation: euInfl };
 
-const out = { updated: new Date().toISOString(), rates, inflation, eu, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
+// Financial stress (11 Dec 2026): latest value, change over about 4 weeks and the share of the history below it
+function stressPoint(m, source, since) {
+  if (!m || m.size < 100) return null;
+  const k = [...m.keys()].sort(), last = k[k.length - 1], v = m.get(last), vals = k.map(x => m.get(x));
+  const b = new Date(last + "T00:00:00Z"); b.setUTCDate(b.getUTCDate() - 28); const d4 = b.toISOString().slice(0, 10);
+  let p4 = null; for (const x of k) { if (x <= d4) p4 = m.get(x); else break; }
+  const below = vals.filter(x => x < v).length;
+  return { value: +v.toFixed(3), date: last, chg_4w: p4 != null ? +(v - p4).toFixed(3) : null, pct: Math.round(below / vals.length * 100), since: since || k[0], n: vals.length, source };
+}
+const stress = {
+  us: keep(stressPoint(await fredSeries("STLFSI4", "1993-12-31"), "St. Louis Fed Financial Stress Index (FRED STLFSI4; 0 = normal)"), prev.stress && prev.stress.us),
+  ea: keep(stressPoint(await ecb("CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX", "1999-01-01"), "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"), prev.stress && prev.stress.ea),
+};
+
+const out = { updated: new Date().toISOString(), rates, inflation, eu, stress, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
 if (out.previous) { delete out.previous.rates?.source; }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 console.log(`euro area: deposit ${eu.rates.dfr?.value ?? "∅"}%, 2y ${eu.rates.y2?.value ?? "∅"}, 10y ${eu.rates.y10?.value ?? "∅"}; HICP ${eu.inflation.hicp?.month ?? "∅"} ${eu.inflation.hicp?.yoy ?? "∅"}%, core ${eu.inflation.chicp?.yoy ?? "∅"}%`);
+console.log(`stress: US ${stress.us?.value ?? "∅"} (rank ${stress.us?.pct ?? "∅"}%), euro area CISS ${stress.ea?.value ?? "∅"} (rank ${stress.ea?.pct ?? "∅"}%)`);
 console.log(`rates: 2y ${rates.y2?.value ?? "∅"}, 10y ${rates.y10?.value ?? "∅"}, real 10y ${rates.real10?.value ?? "∅"}; core PCE ${inflation.cpce?.month ?? "∅"} ${inflation.cpce?.yoy ?? "∅"}% y/y`);

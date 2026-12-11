@@ -1,0 +1,54 @@
+name: ESEF statements
+
+# Weekly (Sunday 07:10 UTC; GitHub may start it hours late) and by hand ("Run workflow", also in the GitHub mobile app):
+# annual IFRS figures of the European watchlist companies from their ESEF annual reports at filings.xbrl.org (XBRL
+# International, free, no key) → data/esef/ (scripts/esef-statements.mjs). The page uses them before Yahoo's for European
+# listings. Annual reports come once a year (mostly March–April), so a weekly run is enough; already-read filings are not
+# downloaded again. data/esef/index.json lists the companies matched and the symbols not found.
+on:
+  schedule:
+    - cron: "10 7 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: esef-statements
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
+        with: { node-version: "22" }
+
+      - name: Fetch ESEF statements
+        timeout-minutes: 30
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}   # the same "name + e-mail" is sent as contact, as filings.xbrl.org asks
+        run: node scripts/esef-statements.mjs
+
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "stockglass-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p data/esef && git add data/esef
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "ESEF statements $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done
+          git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::the data commit could not be pushed after 3 tries"; exit 1; }
+
+      - name: Phone alert if the job failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/job-failed.sh "ESEF statements"

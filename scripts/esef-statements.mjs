@@ -1,0 +1,200 @@
+// European statements from ESEF filings (11 Dec 2026). Listed companies in the EU/EEA file their annual report in ESEF (inline
+// XBRL, IFRS tags) since FY2020-21; XBRL International collects them at filings.xbrl.org (free, no key, "at present no
+// restrictions on the ways that the data can be used"; coverage incomplete, Germany and Ireland weakest). For every European
+// watchlist company found there, this job reads its annual filings as xBRL-JSON and saves the annual figures the page uses, in
+// the same field names as the SEC path (rev, ni, eps, dsh, ocf, capex, op, gross, assets, equity, ...):
+//   data/esef/<SYMBOL>.json   { symbol, lei, entity, currency, annual: [{end, rev, ...}], filings: [...] }  (oldest → newest)
+//   data/esef/index.json      symbol → entity matched, years, last period; plus the symbols not found
+// The page uses these years before Yahoo's when the reporting currency is the listing's currency. Each filing also holds the
+// prior year, so 5 filings give about 6 years. Already-read filings are not downloaded again.
+// Matching symbol → company: by name (data/universe/eu.txt names and watchlist comments) against the entity names of that
+// country's filings; ambiguous or unknown names are skipped and listed. data/esef/lei-manual.json { "SYM": "LEI" } overrides.
+// API: https://filings.xbrl.org/api/filings (JSON:API; filter[country], include=entity, page[size] up to 1000, sort).
+// Usage: node scripts/esef-statements.mjs [SYM ...]   (no arguments = European symbols of watchlist.txt)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { fetchText, sleep } from "./lib/net.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "data", "esef");
+const BASE = process.env.ESEF_BASE || "https://filings.xbrl.org";
+const UA = process.env.SEC_UA ? `StockGlass personal research (${process.env.SEC_UA})` : "StockGlass personal research wassim96-dot@users.noreply.github.com";
+const MAX_FILINGS = 5, PAGES = 4, YEARS = 9;
+
+// Yahoo suffix → ISO country of the filings (Switzerland has no ESEF; UK files UKSEF, sometimes indexed as GB)
+export const COUNTRY = { PA: "FR", DE: "DE", F: "DE", AS: "NL", BR: "BE", MI: "IT", MC: "ES", OL: "NO", ST: "SE", HE: "FI", CO: "DK", WA: "PL", LS: "PT", VI: "AT", IR: "IE", L: "GB" };
+export const countryOf = sym => { const m = /\.([A-Z]{1,2})$/.exec(sym); return m ? COUNTRY[m[1]] || null : null; };
+
+// page field → IFRS concepts, first one present wins (per year)
+const I = "ifrs-full:";
+export const FIELDS = {
+  rev: ["Revenue", "RevenueFromContractsWithCustomers", "RevenueFromSaleOfGoods", "RevenueAndOperatingIncome"],
+  ni: ["ProfitLossAttributableToOwnersOfParent", "ProfitLoss"],
+  eps: ["DilutedEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare", "BasicEarningsLossPerShare", "DilutedEarningsLossPerShareFromContinuingOperations", "BasicEarningsLossPerShareFromContinuingOperations"],
+  dsh: ["AdjustedWeightedAverageShares", "WeightedAverageShares"],
+  ocf: ["CashFlowsFromUsedInOperatingActivities"],
+  capex: ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "PurchaseOfPropertyPlantAndEquipment", "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
+  op: ["ProfitLossFromOperatingActivities"],
+  gross: ["GrossProfit"],
+  pretax: ["ProfitLossBeforeTax"],
+  tax: ["IncomeTaxExpenseContinuingOperations"],
+  div: ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities", "DividendsPaid"],
+  buy: ["PaymentsToAcquireOrRedeemEntitysShares"],
+  sga: ["SellingGeneralAndAdministrativeExpense"],
+  dep: ["DepreciationAndAmortisationExpense", "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"],
+  assets: ["Assets"],
+  equity: ["EquityAttributableToOwnersOfParent", "Equity"],
+  ca: ["CurrentAssets"],
+  cl: ["CurrentLiabilities"],
+  inv: ["Inventories"],
+  ppe: ["PropertyPlantAndEquipment"],
+  recv: ["TradeAndOtherCurrentReceivables", "CurrentTradeReceivables"],
+  ret: ["RetainedEarnings"],
+};
+const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret"]);
+const DAY = 864e5;
+const ymd = t => new Date(t).toISOString().slice(0, 10);
+// xBRL-JSON dates: "2024-01-01T00:00:00" means the start of that day, i.e. the end of the previous day
+const endOf = s => { const t = Date.parse(s.length === 10 ? s + "T00:00:00Z" : s.replace(/Z?$/, "Z")); return /T00:00:00/.test(s) ? ymd(t - DAY) : ymd(t); };
+
+// xBRL-JSON (OIM) report → { currency, rows: Map(end → {field: value}) } from facts without extra dimensions
+export function parseXbrlJson(j) {
+  const facts = (j && j.facts) || {}, byField = {}, cur = {};
+  for (const f of Object.values(facts)) {
+    const d = f && f.dimensions; if (!d || !d.concept || !d.period || !d.concept.startsWith(I)) continue;
+    if (Object.keys(d).some(k => !["concept", "entity", "period", "unit", "language"].includes(k))) continue;   // a breakdown, not the total
+    const name = d.concept.slice(I.length), v = parseFloat(f.value); if (!isFinite(v)) continue;
+    for (const [field, list] of Object.entries(FIELDS)) {
+      const rank = list.indexOf(name); if (rank < 0) continue;
+      let end;
+      if (INSTANT.has(field)) { if (d.period.includes("/")) continue; end = endOf(d.period); }
+      else { if (!d.period.includes("/")) continue; const [a, b] = d.period.split("/"); const n = (Date.parse(b.replace(/Z?$/, "Z")) - Date.parse(a.replace(/Z?$/, "Z"))) / DAY; if (n < 340 || n > 390) continue; end = endOf(b); }
+      const k = field + "|" + end, o = byField[k];
+      if (!o || rank < o.rank) byField[k] = { field, end, v, rank };
+      const u = String(d.unit || ""), m = /^iso4217:([A-Z]{3})$/.exec(u); if (m && !["eps"].includes(field)) cur[m[1]] = (cur[m[1]] || 0) + 1;
+    }
+  }
+  const rows = new Map();
+  for (const { field, end, v } of Object.values(byField)) { if (!rows.has(end)) rows.set(end, { end }); rows.get(end)[field] = v; }
+  const currency = Object.entries(cur).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  return { currency, rows };
+}
+
+// several filings (newest last) → annual rows, newest filing wins per year and field; keeps years with revenue or net income
+export function mergeFilings(parsed) {
+  const out = new Map();
+  for (const p of parsed) for (const [end, r] of p.rows) { const o = out.get(end) || { end }; Object.assign(o, r); out.set(end, o); }
+  return [...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS);
+}
+
+// names → comparable token lists (accents, punctuation, legal forms and articles removed)
+const LEGAL = new Set(["SA", "SE", "AG", "NV", "PLC", "ASA", "AB", "SPA", "S", "P", "A", "OYJ", "AS", "A/S", "KGAA", "CO", "LTD", "LIMITED", "HOLDING", "HOLDINGS", "GROUP", "GROUPE", "THE", "L", "SOCIETE", "ANONYME", "POUR", "ORD", "PAR", "PS", "REG", "INC", "CORP", "BANK", "BANCO", "NAMEN", "AKT", "DE", "ET", "D", "N"]);
+export const tokens = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(t => t && !LEGAL.has(t));
+// candidate names for one symbol → the entity of that country whose name contains all the tokens of a candidate (first token first)
+export function matchEntity(cands, entities) {
+  for (const c of cands) {
+    const ct = tokens(c); if (!ct.length || ct.join("").length < 3) continue;
+    const hits = entities.filter(e => { const et = tokens(e.name); return et[0] === ct[0] && ct.every(t => et.includes(t)); });
+    const ids = [...new Set(hits.map(h => h.lei))];
+    if (ids.length === 1) return hits[0];
+    const exact = hits.filter(h => tokens(h.name).join(" ") === ct.join(" "));
+    if (new Set(exact.map(h => h.lei)).size === 1) return exact[0];
+  }
+  return null;
+}
+
+async function get(url, json = true) {
+  for (let k = 0; k < 3; k++) {
+    try {
+      const r = await fetchText(url, { timeout: 90000, accept: json ? "application/vnd.api+json, application/json" : "*/*", headers: { "user-agent": UA } });
+      if (r.status === 404) return null;
+      if (r.ok) return json ? JSON.parse(r.text) : r.text;
+      if (r.status === 429) { await sleep(30000); continue; }
+      throw Error(`HTTP ${r.status}`);
+    } catch (e) { if (k === 2) throw e; await sleep(3000 * (k + 1)); }
+  }
+  return null;
+}
+const abs = u => !u ? null : /^https?:/.test(u) ? u : BASE + (u.startsWith("/") ? "" : "/") + u;
+const leiFromUrl = u => (/\/([A-Z0-9]{20})\//.exec(u || "") || [])[1] || null;
+
+// one country's filings: [{ id, lei, name, period_end, json_url, added }]
+export function filingsFromPage(j) {
+  const ent = new Map(); for (const x of j.included || []) if (x.type === "entity") ent.set(String(x.id), x.attributes || {});
+  return (j.data || []).map(f => {
+    const a = f.attributes || {}, eid = f.relationships?.entity?.data?.id, e = ent.get(String(eid)) || {};
+    return { id: String(f.id), lei: e.identifier || leiFromUrl(a.json_url) || leiFromUrl(a.package_url), name: e.name || null,
+      period_end: a.period_end || null, json_url: abs(a.json_url), added: a.processed || a.date_added || "" };
+  }).filter(f => f.lei && f.json_url && f.period_end);
+}
+async function countryFilings(cc) {
+  const all = [];
+  for (let p = 1; p <= PAGES; p++) {
+    const j = await get(`${BASE}/api/filings?filter[country]=${cc}&include=entity&sort=-processed&page[size]=1000&page[number]=${p}`);
+    const rows = j ? filingsFromPage(j) : []; all.push(...rows);
+    if (!j || (j.data || []).length < 1000) break;
+    await sleep(1500);
+  }
+  return all;
+}
+
+function watchSymbols() {
+  const lines = fs.readFileSync(path.join(ROOT, "watchlist.txt"), "utf8").split("\n");
+  const out = new Map();
+  for (const l of lines) { const sym = l.replace(/#.*/, "").trim().split(/\s+/)[0]; if (!sym || !countryOf(sym)) continue;
+    const note = (l.split("#")[1] || "").split(/[·(]/)[0].trim(); out.set(sym.toUpperCase(), note ? [note] : []); }
+  try { for (const l of fs.readFileSync(path.join(ROOT, "data", "universe", "eu.txt"), "utf8").split("\n")) {
+    const [s, , n] = l.split("\t"); if (s && n && out.has(s.toUpperCase())) out.get(s.toUpperCase()).push(n.trim()); } } catch {}
+  return out;
+}
+
+async function main() {
+  const args = process.argv.slice(2), W = watchSymbols();
+  const syms = args.length ? new Map(args.map(s => [s.toUpperCase(), W.get(s.toUpperCase()) || []])) : W;
+  fs.mkdirSync(OUT, { recursive: true });
+  let manual = {}; try { manual = JSON.parse(fs.readFileSync(path.join(OUT, "lei-manual.json"), "utf8")); } catch {}
+  const ixPath = path.join(OUT, "index.json"); let ix = {}; try { ix = JSON.parse(fs.readFileSync(ixPath, "utf8")); } catch {}
+  ix.symbols = ix.symbols || {}; const unmatched = [];
+  const byCountry = new Map(); for (const s of syms.keys()) { const c = countryOf(s); if (c) { if (!byCountry.has(c)) byCountry.set(c, []); byCountry.get(c).push(s); } }
+  let saved = 0, same = 0, failed = 0;
+  for (const [cc, list] of byCountry) {
+    let F;
+    try { F = await countryFilings(cc); } catch (e) { console.log(`${cc}: filings list failed (${e.message}); previous files kept`); failed += list.length; continue; }
+    const entities = [...new Map(F.filter(f => f.name).map(f => [f.lei, { lei: f.lei, name: f.name }])).values()];
+    console.log(`${cc}: ${F.length} filings, ${entities.length} companies`);
+    for (const sym of list) {
+      const m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : matchEntity([...syms.get(sym), sym.split(".")[0]], entities);
+      if (!m) { unmatched.push(sym); continue; }
+      // latest filing per period (amendments and language versions: the latest processed wins), newest MAX_FILINGS periods
+      const per = new Map(); for (const f of F.filter(f => f.lei === m.lei)) { const o = per.get(f.period_end); if (!o || f.added > o.added) per.set(f.period_end, f); }
+      const fl = [...per.values()].sort((a, b) => a.period_end < b.period_end ? -1 : 1).slice(-MAX_FILINGS);
+      if (!fl.length) { unmatched.push(sym); continue; }
+      const file = path.join(OUT, `${sym}.json`); let prev = null; try { prev = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+      const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = [];
+      try {
+        for (const f of fl) {
+          let rows = known.get(f.id)?.rows ? new Map(Object.entries(known.get(f.id).rows)) : null, currency = known.get(f.id)?.currency || null;
+          if (!rows) { await sleep(1000); const j = await get(f.json_url); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; }
+          parsed.push({ ...f, rows, currency });
+        }
+      } catch (e) { console.log(`${sym}: ${e.message}; previous file kept`); failed++; continue; }
+      const annual = mergeFilings(parsed), currency = parsed.at(-1)?.currency || null;
+      if (!annual.length) { console.log(`${sym}: no annual figures in ${parsed.length} filings`); unmatched.push(sym); continue; }
+      if (prev && prev.annual && prev.annual.length > annual.length) { console.log(`${sym}: fewer years than the saved file; kept`); same++; continue; }
+      const out = { symbol: sym, lei: m.lei, entity: m.name, currency, source: "ESEF annual reports via filings.xbrl.org (XBRL International); IFRS tags, consolidated totals",
+        annual, filings: parsed.map(p => ({ id: p.id, period_end: p.period_end, json_url: p.json_url, currency: p.currency, rows: Object.fromEntries(p.rows) })) };
+      const s = JSON.stringify(out); let old = null; try { old = fs.readFileSync(file, "utf8"); } catch {}
+      if (old !== s) { fs.writeFileSync(file, s); saved++; } else same++;
+      ix.symbols[sym] = { lei: m.lei, entity: m.name, currency, years: annual.length, last: annual.at(-1).end, matched: manual[sym] ? "manual" : "name" };
+      console.log(`${sym}: ${m.name} (${m.lei}) · ${annual.length} years to ${annual.at(-1).end} · ${currency}`);
+    }
+    await sleep(1500);
+  }
+  ix.unmatched = unmatched.sort(); ix.updated = new Date().toISOString();
+  ix.note = "Symbols not found at filings.xbrl.org by name (or Swiss, no ESEF): add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match.";
+  fs.writeFileSync(ixPath, JSON.stringify(ix, null, 1));
+  console.log(`ESEF: ${saved} written, ${same} unchanged, ${failed} failed, ${unmatched.length} not found (${unmatched.join(" ")})`);
+  if (!saved && !same && failed) process.exit(1);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main().catch(e => { console.error(e.message); process.exit(1); });

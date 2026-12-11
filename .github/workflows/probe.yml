@@ -1,0 +1,123 @@
+name: Source check
+
+# Weekly (Monday 09:17 UTC) or by hand ("Run workflow" in the Actions tab, also in the GitHub mobile app): asks each data source
+# once from a GitHub runner and records the HTTP status, the CORS header the browser would get, size and last-modified date.
+# Result: the run summary (readable on the phone) and data/probe.json. One request per source; keys come from secrets and are
+# never printed (the URL is never logged). Nothing is fetched again if a source refuses.
+# Secrets used when set: SEC_UA ("name + e-mail", SEC's rule), FRED_API_KEY, TIINGO_TOKEN, AV_API_KEY (Alpha Vantage).
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays 09:17 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UA: ${{ secrets.SEC_UA }}
+      ORIGIN: https://wassim96-dot.github.io
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      TIINGO_TOKEN: ${{ secrets.TIINGO_TOKEN }}
+      AV_API_KEY: ${{ secrets.AV_API_KEY }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
+
+      - name: Probe sources
+        shell: bash
+        run: |
+          set -u
+          echo "[]" > probe.json
+          {
+            echo "| Source | Status | CORS | Size | Last-Modified | Time s |"
+            echo "|---|---|---|---|---|---|"
+          } > summary.md
+
+          # probe LABEL METHOD URL [extra curl args...]
+          # The URL is never printed (it may contain a key).
+          probe() {
+            local label="$1" method="$2" url="$3"; shift 3
+            local hdr; hdr=$(mktemp)
+            local out
+            if [ "$method" = "HEAD" ]; then
+              out=$(curl -sS -I -L --max-time 30 -A "${UA:-StockGlass probe}" \
+                    -H "Origin: $ORIGIN" -D "$hdr" -o /dev/null \
+                    -w '%{http_code} %{time_total}' "$@" "$url" 2>/dev/null || echo "000 0")
+            else
+              out=$(curl -sS -L --max-time 30 -A "${UA:-StockGlass probe}" \
+                    -H "Origin: $ORIGIN" -H "Accept-Encoding: gzip, deflate" \
+                    -D "$hdr" -o /dev/null \
+                    -w '%{http_code} %{time_total}' "$@" "$url" 2>/dev/null || echo "000 0")
+            fi
+            local code=${out%% *} t=${out##* }
+            local acao len lm
+            acao=$(grep -i '^access-control-allow-origin:' "$hdr" | tail -1 | cut -d' ' -f2- | tr -d '\r')
+            len=$(grep -i '^content-length:' "$hdr" | tail -1 | cut -d' ' -f2- | tr -d '\r')
+            lm=$(grep -i '^last-modified:' "$hdr" | tail -1 | cut -d' ' -f2- | tr -d '\r')
+            echo "| $label | $code | ${acao:--} | ${len:--} | ${lm:--} | $t |" >> summary.md
+            jq --arg l "$label" --arg c "$code" --arg a "$acao" --arg n "$len" \
+               --arg m "$lm" --arg t "$t" --arg d "$(date -u +%FT%TZ)" \
+               '. += [{source:$l,status:$c,cors:$a,size:$n,last_modified:$m,time_s:$t,checked:$d}]' \
+               probe.json > p.tmp && mv p.tmp probe.json
+            rm -f "$hdr"
+            sleep 1
+          }
+
+          # --- SEC (US fundamentals) ---
+          probe "SEC companyfacts AAPL" GET  "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+          probe "SEC companyfacts.zip"  HEAD "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
+          probe "SEC submissions.zip"   HEAD "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip"
+
+          # --- EU fundamentals ---
+          probe "filings.xbrl.org API"  GET  "https://filings.xbrl.org/api/filings?page%5Bsize%5D=1"
+
+          # --- Prices (what the page uses today) ---
+          probe "Yahoo chart (direct)"  GET  "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d"
+
+          # --- Macro ---
+          probe "ECB CISS euro area"    GET  "https://data-api.ecb.europa.eu/service/data/CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX?lastNObservations=1&format=csvdata"
+          probe "ECB FX history zip"    HEAD "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
+          probe "Cboe VIX CSV"          GET  "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+          probe "DataHub Shiller CSV"   GET  "https://datahub.io/core/s-and-p-500/_r/-/data/data.csv"
+          if [ -n "${FRED_API_KEY:-}" ]; then
+            probe "FRED API STLFSI4"    GET  "https://api.stlouisfed.org/fred/series/observations?series_id=STLFSI4&file_type=json&sort_order=desc&limit=1&api_key=${FRED_API_KEY}"
+          fi
+          probe "FRED graph CSV"        GET  "https://fred.stlouisfed.org/graph/fredgraph.csv?id=STLFSI4&cosd=2026-01-01"
+
+          # --- ETF issuer files ---
+          probe "iShares DVY holdings"  GET  "https://www.ishares.com/us/products/239500/ishares-select-dividend-etf/latest-holdings.csv"
+          probe "SSGA SPY holdings"     GET  "https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx"
+          probe "Amundi factsheet PDF"  GET  "https://www.amundi.com/dl/doc/monthly-factsheet/LU0496786574/DEU/DEU/RETAIL/ETF"
+
+          # --- Price APIs (only if a key is set) ---
+          if [ -n "${TIINGO_TOKEN:-}" ]; then
+            probe "Tiingo AAPL meta"    GET  "https://api.tiingo.com/tiingo/daily/aapl" -H "Authorization: Token ${TIINGO_TOKEN}"
+          fi
+          if [ -n "${AV_API_KEY:-}" ]; then
+            probe "AV EARNINGS_ESTIMATES IBM" GET "https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&symbol=IBM&apikey=${AV_API_KEY}"
+          fi
+
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Runner IP: $(curl -s --max-time 10 https://api.ipify.org || echo unknown)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save data/probe.json
+        run: |
+          mkdir -p data && jq '{checked: (.[0].checked // null), note: "status 000 = no answer; CORS = Access-Control-Allow-Origin sent to a browser from the site", sources: .}' probe.json > data/probe.json
+          git config user.name "stockglass-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/probe.json
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Source check $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 10
+          done

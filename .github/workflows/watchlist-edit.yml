@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write   # start sec-statements.yml after an "add", so a new US stock gets its saved SEC files the same day
 
 concurrency:
   group: watchlist-edit
@@ -48,6 +49,14 @@ jobs:
             sleep 10
           done
           git fetch -q origin "$GITHUB_REF_NAME" && [ -z "$(git log --oneline "origin/$GITHUB_REF_NAME..HEAD")" ] || { echo "::error::push failed 3 times"; exit 1; }
+
+      - name: Start the SEC job for a new stock
+        if: steps.edit.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ steps.edit.outputs.msg }}
+        run: |
+          case "$MSG" in *" added to the watchlist") gh workflow run sec-statements.yml --ref "$GITHUB_REF_NAME" -f force=true || echo "::warning::SEC job not started";; esac
 
       - name: Reply and close
         if: always()
