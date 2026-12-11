@@ -1,14 +1,23 @@
 name: SEC statements
 
-# Once a week (Saturday 06:20 UTC, backup Sunday 06:20 UTC): income statement, balance sheet and cash flow from SEC EDGAR
-# (XBRL companyfacts) for every watchlist company that files with the SEC → data/sec/. Read by the stock-verdict skill
-# before Alpha Vantage. Filings change a few times a year, so the guard skips the backup once this week's index exists.
-# Run it any time from the Actions tab (also in the GitHub mobile app): "Run workflow".
+# Daily (Tuesday to Saturday 09:40 UTC, after SEC rebuilds its bulk files around 03:00 New York; GitHub may start it hours late):
+#  1. downloads SEC's nightly companyfacts.zip once (one request instead of one per company; skipped when SEC has not published
+#     a newer file since the last run) and saves trimmed copies for the page in data/edgar/ (watchlist + S&P 500/400), so the page
+#     reads SEC figures from this site instead of asking SEC live (SEC refuses Cloudflare and Vercel);
+#  2. saves the watchlist statements in Alpha Vantage field names in data/sec/ for the stock-verdict skill (from the same files);
+#  3. refreshes the watchlist filing lists (data/edgar/sub/) for the filing check.
+# SEC may refuse a GitHub runner on some days ("Request Rate Threshold Exceeded"): the previous files are kept; a phone alert
+# comes only when the saved copy is more than 7 days old. Run it any time from the Actions tab: "Run workflow".
+# A "Watchlist: add SYM" issue also starts it (watchlist-edit.yml), so a new US stock gets its SEC files the same day.
 on:
   schedule:
-    - cron: "20 6 * * 6"
-    - cron: "20 6 * * 0"
+    - cron: "40 9 * * 2-6"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Download the bulk file even if SEC has not published a newer one"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,38 +30,71 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
 
-      - name: Once per week
-        id: guard
-        run: |
-          go=true
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f data/sec/index.json ]; then
-            last=$(grep -m1 '"updated"' data/sec/index.json | cut -d'"' -f4 | cut -c1-10)
-            if [ -n "$last" ] && [ $(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 )) -lt 5 ]; then go=false; echo "updated $last, skipping"; fi
-          fi
-          echo "go=$go" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
-        if: steps.guard.outputs.go == 'true'
         with:
           node-version: "22"
 
-      - name: Fetch SEC statements
-        if: steps.guard.outputs.go == 'true'
+      - name: Download SEC bulk file (if newer)
+        id: zip
+        timeout-minutes: 30
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          UA="${SEC_UA:-StockGlass personal research wassim96-dot@users.noreply.github.com}"
+          URL=https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
+          lm=$(curl -sSIL --max-time 60 -A "$UA" "$URL" | tr -d '\r' | grep -i '^last-modified:' | tail -1 | cut -d' ' -f2-)
+          saved=$(node -e 'try{const j=require("./data/edgar/index.json");console.log((j.facts||{}).bulk_last_modified||"")}catch(e){console.log("")}')
+          echo "SEC bulk file: ${lm:-no answer} · saved copy from: ${saved:-none}"
+          echo "lm=$lm" >> "$GITHUB_OUTPUT"
+          if [ -n "$lm" ] && [ "$lm" = "$saved" ] && [ "$FORCE" != "true" ]; then echo "get=no" >> "$GITHUB_OUTPUT"; echo "No newer bulk file"; exit 0; fi
+          if curl -fsSL --max-time 1500 --retry 2 --retry-delay 30 -A "$UA" -H "Accept-Encoding: gzip, deflate" -o "$RUNNER_TEMP/companyfacts.zip" "$URL" \
+             && unzip -tqq "$RUNNER_TEMP/companyfacts.zip" > /dev/null; then
+            ls -lh "$RUNNER_TEMP/companyfacts.zip"; echo "get=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SEC bulk file not downloaded (SEC may refuse this runner); previous files kept"; echo "get=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Page files from the bulk file
+        if: steps.zip.outputs.get == 'yes'
+        timeout-minutes: 15
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+          SEC_ZIP_LM: ${{ steps.zip.outputs.lm }}
+        run: node scripts/sec-bulk.mjs "$RUNNER_TEMP/companyfacts.zip"
+
+      - name: Filing lists only (no new bulk file)
+        if: steps.zip.outputs.get != 'yes'
+        timeout-minutes: 5
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+        run: node scripts/sec-bulk.mjs --sub-only || echo "::warning::filing lists not refreshed"
+
+      - name: Skill statements (data/sec)
+        if: steps.zip.outputs.get == 'yes'
         timeout-minutes: 12
         env:
           SEC_UA: ${{ secrets.SEC_UA }}
+          SEC_FACTS_DIR: ${{ runner.temp }}/sg-cf
         run: node scripts/sec-statements.mjs
 
+      - name: Saved copy not too old
+        run: |
+          node -e '
+            const j=require("./data/edgar/index.json"),t=Date.parse((j.facts||{}).updated||0),d=(Date.now()-t)/864e5;
+            console.log("page SEC files updated", (j.facts||{}).updated, "→", d.toFixed(1), "days ago");
+            if(!(d<=7)){console.log("::error::the saved SEC files are more than 7 days old");process.exit(1)}'
+
       - name: Commit results
-        if: steps.guard.outputs.go == 'true'
+        if: always()
         run: |
           git config user.name "stockglass-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/sec
+          mkdir -p data/edgar && git add data/sec data/edgar
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           git commit -m "SEC statements $(date -u +%F)"
           for i in 1 2 3; do

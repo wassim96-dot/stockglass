@@ -18,7 +18,7 @@ Rule-based screen on public data, not investment advice.
 | `today.html` | The daily Minervini check of the watchlist (`watchlist.txt`): who meets the template and what changed. |
 | `history.html` | Past weekly watchlist runs and how the scores moved. |
 
-The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; crypto on-chain data and exchange flows from Coin Metrics Community, stablecoin supply from DefiLlama; statements from SEC EDGAR; credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
+The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; crypto on-chain data and exchange flows from Coin Metrics Community, stablecoin supply from DefiLlama; statements from SEC EDGAR (a copy saved daily from SEC's bulk file) and, for European watchlist companies, their ESEF annual reports (filings.xbrl.org); credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
 
 ### Data sources and terms
 
@@ -28,7 +28,9 @@ This is a personal, non-commercial project. The data in `data/` is fetched from 
 - **Yahoo Finance**: prices and fundamentals for personal use; not an official API.
 - **Coin Metrics Community**: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), credited on the page.
 - **DefiLlama** (stablecoin supply), **OKX** (funding rates), **alternative.me** (Crypto Fear & Greed, credited next to the data): under each site's terms.
-- **US Treasury, BLS, BEA, SEC EDGAR** (company statements in `data/sec/`): US government data (public domain).
+- **US Treasury, BLS, BEA, SEC EDGAR** (company statements in `data/sec/` and `data/edgar/`): US government data (public domain).
+- **ESEF annual reports** via [filings.xbrl.org](https://filings.xbrl.org/) (XBRL International; "at present no restrictions on the ways that the data can be used"), in `data/esef/`.
+- **ECB Data Portal** (euro area rates, inflation, CISS stress index): source: ECB statistics.
 - **Cboe** (VIX and VIX3M daily history): Cboe Global Markets' published index files, under Cboe's terms.
 - **Font**: Inter, self-hosted in `fonts/` (SIL Open Font License 1.1); the pages make no request to Google Fonts.
 
@@ -42,7 +44,9 @@ Rule-based screen, not investment advice.
 | Daily Minervini | when Market fear finishes, plus one backup | `data/daily/` |
 | Crypto data | daily | `data/crypto.json`, `data/crypto-history.json` |
 | Weekly watchlist | Friday after the close, Saturday backup | `data/runs/`, `data/latest.json` |
-| SEC statements | Saturday morning, Sunday backup | `data/sec/` (statements of watchlist SEC filers, read by the stock-verdict skill) |
+| SEC statements | Tuesday to Saturday morning (and after a "Watchlist: add") | `data/edgar/` (SEC figures the page reads, watchlist + S&P 500/400, from SEC's nightly bulk file), `data/sec/` (watchlist statements for the stock-verdict skill) |
+| ESEF statements | Sunday morning | `data/esef/` (annual IFRS figures of European watchlist companies from their ESEF reports) |
+| Source check | Monday morning, or by hand | `data/probe.json` + run summary: which sources answer a GitHub runner |
 | Clean up merged branches | by hand, and on the 1st of each month | deletes branches already merged into main |
 
 Alerts reach the phone as GitHub issues (no e-mail): a fear-phase change, a stock that starts or stops meeting the Minervini template, or a job that failed. A new alert closes the previous open one of the same kind. Any job can also be started by hand from the Actions tab ("Run workflow").

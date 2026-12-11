@@ -204,8 +204,17 @@ async function main() {
   const args = process.argv.slice(2);
   const watch = args.length ? args : [...new Set(fs.readFileSync(path.join(ROOT, "watchlist.txt"), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]).filter(Boolean))];
   const want = new Map(); for (const s of watch) { const t = secTicker(s); if (t) { if (!want.has(t)) want.set(t, []); want.get(t).push(s); } }
-  const tickers = await secJSON("https://www.sec.gov/files/company_tickers.json");
-  const cik = new Map(Object.values(tickers || {}).map(o => [String(o.ticker).toUpperCase(), { cik: String(o.cik_str).padStart(10, "0"), name: o.title }]));
+  // SEC_FACTS_DIR (11 Dec 2026): companyfacts files already extracted from SEC's nightly bulk file by sec-bulk.mjs (same job);
+  // then no per-company request is made, and the ticker map saved by sec-bulk.mjs is used if SEC refuses company_tickers.json.
+  const LOCAL = process.env.SEC_FACTS_DIR || "";
+  let cik;
+  try {
+    const tickers = await secJSON("https://www.sec.gov/files/company_tickers.json");
+    cik = new Map(Object.values(tickers || {}).map(o => [String(o.ticker).toUpperCase(), { cik: String(o.cik_str).padStart(10, "0"), name: o.title }]));
+  } catch (e) {
+    if (!LOCAL) throw e;
+    cik = new Map(Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, "data", "edgar", "tickers.json"), "utf8"))).map(([t, c]) => [t, { cik: c, name: null }]));
+  }
   if (cik.size < 5000) throw Error(`company_tickers.json has only ${cik.size} rows`);
   fs.mkdirSync(OUT, { recursive: true });
   const ixPath = path.join(OUT, "index.json"); let ix = {}; try { ix = JSON.parse(fs.readFileSync(ixPath, "utf8")).symbols || {}; } catch {}
@@ -213,18 +222,23 @@ async function main() {
   for (const [t, syms] of want) {
     const c = cik.get(t);
     if (!c) { skipped++; continue; }   // not an SEC filer under that ticker (funds, delisted ADRs): nothing to save
-    await sleep(150);
+    let cf = null;
+    if (LOCAL) try { cf = JSON.parse(fs.readFileSync(path.join(LOCAL, `CIK${c.cik}.json`), "utf8")); } catch {}
+    if (!cf) await sleep(150);
     try {
-      const cf = await secJSON(`https://data.sec.gov/api/xbrl/companyfacts/CIK${c.cik}.json`);
+      if (!cf) cf = await secJSON(`https://data.sec.gov/api/xbrl/companyfacts/CIK${c.cik}.json`);
       if (!cf) { console.log(`${t}: no XBRL facts`); skipped++; continue; }
       const st = toStatements(cf, t), file = path.join(OUT, `${t}.json`);
       const nA = st.income.annualReports.length;
       let prevA = 0, prevCur = null; try { const o = JSON.parse(fs.readFileSync(file, "utf8")); prevA = o.income.annualReports.length; prevCur = o.reportedCurrency; } catch {}
       // fewer annual years than the saved file → keep it, unless the reporting currency changed (then the new file replaces it)
       if (!nA || (nA < Math.min(prevA, YEARS) && prevCur === st.reportedCurrency)) { console.log(`${t}: ${nA} annual reports (saved file has ${prevA}): previous file kept`); kept++; continue; }
-      const out = { symbol: t, name: c.name, cik: c.cik, watchlist: syms, source: "SEC EDGAR companyfacts (XBRL), public domain",
+      const out = { symbol: t, name: c.name || cf.entityName || null, cik: c.cik, watchlist: syms, source: "SEC EDGAR companyfacts (XBRL), public domain",
         updated: new Date().toISOString(), ...st };
-      fs.writeFileSync(file, JSON.stringify(out));
+      // unchanged apart from the time stamp → not rewritten (a daily run would otherwise rewrite every file)
+      let prev = null; try { prev = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+      if (prev && JSON.stringify({ ...prev, updated: 0 }) === JSON.stringify({ ...out, updated: 0 })) out.updated = prev.updated;
+      else fs.writeFileSync(file, JSON.stringify(out));
       const last = st.income.annualReports[0] || {};
       for (const s of syms) ix[s] = { sec: t, file: `${t}.json`, currency: st.reportedCurrency, last_annual: last.fiscalDateEnding, last_quarter: st.income.quarterlyReports[0]?.fiscalDateEnding || null, updated: out.updated };
       ok++; console.log(`${t}: ${nA} years, ${st.income.quarterlyReports.length} quarters, ${st.reportedCurrency}${st.missing_latest.length ? "; latest year lacks " + st.missing_latest.join(", ") : ""}`);

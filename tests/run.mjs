@@ -236,7 +236,70 @@ section("SEC API");
     ok(s2.category === "Large accelerated filer" && s2.filings.recent.accessionNumber.length === 1 && !s2.filings.files && !s2.filings.recent.primaryDocument, "SEC API: submissions keep the filing-check fields only");
   } finally { globalThis.fetch = realFetch; }
   const IX = fs.readFileSync(P("index.html"), "utf8");
-  ok(/const SEC_API="https:\/\/stockglass-sec\.vercel\.app\/api\/sec\?u=";/.test(IX) && /function race\(url,ok,o=\{\}\)\{if\(SEC_API&&/.test(IX), "index.html: sec.gov files go to the SEC API first, then the usual relays");
+  ok(/const SEC_API="";/.test(IX) && /function race\(url,ok,o=\{\}\)\{if\(SEC_API&&/.test(IX), "index.html: the Vercel SEC API is off (SEC refuses Vercel; Vercel forbids proxies)");
+  ok(/siteJSON\(`data\/edgar\/facts\/CIK\$\{cik\}\.json`/.test(IX) && /siteJSON\(`data\/edgar\/sub\/CIK\$\{cik\}\.json`/.test(IX) && /siteJSON\("data\/edgar\/tickers\.json"/.test(IX), "index.html: SEC facts, filing lists and the ticker map are read from data/edgar first");
+}
+
+// 6f2. SEC files for the page from SEC's bulk file (scripts/sec-bulk.mjs, 11 Dec 2026): the page's concepts, annual forms, one point
+// per period, flows as full years, share count and RPO from any form, the company's own revenue concept; filing lists trimmed
+section("SEC bulk files");
+{
+  const B = await import(P("scripts/sec-bulk.mjs"));
+  const C = B.pageConcepts();
+  ok(C["us-gaap"].has("NetIncomeLoss") && C["us-gaap"].has("EarningsPerShareDiluted") && C["us-gaap"].has("RevenueRemainingPerformanceObligation") && C["ifrs-full"].has("Revenue"), "concept lists read from index.html (SM, IM) + RPO");
+  const yr = (y, v, form = "10-K", filed = `${y}-02-10`) => ({ start: `${y - 1}-01-01`, end: `${y - 1}-12-31`, val: v, form, filed, accn: "x", fy: y, fp: "FY", frame: "CY" + (y - 1) });
+  const j = { cik: 1, entityName: "Test Co", facts: {
+    "us-gaap": { Revenues: { units: { USD: [yr(2013, 1), yr(2026, 9), yr(2026, 9.5, "10-K/A", "2026-05-01"), yr(2025, 8), { start: "2025-10-01", end: "2025-12-31", val: 2, form: "10-K", filed: "2026-02-10" }, { start: "2025-01-01", end: "2025-12-31", val: 7, form: "10-Q", filed: "2025-11-01" }], EUR: [yr(2026, 5)] } },
+      Assets: { units: { USD: [{ end: "2025-12-31", val: 50, form: "10-K", filed: "2026-02-10" }, { end: "2025-09-30", val: 49, form: "10-Q", filed: "2025-11-01" }] } },
+      SomethingElse: { units: { USD: [yr(2026, 1)] } },
+      RevenueRemainingPerformanceObligation: { units: { USD: [{ end: "2025-09-30", val: 3, form: "10-Q", filed: "2025-11-01" }] } } },
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: "2026-01-20", val: 100, form: "10-K", filed: "2026-02-10" }] } }, EntityPublicFloat: { units: { USD: [{ end: "2025-06-30", val: 1, form: "10-K", filed: "2026-02-10" }] } } },
+    tco: { NetSales: { units: { USD: [yr(2026, 9)] } }, Backlog: { units: { USD: [yr(2026, 1)] } } } } };
+  const t = B.trimForPage(j, C, new Date("2026-12-11T00:00:00Z")), rv = t.facts["us-gaap"].Revenues.units;
+  ok(rv.USD.length === 2 && rv.USD.at(-1).val === 9.5 && rv.USD.every(e => e.form.startsWith("10-K") && !("accn" in e)) && !rv.EUR, "facts: annual forms, full years only, latest filing per period, old years and other currencies dropped");
+  ok(t.facts["us-gaap"].Assets.units.USD.length === 1 && !t.facts["us-gaap"].SomethingElse && t.facts["us-gaap"].RevenueRemainingPerformanceObligation, "facts: balance sheet at year end; concepts the page does not read dropped; RPO kept from a 10-Q");
+  ok(t.facts.dei.EntityCommonStockSharesOutstanding && !t.facts.dei.EntityPublicFloat && t.facts.tco.NetSales && !t.facts.tco.Backlog, "facts: cover-page share count and the company's own revenue concept kept");
+  const sub = B.trimSubs({ cik: "1", name: "Test Co", category: "Large accelerated filer", filings: { recent: { form: ["10-K", "4", "8-K", "10-Q"], filingDate: ["2026-02-10", "2026-02-11", "2026-01-30", "2022-11-01"], reportDate: ["2025-12-31", "", "", "2022-09-30"], items: ["", "", "2.02", ""], accessionNumber: ["a", "b", "c", "d"], primaryDocument: ["x", "y", "z", "w"] } } }, new Date("2026-12-11T00:00:00Z"));
+  ok(sub.filings.recent.form.join() === "10-K,8-K" && sub.filings.recent.items[1] === "2.02" && !sub.filings.recent.primaryDocument && sub.category, "filing lists: report forms and 8-Ks of the last 3 years, filing-check fields only");
+  const U = B.universe();
+  ok(U.all.has("AAPL") && U.all.has("SNY") && U.all.has("BRK-B") && U.watch.has("SNY") && U.all.size > 800, "universe: watchlist SEC tickers (aliases included) + S&P 500/400, BRK.B → BRK-B");
+}
+
+// 6f3. ESEF statements (scripts/esef-statements.mjs, 11 Dec 2026): xBRL-JSON facts → page fields (totals only, full years,
+// instants at year end, first concept wins), filings merged (newest wins), names matched per country, JSON:API pages read
+section("ESEF statements");
+{
+  const E = await import(P("scripts/esef-statements.mjs"));
+  const dur = (y, c, v, unit = "iso4217:EUR", extra = {}) => ({ value: String(v), decimals: -6, dimensions: { concept: "ifrs-full:" + c, entity: "lei:X", period: `${y}-01-01T00:00:00/${y + 1}-01-01T00:00:00`, unit, ...extra } });
+  const ins = (y, c, v) => ({ value: String(v), dimensions: { concept: "ifrs-full:" + c, entity: "lei:X", period: `${y + 1}-01-01T00:00:00`, unit: "iso4217:EUR" } });
+  const rep = y => ({ documentInfo: { documentType: "https://xbrl.org/2021/xbrl-json" }, facts: Object.fromEntries([
+    dur(y, "Revenue", 100 + y - 2020), dur(y - 1, "Revenue", 98.5 + y - 2020), dur(y, "RevenueFromContractsWithCustomers", 1),
+    dur(y, "ProfitLoss", 12), dur(y, "ProfitLossAttributableToOwnersOfParent", 10), dur(y, "DilutedEarningsLossPerShare", 2.5, "iso4217:EUR/xbrli:shares"),
+    dur(y, "Revenue", 40, "iso4217:EUR", { "ifrs-full:SegmentsAxis": "a:Europe" }),
+    { value: "5", dimensions: { concept: "ifrs-full:Revenue", entity: "lei:X", period: `${y}-10-01T00:00:00/${y + 1}-01-01T00:00:00`, unit: "iso4217:EUR" } },
+    ins(y, "Assets", 500), dur(y, "CashFlowsFromUsedInOperatingActivities", 30), dur(y, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", 8),
+    { value: "x", dimensions: { concept: "ifrs-full:Equity", entity: "lei:X", period: `${y + 1}-01-01T00:00:00`, unit: "iso4217:EUR" } }].map((f, i) => ["f" + i, f])) });
+  const a = E.parseXbrlJson(rep(2025)), r25 = a.rows.get("2025-12-31"), r24 = a.rows.get("2024-12-31");
+  ok(a.currency === "EUR" && r25 && r25.rev === 105 && r25.ni === 10 && r25.eps === 2.5 && r25.assets === 500 && r25.ocf === 30 && r25.capex === 8 && r24.rev === 103.5 && r25.equity === undefined,
+    "xBRL-JSON: totals only (segment and quarter facts ignored), first concept wins, instants dated at year end, prior year kept");
+  const m = E.mergeFilings([E.parseXbrlJson(rep(2024)), a]);
+  ok(m.length === 3 && m.at(-1).end === "2025-12-31" && m[1].rev === 103.5 && m[0].end === "2023-12-31" && m[0].rev === 102.5, "filings merged: newest filing wins per year, oldest → newest");
+  const ents = [{ lei: "L1", name: "L'Air Liquide S.A." }, { lei: "L2", name: "LVMH Moët Hennessy Louis Vuitton SE" }, { lei: "L3", name: "Sanofi" }, { lei: "L4", name: "Sanofi Winthrop Industrie" }, { lei: "L5", name: "Banco Santander, S.A." }];
+  ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null,
+    "names matched per country: legal forms and articles ignored, exact name preferred when several contain it, unknown → none");
+  ok(E.countryOf("TTE.PA") === "FR" && E.countryOf("SAP.DE") === "DE" && E.countryOf("NESN.SW") === null && E.countryOf("AAPL") === null, "Yahoo suffix → filing country (no ESEF in Switzerland)");
+  const pg = { data: [{ id: "7", type: "filing", attributes: { period_end: "2025-12-31", json_url: "/529900ABCDEFGHIJKL12/2025-12-31/ESEF/FR/0/r.json", processed: "2026-03-20" }, relationships: { entity: { data: { id: "3", type: "entity" } } } }],
+    included: [{ id: "3", type: "entity", attributes: { identifier: "529900ABCDEFGHIJKL12", name: "Test SA" } }] };
+  const F = E.filingsFromPage(pg);
+  ok(F.length === 1 && F[0].lei === "529900ABCDEFGHIJKL12" && F[0].name === "Test SA" && F[0].json_url === "https://filings.xbrl.org/529900ABCDEFGHIJKL12/2025-12-31/ESEF/FR/0/r.json", "JSON:API page: entity LEI and name from \"included\", absolute xBRL-JSON link");
+  const html = fs.readFileSync(P("index.html"), "utf8"), line = re => (html.match(re) || [""])[0];
+  const code = [line(/^const YM=.*$/m), line(/^const YF1=.*$/m), html.slice(html.indexOf("function merge(){"), html.indexOf("/* ---------- technicals"))].join("\n");
+  const ctx = vm.createContext({ Math, Date, Object, Array, Number, isFinite, sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], S: null });
+  let A1 = null, A2 = null, e = null;
+  try { vm.runInContext(code, ctx);
+    ctx.S = { cur: "EUR", esef: { cur: "EUR", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; A1 = vm.runInContext("merge()", ctx).A;
+    ctx.S = { cur: "EUR", esef: { cur: "USD", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }] } }; A2 = vm.runInContext("merge()", ctx).A; } catch (x) { e = x.message; }
+  ok(!e && A1 && A1.at(-1).rev === 105 && A1.at(-1).ni === 10 && A1.length === 3 && A2.length === 1 && A2[0].rev === 999, `merge(): ESEF years before Yahoo's when the currency matches the listing, ignored otherwise${e ? ": " + e : ""}`);
 }
 
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
