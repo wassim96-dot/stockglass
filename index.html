@@ -793,6 +793,27 @@ async function nasdaqTask(sym,g){
   if(m1)t=new Date(+m1[3],+m1[1]-1,+m1[2]).getTime();else if(m2)t=Date.parse(m2[1].replace(".",""));
   if(isN(t))S.nextEarn={t,confirmed:!/estimat|project|expect/i.test(tx)}}catch(e){}soon()}
 
+/* ---------- Nasdaq statements (11 Dec 2026): last 4 fiscal years of income statement, balance sheet and cash flow (thousands of
+   dollars). Fills what SEC (refused from cloud servers: "Request Rate Threshold Exceeded") and Yahoo (no revenue/EPS without a sign-in)
+   leave empty; SEC wins wherever it answers. US listings only. ---------- */
+const NDF={inc:{"total revenue":"rev","gross profit":"gross","operating income":"op","interest expense":"int","earnings before tax":"pretax","income tax":"tax","net income":"ni","sales, general and admin.":"sga"},
+ bal:{"cash and cash equivalents":"cash","short-term investments":"sti","net receivables":"recv","inventory":"inv","total current assets":"ca","fixed assets":"ppe","total assets":"assets",
+  "short-term debt / current portion of long-term debt":"std","total current liabilities":"cl","long-term debt":"ltd","retained earnings":"ret","total equity":"equity"},
+ cf:{"depreciation":"dep","net cash flow-operating":"ocf","capital expenditures":"capex"}};
+function parseNdFin(d){const by={},T={inc:d.incomeStatementTable,bal:d.balanceSheetTable,cf:d.cashFlowTable};
+ const dt=s=>{const m=String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`:null};
+ for(const t in T){const tb=T[t];if(!tb||!tb.headers||!Array.isArray(tb.rows))continue;
+  const cols=Object.keys(tb.headers).filter(k=>k!=="value1").map(k=>[k,dt(tb.headers[k])]).filter(c=>c[1]);
+  for(const r of tb.rows){const f=NDF[t][String(r.value1||"").toLowerCase().replace(/\s+/g," ").trim()];if(!f)continue;
+   for(const[k,end]of cols){const v=nn(r[k]);if(v!=null)((by[end]=by[end]||{end})[f]=v*1e3)}}}
+ return Object.values(by).map(x=>{if(x.std!=null||x.ltd!=null)x.debt=(x.std||0)+(x.ltd||0);if(x.cash!=null&&x.sti!=null)x.cash+=x.sti;delete x.std;delete x.ltd;delete x.sti;return x})
+  .filter(x=>x.rev!=null||x.ni!=null).sort((a,b)=>a.end<b.end?-1:1)}
+async function ndFinTask(sym,g){
+ if(/[.^=]/.test(sym)){stat("ndfin").className="st nf";return}
+ try{const d=await cached("ndf1_"+sym,12*36e5,async()=>{const{j,via}=await race(`https://api.nasdaq.com/api/company/${sym}/financials?frequency=1`,j=>j&&j.data&&j.data.incomeStatementTable&&Array.isArray(j.data.incomeStatementTable.rows),{t:12000});
+   const a=parseNdFin(j.data);if(!a.length)throw Error("empty");return{a,via}});
+  if(g!==S.gen)return;S.ndf=d.a;S.via.ndfin=d.via;stat("ndfin").className="st ok"}catch(e){if(g===S.gen)stat("ndfin").className="st nf"}soon()}
+
 /* ---------- Yahoo analyst data (10 Dec 2026): quoteSummary needs Yahoo's cookie + crumb, which only the own relay (relay/worker.js) adds.
    European listings get consensus EPS, its 7/30/60/90-day trend (revisions), the mean target, the last two EPS surprises and the next
    earnings date; US stocks use it only to fill what Nasdaq did not give. Source: Yahoo (S&P Global consensus). ---------- */
@@ -871,12 +892,14 @@ async function wikiTask(g){
 function merge(){
  const yf=S.yf||{},ya=n=>yf["annual"+n]||[],yq=n=>yf["quarterly"+n]||[],rows={},row=y=>rows[y]||(rows[y]={});
  (S.sec?S.sec.annual:[]).forEach(r=>Object.assign(row(r.end.slice(0,4)),r));
+ (S.ndf||[]).forEach(r=>{const o=row(r.end.slice(0,4));o.end=o.end||r.end;for(const k in r)if(k!=="end"&&o[k]==null)o[k]=r[k]});   // Nasdaq fills SEC's gaps
  for(const f in YM)ya(YM[f]).forEach(p=>{const o=row(p.end.slice(0,4));o.end=o.end||p.end;if(o[f]==null||YF1.includes(f))o[f]=p.v});
  const A=Object.values(rows).filter(x=>x.end&&(x.rev!=null||x.ni!=null)).sort((a,b)=>a.end<b.end?-1:1);
  A.forEach(x=>{if(x.capex!=null)x.capex=-Math.abs(x.capex);if(x.div!=null)x.div=-Math.abs(x.div);if(x.buy!=null)x.buy=-Math.abs(x.buy);if(x.int!=null)x.int=Math.abs(x.int);
   if(x.ocf!=null&&x.capex!=null){const r=x.ocf+x.capex;if(x.fcf==null||Math.abs(x.fcf-r)>.05*Math.abs(r))x.fcf=r}if(x.ebitda==null&&x.op!=null&&x.dep!=null)x.ebitda=x.op+Math.abs(x.dep);
   /* EPS missing for the year (filer tagged it once, with a custom tag or per share class): net income / diluted weighted shares, flagged as computed */
-  if(x.eps==null&&x.ni!=null&&x.dsh>0){x.eps=x.ni/x.dsh;x.epsC=1}});
+  if(x.eps==null&&x.ni!=null&&x.dsh>0){x.eps=x.ni/x.dsh;x.epsC=1}
+  else if(x.eps==null&&x.ni!=null&&x.shares>0){x.eps=x.ni/x.shares;x.epsC=2}});   // no weighted shares (Nasdaq/Yahoo years): shares at year end
  const T={},B={},q=yq("TotalRevenue");
  if(q.length>=4){const l=q.slice(-4),sp=(new Date(last(l).end)-new Date(l[0].end))/864e5;
   if(sp>240&&sp<300)T.end=last(l).end;
@@ -1040,7 +1063,7 @@ function calc(){
  set("de",eq>0&&debt!=null?debt/eq*100:null,eq<=0&&debt>0?{dd:"neg. equity",force:0}:{});
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&cl>0?(ca-inv)/cl:null);
  const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC;
- eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)"}:{});
+ eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)"}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
  if(fe==null&&eps>0&&px&&!S.clsWarn){const e5=V.epsCagr5.v,gr=e5!=null?clamp(e5,-10,25):6;fe=px/(eps*(1+gr/100));fs="model: trailing EPS × historical growth"}
  set("peFwd",fe,{src:fs});
@@ -1636,10 +1659,10 @@ function chart(){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
- $("srcs").innerHTML=[["sec","SEC EDGAR"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
+ Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,ndf:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
- await Promise.allSettled([secTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
+ await Promise.allSettled([secTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
  await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}
  if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wkTask(sym,g)])}
