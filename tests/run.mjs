@@ -253,6 +253,36 @@ section("Coverage gate");
   ok(/Withheld: \$\{S\.gate\.reasons\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?"Insufficient data"/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
 }
 
+// 4b8. Statements: one provider per statement and year (N05), cross-source conflicts (N06), statement currency (C04). Audit PR 5–6, 11 Dec 2026.
+section("Statements: providers, conflicts, currency");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  const code = [line("const YM="), line("const YF1="), IX.slice(IX.indexOf("function merge(){"), IX.indexOf("/* ---------- technicals"))].join("\n");
+  const ctx = vm.createContext({ S: {}, last: x => x[x.length - 1], sum: x => x.reduce((p, q) => p + q, 0), isN: v => typeof v === "number" && isFinite(v) });
+  let e = null; try { vm.runInContext(code, ctx); } catch (x) { e = x.message; }
+  const run = S => { ctx.S = S; return vm.runInContext("merge()", ctx); };
+  let r1, r2, r3, r4, r5, c1;
+  if (!e) try {
+    // TotalEnergies-like: SEC revenue 201.2 bn, Nasdaq 182.3 bn (excise taxes); SEC has no gross profit, Nasdaq has
+    r1 = run({ cur: "USD", sec: { annual: [{ end: "2025-12-31", rev: 201.2e9, ni: 15e9, op: 20e9, assets: 280e9, equity: 120e9 }] }, ndf: [{ end: "2025-12-31", rev: 182.3e9, gross: 60e9, ni: 15.1e9, op: 20.1e9 }] });
+    c1 = ctx.S.conflicts;
+    // the two agree on revenue within 2%: Nasdaq fills the missing gross profit
+    r2 = run({ cur: "USD", sec: { annual: [{ end: "2025-12-31", rev: 200e9, ni: 15e9 }] }, ndf: [{ end: "2025-12-31", rev: 201e9, gross: 60e9, ni: 15e9 }] });
+    // operating income of opposite sign (TotalEnergies 2020: −6.3 bn vs +42.4 bn)
+    r3 = run({ cur: "USD", sec: { annual: [{ end: "2020-12-31", rev: 140e9, op: -6.315e9, ni: -7.2e9 }] }, ndf: [{ end: "2020-12-31", rev: 140.5e9, op: 42.4e9, ni: -7.2e9 }] });
+    // Yahoo statements in TWD, quote in USD: left out without a rate, converted with one (share counts unchanged)
+    const yf = { annualTotalRevenue: [{ end: "2025-12-31", v: 3.8e12 }], annualNetIncome: [{ end: "2025-12-31", v: 1.7e12 }], annualOrdinarySharesNumber: [{ end: "2025-12-31", v: 2.59e10 }] };
+    r4 = run({ cur: "USD", yfCur: "TWD", yf });
+    r5 = run({ cur: "USD", yfCur: "TWD", yf, fx: { from: "TWD", to: "USD", rate: .031, date: "2026-12-10" } });
+  } catch (x) { e = x.message; }
+  const y = r => r && r.A.at(-1);
+  ok(!e && y(r1) && y(r1).rev == null && y(r1).gross == null && Array.isArray(c1) && c1.some(c => c.f === "rev" && c.a[0] === "SEC" && c.b[0] === "Nasdaq"), `N05/N06: revenues 10% apart → revenue left empty as a conflict, and no gross profit borrowed from the other definition${e ? ": " + e : ""}`);
+  ok(!e && y(r2) && y(r2).rev === 200e9 && y(r2).gross === 60e9 && y(r2)._src?.income === "SEC", "N05: a source that agrees on revenue within 2% fills the missing field; the statement keeps its provider");
+  ok(!e && y(r3) && y(r3).op == null && y(r3).rev === 140e9 && y(r3).ni === -7.2e9, "N06: operating income −6.3 bn vs +42.4 bn → left empty (conflict), the agreeing fields kept");
+  ok(!e && r4 && r4.A.length === 0 && y(r5) && Math.abs(y(r5).rev - 3.8e12 * .031) < 1 && y(r5).shares === 2.59e10, "C04: statements in another currency are left out without a dated rate, converted with one (share counts unchanged)");
+  ok(/async function fxTask\(g\)/.test(IX) && /await fxTask\(g\);/.test(IX) && /S\.yfCur=Object\.entries\(cc\)/.test(IX), "C04: Yahoo's statement currency is read and a dated exchange rate fetched before scoring");
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
@@ -410,7 +440,7 @@ section("ESEF statements");
   const ctx = vm.createContext({ Math, Date, Object, Array, Number, isFinite, sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], S: null });
   let A1 = null, A2 = null, e = null;
   try { vm.runInContext(code, ctx);
-    ctx.S = { cur: "EUR", esef: { cur: "EUR", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; A1 = vm.runInContext("merge()", ctx).A;
+    ctx.S = { cur: "EUR", esef: { cur: "EUR", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 104 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; A1 = vm.runInContext("merge()", ctx).A;
     ctx.S = { cur: "EUR", esef: { cur: "USD", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }] } }; A2 = vm.runInContext("merge()", ctx).A; } catch (x) { e = x.message; }
   ok(!e && A1 && A1.at(-1).rev === 105 && A1.at(-1).ni === 10 && A1.length === 3 && A2.length === 1 && A2[0].rev === 999, `merge(): ESEF years before Yahoo's when the currency matches the listing, ignored otherwise${e ? ": " + e : ""}`);
 }

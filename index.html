@@ -270,7 +270,7 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
  </section>
  <main id="main">
   <div id="left"><div id="grid"></div>
-   <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><ul>
+   <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><p class="src" id="stsrc" hidden></p><ul>
     <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings; a copy saved daily on this site from SEC's bulk file, public domain); European watchlist companies: their ESEF annual reports via filings.xbrl.org (XBRL International), then Yahoo; consensus estimates: Nasdaq.</li>
     <li>Market backdrop: VIX and VIX3M from Cboe's published index files (Yahoo fills days Cboe has not published yet), S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
@@ -802,7 +802,13 @@ async function divTask(sym,g){
   if(g!==S.gen)return;const e=j.chart.result[0].events;S.divs=e&&e.dividends?Object.values(e.dividends).map(d=>({t:d.date*1e3,a:d.amount})).sort((a,b)=>a.t-b.t):[]}catch(e){}soon()}
 async function fundTask(sym,g){
  try{const{j}=await cached("yf5_"+sym,6*36e5,()=>race(yTS(sym),j=>j.timeseries&&j.timeseries.result));
-  if(g!==S.gen)return;S.yfT=Date.now();const o={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate)m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});S.yf=o}catch(e){}soon()}
+  if(g!==S.gen)return;S.yfT=Date.now();const o={},cc={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate){m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw};if(x.currencyCode&&!NOFX.has(t.replace(/^(annual|quarterly)/,"")))cc[x.currencyCode]=(cc[x.currencyCode]||0)+1}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});
+  S.yf=o;S.yfCur=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||null}catch(e){}soon()}   /* (C04) statement currency = the code on Yahoo's money figures */
+/* exchange rate for statements reported in another currency than the quote (C04): Yahoo's XXXYYY=X daily close, dated */
+async function fxTask(g){const qc=pence(S.cur)?"GBP":S.cur,fc=S.yfCur;if(!fc||fc===qc)return;
+ try{const pair=fc+qc+"=X",{j}=await cached("fx_"+pair,6*36e5,()=>race(yCh(pair,"5d","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta));
+  if(g!==S.gen)return;const r=j.chart.result[0],c=(r.indicators.quote[0].close||[]),ts=r.timestamp||[];let i=c.length-1;while(i>=0&&!isN(c[i]))i--;
+  const v=i>=0?c[i]:r.meta.regularMarketPrice;if(isN(v)&&v>0)S.fx={from:fc,to:qc,rate:v,date:new Date((ts[i]||r.meta.regularMarketTime)*1e3).toISOString().slice(0,10)}}catch(e){}}
 
 /* ---------- Yahoo profile: sector and industry for every listing (Nasdaq covers US stocks only).
    Needed to recognise banks and insurers, whose cash-flow and debt ratios are not meaningful. ---------- */
@@ -935,11 +941,16 @@ async function wikiTask(g){
 
 /* ---------- merge SEC + Yahoo ---------- */
 function merge(){
- const yf=S.yf||{},ya=n=>yf["annual"+n]||[],yq=n=>yf["quarterly"+n]||[],rows={},row=y=>rows[y]||(rows[y]={});
- (S.sec?S.sec.annual:[]).forEach(r=>Object.assign(row(r.end.slice(0,4)),r));
- (S.ndf||[]).forEach(r=>{const o=row(r.end.slice(0,4));o.end=o.end||r.end;for(const k in r)if(k!=="end"&&o[k]==null)o[k]=r[k]});   // Nasdaq fills SEC's gaps
- if(S.esef&&S.esef.cur&&S.esef.cur===S.cur)S.esef.annual.forEach(r=>{const o=row(r.end.slice(0,4));o.end=o.end||r.end;for(const k in r)if(k!=="end"&&o[k]==null)o[k]=r[k]});   // ESEF annual reports (Europe), before Yahoo
- for(const f in YM)ya(YM[f]).forEach(p=>{const o=row(p.end.slice(0,4));o.end=o.end||p.end;if(o[f]==null||YF1.includes(f))o[f]=p.v});
+ const yf=S.yf||{},qc=S.cur==="GBp"||S.cur==="GBX"?"GBP":S.cur,yr=fxRate(S.yfCur||qc,qc),
+  ya=n=>yr==null?[]:(yf["annual"+n]||[]).map(p=>({end:p.end,v:NOFX.has(n)?p.v:p.v*yr})),yq=n=>yr==null?[]:(yf["quarterly"+n]||[]).map(p=>({end:p.end,v:NOFX.has(n)?p.v:p.v*yr}));
+ /* 11 Dec 2026 (audit C04): every source carries its statement currency; a source in another currency than the quote is converted at a dated
+    rate (fxTask, Yahoo XXXYYY=X close) or left out, never mixed (TSMC: TWD statements, USD quote). SEC facts here are read in USD only;
+    Nasdaq's tables are in US dollars; ESEF reports are used only in the listing's currency. */
+ const yby={};for(const f in YM)ya(YM[f]).forEach(p=>{const o=yby[p.end.slice(0,4)]||(yby[p.end.slice(0,4)]={end:p.end});o[f]=p.v});
+ const SRC=[["SEC",S.sec?S.sec.annual:[]],["Nasdaq",S.ndf||[]],["ESEF",S.esef&&S.esef.cur&&S.esef.cur===S.cur?S.esef.annual:[]],["Yahoo",Object.values(yby)]]
+  .map(([n,a])=>{const by={};a.forEach(r=>{if(r&&r.end)by[r.end.slice(0,4)]=r});return{n,by}});
+ S.curNote=S.yfCur&&S.yfCur!==qc&&(S.yf&&Object.keys(S.yf).length)?(yr!=null?`Yahoo figures in ${S.yfCur} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${S.fx.date})`:`Yahoo figures are in ${S.yfCur}, the quote in ${qc}: no exchange rate, so they are left out`):null;
+ const{rows,conflicts}=stmtMerge(SRC);S.conflicts=conflicts;S.stmtSrc=rows;
  const A=Object.values(rows).filter(x=>x.end&&(x.rev!=null||x.ni!=null)).sort((a,b)=>a.end<b.end?-1:1);
  A.forEach(x=>{if(x.capex!=null)x.capex=-Math.abs(x.capex);if(x.div!=null)x.div=-Math.abs(x.div);if(x.buy!=null)x.buy=-Math.abs(x.buy);if(x.int!=null)x.int=Math.abs(x.int);
   if(x.ocf!=null&&x.capex!=null){const r=x.ocf+x.capex;if(x.fcf==null||Math.abs(x.fcf-r)>.05*Math.abs(r))x.fcf=r}if(x.ebitda==null&&x.op!=null&&x.dep!=null)x.ebitda=x.op+Math.abs(x.dep);
@@ -957,6 +968,36 @@ function merge(){
    if(T.eps==null&&T.ni!=null){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0&&z.end===T.end){T.eps=T.ni/z.v;T.epsC=1}}}}
  [["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].forEach(([f,n])=>{const z=last(yq(n));if(z)B[f]=z.v});
  return{A,T,B}}
+
+/* ---------- statements: one provider per statement and year (11 Dec 2026, audit N05/N06; same rule in the skill's build_input.py) ----------
+   For each fiscal year and statement (income, balance sheet, cash flow, and Yahoo's debt / cash / interest / EBITDA group) the first source
+   that has the statement's anchor (revenue, total assets, operating cash flow) supplies the whole statement. Another source may fill a field
+   it lacks only when the two agree on the anchor within 2% (same definitions). Before, each field could come from a different provider
+   (TotalEnergies: revenue with excise taxes from one, gross profit without from another).
+   Reconciliation: revenue, operating profit, net income, equity, operating cash flow and capex are compared with every other source of the
+   same year; a gap above 5% (and above 1% of revenue) is a conflict: the field is left empty and listed in Sources & method
+   (TotalEnergies 2020 operating income: −6.3 bn in the 20-F vs +42.4 bn elsewhere). */
+const ST_G=[["income",["rev","gross","op","pretax","tax","ni","eps","dsh","sga","dep"],["rev","ni"],["rev","op","ni"]],
+ ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares"],["assets","equity"],["equity"]],
+ ["cash flow",["ocf","capex","div","buy","iss","fcf"],["ocf"],["ocf","capex"]],
+ ["debt & cash",["debt","cash","int","ebitda"],[],[]]],ST_ORDER={"debt & cash":["Yahoo","SEC","Nasdaq","ESEF"]};
+const NOFX=new Set(["OrdinarySharesNumber","DilutedAverageShares"]);
+function fxRate(from,to){if(!from||from===to)return 1;return S.fx&&S.fx.from===from&&S.fx.to===to&&isN(S.fx.rate)?S.fx.rate:null}
+function stmtMerge(SRC){
+ const rows={},conflicts=[],years=new Set();SRC.forEach(s=>Object.keys(s.by).forEach(y=>years.add(y)));
+ const mag=(f,v)=>["capex","div","buy","int"].includes(f)?Math.abs(v):v;
+ for(const y of years){const o=rows[y]={end:null,_src:{}};
+  for(const[g,F,anc,rec]of ST_G){
+   const ord=(ST_ORDER[g]||["SEC","Nasdaq","ESEF","Yahoo"]).map(n=>SRC.find(s=>s.n===n)).filter(s=>s&&s.by[y]);
+   const has=(s,fs)=>fs.some(f=>s.by[y][f]!=null),A0=anc.find(f=>ord.some(s=>s.by[y][f]!=null));
+   const prim=ord.find(s=>A0?s.by[y][A0]!=null:has(s,F));if(!prim)continue;
+   const P=prim.by[y];o.end=o.end||P.end;o._src[g]=prim.n;F.forEach(f=>{if(P[f]!=null)o[f]=P[f]});
+   for(const s of ord){if(s===prim)continue;const Q=s.by[y];
+    const same=A0&&P[A0]!=null&&Q[A0]!=null&&Math.abs(Q[A0]/P[A0]-1)<=.02;   /* share counts carry no accounting definition: they may fill from any source */
+    F.forEach(f=>{if(o[f]==null&&Q[f]!=null&&(same||f==="shares"||f==="dsh"))o[f]=Q[f]});
+    for(const f of rec){if(P[f]==null||Q[f]==null||o[f]==null)continue;const a=mag(f,P[f]),b=mag(f,Q[f]),d=Math.abs(a-b),rv=Math.abs(P.rev??Q.rev??0);
+     if(d>.05*Math.max(Math.abs(a),Math.abs(b))&&(!rv||d>.01*rv)){conflicts.push({y,f,a:[prim.n,P[f]],b:[s.n,Q[f]]});o[f]=null}}}}}
+ return{rows,conflicts}}
 
 /* ---------- technicals ---------- */
 const ema=(a,n)=>{const o=new Array(a.length).fill(null);if(a.length<n)return o;let s=sum(a.slice(0,n))/n;o[n-1]=s;const k=2/(n+1);for(let i=n;i<a.length;i++){s=a[i]*k+s*(1-k);o[i]=s}return o};
@@ -1663,6 +1704,12 @@ function render(){try{renderRegime()}catch(e){}
   $("bars").innerHTML=GR.filter(([k])=>!(lv&&k==="tech")).map(([k,n])=>br(k==="ltvol"?"Volatility":n.split(" ")[0],(S.groups[k]||{}).s)).join("")
    +(lv?`<p class="bst" data-k="st_scores">Short-term scores</p>`+br("Technicals",S.tech!=null?S.tech:(S.groups.tech||{}).sT)+br("Minervini",S.mchk):"")}
  $("srcs").querySelectorAll(".st").forEach(e=>{const k=e.dataset.k;e.title=e.classList.contains("ok")?"loaded"+(S.via[k]?" via "+S.via[k]:""):""});
+ /* (N05/N06/C04) which provider gave each statement of the latest year, conflicts left empty, currency conversion */
+ {const L=S.F&&last(S.F.A),FN={rev:"revenue",op:"operating profit",ni:"net income",equity:"equity",ocf:"operating cash flow",capex:"capex"},bn=v=>(Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m"),t=[];
+  if(L&&L._src)t.push(`Statements ${L.end.slice(0,4)}: `+Object.entries(L._src).map(([g,n])=>g+" "+n).join(", ")+" (one provider per statement and year).");
+  if(S.conflicts&&S.conflicts.length)t.push("Conflicts over 5% between sources, left empty: "+S.conflicts.slice(-4).map(c=>`${c.y} ${FN[c.f]||c.f} ${c.a[0]} ${bn(c.a[1])} vs ${c.b[0]} ${bn(c.b[1])}`).join("; ")+(S.conflicts.length>4?` (+${S.conflicts.length-4} more)`:"")+".");
+  if(S.curNote)t.push(S.curNote+".");
+  const el=$("stsrc");el.textContent=t.join(" ");el.hidden=!t.length}
  chart();
 }
 /* Long-term volatility card: key line (3-year volatility vs the sector fund, worst fall) with its time tag, and under each row the
@@ -1760,10 +1807,11 @@ function chart(){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
+ await fxTask(g);   // (C04) after the quote currency and Yahoo's statement currency are known
  await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}
  if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wkTask(sym,g)])}
@@ -1793,7 +1841,7 @@ function snap(){
   lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,entry_missing:S.tt.full.entryMissing}:null,
-  groups:g,metrics:m,coverage:S.cov||null,filing_check:S.fil&&S.fil.lab||null,
+  groups:g,metrics:m,coverage:S.cov||null,conflicts:S.conflicts&&S.conflicts.length?S.conflicts:undefined,fx_note:S.curNote||undefined,filing_check:S.fil&&S.fil.lab||null,
   next_earnings:S.nextEarn?{date:new Date(S.nextEarn.t).toISOString().slice(0,10),confirmed:S.nextEarn.confirmed}:null,
   fund:Q?{family:Q.fam||null,category:Q.cat||null,source:Q.src,top_holdings:(Q.hold||[]).slice(0,10).map(h=>({s:h.s,n:h.n,w:r2(h.w)})),sectors:(Q.sect||[]).slice(0,6).map(x=>({k:x.k,w:r2(x.w,1)}))}:null,
   expectations:S.xp||null,sources:S.via||{},
