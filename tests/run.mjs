@@ -231,6 +231,28 @@ section("EPS and trailing 12 months");
     "SEC statements: per-share and share-count quarters are never year-to-date differences (Q4 shares were year − 9 months)");
 }
 
+// 4b7. Coverage gate (audit PR 4, 11 Dec 2026): no long-term score on too little evidence (C02); weighted indicators only.
+section("Coverage gate");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  let e = null, GC = null;
+  try {
+    const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+    const a = IX.indexOf("function gateCore("), b = IX.indexOf("\n}", IX.indexOf("return{ok:", a));
+    GC = vm.runInNewContext(line("const MIN_COV=") + ";" + line("const GATE=") + ";" + IX.slice(a, IX.indexOf("function ltGate(", a)) + ";gateCore", {});
+  } catch (x) { e = x.message; }
+  const LW = { growth: 8, profit: 21, health: 9, value: 22, quality: 14, div: 3, ltvol: 7.5, tech: 0, mkt: 9.2 };
+  const G = (c, ex = {}) => Object.fromEntries(Object.keys(LW).map(k => [k, { cov: ex[k] ?? c, tw: k in (ex.na || {}) ? 0 : 1, name: k }]));
+  const r = (c, wn = 30, ex) => GC ? GC(G(c, ex), LW, wn, "equity") : null;
+  ok(!e && [.1, .3, .5].every(c => r(c).ok === false) && r(.7).ok === true, `gateCore: sparse coverage 10% / 30% / 50% withheld, 70% published${e ? ": " + e : ""}`);
+  ok(!e && r(1, 30, { profit: .45 }).ok === false && r(1, 30, { profit: .45 }).reasons.some(x => /too little data in profit/.test(x)), "gateCore: a core group (profitability) under half its weight withholds the score, and says why");
+  ok(!e && r(1, 30, { health: 0, na: { health: 1 } }).ok === true && r(1, 30, { health: 0 }).ok === false, "gateCore: a group whose indicators are all n/a (bank leverage ratios) does not count as missing; an empty one does");
+  ok(!e && r(1, 11).ok === false && r(1, 12).ok === true && GC(G(1), LW, 10, "fund").ok === true && GC(G(1), LW, 8, "crypto").ok === true, "gateCore: at least 12 weighted indicators (funds 10, crypto 8)");
+  ok(/wn=REG\.filter\(m=>V\[m\.k\]&&V\[m\.k\]\.s==="ok"&&WE\[m\.k\]&&WE\[m\.k\]\[0\]>0\)/.test(IX), "ltGate counts only indicators with a long-term weight (weight-0 context lines used to count toward the 12)");
+  ok((IX.match(/S\.score=ws&&S\.gate\.ok\?/g) || []).length === 2 && !/S\.score=ws&&ok>=(8|12)\?/.test(IX), "both score paths (stocks; funds, indices, crypto) publish a long-term score only through the gate");
+  ok(/Withheld: \$\{S\.gate\.reasons\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?"Insufficient data"/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
@@ -544,6 +566,9 @@ section("watchlist review");
     ok(mcs === n && more === n, `one mini card with a "Full analysis" button per ticker (${mcs} cards, ${more} buttons, ${n} tickers)`);
     ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
        "review layout (5 Dec 2026): search + sector filter (one name per sector), mini cards with dd/mm/yyyy dates with three dated prices, folded market cards, no big cards or horizon sections");
+    const C = rj.coverage;
+    ok(C && C.stocks > 0 && Array.isArray(C.withheld) && Array.isArray(C.most_missing) && C.most_missing.every(([l, p]) => typeof l === "string" && p > 0 && p <= 100)
+       && html.includes(">Data coverage<") && /stocks have a long-term score/.test(html), "audit N03: the review reports scores withheld by the coverage gate and the scored indicators missing most often");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }
