@@ -671,6 +671,7 @@ const dDiff=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
 const CIKP={};
 /* saved SEC files on this site (data/edgar/, sec-statements.yml, daily from SEC's bulk file): read first, SEC live only as a fallback */
 async function siteJSON(p,ok){const r=await fetch(p,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(ok&&!ok(j))throw Error("shape");return{j,via:"SEC EDGAR (copy saved daily on this site)"}}
+const SAVED={};const savedAt=p=>SAVED[p]||(SAVED[p]=fetch(p,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>j&&(j.facts&&j.facts.updated||j.updated)||null).catch(()=>null));
 let TICK=null;const tickMap=()=>TICK||(TICK=siteJSON("data/edgar/tickers.json",j=>j&&typeof j==="object"&&j.AAPL).then(x=>x.j).catch(e=>{TICK=null;throw e}));
 function cikOf(sym){if(CIKP[sym])return CIKP[sym];
  CIKP[sym]=(async()=>{let cik=read("sg_cik_"+sym,null);if(cik)return cik;
@@ -695,7 +696,7 @@ const STD_NS=new Set(["us-gaap","ifrs-full","dei","srt","invest"]),OWN_REV=/^(To
 const ownRev=F=>Object.keys(F).filter(t=>!STD_NS.has(t)).flatMap(t=>Object.keys(F[t]||{}).filter(c=>OWN_REV.test(c)).sort((a,b)=>a.length-b.length).map(c=>F[t][c]));
 async function secTask(sym,g){
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
- try{const d=await cached("sec6_"+sym,12*36e5,async()=>{
+ try{const d=await cached("sec7_"+sym,12*36e5,async()=>{
    const cik=await cikOf(sym);
    const{j,via}=await siteJSON(`data/edgar/facts/CIK${cik}.json`,j=>j&&j.facts).catch(()=>race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000}));
    const us=j.facts["us-gaap"]||{},ifr=j.facts["ifrs-full"]||{},by={};
@@ -708,7 +709,8 @@ async function secTask(sym,g){
    const ro={};(((us.RevenueRemainingPerformanceObligation||{}).units||{}).USD||[]).forEach(e=>{if(e.end&&e.val!=null&&(!ro[e.end]||(e.filed||"")>(ro[e.end].filed||"")))ro[e.end]=e});
    const rs=Object.values(ro).sort((a,b)=>a.end<b.end?-1:1);let rpo=null;
    if(rs.length){const L=last(rs),pv=rs.filter(e=>{const k=dDiff(L.end,e.end);return k>330&&k<400}).pop();rpo={v:L.val,end:L.end,yoy:pv&&pv.val>0?(L.val/pv.val-1)*100:null}}
-   return{annual,shares:sh?sh.val:null,name:j.entityName,rpo,via}});
+   const saved=/saved daily/.test(via)?await savedAt("data/edgar/index.json"):null;
+   return{annual,shares:sh?sh.val:null,name:j.entityName,rpo,via,saved,fetched:Date.now()}});
   if(g!==S.gen)return;S.sec=d;S.via.sec=d.via;if(!S.name)S.name=d.name;stat("sec").className="st ok"}
  catch(e){if(g===S.gen)stat("sec").className="st nf"}soon()}
 
@@ -719,7 +721,7 @@ async function esefTask(sym,g){
  if(!/\.[A-Z]{1,2}$/.test(sym))return;addStat("esef","ESEF reports");
  try{const r=await fetch(`data/esef/${encodeURIComponent(sym)}.json`,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();
   if(!j||!Array.isArray(j.annual)||!j.annual.length)throw Error("empty");
-  if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
+  if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity,saved:await savedAt("data/esef/index.json")};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
  catch(e){if(g===S.gen&&stat("esef"))stat("esef").className="st nf"}soon()}
 
 /* ---------- SEC filing check (context, not scored): were the last three reports filed on time? ---------- */
@@ -775,7 +777,7 @@ async function divTask(sym,g){
   if(g!==S.gen)return;const e=j.chart.result[0].events;S.divs=e&&e.dividends?Object.values(e.dividends).map(d=>({t:d.date*1e3,a:d.amount})).sort((a,b)=>a.t-b.t):[]}catch(e){}soon()}
 async function fundTask(sym,g){
  try{const{j}=await cached("yf5_"+sym,6*36e5,()=>race(yTS(sym),j=>j.timeseries&&j.timeseries.result));
-  if(g!==S.gen)return;const o={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate)m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});S.yf=o}catch(e){}soon()}
+  if(g!==S.gen)return;S.yfT=Date.now();const o={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate)m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});S.yf=o}catch(e){}soon()}
 
 /* ---------- Yahoo profile: sector and industry for every listing (Nasdaq covers US stocks only).
    Needed to recognise banks and insurers, whose cash-flow and debt ratios are not meaningful. ---------- */
@@ -830,7 +832,7 @@ async function ndFinTask(sym,g){
  if(/[.^=]/.test(sym)){stat("ndfin").className="st nf";return}
  try{const d=await cached("ndf1_"+sym,12*36e5,async()=>{const{j,via}=await race(`https://api.nasdaq.com/api/company/${sym}/financials?frequency=1`,j=>j&&j.data&&j.data.incomeStatementTable&&Array.isArray(j.data.incomeStatementTable.rows),{t:12000});
    const a=parseNdFin(j.data);if(!a.length)throw Error("empty");return{a,via}});
-  if(g!==S.gen)return;S.ndf=d.a;S.via.ndfin=d.via;stat("ndfin").className="st ok"}catch(e){if(g===S.gen)stat("ndfin").className="st nf"}soon()}
+  if(g!==S.gen)return;S.ndf=d.a;S.ndfT=Date.now();S.via.ndfin=d.via;stat("ndfin").className="st ok"}catch(e){if(g===S.gen)stat("ndfin").className="st nf"}soon()}
 
 /* ---------- Yahoo analyst data (10 Dec 2026): quoteSummary needs Yahoo's cookie + crumb, which only the own relay (relay/worker.js) adds.
    European listings get consensus EPS, its 7/30/60/90-day trend (revisions), the mean target, the last two EPS surprises and the next
@@ -1552,7 +1554,7 @@ function render(){try{renderRegime()}catch(e){}
  {/* when each part was measured: the price (quote time), the indicators (computed now from it) and the statements */
   const mo=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{month:"short",year:"numeric"}),A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end;
   const fresh=S.qt&&Date.now()-S.qt<20*6e4;
-  $("asof").textContent=[S.qt?(fresh?"price live "+tClock(S.qt):"price of "+tWhen(S.qt)):null,"indicators computed "+tClock(Date.now()),
+  S.calcT=Date.now();$("asof").textContent=[S.qt?(fresh?"price live "+tClock(S.qt):"price of "+tWhen(S.qt)):null,"indicators computed "+tClock(Date.now()),
    fy?"statements: year to "+mo(fy)+(tt&&tt>fy?", last 12 months to "+mo(tt):""):null].filter(Boolean).join(" · ")}
  S.tt=trendTemplate();
  S.au=S.auIn?aurelionCheck({...S.auIn,above50:S.tt&&S.tt.ma&&S.tt.ma.p!=null&&S.tt.ma.s50!=null?S.tt.ma.p>S.tt.ma.s50:null,rising200:S.tt?S.tt.blocks[1][1]:null,
@@ -1632,16 +1634,23 @@ const IND_T={tech:"P",risk:"W",ltvol:"W",growth:"Fs",profit:"F",quality:"F",heal
 const IND_K={roe5:"Fs",divY:"PD",divCagr:"D",streak:"D",peFwd:"PE",upside:"PE",surprise:"E",beta:"W",adv:"P",idy:"U",ipe:"U",ipb:"U",impG:"PF"};
 function indTime(m){
  const code=IND_K[m.k]||IND_T[m.g]||"",mo=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{month:"short",year:"numeric"});
+ const day=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
  const A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end,fresh=S.qt&&Date.now()-S.qt<20*6e4,o=[];
+ // where the statements came from and whether they are a copy saved by a job or fetched live now
+ const fsrc=S.sec&&S.sec.annual&&S.sec.annual.length?(S.sec.saved?"SEC copy saved "+day(S.sec.saved):"SEC, fetched "+tClock(S.sec.fetched||Date.now()))
+  :S.esef&&S.esef.cur===S.cur?(S.esef.saved?"ESEF copy saved "+day(S.esef.saved):"ESEF report")
+  :S.ndf&&S.ndf.length?"Nasdaq, fetched "+tClock(S.ndfT||Date.now()):S.yfT?"Yahoo, fetched "+tClock(S.yfT):"";
+ const fs=t=>t+(fsrc?" ("+fsrc+")":"");
  for(const c of code.replace("Fs","S")){
-  if(c==="P"&&S.qt)o.push(fresh?"price "+tClock(S.qt):"price "+tWhen(S.qt));
+  if(c==="P"&&S.qt)o.push(fresh?"live price "+tClock(S.qt):"last price "+tWhen(S.qt));
   else if(c==="W"&&S.wk&&S.wk.length)o.push("weekly closes to "+fdClose(new Date(last(S.wk).t).toISOString().slice(0,10)));
-  else if(c==="F"&&fy)o.push(tt&&tt>fy?"12 m to "+mo(tt):"fiscal year "+mo(fy));
-  else if(c==="S"&&fy)o.push("years to "+mo(fy));
-  else if(c==="D"&&S.divs&&S.divs.length)o.push("dividends to "+fdClose(new Date(last(S.divs).t).toISOString().slice(0,10)));
-  else if(c==="E"&&S.anaT)o.push("consensus "+tClock(S.anaT));
-  else if(c==="U")o.push("fund data "+tClock(S.qt||Date.now()));
-  else if(c==="C"&&CR&&CR.updated)o.push("on-chain "+tComp(CR.updated));}
+  else if(c==="F"&&fy)o.push(fs(tt&&tt>fy?"12 m to "+mo(tt):"FY "+mo(fy)));
+  else if(c==="S"&&fy)o.push(fs("years to "+mo(fy)));
+  else if(c==="D"&&S.divs&&S.divs.length)o.push("last dividend "+fdClose(new Date(last(S.divs).t).toISOString().slice(0,10)));
+  else if(c==="E"&&S.anaT)o.push("consensus fetched "+tClock(S.anaT));
+  else if(c==="U")o.push("fund data fetched "+tClock(S.qt||Date.now()));
+  else if(c==="C"&&CR&&CR.updated)o.push("on-chain file "+tComp(CR.updated));}
+ if(o.length)o.push("calc "+tClock(S.calcT||Date.now()));
  return o.length?tsTag(...o).replace('class="ts"','class="ts it"'):""}
 function lvNote(k){const x=S.lv&&S.lv.m[k];if(!x||x.v==null)return"";
  return`<p class="md rx"><em class="cmp cx">vs sector:</em> ${x.ratio!=null?`sector ${x.sector.toFixed(0)}% · ratio ${x.ratio.toFixed(2)}× · level score ${x.abs.toFixed(1)}, vs sector ${x.rel.toFixed(1)}`:`level score ${x.abs.toFixed(1)}; no sector fund history, so the level alone counts`}</p>`}
