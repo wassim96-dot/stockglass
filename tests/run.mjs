@@ -182,12 +182,44 @@ section("batch server (scripts/run-watchlist.mjs)");
   }
 }
 
+// 6f. SEC statements API (sec-api/api/sec.js, Vercel): only three SEC files, trimmed, SEC User-Agent; the page tries it first for sec.gov
+section("SEC API");
+{
+  const api = await import(P("sec-api/api/sec.js"));
+  const seen = [], realFetch = globalThis.fetch;
+  const facts = { cik: 320193, entityName: "Apple Inc.", facts: {
+    "us-gaap": { Revenues: { label: "x", units: { USD: [
+      { start: "2025-09-28", end: "2026-09-26", val: 4e11, form: "10-K", filed: "2026-10-30", accn: "a", fy: 2026, fp: "FY", frame: "CY2026" },
+      { start: "2026-06-28", end: "2026-09-26", val: 1e11, form: "10-Q", filed: "2026-08-01" }] } },
+      OnlyQuarterly: { units: { USD: [{ end: "2026-06-27", val: 1, form: "10-Q", filed: "2026-08-01" }] } },
+      RevenueRemainingPerformanceObligation: { units: { USD: [{ end: "2026-06-27", val: 5, form: "10-Q", filed: "2026-08-01" }] } } },
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: "2026-10-17", val: 1.5e10, form: "10-K", filed: "2026-10-30" }, { end: "2026-07-18", val: 1.5e10, form: "10-Q", filed: "2026-08-01" }] } } },
+    aapl: { NetSales: { units: { USD: [{ start: "2025-09-28", end: "2026-09-26", val: 4e11, form: "10-K", filed: "2026-10-30" }] } } } } };
+  globalThis.fetch = async (u, o) => { seen.push([String(u), o && o.headers && o.headers["user-agent"]]);
+    return new Response(JSON.stringify(String(u).includes("companyfacts") ? facts : { cik: "320193", name: "Apple Inc.", category: "Large accelerated filer", filings: { recent: { form: ["10-K"], filingDate: ["2026-10-30"], reportDate: ["2026-09-26"], items: [""], accessionNumber: ["0000320193-26-000001"], primaryDocument: ["a.htm"] }, files: [{}] } }), { status: 200 }); };
+  const call = u => api.GET(new Request("https://x.vercel.app/api/sec?u=" + encodeURIComponent(u)));
+  try {
+    const bad = await call("https://data.sec.gov/api/xbrl/frames/x.json"), bad2 = await call("https://query1.finance.yahoo.com/v8/finance/chart/AAPL");
+    ok(bad.status === 400 && bad2.status === 400 && seen.length === 0, "SEC API: any other address → 400 without a request (not a general relay)");
+    const r = await call("https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"), j = await r.json();
+    ok(r.status === 200 && r.headers.get("access-control-allow-origin") === "*" && /s-maxage=\d+/.test(r.headers.get("cache-control")), "SEC API: 200 with CORS and a CDN cache time");
+    ok(/noreply\.github\.com/.test(seen[0][1]), "SEC API: SEC gets the \"name + e-mail\" User-Agent");
+    const rev = j.facts["us-gaap"].Revenues.units.USD;
+    ok(rev.length === 1 && rev[0].form === "10-K" && !("accn" in rev[0]) && rev[0].start === "2025-09-28", "SEC API: companyfacts keeps annual reports only, with start/end/val/form/filed");
+    ok(!j.facts["us-gaap"].OnlyQuarterly && j.facts["us-gaap"].RevenueRemainingPerformanceObligation && j.facts.dei.EntityCommonStockSharesOutstanding.units.shares.length === 2 && j.facts.aapl.NetSales, "SEC API: quarterly-only concepts dropped; RPO, share count (any form) and the company's own namespace kept");
+    const s2 = await (await call("https://data.sec.gov/submissions/CIK0000320193.json")).json();
+    ok(s2.category === "Large accelerated filer" && s2.filings.recent.accessionNumber.length === 1 && !s2.filings.files && !s2.filings.recent.primaryDocument, "SEC API: submissions keep the filing-check fields only");
+  } finally { globalThis.fetch = realFetch; }
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  ok(/const SEC_API="https:\/\/stockglass-sec\.vercel\.app\/api\/sec\?u=";/.test(IX) && /function race\(url,ok,o=\{\}\)\{if\(SEC_API&&/.test(IX), "index.html: sec.gov files go to the SEC API first, then the usual relays");
+}
+
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
 section("own relay");
 {
   const IX = fs.readFileSync(P("index.html"), "utf8");
   ok(/^const MY_PROXY="(https:\/\/[a-z0-9.-]+\.workers\.dev\/\?url=)?";$/m.test(IX), "index.html MY_PROXY is empty or a workers.dev address ending in ?url=");
-  ok(/function race\(url,ok,o=\{\}\)\{if\(!MY_PROXY\)return raceAll/.test(IX), "index.html race(): own relay first, public relays only as a backup");
+  ok(/function race\(url,ok,o=\{\}\)\{[^\n]*\n if\(!MY_PROXY\)return raceAll/.test(IX), "index.html race(): own relay first, public relays only as a backup");
   const out = execFileSync(process.execPath, ["--input-type=module", "-e",
     `import { OWN_RELAY, RELAYS } from ${JSON.stringify(P("scripts/lib/net.mjs"))}; console.log(OWN_RELAY + " " + RELAYS.own("https://query1.finance.yahoo.com/v8/finance/chart/MSFT?range=1d"));`],
     { env: { ...process.env, SG_RELAY: "https://r.example.workers.dev/?url=" } }).toString().trim();
