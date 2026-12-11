@@ -168,17 +168,31 @@ async function main() {
   let saved = 0, same = 0, failed = 0, more = false; const stale = [], left = [];
   const hasFile = s => fs.existsSync(path.join(OUT, `${s}.json`));
   for (const list of byCountry.values()) list.sort((a, b) => hasFile(a) - hasFile(b));   // companies without a file first
+  // many groups listed elsewhere are registered (and file) in the Netherlands: Airbus, Ferrari, Ferrovial, Stellantis…
+  if (!byCountry.has("NL") && [...byCountry.keys()].some(c => c !== "GB")) byCountry.set("NL", []);
+  const lists = new Map();   // country → { F, entities }, each list read once per run
+  const listOf = async cc => {
+    if (!lists.has(cc)) {
+      let F = null; try { F = await countryFilings(cc); } catch (e) { console.log(`${cc}: filings list failed (${e.message}); previous files kept`); }
+      const entities = F ? [...new Map(F.filter(f => f.name).map(f => [f.lei, { lei: f.lei, name: f.name }])).values()] : [];
+      if (F) console.log(`${cc}: ${F.length} filings, ${entities.length} companies`);
+      lists.set(cc, { F, entities });
+    }
+    return lists.get(cc);
+  };
+  const find = (sym, entities) => matchEntity(syms.get(sym), entities) || matchEntity([sym.split(".")[0]], entities, true);   // ticker root: whole name only (AIR ≠ Air Liquide)
   for (const [cc, list] of byCountry) {
     if (Date.now() - T0 > BUDGET_MS) { more = true; left.push(...list); continue; }
-    let F;
-    try { F = await countryFilings(cc); } catch (e) { console.log(`${cc}: filings list failed (${e.message}); previous files kept`); failed += list.length; continue; }
-    const entities = [...new Map(F.filter(f => f.name).map(f => [f.lei, { lei: f.lei, name: f.name }])).values()];
-    console.log(`${cc}: ${F.length} filings, ${entities.length} companies`);
+    const home = await listOf(cc);
+    if (!home.F) { failed += list.length; continue; }
     for (const sym of list) {
       if (Date.now() - T0 > BUDGET_MS) { more = true; left.push(sym); continue; }
-      const m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : (matchEntity(syms.get(sym), entities) || matchEntity([sym.split(".")[0]], entities, true));   // ticker root: whole name only (AIR ≠ Air Liquide)
+      let F = home.F, entities = home.entities;
+      let m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : find(sym, entities);
+      if (!m && cc !== "NL" && cc !== "GB") { const nl = await listOf("NL"); const x = nl.F && find(sym, nl.entities); if (x) { m = x; F = nl.F; console.log(`${sym}: found in the Netherlands`); } }
       if (!m) { unmatched.push(sym); continue; }
       // latest filing per period (amendments and language versions: the latest processed wins), newest MAX_FILINGS periods
+      if (m && !F.some(f => f.lei === m.lei) && cc !== "NL") { const nl = await listOf("NL"); if (nl.F && nl.F.some(f => f.lei === m.lei)) F = nl.F; }   // a manual LEI that files in NL
       const per = new Map(); for (const f of F.filter(f => f.lei === m.lei)) { const o = per.get(f.period_end); if (!o || f.added > o.added) per.set(f.period_end, f); }
       const fl = [...per.values()].sort((a, b) => a.period_end < b.period_end ? -1 : 1).slice(-MAX_FILINGS);
       if (!fl.length) { unmatched.push(sym); continue; }

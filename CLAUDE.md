@@ -59,7 +59,8 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `data/esef/index.json` lists matches (check them), `unmatched` and `stale` (latest report > ~2 years old there: file removed, not used).
   filings.xbrl.org is slow (list page 5–40 s, one report ~8 MB / ~12 s, tested 11 Dec 2026): a run stops starting companies after
   `ESEF_BUDGET_MIN` (24) minutes, prints `more=yes` and the workflow starts a follow-up run (only if it saved something). The ticker
-  root is matched only as a whole entity name (AIR ≠ Air Liquide).
+  root is matched only as a whole entity name (AIR ≠ Air Liquide). A name not found in the listing country is looked up in the
+  Netherlands (Airbus, Ferrari, Ferrovial file there).
 - Financial stress (11 Dec 2026, context only): market-regime.mjs adds `stress` to data/regime.json: `us` = FRED STLFSI4 (since 1993), `ea` = ECB CISS
   (`CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX`, since 1999); value, 4-week change, rank against the whole history (`pct`). Page: "Financial stress" section of the Market
   backdrop (glossary `fin_stress`, `stlfsi`, `ciss`; the skill's glossary copy needs the same keys).
