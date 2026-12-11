@@ -115,6 +115,20 @@ section("EPS fallback");
   ok(!e && L && Math.abs(L.eps - 800 / 92) < 1e-9 && L.epsC === 1 && P0.eps === 8 && !P0.epsC, `missing EPS = net income / diluted shares, flagged; reported EPS kept${e ? ": " + e : ""}`);
 }
 
+// 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
+section("SEC concept merge");
+{
+  const html = fs.readFileSync(P("index.html"), "utf8"), line = re => (html.match(re) || [""])[0];
+  const a = html.indexOf("function ser(facts,names,unit,dur){"), b = html.indexOf("/* revenue under the company's own XBRL namespace");
+  const ctx = vm.createContext({ Date, Object });
+  let r = null, e = null;
+  try { vm.runInContext([line(/^const DUR=.*$/m), html.slice(a, b)].join("\n"), ctx);
+    const yr = (y, v) => ({ start: `${y - 1}-07-01`, end: `${y}-06-30`, val: v, form: "10-K", filed: `${y}-08-10` });
+    ctx.F = { RevenueFromContractWithCustomerExcludingAssessedTax: { units: { USD: [yr(2019, 11)] } }, Revenues: { units: { USD: [yr(2023, 14), yr(2024, 14), yr(2025, 15), yr(2026, 16)] } } };
+    r = vm.runInContext('ser(F,["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues"],"USD",true)', ctx); } catch (x) { e = x.message; }
+  ok(!e && r && r.length === 5 && r.at(-1).v === 16 && r[0].v === 11, `recent years from a second concept are kept${e ? ": " + e : ""}`);
+}
+
 // 4c. index valuations job (scripts/index-pe.mjs): parse the Siblis answer, merge without losing saved points
 section("Index valuations");
 {
