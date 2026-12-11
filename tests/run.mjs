@@ -140,6 +140,37 @@ section("Nasdaq statements");
   ok(!e && y26 && Math.abs(y26.eps - 132175e6 / 1.5e10) < 1e-9 && y26.epsC === 2 && y26.fcf === 136056e6, "merge(): no EPS and no weighted shares → net income / year-end shares (flag 2); FCF = OCF − capex");
 }
 
+// 4b4. No invented numbers (audit PR 1, 11 Dec 2026): the page never fills a missing input with 0, an older year, a default or a model.
+// Static checks on the calculation code (full end-to-end parity fixtures come with PR 10), plus rfFor() run on dated yields.
+section("No invented numbers");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const bad = [
+    [/const va=t\.vol\|\|30/, "momentum: 30% volatility default (M17)"],
+    [/clamp\(L\.tax\/L\.pretax,0,\.4\):\.25/, "ROIC: 25% tax default (N07)"],
+    [/\(debt\|\|0\)\+\(eq\|\|0\)-\(cash\|\|0\)/, "invested capital: missing parts as 0 (M06)"],
+    [/mcap\+\(debt\|\|0\)-\(cash\|\|0\)/, "enterprise value: missing parts as 0 (M09)"],
+    [/inv=b\("inv"\)\|\|0/, "quick ratio: missing inventory as 0 (M06)"],
+    [/ni\/eq\*100:last\(roes\)/, "ROE: older year when equity <= 0 (M06)"],
+    [/fs="model: trailing EPS/, "forward P/E: model estimate (N01)"],
+    [/nd\.beta!=null\?nd\.beta:1/, "cost of capital: beta 1 default (N15)"],
+    [/\(RF\+beta\*ERP\)/, "cost of capital: constant risk-free rate (N15)"],
+    [/lat\("div"\)&&sh\)dps=/, "dividend: look-back to an older year (M10)"],
+    [/Math\.abs\(bb\|\|0\)\+Math\.abs\(dv\|\|0\)/, "payout yield: missing parts as 0 (M09)"],
+  ];
+  for (const [re, what] of bad) ok(!re.test(IX), `index.html has no ${what}`);
+  const a = IX.indexOf("const rfFor="), b = IX.indexOf("\n", IX.indexOf("return age>=0", a));
+  const ctx = vm.createContext({ Date, isN: v => typeof v === "number" && isFinite(v), RG: null });
+  let e = null, r = {};
+  try {
+    vm.runInContext(IX.slice(a, b), ctx);
+    const today = new Date().toISOString().slice(0, 10), old = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+    ctx.RG = { rates: { y10: { value: 4.93, date: today, source: "US Treasury" } }, eu: { rates: { y10: { value: 3.2, date: old } } } };
+    r.usd = vm.runInContext('rfFor("USD")', ctx); r.eur = vm.runInContext('rfFor("EUR")', ctx); r.gbp = vm.runInContext('rfFor("GBP")', ctx);
+  } catch (x) { e = x.message; }
+  ok(!e && r.usd && r.usd.v === 4.93 && r.eur === null && r.gbp === null, `rfFor(): fresh US yield used; a 20-day-old euro yield and an unknown market give no risk-free rate${e ? ": " + e : ""}`);
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
