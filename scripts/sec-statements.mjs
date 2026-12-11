@@ -27,6 +27,12 @@ export const SEC_ALIAS = {
 // watchlist symbol → SEC ticker to try (null = not an SEC filer: suffix without alias, index, crypto)
 export const secTicker = s => SEC_ALIAS[s] ?? (/^[A-Z][A-Z0-9-]*$/.test(s) && !/-USD$/.test(s) ? s : null);
 
+// Diluted EPS and diluted weighted-average shares (audit M03, 11 Dec 2026; not Alpha Vantage fields: build_input.py reads them
+// as `dilutedEPS` / `dilutedAverageShares`). Basic only when no diluted figure is tagged (no dilutive securities).
+const EPS_C = [["us-gaap", "EarningsPerShareDiluted"], ["us-gaap", "EarningsPerShareBasicAndDiluted"], ["ifrs-full", "DilutedEarningsLossPerShare"],
+  ["us-gaap", "EarningsPerShareBasic"], ["ifrs-full", "BasicEarningsLossPerShare"]];
+const DSH_C = [["us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding"], ["us-gaap", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"],
+  ["ifrs-full", "AdjustedWeightedAverageShares"], ["us-gaap", "WeightedAverageNumberOfSharesOutstandingBasic"], ["ifrs-full", "WeightedAverageShares"]];
 // Alpha Vantage field → XBRL concepts, first match wins for each period (companies switch concepts over the years).
 const G = "us-gaap", I = "ifrs-full";
 export const MAP = {
@@ -109,7 +115,7 @@ export function periods({ dur }) {
     list.sort((a, b) => a.end < b.end ? -1 : 1);
     for (let i = 1; i < list.length; i++) {
       const a = list[i - 1], b = list[i], gap = days(a.end, b.end);
-      if (gap >= 80 && gap <= 100 && !quarter.has(b.end)) quarter.set(b.end, { val: b.val - a.val, filed: b.filed });
+      if (gap >= 80 && gap <= 100 && !quarter.has(b.end)) quarter.set(b.end, { val: b.val - a.val, filed: b.filed, derived: true });
     }
   }
   return { annual, quarter };
@@ -134,6 +140,7 @@ const OWN_REV = /^(Total)?(Net)?(Sales|Revenues?)(ToThirdParties)?(FromContinuin
 export const ownRevenue = facts => Object.keys(facts).filter(t => !STD_NS.has(t)).flatMap(t => Object.keys(facts[t] || {}).filter(c => OWN_REV.test(c)).sort((a, b) => a.length - b.length).map(c => [t, c]));
 
 const S = v => v == null || !isFinite(v) ? "None" : String(Math.round(v));
+const S4 = v => v == null || !isFinite(v) ? "None" : String(Math.round(v * 1e4) / 1e4);   // per-share values keep their decimals
 const desc = m => [...m.keys()].sort().reverse();
 
 // companyfacts JSON → { income, balance, cashflow } in Alpha Vantage's shape (newest first)
@@ -142,7 +149,7 @@ export function toStatements(cf, symbol) {
   const series = (tx, c, unit) => index(facts[tx]?.[c]?.units?.[unit]);
   const memo = new Map(), get = (tx, c) => {
     const k = tx + ":" + c; if (memo.has(k)) return memo.get(k);
-    const unit = c.includes("SharesOutstanding") ? "shares" : cur, ix = series(tx, c, unit), v = { ix, ...periods(ix) }; memo.set(k, v); return v;
+    const unit = /EarningsPerShare|EarningsLossPerShare/.test(c) ? cur + "/shares" : /SharesOutstanding|ShareOutstanding|WeightedAverageShares/.test(c) ? "shares" : cur, ix = series(tx, c, unit), v = { ix, ...periods(ix) }; memo.set(k, v); return v;
   };
   // the statement dates: annual ends published in an annual report, and quarter ends, from revenue / net income / cash flow
   const revChain = [...MAP.income.totalRevenue, ...ownRevenue(facts)];
@@ -153,22 +160,25 @@ export function toStatements(cf, symbol) {
   const pickDur = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p) return p.val; } return null; };
   // shares on the cover page (dei, dated a few weeks after the period end) when the balance sheet gives none
   const coverShares = end => { let best = null; for (const [e, p] of get("dei", "EntityCommonStockSharesOutstanding").ix.inst) { const n = days(end, e); if (n >= 0 && n <= 120 && (!best || n < best.n)) best = { n, v: p.val }; } return best ? best.v : null; };
+  // per-share and share-count figures are never differences of year-to-date values (Q4 EPS ≠ year − 9 months): reported periods only
+  const pickRep = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p && !p.derived) return p.val; } return null; };
   const pickInst = (chain, end) => { for (const [tx, c] of chain) { const p = get(tx, c).ix.inst.get(end); if (p) return p.val; } return null; };
   const build = (kind, dates) => {
     const inc = [], bal = [], cfl = [];
     for (const d of dates) {
       const base = { fiscalDateEnding: d, reportedCurrency: cur }; if (kind === "annual") base.filed = aEnds.get(d);
       const i = { ...base }; for (const [f, ch] of Object.entries(MAP.income)) i[f] = pickDur(f === "totalRevenue" ? revChain : ch, d, kind);
+      i.dilutedEPS = pickRep(EPS_C, d, kind); i.dilutedAverageShares = pickRep(DSH_C, d, kind);   // audit M03 (11 Dec 2026)
       if (i.sellingGeneralAndAdministrative == null) { const sm = pickDur([[G, "SellingAndMarketingExpense"]], d, kind), ga = pickDur([[G, "GeneralAndAdministrativeExpense"]], d, kind); if (sm != null && ga != null) i.sellingGeneralAndAdministrative = sm + ga; }
       i.ebitda = i.operatingIncome != null && i.depreciationAndAmortization != null ? i.operatingIncome + i.depreciationAndAmortization : null;
       const b = { ...base }; for (const [f, ch] of Object.entries(MAP.balance)) b[f] = pickInst(ch, d);
       if (b.longTermDebt == null) { const tot = pickInst([[G, "LongTermDebt"]], d); if (tot != null) b.longTermDebt = tot - (pickInst([[G, "LongTermDebtCurrent"]], d) || 0); }   // total minus current portion
-      if (b.commonStockSharesOutstanding == null) b.commonStockSharesOutstanding = coverShares(d) ?? pickDur([[G, "WeightedAverageNumberOfDilutedSharesOutstanding"], [I, "WeightedAverageNumberOfSharesOutstandingBasicAndDiluted"]], d, kind);
+      if (b.commonStockSharesOutstanding == null) b.commonStockSharesOutstanding = coverShares(d) ?? pickRep([[G, "WeightedAverageNumberOfDilutedSharesOutstanding"], [I, "AdjustedWeightedAverageShares"]], d, kind);   // never a year − 9 months difference
       if (b.shortTermDebt == null) { const parts = ST_PARTS.map(([tx, c]) => pickInst([[tx, c]], d)).filter(v => v != null); if (parts.length) b.shortTermDebt = parts.reduce((s, v) => s + v, 0); }
       if (b.cashAndShortTermInvestments == null && b.cashAndCashEquivalentsAtCarryingValue != null) b.cashAndShortTermInvestments = b.cashAndCashEquivalentsAtCarryingValue + (b.shortTermInvestments || 0);
       b.shortLongTermDebtTotal = null;   // no reliable total in XBRL: build_input.py adds long + short and says so
       const c = { ...base }; for (const [f, ch] of Object.entries(MAP.cashflow)) c[f] = pickDur(ch, d, kind);
-      for (const [arr, o] of [[inc, i], [bal, b], [cfl, c]]) arr.push(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "fiscalDateEnding" || k === "reportedCurrency" || k === "filed" ? v : S(v)])));
+      for (const [arr, o] of [[inc, i], [bal, b], [cfl, c]]) arr.push(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "fiscalDateEnding" || k === "reportedCurrency" || k === "filed" ? v : k === "dilutedEPS" ? S4(v) : S(v)])));
     }
     return [inc, bal, cfl];
   };
@@ -178,7 +188,7 @@ export function toStatements(cf, symbol) {
   const q = arr => arr.filter((_, k) => keepQ[k]);
   // fields the latest annual report leaves empty (so a run knows what to take from elsewhere), and the revenue concept used
   const latest = { ...(ia[0] || {}), ...(ba[0] || {}), ...(ca[0] || {}) };
-  const missing = Object.keys(latest).filter(k => latest[k] === "None" && !["shortLongTermDebtTotal", "grossProfit", "inventory", "capitalExpenditures"].includes(k));
+  const missing = Object.keys(latest).filter(k => latest[k] === "None" && !["shortLongTermDebtTotal", "grossProfit", "inventory", "capitalExpenditures", "dilutedEPS", "dilutedAverageShares"].includes(k));
   const revUsed = annualDates[0] && revChain.find(([tx, c]) => get(tx, c).annual.get(annualDates[0]));
   return {
     reportedCurrency: cur, missing_latest: missing, revenue_concept: revUsed ? revUsed.join(":") : null,

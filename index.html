@@ -684,7 +684,7 @@ function cikOf(sym){if(CIKP[sym])return CIKP[sym];
   const{j}=await race("https://www.sec.gov/files/company_tickers.json",j=>j&&typeof j==="object",{direct:true});const r=Object.values(j).find(x=>String(x.ticker).toUpperCase()===sym);if(!r)throw Error("no cik");
   cik=String(r.cik_str).padStart(10,"0");store("sg_cik_"+sym,cik);return cik})().catch(e=>{delete CIKP[sym];throw e});return CIKP[sym]}
 const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
-const IM={rev:["Revenue"],ni:["ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
+const IM={rev:["Revenue"],ni:["ProfitLossAttributableToOwnersOfParent","ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],dsh:["AdjustedWeightedAverageShares","WeightedAverageShares"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
 const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
 /* one series from a list of XBRL concepts. 11 Dec 2026: per period, the first concept in the list that has that period wins (union),
    instead of the first concept with any data: companies switch concepts over the years, and a concept used only in old reports
@@ -926,12 +926,15 @@ function merge(){
   /* EPS missing for the year (filer tagged it once, with a custom tag or per share class): net income / diluted weighted shares, flagged as computed */
   if(x.eps==null&&x.ni!=null&&x.dsh>0){x.eps=x.ni/x.dsh;x.epsC=1}
   else if(x.eps==null&&x.ni!=null&&x.shares>0){x.eps=x.ni/x.shares;x.epsC=2}});   // no weighted shares (Nasdaq/Yahoo years): shares at year end
- const T={},B={},q=yq("TotalRevenue");
- if(q.length>=4){const l=q.slice(-4),sp=(new Date(last(l).end)-new Date(l[0].end))/864e5;
-  if(sp>240&&sp<300)T.end=last(l).end;
-  if(sp>240&&sp<300)[["rev","TotalRevenue"],["ni","NetIncome"],["eps","DilutedEPS"],["fcf","FreeCashFlow"],["op","OperatingIncome"],["gross","GrossProfit"],["ocf","OperatingCashFlow"],["capex","CapitalExpenditure"]].forEach(([f,n])=>{const z=yq(n).slice(-4);if(z.length===4)T[f]=sum(z.map(p=>p.v))});
-  if(T.ocf!=null&&T.capex!=null){const r=T.ocf-Math.abs(T.capex);if(T.fcf==null||Math.abs(T.fcf-r)>.05*Math.abs(r))T.fcf=r}
-  if(T.eps==null&&T.ni!=null&&T.end){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0){T.eps=T.ni/z.v;T.epsC=1}}}
+ /* trailing 12 months (11 Dec 2026, audit M08): four consecutive fiscal quarters (80–100 days apart); every field must have the SAME
+    four quarter ends (a series missing the latest quarter used to be summed over another window); never older than the latest
+    fiscal year (the year is then used instead) */
+ const T={},B={},q=yq("TotalRevenue"),la=last(A);
+ if(q.length>=4){const l=q.slice(-4),ends=l.map(p=>p.end).join(),gaps=l.slice(1).map((p,k)=>(new Date(p.end)-new Date(l[k].end))/864e5);
+  if(gaps.every(x=>x>=80&&x<=100)&&!(la&&la.end>last(l).end)){T.end=last(l).end;T.start=l[0].end;
+   [["rev","TotalRevenue"],["ni","NetIncome"],["eps","DilutedEPS"],["fcf","FreeCashFlow"],["op","OperatingIncome"],["gross","GrossProfit"],["ocf","OperatingCashFlow"],["capex","CapitalExpenditure"]].forEach(([f,n])=>{const z=yq(n).slice(-4);if(z.length===4&&z.map(p=>p.end).join()===ends)T[f]=sum(z.map(p=>p.v))});
+   if(T.ocf!=null&&T.capex!=null){const r=T.ocf-Math.abs(T.capex);if(T.fcf==null||Math.abs(T.fcf-r)>.05*Math.abs(r))T.fcf=r}
+   if(T.eps==null&&T.ni!=null){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0&&z.end===T.end){T.eps=T.ni/z.v;T.epsC=1}}}}
  [["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].forEach(([f,n])=>{const z=last(yq(n));if(z)B[f]=z.v});
  return{A,T,B}}
 
@@ -1065,7 +1068,9 @@ function calc(){
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null;
  const sh=(S.sec&&S.sec.shares)||B.shares||L.shares;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
- const cg=(f,n)=>{const s=A.filter(x=>x[f]!=null),e=last(s);if(!e)return null;const pick=k=>{let r=null;for(const x of s)if(new Date(x.end)<=new Date(e.end)-k*365.25*864e5+120*864e5)r=x;return r};let bs=pick(n);if((!bs||bs===e)&&n>=5)bs=pick(n-1);if(!bs||bs===e)return null;const y=(new Date(e.end)-new Date(bs.end))/(365.25*864e5);return y<n-1.2?null:cagr(bs[f],e[f],y)};
+ /* 11 Dec 2026 (audit M03): EPS growth compares years on one basis only: diluted (reported, or net income ÷ diluted weighted shares)
+    vs net income ÷ year-end shares (epsC 2) */
+ const cg=(f,n)=>{let s=A.filter(x=>x[f]!=null);if(f==="eps"&&s.length){const b=last(s).epsC===2;s=s.filter(x=>(x.epsC===2)===b)}const e=last(s);if(!e)return null;const pick=k=>{let r=null;for(const x of s)if(new Date(x.end)<=new Date(e.end)-k*365.25*864e5+120*864e5)r=x;return r};let bs=pick(n);if((!bs||bs===e)&&n>=5)bs=pick(n-1);if(!bs||bs===e)return null;const y=(new Date(e.end)-new Date(bs.end))/(365.25*864e5);return y<n-1.2?null:cagr(bs[f],e[f],y)};
  const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebitda=lat("ebitda");
  /* ADR ratio (11 Dec 2026): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab: P/E 3.6× instead of ~36×).
     With an independent market value (Nasdaq), market value ÷ net income gives the P/E on the quote's basis; when price ÷ EPS is
@@ -1076,7 +1081,7 @@ function calc(){
  if(!nd.mcap&&eps>0&&px&&px/eps<1){mcap=null;S.clsWarn="Share-class mismatch: the quoted price and the per-share figures are for different share classes; market-cap ratios left out"}
  const debt=b("debt"),cash=b("cash"),eq=b("equity"),as=b("assets"),ca=b("ca"),cl=b("cl"),inv=b("inv");   /* 11 Dec 2026 (M06): missing inventory is not 0 */
  set("revCagr5",cg("rev",5));set("revCagr3",cg("rev",3));set("epsCagr5",cg("eps",5));set("fcfCagr5",cg("fcf",5));
- set("revYoY",L.rev!=null&&P.rev>0?(L.rev/P.rev-1)*100:null);set("epsYoY",L.eps!=null&&P.eps>0?(L.eps/P.eps-1)*100:null);
+ set("revYoY",L.rev!=null&&P.rev>0?(L.rev/P.rev-1)*100:null);set("epsYoY",L.eps!=null&&P.eps>0&&(L.epsC===2)===(P.epsC===2)?(L.eps/P.eps-1)*100:null);   /* (M03) same EPS basis only */
  [["gross","gross"],["op","op"],["net","ni"],["fcfM","fcf"]].forEach(([k,f])=>{const[a,d]=same(f);set(k,a!=null&&d>0?a/d*100:null)});
  const roes=A.filter(x=>x.ni!=null&&x.equity>0).map(x=>x.ni/x.equity*100);
  /* 11 Dec 2026 (audit M06): negative equity -> n/m, never an older year's ROE */

@@ -191,6 +191,46 @@ section("Formula bugs");
   ok(!e && flat === null && up === 100 && mixed > 0 && mixed < 100, `rsiC(): unchanged prices -> undefined, only gains -> 100, mixed in between${e ? ": " + e : ""}`);
 }
 
+// 4b6. EPS and trailing 12 months (audit PR 3, 11 Dec 2026): aligned consecutive quarters (M08), one EPS basis for growth (M03).
+section("EPS and trailing 12 months");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const a = IX.indexOf("function merge(){"), b = IX.indexOf("/* ---------- technicals", a);
+  const pre = IX.slice(IX.indexOf("const YM="), IX.indexOf("\n", IX.indexOf("const YF1=")) + 1);
+  const ctx = vm.createContext({ S: {}, last: x => x[x.length - 1], sum: x => x.reduce((p, c) => p + c, 0) });
+  let e = null;
+  try { vm.runInContext(pre.replace(/^const /gm, "var ") + IX.slice(a, b), ctx); } catch (x) { e = x.message; }
+  const qs = (ends, v) => ends.map(end => ({ end, v }));
+  const Q4 = ["2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"];
+  const run = yf => { ctx.S = { yf }; return vm.runInContext("merge()", ctx); };
+  let r1, r2, r3;
+  if (!e) try {
+    r1 = run({ quarterlyTotalRevenue: qs(Q4, 10), quarterlyNetIncome: qs(["2024-12-31", ...Q4.slice(0, 3)], 2) });   // net income lacks the latest quarter
+    r2 = run({ quarterlyTotalRevenue: qs(["2024-12-31", ...Q4.slice(1)], 10) });                                       // a missing quarter (gap)
+    r3 = run({ annualTotalRevenue: [{ end: "2026-06-30", v: 50 }], quarterlyTotalRevenue: qs(Q4, 10) });              // the year is newer than the quarters
+  } catch (x) { e = x.message; }
+  ok(!e && r1.T.rev === 40 && r1.T.ni == null && r1.T.end === "2025-12-31", `merge(): a field whose last four quarters differ from revenue's is left out of the trailing 12 months${e ? ": " + e : ""}`);
+  ok(!e && r2 && r2.T.rev == null && r2.T.end == null, "merge(): quarters with a gap give no trailing 12 months");
+  ok(!e && r3 && r3.T.rev == null, "merge(): quarters older than the latest fiscal year give no trailing 12 months");
+  ok(/const cg=\(f,n\)=>\{let s=A\.filter\(x=>x\[f\]!=null\);if\(f==="eps"&&s\.length\)\{const b=last\(s\)\.epsC===2;s=s\.filter\(x=>\(x\.epsC===2\)===b\)\}/.test(IX)
+    && /set\("epsYoY",[^;]*\(L\.epsC===2\)===\(P\.epsC===2\)/.test(IX), "EPS growth and EPS YoY compare years on one EPS basis only (M03)");
+  ok(/ni:\["ProfitLossAttributableToOwnersOfParent","ProfitLoss"\]/.test(IX) && /dsh:\["AdjustedWeightedAverageShares"/.test(IX), "IFRS: net income attributable to shareholders first; diluted weighted shares read (M03)");
+  const { toStatements } = await import(P("scripts/sec-statements.mjs"));
+  const d = (start, end, val, form, filed) => ({ start, end, val, form, filed });
+  const st = toStatements({ facts: { "us-gaap": {
+    Revenues: { units: { USD: [d("2024-01-01", "2024-03-31", 100, "10-Q", "2024-05-01"), d("2024-01-01", "2024-06-30", 210, "10-Q", "2024-08-01"),
+      d("2024-01-01", "2024-09-30", 330, "10-Q", "2024-11-01"), d("2024-01-01", "2024-12-31", 460, "10-K", "2025-02-01")] } },
+    EarningsPerShareDiluted: { units: { "USD/shares": [d("2024-01-01", "2024-03-31", 1.01, "10-Q", "2024-05-01"), d("2024-01-01", "2024-06-30", 2.05, "10-Q", "2024-08-01"),
+      d("2024-01-01", "2024-12-31", 4.37, "10-K", "2025-02-01")] } },
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [d("2024-01-01", "2024-03-31", 100, "10-Q", "2024-05-01"), d("2024-01-01", "2024-06-30", 101, "10-Q", "2024-08-01"),
+      d("2024-01-01", "2024-12-31", 102, "10-K", "2025-02-01")] } } } } }, "TEST");
+  const A = st.income.annualReports[0], qd = e => st.income.quarterlyReports.find(r => r.fiscalDateEnding === e) || {};
+  ok(A.dilutedEPS === "4.37" && A.dilutedAverageShares === "102", "SEC statements: annual diluted EPS (with decimals) and diluted weighted shares (M03)");
+  ok(qd("2024-03-31").dilutedEPS === "1.01" && qd("2024-06-30").dilutedEPS === "None" && qd("2024-12-31").dilutedEPS === "None"
+    && qd("2024-12-31").dilutedAverageShares === "None" && st.balance.quarterlyReports.find(r => r.fiscalDateEnding === "2024-12-31")?.commonStockSharesOutstanding === "None",
+    "SEC statements: per-share and share-count quarters are never year-to-date differences (Q4 shares were year − 9 months)");
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
