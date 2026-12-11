@@ -111,15 +111,161 @@
    "years": 7,
    "last": "2025-12-31",
    "matched": "name"
+  },
+  "SAF.PA": {
+   "lei": "969500UIC89GT3UL7L24",
+   "entity": "SAFRAN",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SAN.PA": {
+   "lei": "549300E9PC51EN656011",
+   "entity": "SANOFI",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SOI.PA": {
+   "lei": "969500ZR92SQCU9TST26",
+   "entity": "SOITEC",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2026-03-31",
+   "matched": "name"
+  },
+  "IBE.MC": {
+   "lei": "5QK37QC7NWOJ8D7WVQ45",
+   "entity": "IBERDROLA SA",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "ITX.MC": {
+   "lei": "549300TTCXZOGZM2EY83",
+   "entity": "INDUSTRIA DE DISEÑO TEXTIL, S.A.",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2026-01-31",
+   "matched": "name"
+  },
+  "AENA.MC": {
+   "lei": "959800R7QMXKF0NFMT29",
+   "entity": "AENA S.M.E. SA",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "ABI.BR": {
+   "lei": "5493008H3828EMEXB082",
+   "entity": "ANHEUSER-BUSCH INBEV",
+   "currency": "USD",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "KBC.BR": {
+   "lei": "213800X3Q9LSAKRUWY91",
+   "entity": "KBC GROEP",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "TEL.OL": {
+   "lei": "549300IM1QSBY4SLPM26",
+   "entity": "TELENOR ASA",
+   "currency": "NOK",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "EQNR.OL": {
+   "lei": "OW6OFBNCKXC4US5C7523",
+   "entity": "EQUINOR ASA",
+   "currency": "USD",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "DNB.OL": {
+   "lei": "549300GKFG0RYRRQ1414",
+   "entity": "DNB BANK ASA",
+   "currency": "NOK",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "KOG.OL": {
+   "lei": "5967007LIEEXZXJ9HK73",
+   "entity": "KONGSBERG GRUPPEN ASA",
+   "currency": "NOK",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "AKRBP.OL": {
+   "lei": "549300NFTY73920OYK69",
+   "entity": "AKER BP ASA",
+   "currency": "USD",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "UCG.MI": {
+   "lei": "549300TRUWO2CD2G5692",
+   "entity": "UNICREDIT, SOCIETA' PER AZIONI",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "ENEL.MI": {
+   "lei": "WOCMU6HCI0OJWNPRZS33",
+   "entity": "ENEL - SPA",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "ENI.MI": {
+   "lei": "BUCRF72VH5RBN7X3VL35",
+   "entity": "ENI S.P.A.",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "G.MI": {
+   "lei": "549300X5UKJVE386ZB61",
+   "entity": "ASSICURAZIONI GENERALI SOCIETA' PER AZIONI",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "MAIRE.MI": {
+   "lei": "815600D85A61200A1B83",
+   "entity": "MAIRE S.P.A.",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
   }
  },
  "unmatched": [
   "AIR.PA",
   "AL2SI.PA",
+  "ALE.WA",
   "ALTAI.PA",
   "ALV.DE",
   "ASY.PA",
   "C50.PA",
+  "DLG.MI",
   "DTE.DE",
   "ENR.DE",
   "ESSITY-B.ST",
@@ -129,40 +275,23 @@
   "IFX.DE",
   "JEN.DE",
   "MEUD.PA",
+  "PZU.WA",
+  "RACE.MI",
   "SIE.DE"
  ],
- "stale": [],
- "left_for_next_run": [
-  "IBE.MC",
-  "ITX.MC",
-  "FER.MC",
-  "AENA.MC",
-  "ELI.BR",
-  "ABI.BR",
-  "UCB.BR",
-  "KBC.BR",
+ "stale": [
   "AGS.BR",
-  "TEL.OL",
-  "EQNR.OL",
-  "DNB.OL",
-  "KOG.OL",
-  "AKRBP.OL",
-  "UCG.MI",
-  "RACE.MI",
-  "ENEL.MI",
-  "ENI.MI",
-  "G.MI",
-  "MAIRE.MI",
-  "DLG.MI",
+  "FER.MC",
+  "LPP.WA",
   "PKN.WA",
   "PKO.WA",
-  "ALE.WA",
-  "PZU.WA",
-  "LPP.WA",
+  "UCB.BR"
+ ],
+ "left_for_next_run": [
   "GSK.L",
   "CTEC.L",
   "EDV.L"
  ],
- "updated": "2026-12-11T16:17:57.399Z",
+ "updated": "2026-12-11T16:42:29.343Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page."
 }
