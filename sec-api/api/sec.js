@@ -7,7 +7,9 @@
 // same as scripts/sec-statements.mjs) and few requests; Vercel's CDN keeps each answer for hours (Cache-Control below).
 // Deployed by Vercel from this repo (project root: sec-api); every merge to main redeploys it.
 
-const SEC_UA = "StockGlass personal research wassim96-dot@users.noreply.github.com";
+// SEC_UA can be set privately in Vercel (Project → Settings → Environment Variables), e.g. "StockGlass Firstname Lastname
+// you@example.com"; it never appears in the repo or the page.
+const SEC_UA = process.env.SEC_UA || "StockGlass personal research wassim96-dot@users.noreply.github.com";
 const ROUTES = [
   { re: /^https:\/\/www\.sec\.gov\/files\/company_tickers\.json$/, ttl: 86400, trim: j => j },
   { re: /^https:\/\/data\.sec\.gov\/api\/xbrl\/companyfacts\/CIK\d{10}\.json$/, ttl: 21600, trim: j => trimFacts(j) },
@@ -49,7 +51,10 @@ export async function GET(request) {
   } catch (e) {
     return new Response("SEC did not answer", { status: 504, headers: CORS });
   }
-  if (!r.ok) return new Response(`SEC answered ${r.status}`, { status: r.status === 404 ? 404 : 502, headers: CORS });
+  if (!r.ok) {   // SEC's own words (plain text, short) say why: a User-Agent it does not accept, or a blocked network
+    const why = (await r.text().catch(() => "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    return new Response(`SEC answered ${r.status}${why ? ": " + why : ""}`, { status: r.status === 404 ? 404 : 502, headers: { ...CORS, "x-sec-status": String(r.status) } });
+  }
   let j;
   try { j = await r.json(); } catch (e) { return new Response("SEC answer was not JSON", { status: 502, headers: CORS }); }
   return new Response(JSON.stringify(route.trim(j)), {
