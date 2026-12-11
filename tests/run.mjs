@@ -115,6 +115,31 @@ section("EPS fallback");
   ok(!e && L && Math.abs(L.eps - 800 / 92) < 1e-9 && L.epsC === 1 && P0.eps === 8 && !P0.epsC, `missing EPS = net income / diluted shares, flagged; reported EPS kept${e ? ": " + e : ""}`);
 }
 
+// 4b3. Nasdaq statements (11 Dec 2026): parsed from Nasdaq's tables (thousands of dollars), fill SEC's gaps in merge(), SEC wins
+section("Nasdaq statements");
+{
+  const html = fs.readFileSync(P("index.html"), "utf8"), line = re => (html.match(re) || [""])[0];
+  const a = html.indexOf("const NDF={"), b = html.indexOf("async function ndFinTask(");
+  const m1 = html.indexOf("function merge(){"), m2 = html.indexOf("/* ---------- technicals");
+  const code = [line(/^const nn=.*$/m), line(/^const YM=.*$/m), line(/^const YF1=.*$/m), html.slice(a, b), html.slice(m1, m2)].join("\n");
+  const ctx = vm.createContext({ Math, Date, Object, Array, Number, String, parseFloat, isFinite, isN: v => typeof v === "number" && isFinite(v), sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], S: null });
+  const H = { value1: "Period Ending:", value2: "9/26/2026", value3: "9/27/2025", value4: "9/28/2024", value5: "9/30/2023" };
+  const R = (l, ...v) => ({ value1: l, value2: v[0], value3: v[1], value4: v[2], value5: v[3] });
+  const nd = { incomeStatementTable: { headers: H, rows: [R("Total Revenue", "$478,834,000", "$416,161,000", "$391,035,000", "$383,285,000"), R("Gross Profit", "$233,602,000", "$195,201,000", "$180,683,000", "$169,148,000"),
+      R("Operating Income", "$158,063,000", "$133,050,000", "$123,216,000", "$114,301,000"), R("Interest Expense", "--", "--", "--", "--"), R("Net Income", "$132,175,000", "$112,010,000", "$93,736,000", "$96,995,000")] },
+    balanceSheetTable: { headers: H, rows: [R("Cash and Cash Equivalents", "$36,305,000", "", "", ""), R("Short-Term Investments", "$20,417,000", "", "", ""), R("Short-Term Debt / Current Portion of Long-Term Debt", "$11,903,000", "", "", ""), R("Long-Term Debt", "$68,208,000", "", "", ""), R("Total Equity", "$112,093,000", "", "", "")] },
+    cashFlowTable: { headers: H, rows: [R("Net Cash Flow-Operating", "$145,097,000", "", "", ""), R("Capital Expenditures", "-$9,041,000", "", "", "")] } };
+  let A = null, F = null, e = null;
+  try { vm.runInContext(code, ctx); ctx.D = nd; A = vm.runInContext("parseNdFin(D)", ctx);
+    ctx.S = { ndf: A, yf: { annualOrdinarySharesNumber: [{ end: "2026-09-26", v: 1.5e10 }] }, sec: { annual: [{ end: "2025-09-27", rev: 416000000000, ni: 112000000000, eps: 7.4 }] } };
+    F = vm.runInContext("merge()", ctx); } catch (x) { e = x.message; }
+  const L = A && A.at(-1);
+  ok(!e && A && A.length === 4 && A[0].end === "2023-09-30" && L.rev === 478834e6 && L.int === undefined && L.debt === 80111e6 && L.cash === 56722e6 && L.capex === -9041e6, `Nasdaq tables parsed: 4 years, dollars, "--" left empty, debt and cash summed${e ? ": " + e : ""}`);
+  const y25 = F && F.A.find(x => x.end.startsWith("2025")), y26 = F && F.A.at(-1);
+  ok(!e && F && F.A.length === 4 && y25.rev === 416e9 && y25.eps === 7.4 && y25.gross === 195201e6, "merge(): SEC wins where it answers, Nasdaq fills the rest");
+  ok(!e && y26 && Math.abs(y26.eps - 132175e6 / 1.5e10) < 1e-9 && y26.epsC === 2 && y26.fcf === 136056e6, "merge(): no EPS and no weighted shares → net income / year-end shares (flag 2); FCF = OCF − capex");
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
