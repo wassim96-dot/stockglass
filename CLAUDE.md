@@ -77,7 +77,8 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `tComp`, `fearWhen`, `credWhen` in index.html; `lineHTML` and context-window sections take the tag as an extra item.
   A new reading on a page → give it a tag (saved: the close/date it describes + "computed" time; live: the quote time).
   Indicator rows (11 Dec 2026): `indTime(m)` adds one tag per row from what the indicator uses (`IND_T` by group, `IND_K` per key: P price,
-  W weekly closes, F fiscal year / last 12 months, S years to, D dividends, E consensus time `S.anaT`, U fund data, C crypto file). Same in the
+  W weekly closes, F fiscal year / last 12 months + source and "copy saved <date>" (`savedAt` reads data/edgar|esef/index.json) or "fetched hh:mm",
+  S years to, D dividends, E consensus time `S.anaT`, U fund data, C crypto file) plus "calc hh:mm" (`S.calcT`). Same in the
   skill: score.py `data_dates` → render.py `ind_time` (dates only: the skill runs on a snapshot). A new indicator → add its key if its group's code is wrong.
 - Cards fold to their title (`foldInit`, 44 px chevron button top right; the title keeps opening the glossary). Open by default (28 Nov 2026;
   `folded:[...]` lists exceptions); the viewer's choices are kept per card title (storage ns `sg2`/`today2`, skill `sv2`). A new
