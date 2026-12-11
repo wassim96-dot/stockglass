@@ -34,7 +34,7 @@ jobs:
       - name: Probe sources
         shell: bash
         run: |
-          set -u
+          set +e +o pipefail -u   # a source that answers without a header must not stop the check
           echo "[]" > probe.json
           {
             echo "| Source | Status | CORS | Size | Last-Modified | Time s |"
