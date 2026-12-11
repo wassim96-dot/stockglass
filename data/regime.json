@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T21:17:43.361Z",
+ "updated": "2026-12-11T11:43:11.083Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -85,23 +85,23 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.5,
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "chg_1w": 0,
     "chg_4w": 0,
     "source": "ECB"
    },
    "y2": {
-    "value": 2.98,
-    "date": "2026-12-09",
-    "chg_1w": -0.11,
-    "chg_4w": -0.07,
+    "value": 2.97,
+    "date": "2026-12-10",
+    "chg_1w": -0.07,
+    "chg_4w": -0.1,
     "source": "ECB"
    },
    "y10": {
-    "value": 3.23,
-    "date": "2026-12-09",
-    "chg_1w": -0.12,
-    "chg_4w": -0.11,
+    "value": 3.2,
+    "date": "2026-12-10",
+    "chg_1w": -0.11,
+    "chg_4w": -0.17,
     "source": "ECB"
    }
   },
@@ -124,29 +124,29 @@
   }
  },
  "previous": {
-  "updated": "2026-12-10T16:47:41.397Z",
+  "updated": "2026-12-10T21:17:43.361Z",
   "rates": {
    "y2": {
     "value": 4.78,
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "chg_1w": -0.08,
-    "chg_4w": 0.22,
+    "chg_4w": 0.05,
     "pct_3y": 91,
     "source": "US Treasury"
    },
    "y10": {
-    "value": 4.92,
-    "date": "2026-12-09",
+    "value": 4.93,
+    "date": "2026-12-10",
     "chg_1w": -0.15,
-    "chg_4w": 0.04,
+    "chg_4w": -0.05,
     "pct_3y": 93,
     "source": "US Treasury"
    },
    "real10": {
-    "value": 2.81,
-    "date": "2026-12-09",
-    "chg_1w": -0.1,
-    "chg_4w": 0.15,
+    "value": 2.8,
+    "date": "2026-12-10",
+    "chg_1w": -0.15,
+    "chg_4w": 0.02,
     "pct_3y": 96,
     "source": "US Treasury"
    }
@@ -155,13 +155,13 @@
    "source": "BLS CPI and PPI, BEA PCE (BLS API, DBnomics mirror or FRED), seasonally adjusted monthly index",
    "cpi": {
     "id": "CPIAUCSL",
-    "via": "DBnomics BLS/cu/CUSR0000SA0",
-    "date": "2025-01-01",
-    "month": "Jan 2025",
-    "mom": 0.47,
-    "prev_mom": 0.36,
-    "yoy": 3,
-    "ann3m": 4.54
+    "via": "BLS CUSR0000SA0",
+    "date": "2026-11-01",
+    "month": "Nov 2026",
+    "mom": -0.08,
+    "prev_mom": 0.35,
+    "yoy": 3.73,
+    "ann3m": 3.72
    },
    "ccpi": {
     "id": "CPILFESL",
