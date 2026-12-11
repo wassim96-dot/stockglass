@@ -141,3 +141,20 @@ LLY
 EDV.TO
 VRSN
 DLG.MI
+BEAN.SW   # Belimo
+ROR.L     # Rotork
+VOS.DE    # Vossloh
+BWXT      # BWX Technologies
+LEU       # Centrus Energy
+ASML.AS   # ASML (Amsterdam listing)
+VACN.SW   # VAT Group
+KLAC      # KLA Corporation
+V         # Visa
+SPGI      # S&P Global
+CME       # CME Group
+TDG       # TransDigm
+HEI       # HEICO
+ISRG      # Intuitive Surgical
+IDXX      # IDEXX Laboratories
+GET.PA    # Getlink
+BVI.PA    # Bureau Veritas
