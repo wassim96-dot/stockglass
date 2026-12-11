@@ -12,6 +12,9 @@ const UAS = ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
   "Mozilla/5.0"];
 const OWN_UA = "Mozilla/5.0 StockGlass personal (contact via GitHub wassim96-dot)";
+// SEC fair-access rules want "name + e-mail" (a browser-like User-Agent gets 403): same as scripts/sec-statements.mjs,
+// GitHub no-reply address, never a real one.
+const SEC_UA = "StockGlass personal research wassim96-dot@users.noreply.github.com";
 // seconds a good answer is reused, by host / path
 const ttlFor = u => /quoteSummary|fundamentals-timeseries/.test(u.pathname) ? 3600 : u.hostname.endsWith("yahoo.com") ? 120
   : u.hostname === "api.nasdaq.com" ? 900 : /sec\.gov$/.test(u.hostname) ? 3600 : 300;
@@ -31,13 +34,13 @@ async function yahooAuth(force) {
   yAuth = { cookie, crumb, t: Date.now() };
   return yAuth;
 }
-const needsCrumb = u => u.hostname.endsWith("finance.yahoo.com") && /\/v10\/finance\/quoteSummary\/|\/v7\/finance\/quote\b/.test(u.pathname);
+const needsCrumb = u => u.hostname.endsWith("finance.yahoo.com") && /\/v10\/finance\/quoteSummary\/|\/v7\/finance\/quote\b|\/ws\/fundamentals-timeseries\//.test(u.pathname);
 
 async function upstream(target) {
   const yahoo = target.hostname.endsWith("yahoo.com");
   for (let attempt = 0; attempt < 3; attempt++) {
     const u = new URL(target), headers = { "accept": "application/json,text/plain,*/*" };
-    headers["user-agent"] = yahoo ? UAS[uaIdx % UAS.length] : OWN_UA;
+    headers["user-agent"] = yahoo ? UAS[uaIdx % UAS.length] : /(^|\.)sec\.gov$/.test(u.hostname) ? SEC_UA : OWN_UA;
     if (needsCrumb(u)) { const a = await yahooAuth(attempt > 0); u.searchParams.set("crumb", a.crumb); headers.cookie = a.cookie; }
     const r = await fetch(u, { headers, cf: { cacheTtlByStatus: { "200-299": ttlFor(u), "300-599": 0 } } });
     if (yahoo && r.status === 429 && attempt < 2) { uaIdx++; yAuth = null; continue; }           // another User-Agent

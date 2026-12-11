@@ -61,5 +61,7 @@ jobs:
           if [ "$OK" != "success" ]; then body="Could not save the change (see the workflow run). watchlist.txt is unchanged."
           elif [ "$CODE" = "0" ]; then body="✅ $MSG. It counts from the next daily and weekly runs."
           else body="ℹ️ $MSG. Nothing changed."; fi
-          gh issue comment "$NUM" -R "$GITHUB_REPOSITORY" --body "$body"
-          gh issue close "$NUM" -R "$GITHUB_REPOSITORY"
+          # REST (not GraphQL) with retries: a GitHub hiccup after the save must not mark the job failed (11 Dec 2026: 504).
+          for i in 1 2 3; do gh api "repos/$GITHUB_REPOSITORY/issues/$NUM/comments" -f body="$body" >/dev/null && break; sleep 15; done || true
+          for i in 1 2 3; do gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUM" -f state=closed >/dev/null && exit 0; sleep 15; done
+          echo "::warning::could not comment on or close issue #$NUM (GitHub API); close it by hand"

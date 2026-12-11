@@ -43,6 +43,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 - `scripts/lib/sane.mjs` (29 Nov 2026): plausibility checks before saving relay data: market-fear refuses a series that disagrees
   with the saved history (>2% of days off by >1%, VIX outside 5–150, S&P 500 ±25% in a day) and exits 1 (previous data kept,
   failure alert); daily-minervini keeps a price >60% from the previous day out of the alerts (`suspect`).
+- Relay SEC (11 Dec 2026): sec.gov hosts get the job's "name + e-mail" User-Agent (`SEC_UA`, GitHub no-reply), else SEC answers 403; Yahoo fundamentals-timeseries also gets the crumb.
 - Relay v2 (10 Dec 2026): `relay/worker.js` adds Yahoo's cookie + crumb to quoteSummary/quote calls (renewed on 401), a browser User-Agent switched on 429, and an in-memory cache of status-200 answers only (`x-relay-cache: hit|miss`). The owner pastes it into the Cloudflare editor; nothing deploys it automatically. `yAnalystTask` (index.html) calls quoteSummary (earningsTrend, earningsHistory, calendarEvents, financialData) through the own relay only: consensus EPS, 90-day revisions ("What analysts expect"), mean target, last two EPS surprises, next earnings date and forward P/E — for European listings, and for US stocks only where Nasdaq left a gap.
 - Own relay (29 Nov 2026): `relay/worker.js` (Cloudflare Worker, allow-list of hosts) at one address in `MY_PROXY`
   (index.html: tried first, public relays raced only if it fails) and `OWN_RELAY` (net.mjs, env `SG_RELAY` overrides: route `own`
