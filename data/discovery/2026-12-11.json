@@ -1,0 +1,176 @@
+{
+ "date": "2026-12-11",
+ "run_at": "2026-12-11T08:45:01.015Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "FOX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Fox Corporation",
+   "status": "scored",
+   "lt": 7,
+   "st": 6.7,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $35.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "RGLD",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Royal Gold, Inc.",
+   "status": "scored",
+   "lt": 3.8,
+   "st": 6.2,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $21.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "COLB",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Columbia Banking System, Inc.",
+   "status": "scored",
+   "lt": 5.4,
+   "st": 4.4,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ANET",
+   "region": "us",
+   "slot": "new",
+   "sector": "Telecommunications",
+   "name": "Arista Networks, Inc.",
+   "status": "scored",
+   "lt": 4.2,
+   "st": 6,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $232.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TMO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Thermo Fisher Scientific Inc.",
+   "status": "scored",
+   "lt": 5.3,
+   "st": 6.4,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $240.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GL9.IR",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Glanbia plc",
+   "status": "scored",
+   "lt": 7.3,
+   "st": 4.9,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TEL2-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Tele2 AB (publ)",
+   "status": "scored",
+   "lt": 6.8,
+   "st": 5,
+   "lt_label": "Favourable long-term profile",
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "DLG.MI",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "De'Longhi S.p.A.",
+   "status": "scored",
+   "lt": 7.9,
+   "st": 7.7,
+   "lt_label": "Strong long-term profile",
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 5,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "STERV.HE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Stora Enso Oyj",
+   "status": "scored",
+   "lt": 4.7,
+   "st": 3.6,
+   "lt_label": "Mixed long-term profile",
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 0,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GMAB.CO",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Genmab A/S",
+   "status": "scored",
+   "lt": 3.5,
+   "st": 7.1,
+   "lt_label": "Weak long-term profile",
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $35.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
