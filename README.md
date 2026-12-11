@@ -34,6 +34,8 @@ This is a personal, non-commercial project. The data in `data/` is fetched from 
 - **Cboe** (VIX and VIX3M daily history): Cboe Global Markets' published index files, under Cboe's terms.
 - **Font**: Inter, self-hosted in `fonts/` (SIL Open Font License 1.1); the pages make no request to Google Fonts.
 
+The pages ask search engines not to list them (noindex) and only data the pages need is saved; each source is credited on the page that shows it.
+
 Rule-based screen, not investment advice.
 
 ## Scheduled jobs (GitHub Actions)

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#10203a">
 <title>StockGlass Lite — one-screen stock verdict</title>
 <script>try{var _t=JSON.parse(localStorage.getItem("sg_theme")||'"dark"');if(_t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
@@ -271,7 +272,7 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
   <div id="left"><div id="grid"></div>
    <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><ul>
     <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings; a copy saved daily on this site from SEC's bulk file, public domain); European watchlist companies: their ESEF annual reports via filings.xbrl.org (XBRL International), then Yahoo; consensus estimates: Nasdaq.</li>
-    <li>Market backdrop: VIX, VIX3M and S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
+    <li>Market backdrop: VIX and VIX3M from Cboe's published index files (Yahoo fills days Cboe has not published yet), S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
     <li>Short-term setup score = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
     <li>Minervini: <i>Trade Like a Stock Market Wizard</i> (2013) and <i>Think &amp; Trade Like a Champion</i> (2017); each ingredient has academic support, the full template has no peer-reviewed test.</li>
