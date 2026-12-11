@@ -171,6 +171,26 @@ section("No invented numbers");
   ok(!e && r.usd && r.usd.v === 4.93 && r.eur === null && r.gbp === null, `rfFor(): fresh US yield used; a 20-day-old euro yield and an unknown market give no risk-free rate${e ? ": " + e : ""}`);
 }
 
+// 4b5. Formula bugs (audit PR 2, 11 Dec 2026): Beneish GMI, flat series, negative P/E, net cash with negative EBITDA, same-period interest cover.
+section("Formula bugs");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const bad = [
+    [/GM=\(\(P\.rev-P\.gross\)\/P\.rev\)\/\(\(L\.rev-L\.gross\)\/L\.rev\)/, "Beneish GMI as the cost-of-sales ratio (M01)"],
+    [/pdi=s\?100\*a\/s:0;mdi=s\?100\*b\/s:0/, "ADX/DI set to 0 on a flat window (M02)"],
+    [/set\("intCov",999,\{force:10\}\)/, "interest cover scored 10 without debt (N09)"],
+    [/else if\(debt!=null&&cash>debt\)set\("ndEbitda",null,\{dd:"net cash",force:9\}\)/, "net cash scored without checking EBITDA (N09)"],
+    [/op\/lat\("int"\)/, "interest cover mixing periods (N10)"],
+  ];
+  for (const [re, what] of bad) ok(!re.test(IX), `index.html has no ${what}`);
+  const a = IX.indexOf("function rsiC("), b = IX.indexOf("\n", a);
+  const ctx = vm.createContext({}); let e = null, flat, up, mixed;
+  try { vm.runInContext(IX.slice(a, b), ctx);
+    flat = vm.runInContext("rsiC(Array(40).fill(10))", ctx); up = vm.runInContext("rsiC(Array.from({length:40},(_,i)=>10+i))", ctx);
+    mixed = vm.runInContext("rsiC(Array.from({length:40},(_,i)=>10+(i%2)))", ctx); } catch (x) { e = x.message; }
+  ok(!e && flat === null && up === 100 && mixed > 0 && mixed < 100, `rsiC(): unchanged prices -> undefined, only gains -> 100, mixed in between${e ? ": " + e : ""}`);
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {

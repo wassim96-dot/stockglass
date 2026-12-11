@@ -990,16 +990,16 @@ function rsiNote(rows){rows=(rows||[]).filter(r=>r&&r[0]&&r[1]!=null);if(!rows.l
  if(s.length>=15){const p=s.slice(-15),lo=Math.min(...p),hi=Math.max(...p);Object.assign(out,{then:p[0],now:p[14],lo,hi});
   parts.push(`14 trading days ago ${p[0].toFixed(0)} → ${p[14].toFixed(0)} (low ${lo.toFixed(0)}, high ${hi.toFixed(0)})`)}
  if(!parts.length)return null;out.text=parts.join(" · ");return out}
-function rsiC(c,n=14){if(c.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+function rsiC(c,n=14){if(c.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return g===0&&l===0?null:l===0?100:100-100/(1+g/l)}   /* (M02): no change at all = undefined, not 100 */
 function tech(){const d=S.closes;if(d.length<60)return{};
  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),p=last(c),E=n=>last(ema(c,n));
  const e12=ema(c,12),e26=ema(c,26),line=c.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null),st=line.findIndex(x=>x!=null);let hist=null,hp=null;
  if(st>=0){const sg=ema(line.slice(st),9),hs=[];line.forEach((x,i)=>{if(i>=st&&sg[i-st]!=null)hs.push(x-sg[i-st])});hist=last(hs);hp=hs[hs.length-2]}
- let adx=null,pdi=0,mdi=0;
+ let adx=null,pdi=null,mdi=null;   /* 11 Dec 2026 (audit M02): a window with no price range leaves DI/ADX undefined (was 0) */
  {const n=14,tr=[],pd=[],md=[];for(let i=1;i<c.length;i++){const up=h[i]-h[i-1],dn=l[i-1]-l[i];pd.push(up>dn&&up>0?up:0);md.push(dn>up&&dn>0?dn:0);tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])))}
   let s=sum(tr.slice(0,n)),a=sum(pd.slice(0,n)),b=sum(md.slice(0,n));const dx=[];
-  for(let i=n;i<tr.length;i++){s+=tr[i]-s/n;a+=pd[i]-a/n;b+=md[i]-b/n;pdi=s?100*a/s:0;mdi=s?100*b/s:0;dx.push(pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0)}
-  if(dx.length>n){adx=sum(dx.slice(0,n))/n;for(let i=n;i<dx.length;i++)adx=(adx*(n-1)+dx[i])/n}}
+  for(let i=n;i<tr.length;i++){s+=tr[i]-s/n;a+=pd[i]-a/n;b+=md[i]-b/n;if(!(s>0)){pdi=mdi=null;dx.push(null);continue}pdi=100*a/s;mdi=100*b/s;dx.push(pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0)}
+  if(dx.length>n&&dx.every(x=>x!=null)){adx=sum(dx.slice(0,n))/n;for(let i=n;i<dx.length;i++)adx=(adx*(n-1)+dx[i])/n}}
  let atr=null;if(c.length>15){let s_=0;for(let i=c.length-14;i<c.length;i++)s_+=Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1]));atr=s_/14}
  const vv=d.map(x=>x.v),s50_=sma(c,50);let rvol=null;
  if(vv.length>=60&&vv.slice(-60).every(x=>x!=null&&x>=0)){const rec=vv.slice(-21),pri=vv.slice(0,-21).slice(-231).filter(x=>x!=null);if(pri.length&&sum(pri)>0)rvol=(sum(rec)/rec.length)/(sum(pri)/pri.length)}
@@ -1082,7 +1082,7 @@ function calc(){
  /* 11 Dec 2026 (audit M06): negative equity -> n/m, never an older year's ROE */
  eq!=null&&eq<=0?set("roe",null,{dd:"n/m (neg. equity)",src:"current equity is zero or negative"}):set("roe",ni!=null&&eq>0?ni/eq*100:null);set("roe5",roes.length>=3?sum(roes.slice(-5))/Math.min(5,roes.length):null);
  /* 11 Dec 2026 (audit N07, M06): tax rate from reported tax / pretax only (no 25% default); invested capital needs debt, equity and cash all reported */
- const tr=L.pretax>0&&L.tax!=null?clamp(L.tax/L.pretax,0,.4):null,ic=debt!=null&&eq!=null&&cash!=null?debt+eq-cash:null;
+ const[tx_,pt_]=same("tax","pretax"),tr=pt_>0&&tx_!=null?clamp(tx_/pt_,0,.4):null,   /* (N10): tax rate from the same period as operating profit */ic=debt!=null&&eq!=null&&cash!=null?debt+eq-cash:null;
  /* negative equity (big buybacks) makes debt + equity − cash ≤ 0: fall back to operating capital = assets − cash − current liabilities;
     if that is ≤ 0 too while operating profit is positive, the business runs on customers' money: ROIC is not meaningful, shown as such and left out of the score */
  const ic2=as!=null&&cl!=null&&cash!=null?as-cash-cl:null,icU=ic>0?ic:ic2>0?ic2:null,roic=op!=null&&icU&&tr!=null?op*(1-tr)/icU*100:null;
@@ -1094,12 +1094,16 @@ function calc(){
   wacc=ke==null?null:mcap&&debt!=null?(tr!=null?(mcap*ke+debt*kd*(1-tr))/(mcap+debt):null):ke;
  set("spread",roic!=null&&wacc!=null?roic-wacc*100:null);
  const net=(debt||0)-(cash||0);
- if(ebitda>0&&debt!=null)set("ndEbitda",net/ebitda);else if(debt!=null&&cash>debt)set("ndEbitda",null,{dd:"net cash",force:9});else set("ndEbitda",null);
- if(debt===0)set("intCov",999,{force:10});else if(debt>0&&lat("int")>0&&op!=null)set("intCov",op/lat("int"));else set("intCov",null);
+ /* 11 Dec 2026 (audit N09): EBITDA <= 0 -> n/m whatever the cash; "net cash" scores only with positive operating profit; no debt -> interest cover n/a.
+    (N10) interest cover: operating profit and interest from the same period (trailing 12 months when both exist) */
+ const ndOk=debt!=null&&cash!=null;
+ if(ebitda!=null&&ebitda<=0)set("ndEbitda",null,{dd:"n/m (EBITDA ≤ 0)"});else if(ebitda>0&&ndOk)set("ndEbitda",(debt-cash)/ebitda);else if(ndOk&&cash>debt&&op>0)set("ndEbitda",null,{dd:"net cash",force:9});else set("ndEbitda",null);
+ {const[oi,ii]=same("op","int");if(debt===0)set("intCov",null,{s:"na",src:"no debt: interest cover does not apply"});else if(debt>0&&ii>0&&oi!=null)set("intCov",oi/ii);else set("intCov",null)}
  set("de",eq>0&&debt!=null?debt/eq*100:null,eq<=0&&debt>0?{dd:"neg. equity",force:0}:{});
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&inv!=null&&cl>0?(ca-inv)/cl:null);
  const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC,adrNote=S.adrK?`per quoted share: the filing's EPS is per ordinary share, rescaled by ×${(1/S.adrK).toFixed(S.adrK<1?1:2)} so that P/E = market value ÷ net income (ADR ratio)`:null;
- eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote}:{});
+ /* 11 Dec 2026 (audit M05): a zero or negative P/E (also one supplied by Nasdaq) is n/m, never a cheap band */
+ eps!=null&&eps<=0||pe!=null&&pe<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
  /* 11 Dec 2026 (audit N01): forward P/E from a consensus only; no model estimate (trailing EPS × past growth) is scored */
  set("peFwd",fe,fe!=null?{src:fs}:{});
@@ -1146,8 +1150,8 @@ function calc(){
   if(L.gross!=null&&L.rev>0&&P.gross!=null&&P.rev>0)ok(L.gross/L.rev>P.gross/P.rev);
   if(L.rev!=null&&L.assets>0&&P.rev!=null&&P.assets>0)ok(L.rev/L.assets>P.rev/P.assets);
   set("piotroski",n>=7?f:null)}else set("piotroski",null);
- if(A.length>=2&&[L.rev,P.rev,L.recv,P.recv,L.gross,P.gross,L.ca,P.ca,L.ppe,P.ppe,L.assets,P.assets,L.dep,P.dep,L.sga,P.sga,L.ni,L.ocf].every(x=>x!=null&&x!==0)){
-  const DS=(L.recv/L.rev)/(P.recv/P.rev),GM=((P.rev-P.gross)/P.rev)/((L.rev-L.gross)/L.rev),aq=x=>1-(x.ca+x.ppe)/x.assets,AQ=aq(L)/aq(P),SG=L.rev/P.rev,dr=x=>Math.abs(x.dep)/(Math.abs(x.dep)+x.ppe),DP=dr(P)/dr(L),SA=(L.sga/L.rev)/(P.sga/P.rev),lv=x=>((x.debt||0)+x.cl)/x.assets,LV=lv(L)/lv(P),TA=(L.ni-L.ocf)/L.assets;
+ if(A.length>=2&&[L.rev,P.rev,L.recv,P.recv,L.gross,P.gross,L.ca,P.ca,L.ppe,P.ppe,L.assets,P.assets,L.dep,P.dep,L.sga,P.sga,L.ni,L.ocf].every(x=>x!=null&&x!==0)&&L.gross>0&&P.gross>0){
+  const DS=(L.recv/L.rev)/(P.recv/P.rev),GM=(P.gross/P.rev)/(L.gross/L.rev),   /* audit M01: GMI = gross margin t-1 / gross margin t (Beneish 1999) */aq=x=>1-(x.ca+x.ppe)/x.assets,AQ=aq(L)/aq(P),SG=L.rev/P.rev,dr=x=>Math.abs(x.dep)/(Math.abs(x.dep)+x.ppe),DP=dr(P)/dr(L),SA=(L.sga/L.rev)/(P.sga/P.rev),lv=x=>((x.debt||0)+x.cl)/x.assets,LV=lv(L)/lv(P),TA=(L.ni-L.ocf)/L.assets;
   const m=-4.84+.92*DS+.528*GM+.404*AQ+.892*SG+.115*DP-.172*SA+4.679*TA-.327*LV;set("beneish",isFinite(m)?m:null)}else set("beneish",null);
  const wc=ca!=null&&cl!=null?ca-cl:null,tl=as!=null&&eq!=null?as-eq:null;
  set("altman",as>0&&wc!=null&&L.ret!=null&&op!=null&&tl>0&&mcap>0&&rev!=null?1.2*wc/as+1.4*L.ret/as+3.3*op/as+.6*mcap/tl+rev/as:null);
