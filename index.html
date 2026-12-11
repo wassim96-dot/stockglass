@@ -203,7 +203,7 @@ body{font-size:15px;line-height:1.5}
 .card h3,.snm,.gh h3{font-size:17px;font-weight:650;letter-spacing:-.01em}
 .chip{font-size:12.5px;padding:3px 10px}.hz{font-size:12.5px;font-weight:500}
 .hzl{flex-basis:100%;order:9;font-size:12.5px;font-weight:400;color:var(--ink3);margin-top:-2px}
-.ts{font-size:12.5px}
+.ts{font-size:12.5px}.ts.it{display:block;margin:3px 0 0}
 .btn{font-size:13px}button#esttog{font-size:12.5px}
 .gs{font-size:14px;padding:2px 10px}
 .m{padding:7px 4px}.m .mr span{font-size:15px;color:var(--ink)}.m .mr b{font-size:15px}.md{font-size:13px;line-height:1.45;margin-left:15px}
@@ -798,7 +798,7 @@ async function nasdaqTask(sym,g){
  try{const{j}=await race(`https://api.nasdaq.com/api/company/${sym}/company-profile`,j=>j&&j.data,{t:10000});
   if(g!==S.gen)return;const d=j.data,t=(d.CompanyDescription||d.companyDescription||{}).value;if(t&&t.length>60)S.desc=t}catch(e){}
  try{const{j}=await race(`https://api.nasdaq.com/api/analyst/${sym}/earnings-forecast`,j=>j&&j.data&&j.data.yearlyForecast,{t:10000});
-  if(g!==S.gen)return;S.est=((j.data.yearlyForecast.rows)||[]).map(r=>({y:+((String(r.fiscalEnd).match(/\d{4}/)||[])[0]),eps:nn(r.consensusEPSForecast),n:nn(r.noOfEstimates)})).filter(r=>r.y&&isN(r.eps));
+  if(g!==S.gen)return;S.anaT=Date.now();S.est=((j.data.yearlyForecast.rows)||[]).map(r=>({y:+((String(r.fiscalEnd).match(/\d{4}/)||[])[0]),eps:nn(r.consensusEPSForecast),n:nn(r.noOfEstimates)})).filter(r=>r.y&&isN(r.eps));
   S.estQ=(((j.data.quarterlyForecast||{}).rows)||[]).map(r=>({p:String(r.fiscalEnd||""),eps:nn(r.consensusEPSForecast),n:nn(r.noOfEstimates)})).filter(r=>r.p&&isN(r.eps));
   stat("est").className=S.est.length?"st ok":"st nf"}catch(e){if(g===S.gen)stat("est").className="st nf"}
  try{const{j}=await race(`https://api.nasdaq.com/api/company/${sym}/earnings-surprise`,j=>j&&j.data&&j.data.earningsSurpriseTable,{t:10000});
@@ -845,7 +845,7 @@ async function yAnalystTask(sym,g){
   const est=x=>x&&x.earningsEstimate&&rw(x.earningsEstimate.avg);
   S.nd=S.nd||{};if(S.nd.target==null&&rw(fd.targetMeanPrice)>0)S.nd.target=rw(fd.targetMeanPrice);
   if(!(S.est&&S.est.length)){const rows=[y0,y1].filter(x=>x&&isN(est(x))&&x.endDate).map(x=>({y:+x.endDate.slice(0,4),eps:est(x),n:rw(x.earningsEstimate.numberOfAnalysts)}));
-   if(rows.length){S.est=rows;S.estSrc="Yahoo consensus EPS (S&P Global)";if(q0&&isN(est(q0)))S.estQ=[{p:q0.endDate||"next quarter",eps:est(q0),n:rw(q0.earningsEstimate.numberOfAnalysts)}];stat("est").className="st ok"}}
+   if(rows.length){S.anaT=S.anaT||Date.now();S.est=rows;S.estSrc="Yahoo consensus EPS (S&P Global)";if(q0&&isN(est(q0)))S.estQ=[{p:q0.endDate||"next quarter",eps:est(q0),n:rw(q0.earningsEstimate.numberOfAnalysts)}];stat("est").className="st ok"}}
   /* revisions: next fiscal year's consensus now vs 90 days ago, and analysts raising / cutting over 30 days */
   const T=y1&&y1.epsTrend,RV=y1&&y1.epsRevisions;
   if(T&&rw(T.current)!=null&&rw(T["90daysAgo"])){const c=rw(T.current),a=rw(T["90daysAgo"]);S.rev={fy:y1.endDate?+y1.endDate.slice(0,4):null,pct:a!==0?(c/a-1)*100*Math.sign(a):null,up:RV?rw(RV.upLast30days):null,down:RV?rw(RV.downLast30days):null}}
@@ -1561,7 +1561,7 @@ function render(){try{renderRegime()}catch(e){}
  $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{},gc=G.s!=null?col(G.s):"var(--ink3)";
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k],wi=(S.WE||WI)[m.k],tw_=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw_;const cc=v.s==="ok"&&!ctx?col(v.sc):"var(--ink3)";
    const tip=`${m.l}: ${m.tip}${v.src?" Source: "+v.src+".":""} ${ctx?"Shown for context, not scored.":(v.s==="ok"?"Score "+v.sc.toFixed(1)+"/10.":v.s==="na"?"Not applicable, excluded.":"Not found, excluded.")+` Weight: long-term ×${wi[0]}${tw_?", short-term ×"+tw_:""}.`}`;
-   return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}</p>${m.k==="rsi"&&S.rsiNote?`<p class="md rx" data-k="rsi_ctx"><em class="cmp cx">Context:</em> ${esc(S.rsiNote.text)}</p>`:""}${m.g==="ltvol"?lvNote(m.k):""}</div>`}).join("");
+   return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}${v.s==="ok"||isN(v.v)?" "+indTime(m):""}</p>${m.k==="rsi"&&S.rsiNote?`<p class="md rx" data-k="rsi_ctx"><em class="cmp cx">Context:</em> ${esc(S.rsiNote.text)}</p>`:""}${m.g==="ltvol"?lvNote(m.k):""}</div>`}).join("");
   return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)">${G.s!=null?G.s.toFixed(1):"∅"}</span></div>${k==="ltvol"?lvKey():""}<div class="rows">${rows}</div><div class="src">${G.n||0}/${G.tot||0} scored</div></section>`}).join("")+minerviniCard(S.tt);
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
@@ -1625,6 +1625,24 @@ function render(){try{renderRegime()}catch(e){}
    sector value, the ratio and the two half-scores */
 function lvKey(){const L=S.lv;if(!L||!L.text)return"";const W=S.wk||[],d=W.length?new Date(W[W.length-1].t).toISOString().slice(0,10):null;
  return`<p class="md lvk" data-k="p_ltvol">${esc(L.text)} · ${L.weeks} weekly moves${L.sector_name?"":" · no sector fund history, levels only"} · long-term score only ${tsTag(d?"weekly closes to "+fdClose(d):null,tComp(new Date().toISOString()))}</p>`}
+/* when each indicator was measured (11 Dec 2026): one grey 🕒 tag per row, from the inputs it uses: price (quote time), daily or weekly
+   closes (last bar), statements (fiscal year end or last 12 months), analysts (when the consensus was fetched), fund data, crypto file.
+   Same idea in the skill's render.py (row "asof"). */
+const IND_T={tech:"P",risk:"W",ltvol:"W",growth:"Fs",profit:"F",quality:"F",health:"F",div:"F",value:"PF",mkt:"F",size:"U",cost:"U",divers:"U",chain:"C"};
+const IND_K={roe5:"Fs",divY:"PD",divCagr:"D",streak:"D",peFwd:"PE",upside:"PE",surprise:"E",beta:"W",adv:"P",idy:"U",ipe:"U",ipb:"U",impG:"PF"};
+function indTime(m){
+ const code=IND_K[m.k]||IND_T[m.g]||"",mo=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{month:"short",year:"numeric"});
+ const A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end,fresh=S.qt&&Date.now()-S.qt<20*6e4,o=[];
+ for(const c of code.replace("Fs","S")){
+  if(c==="P"&&S.qt)o.push(fresh?"price "+tClock(S.qt):"price "+tWhen(S.qt));
+  else if(c==="W"&&S.wk&&S.wk.length)o.push("weekly closes to "+fdClose(new Date(last(S.wk).t).toISOString().slice(0,10)));
+  else if(c==="F"&&fy)o.push(tt&&tt>fy?"12 m to "+mo(tt):"fiscal year "+mo(fy));
+  else if(c==="S"&&fy)o.push("years to "+mo(fy));
+  else if(c==="D"&&S.divs&&S.divs.length)o.push("dividends to "+fdClose(new Date(last(S.divs).t).toISOString().slice(0,10)));
+  else if(c==="E"&&S.anaT)o.push("consensus "+tClock(S.anaT));
+  else if(c==="U")o.push("fund data "+tClock(S.qt||Date.now()));
+  else if(c==="C"&&CR&&CR.updated)o.push("on-chain "+tComp(CR.updated));}
+ return o.length?tsTag(...o).replace('class="ts"','class="ts it"'):""}
 function lvNote(k){const x=S.lv&&S.lv.m[k];if(!x||x.v==null)return"";
  return`<p class="md rx"><em class="cmp cx">vs sector:</em> ${x.ratio!=null?`sector ${x.sector.toFixed(0)}% · ratio ${x.ratio.toFixed(2)}× · level score ${x.abs.toFixed(1)}, vs sector ${x.rel.toFixed(1)}`:`level score ${x.abs.toFixed(1)}; no sector fund history, so the level alone counts`}</p>`}
 function note(pass,tot){
@@ -1691,7 +1709,7 @@ function chart(){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
