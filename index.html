@@ -666,18 +666,28 @@ function cikOf(sym){if(CIKP[sym])return CIKP[sym];
 const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
 const IM={rev:["Revenue"],ni:["ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
 const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
-function ser(facts,names,unit,dur){for(const n of names){const c=facts[n];if(!c||!c.units||!c.units[unit])continue;const o={};
- for(const e of c.units[unit]){if(!e.end||e.val==null||!AF.includes(e.form))continue;
-  if(dur){if(!e.start)continue;const d=(new Date(e.end)-new Date(e.start))/864e5;if(d<340||d>390)continue}else if(e.start)continue;
-  if(!o[e.end]||e.filed>o[e.end].filed)o[e.end]={end:e.end,v:e.val,filed:e.filed}}
- const s=Object.values(o).sort((a,b)=>a.end<b.end?-1:1);if(s.length)return s}return[]}
+/* one series from a list of XBRL concepts. 11 Dec 2026: per period, the first concept in the list that has that period wins (union),
+   instead of the first concept with any data: companies switch concepts over the years, and a concept used only in old reports
+   left every recent year empty (Fox: revenue, EPS). Same rule as scripts/sec-statements.mjs. */
+function ser(facts,names,unit,dur){const o={};
+ for(const n of names){const c=facts[n];if(!c||!c.units||!c.units[unit])continue;const p={};
+  for(const e of c.units[unit]){if(!e.end||e.val==null||!AF.includes(e.form))continue;
+   if(dur){if(!e.start)continue;const d=(new Date(e.end)-new Date(e.start))/864e5;if(d<340||d>390)continue}else if(e.start)continue;
+   if(!p[e.end]||e.filed>p[e.end].filed)p[e.end]={end:e.end,v:e.val,filed:e.filed}}
+  for(const k in p)if(!o[k])o[k]=p[k]}
+ return Object.values(o).sort((a,b)=>a.end<b.end?-1:1)}
+/* revenue under the company's own XBRL namespace (tried after every standard concept), as in scripts/sec-statements.mjs */
+const STD_NS=new Set(["us-gaap","ifrs-full","dei","srt","invest"]),OWN_REV=/^(Total)?(Net)?(Sales|Revenues?)(ToThirdParties)?(FromContinuingOperations)?$/;
+const ownRev=F=>Object.keys(F).filter(t=>!STD_NS.has(t)).flatMap(t=>Object.keys(F[t]||{}).filter(c=>OWN_REV.test(c)).sort((a,b)=>a.length-b.length).map(c=>F[t][c]));
 async function secTask(sym,g){
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
- try{const d=await cached("sec5_"+sym,12*36e5,async()=>{
+ try{const d=await cached("sec6_"+sym,12*36e5,async()=>{
    const cik=await cikOf(sym);
    const{j,via}=await race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000});
    const us=j.facts["us-gaap"]||{},ifr=j.facts["ifrs-full"]||{},by={};
-   for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));s.slice(-9).forEach(p=>{(by[p.end]=by[p.end]||{end:p.end})[f]=p.v})}
+   for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));
+    if(f==="rev"){const ow=ownRev(j.facts),have=new Set(s.map(x=>x.end));if(ow.length){const x=ser(Object.fromEntries(ow.map((c,i)=>["c"+i,c])),ow.map((c,i)=>"c"+i),u,true).filter(p=>!have.has(p.end));if(x.length)s=[...s,...x].sort((a,b)=>a.end<b.end?-1:1)}}
+    s.slice(-9).forEach(p=>{(by[p.end]=by[p.end]||{end:p.end})[f]=p.v})}
    const annual=Object.values(by).filter(x=>x.rev!=null||x.ni!=null).sort((a,b)=>a.end<b.end?-1:1);
    const dei=j.facts.dei&&j.facts.dei.EntityCommonStockSharesOutstanding,sh=dei&&dei.units&&dei.units.shares?last(dei.units.shares.filter(e=>e.val>0).sort((a,b)=>(a.filed||"")<(b.filed||"")?-1:1)):null;
    /* remaining performance obligations = contracted revenue not yet recognised (future sales), any 10-Q/10-K */
