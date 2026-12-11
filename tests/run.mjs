@@ -285,8 +285,8 @@ section("ESEF statements");
   const m = E.mergeFilings([E.parseXbrlJson(rep(2024)), a]);
   ok(m.length === 3 && m.at(-1).end === "2025-12-31" && m[1].rev === 103.5 && m[0].end === "2023-12-31" && m[0].rev === 102.5, "filings merged: newest filing wins per year, oldest → newest");
   const ents = [{ lei: "L1", name: "L'Air Liquide S.A." }, { lei: "L2", name: "LVMH Moët Hennessy Louis Vuitton SE" }, { lei: "L3", name: "Sanofi" }, { lei: "L4", name: "Sanofi Winthrop Industrie" }, { lei: "L5", name: "Banco Santander, S.A." }];
-  ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null,
-    "names matched per country: legal forms and articles ignored, exact name preferred when several contain it, unknown → none");
+  ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null && E.matchEntity(["AIR"], ents, true) === null && E.matchEntity(["SANOFI"], ents, true)?.lei === "L3",
+    "names matched per country: legal forms and articles ignored, exact name preferred when several contain it, unknown → none, ticker root only as a whole name");
   ok(E.countryOf("TTE.PA") === "FR" && E.countryOf("SAP.DE") === "DE" && E.countryOf("NESN.SW") === null && E.countryOf("AAPL") === null, "Yahoo suffix → filing country (no ESEF in Switzerland)");
   const pg = { data: [{ id: "7", type: "filing", attributes: { period_end: "2025-12-31", json_url: "/529900ABCDEFGHIJKL12/2025-12-31/ESEF/FR/0/r.json", processed: "2026-03-20" }, relationships: { entity: { data: { id: "3", type: "entity" } } } }],
     included: [{ id: "3", type: "entity", attributes: { identifier: "529900ABCDEFGHIJKL12", name: "Test SA" } }] };

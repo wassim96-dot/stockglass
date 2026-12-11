@@ -1,0 +1,168 @@
+{
+ "symbols": {
+  "AI.PA": {
+   "lei": "969500MMPQVHK671GT54",
+   "entity": "L'AIR LIQUIDE SOCIETE ANONYME POUR L'ETUDE ET L'EXPLOITATION DES PROCEDES GEORGES CLAUDE",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "CS.PA": {
+   "lei": "F5WCUMTUM4RKZ1MAIE39",
+   "entity": "AXA",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "DG.PA": {
+   "lei": "213800WFQ334R8UXUG83",
+   "entity": "VINCI",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "HO.PA": {
+   "lei": "529900FNDVTQJOVVPZ19",
+   "entity": "THALES",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SU.PA": {
+   "lei": "969500A1YF1XUYYXS284",
+   "entity": "SCHNEIDER ELECTRIC SE",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "TTE.PA": {
+   "lei": "529900S21EQ1BO4ESM68",
+   "entity": "TotalEnergies SE",
+   "currency": "USD",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "GTT.PA": {
+   "lei": "969500BVOHVZUUFWDT54",
+   "entity": "GAZTRANSPORT ET TECHNIGAZ",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "OR.PA": {
+   "lei": "529900JI1GG6F7RKVI53",
+   "entity": "L'OREAL",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "MC.PA": {
+   "lei": "IOG4E947OATN0KJYSD45",
+   "entity": "LVMH MOET HENNESSY LOUIS VUITTON",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "RMS.PA": {
+   "lei": "969500Y4IJGHJE2MTJ13",
+   "entity": "HERMES INTERNATIONAL",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "AZN.ST": {
+   "lei": "PY6ZZQWO2IZFZC3IOL08",
+   "entity": "ASTRAZENECA PLC",
+   "currency": "USD",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SIVE.ST": {
+   "lei": "254900UBKNY2EJ588J53",
+   "entity": "Sivers Semiconductors AB",
+   "currency": "SEK",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "BESI.AS": {
+   "lei": "7245007A1YFLI2GNYX06",
+   "entity": "BE Semiconductor Industries N.V.",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SAN.MC": {
+   "lei": "5493006QMFDDMYWIAM13",
+   "entity": "BANCO SANTANDER S.A.",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  }
+ },
+ "unmatched": [
+  "AIR.PA",
+  "AL2SI.PA",
+  "ALTAI.PA",
+  "ALV.DE",
+  "ASY.PA",
+  "C50.PA",
+  "DTE.DE",
+  "ENR.DE",
+  "ESSITY-B.ST",
+  "EUDV.PA",
+  "EUNL.DE",
+  "EXV4.DE",
+  "IFX.DE",
+  "JEN.DE",
+  "MEUD.PA",
+  "SIE.DE"
+ ],
+ "stale": [],
+ "left_for_next_run": [
+  "IBE.MC",
+  "ITX.MC",
+  "FER.MC",
+  "AENA.MC",
+  "ELI.BR",
+  "ABI.BR",
+  "UCB.BR",
+  "KBC.BR",
+  "AGS.BR",
+  "TEL.OL",
+  "EQNR.OL",
+  "DNB.OL",
+  "KOG.OL",
+  "AKRBP.OL",
+  "UCG.MI",
+  "RACE.MI",
+  "ENEL.MI",
+  "ENI.MI",
+  "G.MI",
+  "MAIRE.MI",
+  "DLG.MI",
+  "PKN.WA",
+  "PKO.WA",
+  "ALE.WA",
+  "PZU.WA",
+  "LPP.WA",
+  "GSK.L",
+  "CTEC.L",
+  "EDV.L"
+ ],
+ "updated": "2026-12-11T16:17:57.399Z",
+ "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page."
+}
