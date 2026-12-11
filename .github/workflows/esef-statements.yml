@@ -13,6 +13,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write   # the follow-up run
 
 concurrency:
   group: esef-statements
@@ -21,14 +22,15 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to a commit
         with: { node-version: "22" }
 
       - name: Fetch ESEF statements
-        timeout-minutes: 30
+        id: esef
+        timeout-minutes: 38
         env:
           SEC_UA: ${{ secrets.SEC_UA }}   # the same "name + e-mail" is sent as contact, as filings.xbrl.org asks
         run: node scripts/esef-statements.mjs
@@ -52,3 +54,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/job-failed.sh "ESEF statements"
+
+      # the first runs need more than one budget (filings.xbrl.org is slow): a run that saved something and stopped on time
+      # starts the next one; it stops by itself once nothing new is saved
+      - name: Continue in a new run
+        if: success() && steps.esef.outputs.more == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run esef-statements.yml --ref "$GITHUB_REF_NAME" || echo "::warning::follow-up run not started"

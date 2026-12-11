@@ -56,7 +56,10 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   entity by name tokens (watchlist comment, `data/universe/eu.txt` name, ticker root; `data/esef/lei-manual.json` overrides), xBRL-JSON of the last 5 annual
   filings → page fields (`FIELDS`: totals without dimensions, 340–390-day periods, instants at year end; newest filing wins per year). Read filings are kept
   in the file (`filings[].rows`), never downloaded twice. Page: `esefTask` + `merge()` (after SEC/Nasdaq, before Yahoo) only when `currency === S.cur`.
-  `data/esef/index.json` lists matches (check them) and `unmatched`.
+  `data/esef/index.json` lists matches (check them), `unmatched` and `stale` (latest report > ~2 years old there: file removed, not used).
+  filings.xbrl.org is slow (list page 5–40 s, one report ~8 MB / ~12 s, tested 11 Dec 2026): a run stops starting companies after
+  `ESEF_BUDGET_MIN` (24) minutes, prints `more=yes` and the workflow starts a follow-up run (only if it saved something). The ticker
+  root is matched only as a whole entity name (AIR ≠ Air Liquide).
 - Financial stress (11 Dec 2026, context only): market-regime.mjs adds `stress` to data/regime.json: `us` = FRED STLFSI4 (since 1993), `ea` = ECB CISS
   (`CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX`, since 1999); value, 4-week change, rank against the whole history (`pct`). Page: "Financial stress" section of the Market
   backdrop (glossary `fin_stress`, `stlfsi`, `ciss`; the skill's glossary copy needs the same keys).

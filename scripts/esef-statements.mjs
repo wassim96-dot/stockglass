@@ -20,7 +20,14 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "data", "esef");
 const BASE = process.env.ESEF_BASE || "https://filings.xbrl.org";
 const UA = process.env.SEC_UA ? `StockGlass personal research (${process.env.SEC_UA})` : "StockGlass personal research wassim96-dot@users.noreply.github.com";
-const MAX_FILINGS = 5, PAGES = 4, YEARS = 9;
+const MAX_FILINGS = 5, PAGES = 3, YEARS = 9;
+// filings.xbrl.org is slow (a list page 5–40 s, one report ~8 MB in ~12 s; tested 11 Dec 2026 from a runner): the run stops
+// starting new companies after ESEF_BUDGET_MIN minutes, saves what it has, and says so (more=yes) so the workflow starts a
+// follow-up run. Read filings are kept, so each run continues where the last one stopped.
+const BUDGET_MS = (+process.env.ESEF_BUDGET_MIN || 24) * 60000, T0 = Date.now();
+// a match whose latest annual report is older than this is not used (filings.xbrl.org lacks the newer reports, or the name
+// matched a subsidiary that filed once): its file is removed and the symbol listed under "stale"
+const STALE_DAYS = 760;
 
 // Yahoo suffix → ISO country of the filings (Switzerland has no ESEF; UK files UKSEF, sometimes indexed as GB)
 export const COUNTRY = { PA: "FR", DE: "DE", F: "DE", AS: "NL", BR: "BE", MI: "IT", MC: "ES", OL: "NO", ST: "SE", HE: "FI", CO: "DK", WA: "PL", LS: "PT", VI: "AT", IR: "IE", L: "GB" };
@@ -91,11 +98,12 @@ export function mergeFilings(parsed) {
 // names → comparable token lists (accents, punctuation, legal forms and articles removed)
 const LEGAL = new Set(["SA", "SE", "AG", "NV", "PLC", "ASA", "AB", "SPA", "S", "P", "A", "OYJ", "AS", "A/S", "KGAA", "CO", "LTD", "LIMITED", "HOLDING", "HOLDINGS", "GROUP", "GROUPE", "THE", "L", "SOCIETE", "ANONYME", "POUR", "ORD", "PAR", "PS", "REG", "INC", "CORP", "BANK", "BANCO", "NAMEN", "AKT", "DE", "ET", "D", "N"]);
 export const tokens = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(t => t && !LEGAL.has(t));
-// candidate names for one symbol → the entity of that country whose name contains all the tokens of a candidate (first token first)
-export function matchEntity(cands, entities) {
+// candidate names for one symbol → the entity of that country whose name contains all the tokens of a candidate (first token first);
+// whole = the entity's name must be exactly the candidate (used for the bare ticker root)
+export function matchEntity(cands, entities, whole = false) {
   for (const c of cands) {
     const ct = tokens(c); if (!ct.length || ct.join("").length < 3) continue;
-    const hits = entities.filter(e => { const et = tokens(e.name); return et[0] === ct[0] && ct.every(t => et.includes(t)); });
+    const hits = entities.filter(e => { const et = tokens(e.name); return whole ? et.join(" ") === ct.join(" ") : et[0] === ct[0] && ct.every(t => et.includes(t)); });
     const ids = [...new Set(hits.map(h => h.lei))];
     if (ids.length === 1) return hits[0];
     const exact = hits.filter(h => tokens(h.name).join(" ") === ct.join(" "));
@@ -104,15 +112,15 @@ export function matchEntity(cands, entities) {
   return null;
 }
 
-async function get(url, json = true) {
+async function get(url, json = true, timeout = 120000) {
   for (let k = 0; k < 3; k++) {
     try {
-      const r = await fetchText(url, { timeout: 90000, accept: json ? "application/vnd.api+json, application/json" : "*/*", headers: { "user-agent": UA } });
+      const r = await fetchText(url, { timeout, accept: json ? "application/vnd.api+json, application/json" : "*/*", headers: { "user-agent": UA } });
       if (r.status === 404) return null;
       if (r.ok) return json ? JSON.parse(r.text) : r.text;
       if (r.status === 429) { await sleep(30000); continue; }
       throw Error(`HTTP ${r.status}`);
-    } catch (e) { if (k === 2) throw e; await sleep(3000 * (k + 1)); }
+    } catch (e) { if (k === 2) throw e; await sleep(10000 * (k + 1)); }
   }
   return null;
 }
@@ -157,25 +165,34 @@ async function main() {
   const ixPath = path.join(OUT, "index.json"); let ix = {}; try { ix = JSON.parse(fs.readFileSync(ixPath, "utf8")); } catch {}
   ix.symbols = ix.symbols || {}; const unmatched = [];
   const byCountry = new Map(); for (const s of syms.keys()) { const c = countryOf(s); if (c) { if (!byCountry.has(c)) byCountry.set(c, []); byCountry.get(c).push(s); } }
-  let saved = 0, same = 0, failed = 0;
+  let saved = 0, same = 0, failed = 0, more = false; const stale = [], left = [];
+  const hasFile = s => fs.existsSync(path.join(OUT, `${s}.json`));
+  for (const list of byCountry.values()) list.sort((a, b) => hasFile(a) - hasFile(b));   // companies without a file first
   for (const [cc, list] of byCountry) {
+    if (Date.now() - T0 > BUDGET_MS) { more = true; left.push(...list); continue; }
     let F;
     try { F = await countryFilings(cc); } catch (e) { console.log(`${cc}: filings list failed (${e.message}); previous files kept`); failed += list.length; continue; }
     const entities = [...new Map(F.filter(f => f.name).map(f => [f.lei, { lei: f.lei, name: f.name }])).values()];
     console.log(`${cc}: ${F.length} filings, ${entities.length} companies`);
     for (const sym of list) {
-      const m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : matchEntity([...syms.get(sym), sym.split(".")[0]], entities);
+      if (Date.now() - T0 > BUDGET_MS) { more = true; left.push(sym); continue; }
+      const m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : (matchEntity(syms.get(sym), entities) || matchEntity([sym.split(".")[0]], entities, true));   // ticker root: whole name only (AIR ≠ Air Liquide)
       if (!m) { unmatched.push(sym); continue; }
       // latest filing per period (amendments and language versions: the latest processed wins), newest MAX_FILINGS periods
       const per = new Map(); for (const f of F.filter(f => f.lei === m.lei)) { const o = per.get(f.period_end); if (!o || f.added > o.added) per.set(f.period_end, f); }
       const fl = [...per.values()].sort((a, b) => a.period_end < b.period_end ? -1 : 1).slice(-MAX_FILINGS);
       if (!fl.length) { unmatched.push(sym); continue; }
+      const age = (Date.now() - Date.parse(fl.at(-1).period_end + "T00:00:00Z")) / 864e5;
+      if (age > STALE_DAYS) {
+        console.log(`${sym}: ${m.name} (${m.lei}) latest report ${fl.at(-1).period_end}: too old, not used`);
+        stale.push(sym); delete ix.symbols[sym]; try { fs.unlinkSync(path.join(OUT, `${sym}.json`)); } catch {} continue;
+      }
       const file = path.join(OUT, `${sym}.json`); let prev = null; try { prev = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
       const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = [];
       try {
         for (const f of fl) {
           let rows = known.get(f.id)?.rows ? new Map(Object.entries(known.get(f.id).rows)) : null, currency = known.get(f.id)?.currency || null;
-          if (!rows) { await sleep(1000); const j = await get(f.json_url); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; }
+          if (!rows) { await sleep(1000); const j = await get(f.json_url, true, 240000); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; }
           parsed.push({ ...f, rows, currency });
         }
       } catch (e) { console.log(`${sym}: ${e.message}; previous file kept`); failed++; continue; }
@@ -191,10 +208,12 @@ async function main() {
     }
     await sleep(1500);
   }
-  ix.unmatched = unmatched.sort(); ix.updated = new Date().toISOString();
-  ix.note = "Symbols not found at filings.xbrl.org by name (or Swiss, no ESEF): add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match.";
+  if (!args.length) { ix.unmatched = unmatched.sort(); ix.stale = stale.sort(); ix.left_for_next_run = left; for (const s of [...unmatched, ...stale]) delete ix.symbols[s]; }
+  ix.updated = new Date().toISOString();
+  ix.note = "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.";
   fs.writeFileSync(ixPath, JSON.stringify(ix, null, 1));
-  console.log(`ESEF: ${saved} written, ${same} unchanged, ${failed} failed, ${unmatched.length} not found (${unmatched.join(" ")})`);
-  if (!saved && !same && failed) process.exit(1);
+  console.log(`ESEF: ${saved} written, ${same} unchanged, ${failed} failed, ${unmatched.length} not found (${unmatched.join(" ")}), ${stale.length} too old (${stale.join(" ")})${more ? `, ${left.length} left for the next run` : ""}`);
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `more=${more && saved > 0 ? "yes" : "no"}\n`);
+  if (!saved && !same && failed && !more) process.exit(1);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main().catch(e => { console.error(e.message); process.exit(1); });
