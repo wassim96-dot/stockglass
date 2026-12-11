@@ -149,6 +149,8 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   DBnomics (BEA PCE), FRED last. The FRED ICE series now only keep 3 years.
 - SEC concepts (11 Dec 2026, `ser()` in index.html): per period the first concept of the list that has it wins (union), not the first concept with any data; revenue also tries the company's own namespace (`OWN_REV`, as in sec-statements.mjs). Before, a concept used only in old reports emptied every recent year (Fox: revenue, margins, growth, P/S).
 - EPS fallback (10 Dec 2026, `merge()` in index.html): SEC EPS tags Diluted → BasicAndDiluted → Basic; a year still without EPS gets net income ÷ diluted weighted shares (`dsh`), flagged `epsC` (P/E shows "EPS computed"). ROIC: debt + equity − cash ≤ 0 → operating capital (assets − cash − current liabilities); both ≤ 0 with operating profit > 0 → "n/m (neg. capital)", not scored.
+- ADR ratio (11 Dec 2026, index.html fundamentals): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab showed P/E 3.6× for ~36×).
+  With Nasdaq's market value, k = (mcap ÷ net income) ÷ (price ÷ EPS); outside 0.55–1.8 the EPS is divided by k (`S.adrK`, note on the P/E line).
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

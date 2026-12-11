@@ -1059,7 +1059,12 @@ function calc(){
  const sh=(S.sec&&S.sec.shares)||B.shares||L.shares;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
  const cg=(f,n)=>{const s=A.filter(x=>x[f]!=null),e=last(s);if(!e)return null;const pick=k=>{let r=null;for(const x of s)if(new Date(x.end)<=new Date(e.end)-k*365.25*864e5+120*864e5)r=x;return r};let bs=pick(n);if((!bs||bs===e)&&n>=5)bs=pick(n-1);if(!bs||bs===e)return null;const y=(new Date(e.end)-new Date(bs.end))/(365.25*864e5);return y<n-1.2?null:cagr(bs[f],e[f],y)};
- const rev=g("rev"),ni=g("ni"),eps=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebitda=lat("ebitda");
+ const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebitda=lat("ebitda");
+ /* ADR ratio (11 Dec 2026): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab: P/E 3.6× instead of ~36×).
+    With an independent market value (Nasdaq), market value ÷ net income gives the P/E on the quote's basis; when price ÷ EPS is
+    off from it by more than ×1.8 (diluted vs outstanding shares never differ that much), EPS is rescaled to the quoted share. */
+ let eps=eps0;S.adrK=null;
+ if(nd.mcap>0&&ni>0&&eps0>0&&px){const k=(nd.mcap/ni)/(px/eps0);if(k>1.8||k<.55){S.adrK=k;eps=eps0/k}}
  /* share-class mismatch (e.g. Berkshire B quoted, figures per A share): a trailing P/E below 1 means price and per-share data are not the same class, so a market cap from shares × price is wrong */
  if(!nd.mcap&&eps>0&&px&&px/eps<1){mcap=null;S.clsWarn="Share-class mismatch: the quoted price and the per-share figures are for different share classes; market-cap ratios left out"}
  const debt=b("debt"),cash=b("cash"),eq=b("equity"),as=b("assets"),ca=b("ca"),cl=b("cl"),inv=b("inv")||0;
@@ -1081,8 +1086,8 @@ function calc(){
  if(debt===0)set("intCov",999,{force:10});else if(debt>0&&lat("int")>0&&op!=null)set("intCov",op/lat("int"));else set("intCov",null);
  set("de",eq>0&&debt!=null?debt/eq*100:null,eq<=0&&debt>0?{dd:"neg. equity",force:0}:{});
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&cl>0?(ca-inv)/cl:null);
- const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC;
- eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)"}:{});
+ const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC,adrNote=S.adrK?`per quoted share: the filing's EPS is per ordinary share, rescaled by ×${(1/S.adrK).toFixed(S.adrK<1?1:2)} so that P/E = market value ÷ net income (ADR ratio)`:null;
+ eps!=null&&eps<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
  if(fe==null&&eps>0&&px&&!S.clsWarn){const e5=V.epsCagr5.v,gr=e5!=null?clamp(e5,-10,25):6;fe=px/(eps*(1+gr/100));fs="model: trailing EPS × historical growth"}
  set("peFwd",fe,{src:fs});
