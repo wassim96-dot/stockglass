@@ -7,7 +7,7 @@ weekly.credit_read = credit_read() taken from scripts/weekly_review.py (that fil
 skill_render.credit_read = credit_read() from the skill's scripts/render.py when --render is given;
 skill_score.consts = the WI, LENS, LENS_ETF, LENS_CRYPTO, TM_TIERS, TM_TIERS_ETF and SETUP_W literals of the skill's scripts/score.py
 when --score is given; skill_score.setup_score = its setup_score() (short-term setup score, 28 Nov 2026); skill_score.aurelion_check =
-its aurelion_check() (Aurelion card, 4 Dec 2026); skill_ltvol.lt_vol = lt_vol() of the skill's scripts/ltvol.py
+its aurelion_check() (Aurelion card, 4 Dec 2026); skill_score.gate_core = its gate_core() (coverage gate, 11 Dec 2026); skill_ltvol.lt_vol = lt_vol() of the skill's scripts/ltvol.py
 (Long-term volatility, 6 Dec 2026).
 """
 import ast, importlib.util, json, os, sys
@@ -51,6 +51,7 @@ def main():
         fns["skill_score.setup_score"] = lambda: load_function(opt("--score"), "setup_score", load_consts(opt("--score"), {"SETUP_W"}))
         fns["skill_score.rsi_note"] = lambda: load_function(opt("--score"), "rsi_note", {"rsi_series": load_function(opt("--score"), "rsi_series")})
         fns["skill_score.aurelion_check"] = lambda: load_function(opt("--score"), "aurelion_check", load_consts(opt("--score"), {"AU_FX", "AU_FIN", "AU_CYC"}))
+        fns["skill_score.gate_core"] = lambda: load_function(opt("--score"), "gate_core", load_consts(opt("--score"), {"GATE", "MIN_COVERAGE"}))   # coverage gate, 11 Dec 2026
         fns["skill_ltvol.lt_vol"] = lambda: load_module(os.path.join(os.path.dirname(os.path.abspath(opt("--score"))), "ltvol.py"), "skill_ltvol").lt_vol   # Long-term volatility, 6 Dec 2026
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")
     cache, out = {}, []

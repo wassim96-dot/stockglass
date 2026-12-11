@@ -9,6 +9,7 @@
 //   ltVol in index.html = skill scripts/ltvol.py lt_vol (6 Dec 2026),
 //   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
+//   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
 import path from "node:path";
@@ -102,6 +103,20 @@ export function lvFixtures() {
 }
 
 // ---------- inputs: saved data + variants that reach every branch ----------
+// coverage gate (11 Dec 2026, audit C02): group coverages around 40% / 50% / 70%, groups that do not apply (tw 0), counts around the minimum
+export function gateFixtures() {
+  const LW = { growth: 8, profit: 21, health: 9, value: 22, quality: 14, div: 3, ltvol: 7.5, tech: 0, mkt: 9.2 };
+  const names = { growth: "Growth", profit: "Profitability", health: "Financial health", value: "Valuation", quality: "Quality", div: "Dividend", ltvol: "Long-term volatility", tech: "Technicals", mkt: "Market & sentiment" };
+  const mk = c => Object.fromEntries(Object.keys(LW).map(k => [k, { cov: c[k] ?? 1, tw: c["tw_" + k] ?? 1, name: names[k] }]));
+  const C = [{}, { ltvol: 0 }, { ltvol: 0, growth: .25 }, { profit: .49 }, { profit: .5 }, { value: .39 }, { health: 0, tw_health: 0 }, { health: 0 },
+    { growth: .1, profit: .1, health: .1, value: .1, quality: .1, div: .1, ltvol: .1, mkt: .1 }, { growth: .3, profit: .3, value: .3, quality: .3 },
+    { growth: .5, profit: .5, health: .5, value: .5, quality: .5, div: .5, ltvol: .5, mkt: .5 }, { growth: .7, profit: .7, health: .7, value: .7, quality: .7, div: .7, ltvol: .7, mkt: .7 },
+    { growth: .69, profit: .69, health: .69, value: .69, quality: .69, div: .69, ltvol: .69, mkt: .69 }, { mkt: 0, ltvol: 0, div: 0 }, { quality: .41, ltvol: .41 }];
+  const out = [];
+  for (const c of C) for (const [wn, kind] of [[20, "equity"], [11, "equity"], [12, "equity"], [9, "fund"], [10, "fund"], [8, "crypto"], [7, "crypto"]]) out.push([mk(c), LW, wn, kind]);
+  return out;
+}
+
 export function fixtures() {
   const MK = J("data/market.json"), RG = J("data/regime.json"), MH = J("data/market-history.json"), CH = J("data/crypto-history.json");
   const F = [], CC = [], RGs = [], BTC = [], LIVE = [], CL = [];
@@ -246,6 +261,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
     compare("index.html aurelionCheck ↔ skill score.py aurelion_check", au, python(au.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // coverage gate (11 Dec 2026, audit C02): index.html gateCore = skill gate_core
+    const GCf = vm.runInNewContext(html.slice(html.indexOf("const MIN_COV="), html.indexOf("\n", html.indexOf("const MIN_COV="))) + html.slice(html.indexOf("const GATE="), html.indexOf("\n", html.indexOf("const GATE="))) + extract(html, "function gateCore(") + ";gateCore", {});
+    const gc = gateFixtures().map((x, i) => [`gateCore #${i}`, GCf(...x), { fn: "skill_score.gate_core", args: x }]);
+    compare("index.html gateCore ↔ skill score.py gate_core", gc, python(gc.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
     const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);

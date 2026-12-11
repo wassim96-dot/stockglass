@@ -510,7 +510,27 @@ const CTXW={revYoY:"inside the 3y/5y revenue growth",epsYoY:"noisy one-year chan
  altman:"its parts are already scored; distress is not rewarded",spread:"ranks like ROIC",streak:"no evidence raise streaks predict returns",macd:"no out-of-sample support",adx:"no out-of-sample support",
  rvol:"weak, unreplicated",upside:"targets lag prices",beta:"volatility carries the low-risk effect"};
 const FIN_OVR={pb:[1,.75]};
-const MIN_COV=.4;            /* groups with less than 40% of their indicator weight found are left out */
+const MIN_COV=.4;
+/* Coverage gate (11 Dec 2026, audit C02/N03; same in the skill: score.py lt_gate). A long-term score is published only when
+   (1) effective coverage = Σ group weight × group coverage (groups under MIN_COV count 0) ÷ Σ weight of the groups that apply
+       (a group whose indicators are all n/a, e.g. leverage ratios for a bank, does not apply) is at least 70%;
+   (2) for stocks, profitability, valuation and financial health each have at least half of their indicator weight observed;
+   (3) at least 12 observed indicators that carry long-term weight (funds 10, crypto 8; weight-0 context lines do not count).
+   Thresholds are starting values to test (audit plan, P5), not validated. Otherwise: "Insufficient data", with the reasons. */
+const GATE={cov:.7,core:["profit","value","health"],coreCov:.5,n:{fund:10,crypto:8,index:8}};
+/* gateCore = skill score.py gate_core (copy check: tests/check-copies.mjs gateFixtures); G: {key:{cov,tw,name}}, wn: observed weighted indicators */
+function gateCore(G,LW,wn,kind){
+ let num=0,den=0;for(const k in LW){const g=G[k];if(!(LW[k]>0)||!g||!(g.tw>0))continue;den+=LW[k];if(g.cov>=MIN_COV)num+=LW[k]*g.cov}
+ const eff=den?num/den:0,nMin=GATE.n[kind]||12,why=[],miss=[];
+ if(kind==="equity")GATE.core.forEach(k=>{const g=G[k];if(g&&g.tw>0&&g.cov<GATE.coreCov)miss.push(g.name)});
+ if(eff<GATE.cov)why.push(`data coverage ${Math.round(eff*100)}% (needs ${Math.round(GATE.cov*100)}%)`);
+ if(miss.length)why.push("too little data in "+miss.join(", "));
+ if(wn<nMin)why.push(`${wn} scored indicators (needs ${nMin})`);
+ return{ok:!why.length,coverage:Math.round(eff*1e4)/1e4,weighted_indicators:wn,missing_core:miss,reasons:why}}
+function ltGate(G,LW,V,WE,kind){
+ const wn=REG.filter(m=>V[m.k]&&V[m.k].s==="ok"&&WE[m.k]&&WE[m.k][0]>0).length,g={};
+ GR.forEach(([k,n])=>{if(G[k])g[k]={cov:G[k].cov,tw:G[k].tw,name:n}});
+ return gateCore(g,LW,wn,kind||"equity")}            /* groups with less than 40% of their indicator weight found are left out */
 const RF=4.94,ERP=4.41;      /* Damodaran, 1 Nov 2026: US T-bond rate and implied equity risk premium. RF: ETF Sharpe proxy only (11 Dec 2026) */
 /* 11 Dec 2026 (audit N15): the stock's cost of capital uses the saved 10-year yield of its currency's market (data/regime.json: US Treasury
    for USD, AAA euro-area curve for EUR), at most 10 days old; otherwise the cost of capital is left out (no constant default). ERP keeps
@@ -1046,14 +1066,14 @@ function calcFund(){
  const hi=S.hi52||t.hi;set("hi52",hi>0&&px?(px/hi-1)*100:null);
  REG.forEach(m=>{if(!V[m.k])set(m.k,null)});
  /* scores: same rules as stocks (group weight × coverage, 40% minimum coverage, weak valuation weighs more) */
- const gscore=(k,j)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WI[m.k][j];if(!w)return;const v=V[m.k];tw+=w;if(v.s==="ok"){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n}};
- S.groups={};let ok=0,nf=0;GR.forEach(([k])=>{const ms=REG.filter(m=>m.g===k);ms.forEach(m=>V[m.k].s==="ok"?ok++:nf++);const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length}});
+ const gscore=(k,j)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WI[m.k][j];if(!w)return;const v=V[m.k];tw+=w;if(v.s==="ok"){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n,tw}};
+ S.groups={};let ok=0,nf=0;GR.forEach(([k])=>{const ms=REG.filter(m=>m.g===k);ms.forEach(m=>V[m.k].s==="ok"?ok++:nf++);const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length,tw:a.tw}});
  S.cov={ok,nf,na:0};const vg=S.groups.value;S.vmL=vmult(vg&&vg.s);S.vmT=vmult(vg&&vg.sT);
  let ac=0,ws=0;GR.forEach(([k])=>{const G=S.groups[k];if(G.s!=null&&LW[k]>0&&G.cov>=MIN_COV){const e=LW[k]*G.cov*(k==="value"?S.vmL:1);ac+=G.s*e;ws+=e}});
- const clab=c=>c>=.8?"high":c>=.6?"medium":"low";S.score=ws&&ok>=8?Math.round(ac/ws*10)/10:null;
+ const clab=c=>c>=.8?"high":c>=.6?"medium":"low";S.gate=ltGate(S.groups,LW,V,WI,S.kind);S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;   /* coverage gate (C02) */
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G&&G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
  S.tscore=tw&&S.groups.tech.covT>=.5?Math.round(ta/tw*10)/10:null;
- S.conf=clab(GR.reduce((a,[k])=>a+(S.groups[k].cov>=MIN_COV?LW[k]*S.groups[k].cov:0),0)/Object.values(LW).reduce((a,b)=>a+b,0));
+ S.conf=clab(S.gate.coverage);S.covPct=Math.round(S.gate.coverage*100);
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k]&&S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  const lt=tierOf(S.score,LT_T),tm=tierOf(S.tscore,TM_T),tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear()}
 
@@ -1202,22 +1222,24 @@ function calc(){
  if(S.isFin){FIN_NA.forEach(k=>{V[k]={v:null,s:"na",d:"n/m",src:"not meaningful for banks and insurers"}});
   const r5=V.roe5.v!=null?V.roe5.v:V.roe.v,rfB=rfFor(S.cur);if(r5!=null&&rfB&&nd.beta!=null){const sp=r5-(rfB.v+nd.beta*ERP);set("spread",sp,{src:"ROE minus cost of equity (bank/insurer)"})}}
  /* groups: weighted mean of available indicators; coverage = share of the group's indicator weight found */
- const gscore=(k,j)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WE[m.k][j];if(!w)return;const v=V[m.k];if(v.s==="na")return;tw+=w;if(v.s==="ok"){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n}};
+ const gscore=(k,j)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WE[m.k][j];if(!w)return;const v=V[m.k];if(v.s==="na")return;tw+=w;if(v.s==="ok"){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n,tw}};
  S.groups={};let ok=0,nf=0,na=0;
  GR.forEach(([k])=>{const ms=REG.filter(m=>m.g===k);ms.forEach(m=>{const v=V[m.k];v.s==="ok"?ok++:v.s==="na"?na++:nf++});
-  const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length}});
+  const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length,tw:a.tw}});
  S.cov={ok,nf,na};
  /* long-term: group weight × coverage (a half-empty group counts half; under 40% coverage it is left out) */
  const w=LW;let ac=0,ws=0;S.vmL=vmult(S.groups.value.s);S.vmT=vmult(S.groups.value.sT);
  GR.forEach(([k])=>{const G=S.groups[k];if(G.s!=null&&w[k]>0&&G.cov>=MIN_COV){const e=w[k]*G.cov*(k==="value"?S.vmL:1);ac+=G.s*e;ws+=e}});
  const clab=c=>c>=.8?"high":c>=.6?"medium":"low";
- S.score=ws&&ok>=12?Math.round(ac/ws*10)/10:null;
+ /* coverage gate (11 Dec 2026, audit C02/N03): no long-term score without enough observed evidence; the reasons are shown instead */
+ S.gate=ltGate(S.groups,LW,V,WE,S.kind);
+ S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;
  /* short-term setup score: technicals (at least half of their weight), then half Minervini's full check when the template can be computed */
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
  const tOK=S.groups.tech.covT>=.5&&(!TIMING.value||REG.filter(m=>m.g==="value"&&V[m.k].s==="ok").length>=2);
  S.tscore=tw&&tOK?Math.round(ta/tw*10)/10:null;S.tech=S.tscore;S.mchk=null;
  if(S.tscore!=null&&(!S.kind||S.kind==="equity")){const T0=trendTemplate();if(T0){const [v,m]=setupScore(S.tscore,T0.full);if(m!=null){S.tscore=v;S.mchk=m}}}
- S.conf=clab(GR.reduce((a,[k])=>a+(S.groups[k].cov>=MIN_COV?LW[k]*S.groups[k].cov:0),0)/100);
+ S.conf=clab(S.gate.coverage);S.covPct=Math.round(S.gate.coverage*100);
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  const lt=tierOf(S.score,LT_T),tm=tierOf(S.tscore,TM_T);
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
@@ -1588,8 +1610,8 @@ function render(){try{renderRegime()}catch(e){}
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
  const pill=(id,t)=>{const e=$(id);if(t){e.textContent=t[0];e.style.color=t[1];e.style.background=`color-mix(in srgb,${t[1]} 14%,transparent)`}else{e.textContent="not enough data";e.style.color="var(--ink3)";e.style.background="var(--field)"}};
- ringSet("rfg","r1","r2","snum",S.score);pill("sent",S.sent);const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
- $("lmean").textContent=S.sent?S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf}.`:"";
+ ringSet("rfg","r1","r2","snum",S.score);pill("sent",S.sent);if(!S.sent&&S.gate&&!S.gate.ok)$("sent").textContent="insufficient data";const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
+ $("lmean").textContent=S.sent?S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage).`:S.gate&&!S.gate.ok?`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`:"";
  ringSet("tfg","t1","t2","tnum",S.tscore);pill("tsent",S.tsent);$("tmean").textContent=S.tsent?S.tsent[2]+` Data confidence: ${S.tconf}.`:"Needs at least half of the technical indicators.";
  const gp=k=>{const v=S.groups[k]&&S.groups[k].sT;return v!=null?v.toFixed(1):"∅"};
  const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"";
@@ -1767,7 +1789,7 @@ function snap(){
  const crypto=S.cr?{phase:S.cr.ph,phase_label:S.cr.lab,own_data:S.cr.own,mvrv:S.cr.r?S.cr.r.mvrv:null,realized_price:S.cr.r?S.cr.r.realized_price:null,mvrv_pct_4y:S.cr.r?S.cr.r.mvrv_pct_4y:null,date:S.cr.r?S.cr.r.date:null,phase_since:S.cr.age?S.cr.age.since:null,phase_days:S.cr.age?S.cr.age.days:null,change_since_phase_start:S.cr.age?S.cr.age.change_since_start:null,fng:S.cr.fng?S.cr.fng.value:null}:null;
  return{sym:S.sym,kind:S.kind||"equity",name:S.name||S.sym,cur:S.cur,exchange:S.ex,sector:S.sector||null,industry:S.industry||null,fin:S.isFin?1:0,crypto,price:r2(S.price,4),
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
-  long_term:{score:S.score,label:S.sent?S.sent[0]:null,confidence:S.score!=null?S.conf:null},
+  long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?"Insufficient data":null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined},
   lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,entry_missing:S.tt.full.entryMissing}:null,

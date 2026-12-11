@@ -198,7 +198,23 @@ if len(_rw) >= 10:
     _vals = sorted(v for _, v in _rw)
     for t, v in _rw:
         t["trend_template"] = dict(t["trend_template"], rs_rank=max(1, min(99, round(99 * sum(1 for x in _vals if x < v) / (len(_vals) - 1)))) if len(_vals) > 1 else None)
-facts = {"date": cur_d, "first_run": RUNS[0], "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
+# data coverage of this run (11 Dec 2026, audit N03): how many long-term scores the coverage gate withheld, the median effective
+# coverage, and the scored (weighted) indicators missing most often across stocks. Context lines (weight 0) and n/a are left out.
+def coverage_of(rows):
+    eq = [r for r in rows.values() if r.get("kind", "equity") == "equity" and not r.get("crypto") and r.get("metrics")]
+    if not eq: return None
+    held = [r["sym"] for r in eq if (r.get("long_term") or {}).get("label") == "Insufficient data"]
+    covs = sorted(x for x in ((r.get("long_term") or {}).get("coverage") for r in eq) if num(x))
+    miss = {}
+    for r in eq:
+        for k, m in r["metrics"].items():
+            if not isinstance(m, dict) or m.get("ctx"): continue
+            ent = miss.setdefault(k, [m.get("l") or k, 0, 0]); ent[2] += 1
+            if m.get("v") is None and m.get("sc") is None and m.get("d") == "∅": ent[1] += 1
+    top = sorted(((l, round(100 * a / n)) for l, a, n in miss.values() if n and a), key=lambda x: -x[1])[:8]
+    return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
+COV = coverage_of(CUR)
+facts = {"date": cur_d, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
          "horizons": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in H.items()}, "tickers": TK,
          "crypto_cycle": ({a: {k: v for k, v in (r or {}).items()} for a, r in (CRY.get("assets") or {}).items()} | {"fng": CRY.get("fng")}) if CRY else None,
          "market_fear": {"now": fear_at(cur_d), **{hk: fear_at(H[hk]["from"]) if H[hk]["available"] else None for hk in ("week", "month", "start")},
@@ -570,6 +586,14 @@ def refold(html_):   # the market cards are built with card(); turn each into a 
     t0 = html_.index("<h3>") + 4; t1 = html_.index("</h3>")
     return fold(html_[t0:t1], html_[t1 + 5:-len("</section>")])
 cards = "".join(mcard(t) for t in ALL)
+cov_card = ""
+if COV:
+    _w = COV["withheld"]
+    cov_card = card("Data coverage", f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score'
+                    + (f'; <b>{len(_w)}</b> withheld for insufficient data ({e(", ".join(_w[:12]))}{"…" if len(_w) > 12 else ""})' if _w else "")
+                    + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
+                    + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else ""),
+                    "A long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators.")
 _sec = {}
 for t in ALL:
     k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
@@ -624,7 +648,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
 <div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by sector">{sector_opts}</select><button class="bt" id="fa" type="button">Expand all</button></div>
 <div class="grid" id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
-<h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}</div>
+<h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}</div>
 <p class="ft">Long-term = 1–3 years; Timing = short-term setup, 2–12 weeks. Changes are since last week's run. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
