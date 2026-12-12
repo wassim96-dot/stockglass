@@ -139,7 +139,7 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
 // ---------- results → history and alerts ----------
 // one alert per stock with long-term ≥ thr; not again within 30 days unless the score rose by 0.3 or more
 export function alertsFor(results, history, today, thr = THRESHOLD) {
-  return results.filter(r => r.lt != null && r.lt >= thr).filter(r => {
+  return results.filter(r => r.lt != null && r.lt >= thr && !r.prov).filter(r => {   // 12 Dec 2026: no alert on a provisional score (40-70% data)
     const a = (history[r.sym] || {}).alerted;
     return !a || days(a.date, today) >= 30 || r.lt >= a.lt + 0.3 - 1e-9;
   });
@@ -171,10 +171,10 @@ export function issueBody(r, intradayAt) {
 export function summaryTitle(results, today, thr = THRESHOLD) { const n = results.filter(r => r.lt != null && r.lt >= thr).length; return `Discovery ${today}: ${n} hit${n === 1 ? "" : "s"}`; }
 export function summaryBody(results, today, thr = THRESHOLD) {
   const f = v => v == null ? "∅" : v.toFixed(1), cell = s => String(s).replace(/\|/g, "/");
-  const rows = results.map(r => { const hit = r.lt != null && r.lt >= thr, b = x => hit ? `**${x}**` : x;
-    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " ★" : ""} | ${f(r.st)} |`; });
+  const rows = results.map(r => { const hit = r.lt != null && r.lt >= thr && !r.prov, b = x => hit ? `**${x}**` : x;
+    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " ★" : ""}${r.prov ? " (prov.)" : ""} | ${f(r.st)} |`; });
   const intra = results.some(r => r.intraday);
-  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more in bold (★).`, "",
+  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more in bold (★); "prov." = provisional score on 40–70% of the data, never starred.`, "",
     "| Region | Stock | Long-term | Short-term |", "|---|---|---|---|", ...rows, "",
     ...(intra ? ["US stocks were scored during the US session (live price, not a close).", ""] : []),
     "Rule-based screen, not investment advice.", "", MENTION].join("\n");
@@ -211,7 +211,7 @@ async function main() {
     const open = usSessionOpen(), at = new Date().toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
     const results = P.picks.map(p => { const r = by.get(p.sym.toUpperCase()) || {}, lt = r.status === "scored" ? r.long_term?.score ?? null : null;
       return { sym: p.sym, region: p.region, slot: p.slot, sector: r.sector || p.sector, name: r.name || p.name, status: r.status || "not run", lt, st: lt != null ? r.timing?.score ?? null : null,
-        lt_label: r.long_term?.label || null, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && lt != null ? at : null }; });
+        lt_label: r.long_term?.label || null, prov: lt != null && !!r.long_term?.provisional, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && lt != null ? at : null }; });
     const alerts = alertsFor(results, hist.symbols, today);
     updateHistory(hist.symbols, results, today);
     const opened = [];   // 10 Dec 2026: no separate issue per hit any more; the daily summary is the only notification
