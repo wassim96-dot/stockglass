@@ -204,6 +204,7 @@ def coverage_of(rows):
     eq = [r for r in rows.values() if r.get("kind", "equity") == "equity" and not r.get("crypto") and r.get("metrics")]
     if not eq: return None
     held = [r["sym"] for r in eq if (r.get("long_term") or {}).get("label") == "Insufficient data"]
+    sector = [r["sym"] for r in eq if (r.get("long_term") or {}).get("label") == "Not scored (sector model)"]   # banks, insurers, REITs (M15)
     covs = sorted(x for x in ((r.get("long_term") or {}).get("coverage") for r in eq) if num(x))
     miss = {}
     for r in eq:
@@ -212,7 +213,30 @@ def coverage_of(rows):
             ent = miss.setdefault(k, [m.get("l") or k, 0, 0]); ent[2] += 1
             if m.get("v") is None and m.get("sc") is None and m.get("d") == "∅": ent[1] += 1
     top = sorted(((l, round(100 * a / n)) for l, a, n in miss.values() if n and a), key=lambda x: -x[1])[:8]
-    return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
+    # (M14, 12 Dec 2026) correlation of the scored indicators across this run's stocks: pairs above 0.8 point at double counting
+    import math
+    vals = {}
+    for r in eq:
+        for k, m in r["metrics"].items():
+            if isinstance(m, dict) and not m.get("ctx") and num(m.get("v")): vals.setdefault(k, {})[r["sym"]] = m["v"]
+    def rho(a, b):
+        ks = [x for x in a if x in b]
+        if len(ks) < 20: return None
+        def rank(d):
+            o = sorted(ks, key=lambda x: d[x]); rk = {}
+            for i, x in enumerate(o): rk[x] = i
+            return [rk[x] for x in ks]
+        ra, rb = rank(a), rank(b); ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
+        sa = math.sqrt(sum((x - ma) ** 2 for x in ra)); sb = math.sqrt(sum((x - mb) ** 2 for x in rb))
+        return sum((x - ma) * (y - mb) for x, y in zip(ra, rb)) / (sa * sb) if sa and sb else None
+    keys = sorted(vals); lab = {k: (next(iter(r["metrics"][k].get("l") for r in eq if k in r["metrics"]), k)) for k in keys}
+    pairs = []
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            c = rho(vals[a], vals[b])
+            if c is not None and abs(c) > .8: pairs.append((lab[a], lab[b], round(c, 2)))
+    pairs.sort(key=lambda x: -abs(x[2]))
+    return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "sector_model": sector, "correlated": pairs[:8], "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
 COV = coverage_of(CUR)
 facts = {"date": cur_d, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
          "horizons": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in H.items()}, "tickers": TK,
@@ -592,7 +616,9 @@ if COV:
     cov_card = card("Data coverage", f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score'
                     + (f'; <b>{len(_w)}</b> withheld for insufficient data ({e(", ".join(_w[:12]))}{"…" if len(_w) > 12 else ""})' if _w else "")
                     + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
-                    + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else ""),
+                    + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else "")
+                    + (f'<p class=sub>Banks, insurers and REITs without a long-term score (sector model not built): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
+                    + ("<p class=sub>Scored indicators that rank alike across these stocks (rank correlation above 0.8): " + e("; ".join(f"{a} / {b} {c:+.2f}" for a, b, c in COV["correlated"])) + ".</p>" if COV.get("correlated") else ""),
                     "A long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators.")
 _sec = {}
 for t in ALL:

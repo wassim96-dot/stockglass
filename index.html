@@ -335,6 +335,14 @@ function spanCagr(rows,n){rows=rows.filter(r=>r&&r[0]);const idx=rows.map((r,i)=
  return null}
 function yoyGrowth(rows){rows=rows.filter(r=>r&&r[0]);if(rows.length<2)return null;const a=rows[rows.length-2],b=rows[rows.length-1];
  if(b[1]==null||a[1]==null||!(a[1]>0))return null;const d=dDays(a[0],b[0]);return d<330||d>400?null:(b[1]/a[1]-1)*100}
+/* ROIC (12 Dec 2026, audit M21; copy of the skill score.py roic_core): NOPAT = operating profit × (1 − reported tax rate) over invested capital
+   = debt + equity − cash; when that is ≤ 0 (big buybacks), operating capital = assets − cash − current liabilities; both ≤ 0 with positive
+   operating profit → "n/m (neg. capital)"; no tax rate → left out (no 25% default). */
+function roicCore(op,tr,debt,eq,cash,as,cl){const n=x=>typeof x==="number"&&isFinite(x),ic=n(debt)&&n(eq)&&n(cash)?debt+eq-cash:null,ic2=n(as)&&n(cl)&&n(cash)?as-cash-cl:null,icU=ic>0?ic:ic2>0?ic2:null;
+ if(n(op)&&icU&&n(tr))return{v:op*(1-tr)/icU*100,src:ic>0?null:"ROIC on operating capital (assets − cash − current liabilities): debt + equity − cash is ≤ 0",disp:null,na:false};
+ if(n(op)&&icU)return{v:null,src:"tax rate not reported (pretax income missing): ROIC left out",disp:null,na:false};
+ if(n(op)&&op>0&&ic!=null&&ic2!=null&&(ic<=0||ic2<=0))return{v:null,src:null,disp:"n/m (neg. capital)",na:true};
+ return{v:null,src:null,disp:null,na:false}}
 function piotroskiF(R){const r=[...Array(Math.max(0,3-R.length)).fill({}),...R].slice(-3),[a2,a1,a0]=r;
  const g=(o,k)=>typeof (o||{})[k]==="number"&&isFinite(o[k])?o[k]:null,pos=x=>x!=null&&x>0,T={};
  const roa0=g(a0,"ni")!=null&&pos(g(a1,"assets"))?g(a0,"ni")/g(a1,"assets"):null,roa1=g(a1,"ni")!=null&&pos(g(a2,"assets"))?g(a1,"ni")/g(a2,"assets"):null;
@@ -456,7 +464,7 @@ M("rvol","tech","Relative volume 1m",v=>v.toFixed(2)+"×",[[.5,3.5],[.8,4.5],[1,
 M("rs","tech","Relative strength 12m",v=>(v>=0?"+":"")+v.toFixed(1)+" pt",[[-30,1],[-10,3.5],[0,5],[10,7],[25,9],[50,10]],"12-month return minus the sector ETF (US) or STOXX 600 (Europe) 12-month return."),
 M("upside","mkt","Analyst upside",pc,[[-20,1],[-5,3],[0,4.5],[10,6.5],[20,8.5],[40,10]],"Nasdaq 1-year target vs price. Low weight: weak predictor."),
 M("beta","mkt","Beta",v=>v.toFixed(2),[[.5,8.5],[.8,7.5],[1,6.5],[1.3,5],[1.7,3],[2.5,1]],"Sensitivity to the market: Nasdaq's beta, else 52 weekly returns vs the S&P 500 (US) or STOXX Europe 600. Lower is better."),
-M("dilut","mkt","Share count Δ / yr",pc,[[-5,10],[-2,8.5],[0,6],[2,3.5],[5,1]],"3y share-count CAGR; negative = net buybacks."),
+M("dilut","quality","Share count Δ / yr",pc,[[-5,10],[-2,8.5],[0,6],[2,3.5],[5,1]],"3y share-count CAGR; negative = net buybacks."),
 M("surprise","mkt","Earnings surprise",pc,[[-15,1],[-5,3],[0,5],[3,6.5],[8,8.5],[15,10]],"Reported EPS vs consensus, average of the last 2 quarters (Nasdaq). Post-earnings drift."),
 ];
 /* ---------- ETF / index / crypto mode (same model as the stock-verdict skill's ETF mode, references/etf.md) ----------
@@ -510,7 +518,7 @@ let GR=GR_S;
 const WI_S={revCagr5:[.5,0],revCagr3:[.5,0],epsCagr5:[.5,0],fcfCagr5:[.5,0],revYoY:[0,0],epsYoY:[0,0],
  gross:[.25,0],op:[.25,0],net:[0,0],fcfM:[1,0],roe:[0,0],roe5:[0,0],roic:[1.25,0],gpa:[1.5,0],
  ndEbitda:[.75,0],intCov:[.5,0],de:[.25,0],current:[.25,0],quick:[0,0],
- pe:[.225,.225],peFwd:[.4,.4],peg:[0,0],ps:[.25,.25],pfcf:[0,0],evEbitda:[.625,.625],fcfY:[.625,.625],shY:[.625,.625],impG:[0,0],pb:[0,0],
+ pe:[.625,.625],peFwd:[.625,.625],peg:[0,0],ps:[.25,.25],pfcf:[0,0],evEbitda:[.625,.625],fcfY:[.625,.625],shY:[.625,.625],impG:[0,0],pb:[0,0],
  piotroski:[1,0],beneish:[.5,0],altman:[0,0],conv:[1,0],gmStab:[.75,0],assetG:[.5,0],capexAb:[.25,0],spread:[0,0],
  divY:[.5,0],payout:[1,0],divCagr:[.75,0],streak:[0,0],
  rsi:[0,.2],macd:[0,0],adx:[0,0],boll:[0,.1],e200:[0,.25],stack:[0,.25],mom:[0,.5],vol:[0,.5],hi52:[0,.5],rev1m:[0,.5],rs:[0,.25],ext50:[0,.2],rvol:[0,0],
@@ -540,11 +548,13 @@ const MIN_COV=.4;
    (2) for stocks, profitability, valuation and financial health each have at least half of their indicator weight observed;
    (3) at least 12 observed indicators that carry long-term weight (funds 10, crypto 8; weight-0 context lines do not count).
    Thresholds are starting values to test (audit plan, P5), not validated. Otherwise: "Insufficient data", with the reasons. */
-const GATE={cov:.7,core:["profit","value","health"],coreCov:.5,n:{fund:10,crypto:8,index:8}};
+const GATE={cov:.7,core:["profit","value","health"],coreCov:.5,n:{fund:10,crypto:8,index:8},  sector:{financial:"banks and insurers need a sector model (banks: CET1, bad-loan ratio, cost of risk, net interest margin, return on tangible equity vs cost of equity; insurers: combined ratio, solvency ratio, reserve development), not built yet",   reit:"REITs need a sector model (FFO / AFFO, net asset value, occupancy, debt maturity), not built yet"}};
 /* gateCore = skill score.py gate_core (copy check: tests/check-copies.mjs gateFixtures); G: {key:{cov,tw,name}}, wn: observed weighted indicators */
 function gateCore(G,LW,wn,kind){
  let num=0,den=0;for(const k in LW){const g=G[k];if(!(LW[k]>0)||!g||!(g.tw>0))continue;den+=LW[k];if(g.cov>=MIN_COV)num+=LW[k]*g.cov}
  const eff=den?num/den:0,nMin=GATE.n[kind]||12,why=[],miss=[];
+ /* (M15, 12 Dec 2026) the generic model does not fit these businesses; their key figures stay on the page, no score until a sector model exists */
+ if(GATE.sector[kind])return{ok:false,coverage:Math.round(eff*1e4)/1e4,weighted_indicators:wn,missing_core:[],reasons:[GATE.sector[kind]],sector:true};
  if(kind==="equity")GATE.core.forEach(k=>{const g=G[k];if(g&&g.tw>0&&g.cov<GATE.coreCov)miss.push(g.name)});
  if(eff<GATE.cov)why.push(`data coverage ${Math.round(eff*100)}% (needs ${Math.round(GATE.cov*100)}%)`);
  if(miss.length)why.push("too little data in "+miss.join(", "));
@@ -564,7 +574,7 @@ const rfFor=cur=>{const y=cur==="USD"?RG&&RG.rates&&RG.rates.y10:cur==="EUR"?RG&
    Technicals now holds volatility only and Market & sentiment share dilution only, so their weights were scaled to keep those two
    at their former effective share (tech × 1.25/2.0, mkt × 1.25/1.5). Same as the stock-verdict skill. */
 /* 6 Dec 2026: Technicals left the long-term score; their weight went to Long-term volatility (ltVol below; skill methodology §5u). */
-const LW_S={growth:8,profit:21,health:9,value:22,quality:14,div:3,ltvol:7.5,tech:0,mkt:9.2};
+const LW_S={growth:8,profit:21,health:9,value:22,quality:14,div:3,ltvol:7.5,tech:0,mkt:0};   /* (N08, 12 Dec 2026) share-count change moved to Quality; the market group (all context) leaves the long-term score */
 /* Short-term setup score (2–12 weeks, 28 Nov 2026) = 0.5 × Minervini full check + 0.5 × technicals (setupScore, same as the
    stock-verdict skill's setup_score). Valuation, the EPS surprise and market fear are context: in the 2012–2026 backtest none of them
    (nor the old timing score) predicted 2–12 week returns; high setup scores had smaller dips, not higher returns (backtest-timing branch). */
@@ -678,7 +688,8 @@ const LW_F={cost:20,size:12,divers:13,value:25,risk:10,tech:20},TIMING_F={tech:1
 let LW=LW_S,TIMING=TIMING_S;
 /* Weak valuation weighs more in both scores: below 4/10 its weight × (1 + 2·(4 − v)/4), up to ×3 at 0.
    Stocks priced for high growth fall much harder on disappointments than they rise on beats (Skinner & Sloan 2002). */
-const VAL_T=4,VAL_K=2,vmult=v=>v==null||v>=VAL_T?1:1+VAL_K*(VAL_T-Math.max(v,0))/VAL_T;
+/* (M19, 12 Dec 2026) valuation stress off (×1) until tested out of sample; VAL_K=2 restores it (×1 to ×3 below 4/10) */
+const VAL_T=4,VAL_K=0,vmult=v=>v==null||v>=VAL_T?1:1+VAL_K*(VAL_T-Math.max(v,0))/VAL_T;
 const EVENT_DAYS=84;          /* earnings within 12 weeks fall inside the entry-timing horizon */
 /* Banks and insurers: these ratios are not meaningful (deposits are liabilities, no gross margin, no EBITDA) */
 const FIN_RX=/\b(bank|banks|banking|insurance|insurer|reinsurance|savings institution|thrift|capital markets|brokers?)/i;
@@ -938,7 +949,7 @@ async function secWkTask(sym,g){
  else if(us){const m=SECTOR_ETF.find(([rx])=>rx.test(txt));b=m?m[1]:"SPY";n=!m?"S&P 500 (market)":b==="GDX"?"Gold miners (GDX)":b;fb="SPY";fn="S&P 500 (market)"}
  else{const m=SECTOR_ETF_EU.find(([rx])=>rx.test(txt));b=m?m[1]:"^STOXX";n=m?`STOXX 600 ${m[2]} (${m[1].replace(".DE","")})`:"STOXX Europe 600 (market)";fb="^STOXX";fn="STOXX Europe 600 (market)"}
  const get=async x=>{const{j}=await cached("ysw_"+x,12*36e5,()=>race(yCh(x,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]));const r=j.chart.result[0],ts=r.timestamp||[],q=(r.indicators.quote||[{}])[0],ad=((r.indicators.adjclose||[])[0]||{}).adjclose,o=[];
-  ts.forEach((t,i)=>{const c=ad&&ad[i]!=null?ad[i]:q.close?q.close[i]:null;if(c!=null)o.push({t:t*1e3,c})});return o};
+  const A_=adjOrRaw(ad,q.close);o.adj=A_.adj;ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)o.push({t:t*1e3,c})});return o};   /* (M18) one price basis */
  let w=null;try{w=await get(b)}catch(e){}
  if((!w||w.length<LV_MIN3)&&b!==fb){try{w=await get(fb);n=fn;b=fb}catch(e){}}
  if(g!==S.gen)return;if(w&&w.length>=LV_MIN1){S.secWk=w;S.secWkN=n;S.via.secwk=b}soon()}
@@ -1065,8 +1076,11 @@ async function wkTask(sym,g){
  addStat("wk","5-year weekly");
  try{const{j}=await cached("yw_"+sym,12*36e5,()=>race(yCh(sym,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const r=j.chart.result[0],ts=r.timestamp||[],q=(r.indicators.quote||[{}])[0],ad=((r.indicators.adjclose||[])[0]||{}).adjclose;
-  S.wk=[];ts.forEach((t,i)=>{const c=ad&&ad[i]!=null?ad[i]:q.close?q.close[i]:null;if(c!=null)S.wk.push({t:t*1e3,c})});stat("wk").className=S.wk.length>100?"st ok":"st nf"}catch(e){if(g===S.gen)stat("wk").className="st nf"}soon()}
+  const A_=adjOrRaw(ad,q.close);S.wkAdj=A_.adj;S.wk=[];ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)S.wk.push({t:t*1e3,c})});stat("wk").className=S.wk.length>100?"st ok":"st nf"}catch(e){if(g===S.gen)stat("wk").className="st nf"}soon()}
 const sma=(a,n)=>a.length<n?null:sum(a.slice(-n))/n;
+/* (M18, 12 Dec 2026) one price basis per series: dividend-adjusted closes when the provider gives them for every bar, else raw closes for
+   every bar, flagged (adj:false). Mixing the two inside one series made a return out of a dividend. */
+function adjOrRaw(ad,cl){cl=cl||[];const full=Array.isArray(ad)&&cl.every((c,i)=>c==null||(ad[i]!=null&&isFinite(ad[i])));return full?{c:ad,adj:true}:{c:cl,adj:false}}
 /* RSI context line under "RSI 14" (4 Dec 2026, context only, never scored): weekly RSI 14 (weekly closes = last daily close of each
    Monday-based week, current week included) and the daily RSI path over the last 14 trading days. Same rules and wording as the
    skill's score.py rsi_note (tests/check-copies.mjs). rows = [[YYYY-MM-DD, close], ...] oldest → newest. */
@@ -1129,8 +1143,8 @@ function calcFund(){
  set("adx",t.adx,t.adx!=null?{force:t.adx>=25?(t.pdi>=t.mdi?9:1.5):(t.pdi>=t.mdi?7:4),dd:t.adx.toFixed(0)+(t.pdi>=t.mdi?" ↑":" ↓")}:{});
  set("boll",t.bu>t.bl?(t.p-t.bl)/(t.bu-t.bl):null);set("stack",t.s200!=null?(t.p>t.s200)+(t.s50>t.s200):null);
  set("e200",t.s200>0?(t.p/t.s200-1)*100:null);set("vol",t.vol);set("rev1m",t.r1m);set("ext50",t.ext50);set("rvol",K==="fund"?t.rvol:null);
- if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
- set("rs",t.r12!=null&&S.bench&&isN(S.bench.r)?t.r12-S.bench.r:null,S.bench?{src:"vs "+S.bench.n}:{});
+ if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`,src:"daily closes: price return, dividends not included (M18)"})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
+ set("rs",t.r12!=null&&S.bench&&isN(S.bench.r)?t.r12-S.bench.r:null,S.bench?{src:"vs "+S.bench.n+" (price returns, dividends not included)"}:{});
  const hi=S.hi52||t.hi;set("hi52",hi>0&&px?(px/hi-1)*100:null);
  REG.forEach(m=>{if(!V[m.k])set(m.k,null)});
  /* scores: same rules as stocks (group weight × coverage, 40% minimum coverage, weak valuation weighs more) */
@@ -1180,10 +1194,7 @@ function calc(){
  const[tx_,pt_]=same("tax","pretax"),tr=pt_>0&&tx_!=null?clamp(tx_/pt_,0,.4):null,   /* (N10): tax rate from the same period as operating profit */ic=debt!=null&&eq!=null&&cash!=null?debt+eq-cash:null;
  /* negative equity (big buybacks) makes debt + equity − cash ≤ 0: fall back to operating capital = assets − cash − current liabilities;
     if that is ≤ 0 too while operating profit is positive, the business runs on customers' money: ROIC is not meaningful, shown as such and left out of the score */
- const ic2=as!=null&&cl!=null&&cash!=null?as-cash-cl:null,icU=ic>0?ic:ic2>0?ic2:null,roic=op!=null&&icU&&tr!=null?op*(1-tr)/icU*100:null;
- if(roic!=null)set("roic",roic,ic>0?{}:{src:"ROIC on operating capital (assets − cash − current liabilities): debt + equity − cash is ≤ 0"});
- else if(op!=null&&icU&&tr==null)set("roic",null,{src:"tax rate not reported (pretax income missing): ROIC left out"});
- else set("roic",null,op>0&&ic!=null&&ic2!=null&&(ic<=0||ic2<=0)?{dd:"n/m (neg. capital)",s:"na"}:{});
+ const R_=roicCore(op,tr,debt,eq,cash,as,cl),roic=R_.v;set("roic",roic,{...(R_.src?{src:R_.src}:{}),...(R_.disp?{dd:R_.disp}:{}),...(R_.na?{s:"na"}:{})});   /* (M21) one definition, same as the skill: roicCore = roic_core */
  /* 11 Dec 2026 (audit N15): no beta of 1, no constant risk-free rate: without both, ROIC − WACC and the implied growth are left out */
  const rfN=rfFor(S.cur),beta=nd.beta!=null?nd.beta:null,ke=rfN&&beta!=null?(rfN.v+beta*ERP)/100:null,kd=ke!=null&&debt>0&&lat("int")>0?clamp(lat("int")/debt,.02,.12):ke,
   wacc=ke==null?null:mcap&&debt!=null?(tr!=null?(mcap*ke+debt*kd*(1-tr))/(mcap+debt):null):ke;
@@ -1198,7 +1209,7 @@ function calc(){
  set("current",ca!=null&&cl>0?ca/cl:null);set("quick",ca!=null&&inv!=null&&cl>0?(ca-inv)/cl:null);
  const pe=nd.pe||(eps>0&&px&&!S.clsWarn?px/eps:null),epsC=T.eps!=null?T.epsC:L.epsC,adrNote=S.adrK?`per quoted share: the filing's EPS is per ordinary share, rescaled by ×${(1/S.adrK).toFixed(S.adrK<1?1:2)} so that P/E = market value ÷ net income (ADR ratio)`:null;
  /* 11 Dec 2026 (audit M05): a zero or negative P/E (also one supplied by Nasdaq) is n/m, never a cheap band */
- eps!=null&&eps<=0||pe!=null&&pe<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote}:{});
+ eps!=null&&eps<=0||pe!=null&&pe<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{est:epsC===2||!!adrNote?1:0,src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote,est:1}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
  /* 11 Dec 2026 (audit N01): forward P/E from a consensus only; no model estimate (trailing EPS × past growth) is scored */
  set("peFwd",fe,fe!=null?{src:fs}:{});
@@ -1249,7 +1260,7 @@ function calc(){
  if(!dps&&nd.divRate)dps=nd.divRate;
  let dpsEst=false;if(!dps&&!D.length&&L.div!=null&&sh){dps=Math.abs(L.div)/sh;dpsEst=true}   /* 11 Dec 2026 (audit M10): latest fiscal year only, no look-back; (N16) estimated */
  if(!(dps>0)&&!D.length)["divY","payout","divCagr","streak"].forEach(k=>set(k,null,{s:"na"}));
- else{set("divY",px>0?dps/px*100:null,dps===0&&px>0?{dd:"0% (suspended: none in the last 12 months)"}:dpsEst?{src:"estimated: dividends paid ÷ shares, latest fiscal year"}:{});   /* (N17) a payer at 0 = suspended, its own reading */set("payout",eps>0?dps/eps*100:null);
+ else{set("divY",px>0?dps/px*100:null,dps===0&&px>0?{dd:"0% (suspended: none in the last 12 months)"}:dpsEst?{src:"estimated: dividends paid ÷ shares, latest fiscal year",est:1}:{});   /* (N17) a payer at 0 = suspended, its own reading */set("payout",eps>0?dps/eps*100:null);
   const dy={};D.forEach(d=>{const y=new Date(d.t).getUTCFullYear();dy[y]=(dy[y]||0)+d.a});
   const full=Object.keys(dy).map(Number).filter(y=>y<new Date().getUTCFullYear()).sort((a,b)=>a-b);
   if(full.length>=2){const e=last(full);set("divCagr",dy[e-5]>0?cagr(dy[e-5],dy[e],5):null);let s=0;for(let i=full.length-1;i>0;i--){if(dy[full[i]]>dy[full[i-1]]*1.001)s++;else break}set("streak",s)}else{set("divCagr",null);set("streak",null)}}
@@ -1265,9 +1276,9 @@ function calc(){
   const dIso=x=>new Date(x.t+12*36e5).toISOString().slice(0,10);   /* (M16) dated weekly closes (local day: +12 h absorbs the time zone of the exchange), joined by week inside ltVol */
   S.lv=W.length?ltVol(W.map(x=>[dIso(x),x.c]),sw.map(x=>[dIso(x),x.c]),S.secWkN):null;
   for(const k of ["vol3y","vol1y","dvol3y","mdd3y"]){const x=S.lv&&S.lv.m[k];
-   if(x&&x.v!=null)set(k,x.v,{force:x.score,src:x.ratio!=null?`vs ${S.lv.sector_name}`:"no sector fund history: level only"});else set(k,null)}}
- if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
- set("rs",t.r12!=null&&S.bench&&isN(S.bench.r)?t.r12-S.bench.r:null,S.bench?{src:"vs "+S.bench.n}:{});
+   if(x&&x.v!=null)set(k,x.v,{force:x.score,src:[x.ratio!=null?`vs ${S.lv.sector_name}`:"no sector fund history: level only",S.wkAdj===false?"unadjusted prices (no dividend adjustment)":null,(S.secWk||{}).adj===false&&x.ratio!=null?"sector on unadjusted prices":null].filter(Boolean).join("; ")});else set(k,null)}}
+ if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`,src:"daily closes: price return, dividends not included (M18)"})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
+ set("rs",t.r12!=null&&S.bench&&isN(S.bench.r)?t.r12-S.bench.r:null,S.bench?{src:"vs "+S.bench.n+" (price returns, dividends not included)"}:{});
  set("surprise",S.surp!=null?S.surp:null);
  /* market */
  set("upside",nd.target>0&&px>0&&S.cur==="USD"?(nd.target/px-1)*100:null);
@@ -1281,11 +1292,14 @@ function calc(){
    fcf_avg5:fa.length>=3?fa.reduce((p,q)=>p+q,0)/fa.length:null,fcf_sum5:pr.length?pr.reduce((p,q)=>p+q.fcf,0):null,ni_sum5:pr.length?pr.reduce((p,q)=>p+q.ni,0):null,n5:pr.length,
    conv:vv("conv"),nd_ebitda:vv("ndEbitda"),net_cash:!!(V.ndEbitda&&V.ndEbitda.d==="net cash"),dilut:vv("dilut"),roic:vv("roic"),rev_cagr5:vv("revCagr5"),
    rev_down5:rv.filter((v,i)=>i>0&&v<rv[i-1]).length,rev_years:rv.length,fcf_cagr5:vv("fcfCagr5"),imp_g:vv("impG"),hi52:vv("hi52"),surprise:S.surp!=null?S.surp:null}:null}
- let WE=S.isFin?{...WI,...FIN_OVR}:WI;if(/utilit|telecom/i.test([S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" "))&&WE.capexAb)WE={...WE,capexAb:[WE.capexAb[0]/2,WE.capexAb[1]]};S.WE=WE;
+ let WE=S.isFin?{...WI,...FIN_OVR}:WI;
+ /* (M14, 12 Dec 2026) trailing and forward P/E rank alike (ρ≈0.98): one earnings multiple, the forward one when there is a consensus */
+ if(V.peFwd&&V.peFwd.s==="ok"&&V.pe&&V.pe.s==="ok"){WE={...WE,pe:[0,0]};V.pe.src=[V.pe.src,"context: the forward P/E carries the earnings multiple"].filter(Boolean).join("; ")}
+ if(/utilit|telecom/i.test([S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" "))&&WE.capexAb)WE={...WE,capexAb:[WE.capexAb[0]/2,WE.capexAb[1]]};S.WE=WE;
  if(S.isFin){FIN_NA.forEach(k=>{V[k]={v:null,s:"na",d:"n/m",src:"not meaningful for banks and insurers"}});
   const r5=V.roe5.v!=null?V.roe5.v:V.roe.v,rfB=rfFor(S.cur);if(r5!=null&&rfB&&nd.beta!=null){const sp=r5-(rfB.v+nd.beta*ERP);set("spread",sp,{src:"ROE minus cost of equity (bank/insurer)"})}}
  /* groups: weighted mean of available indicators; coverage = share of the group's indicator weight found */
- const gscore=(k,j)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WE[m.k][j];if(!w)return;const v=V[m.k];if(v.s==="na")return;tw+=w;if(v.s==="ok"){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n,tw}};
+ const gscore=(k,j,noEst)=>{let sw=0,ws=0,tw=0,n=0;REG.filter(m=>m.g===k).forEach(m=>{const w=WE[m.k][j];if(!w)return;const v=V[m.k];if(v.s==="na")return;tw+=w;if(v.s==="ok"&&!(noEst&&v.est)){sw+=w*v.sc;ws+=w;n++}});return{s:ws?sw/ws:null,cov:tw?ws/tw:0,n,tw}};
  S.groups={};let ok=0,nf=0,na=0;
  GR.forEach(([k])=>{const ms=REG.filter(m=>m.g===k);ms.forEach(m=>{const v=V[m.k];v.s==="ok"?ok++:v.s==="na"?na++:nf++});
   const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length,tw:a.tw}});
@@ -1295,14 +1309,19 @@ function calc(){
  GR.forEach(([k])=>{const G=S.groups[k];if(G.s!=null&&w[k]>0&&G.cov>=MIN_COV){const e=w[k]*G.cov*(k==="value"?S.vmL:1);ac+=G.s*e;ws+=e}});
  const clab=c=>c>=.8?"high":c>=.6?"medium":"low";
  /* coverage gate (11 Dec 2026, audit C02/N03): no long-term score without enough observed evidence; the reasons are shown instead */
- S.gate=ltGate(S.groups,LW,V,WE,S.kind);
+ S.isReit=(!S.kind||S.kind==="equity")&&/\breits?\b|real estate/i.test([S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" "));
+ S.gate=ltGate(S.groups,LW,V,WE,S.isFin?"financial":S.isReit?"reit":S.kind);   /* (M15) banks, insurers and REITs: no generic long-term score */
  S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;
  /* short-term setup score: technicals (at least half of their weight), then half Minervini's full check when the template can be computed */
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
  const tOK=S.groups.tech.covT>=.5&&(!TIMING.value||REG.filter(m=>m.g==="value"&&V[m.k].s==="ok").length>=2);
  S.tscore=tw&&tOK?Math.round(ta/tw*10)/10:null;S.tech=S.tscore;S.mchk=null;
  if(S.tscore!=null&&(!S.kind||S.kind==="equity")){const T0=trendTemplate();if(T0){const [v,m]=setupScore(S.tscore,T0.full);if(m!=null){S.tscore=v;S.mchk=m}}}
- S.conf=clab(S.gate.coverage);S.covPct=Math.round(S.gate.coverage*100);
+ /* (N02, 12 Dec 2026) data confidence = coverage by observed inputs only: an estimated value (EPS from year-end shares, a dividend
+    derived from the statements, an ADR-adjusted EPS) counts as missing here, while it still counts for the gate */
+ {const gc={};GR.forEach(([k,n])=>{const a=gscore(k,0,true);gc[k]={cov:a.cov,tw:a.tw,name:n}});S.confCov=gateCore(gc,LW,99,"equity").coverage;
+  S.nEst=REG.filter(m=>V[m.k]&&V[m.k].s==="ok"&&V[m.k].est&&(WE[m.k]||[0])[0]>0).length}
+ S.conf=clab(S.confCov);S.covPct=Math.round(S.gate.coverage*100);
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  const lt=tierOf(S.score,LT_T),tm=tierOf(S.tscore,TM_T);
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
@@ -1673,8 +1692,8 @@ function render(){try{renderRegime()}catch(e){}
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
  const pill=(id,t)=>{const e=$(id);if(t){e.textContent=t[0];e.style.color=t[1];e.style.background=`color-mix(in srgb,${t[1]} 14%,transparent)`}else{e.textContent="not enough data";e.style.color="var(--ink3)";e.style.background="var(--field)"}};
- ringSet("rfg","r1","r2","snum",S.score);pill("sent",S.sent);if(!S.sent&&S.gate&&!S.gate.ok)$("sent").textContent="insufficient data";const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
- $("lmean").textContent=S.sent?S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage).`:S.gate&&!S.gate.ok?`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`:"";
+ ringSet("rfg","r1","r2","snum",S.score);pill("sent",S.sent);if(!S.sent&&S.gate&&!S.gate.ok)$("sent").textContent=S.gate.sector?"not scored (sector model)":"insufficient data";const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
+ $("lmean").textContent=S.sent?S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`:S.gate&&!S.gate.ok?(S.gate.sector?`No long-term score: ${S.gate.reasons[0]}. The indicators below are shown for reference.`:`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`):"";
  ringSet("tfg","t1","t2","tnum",S.tscore);pill("tsent",S.tsent);$("tmean").textContent=S.tsent?S.tsent[2]+` Data confidence: ${S.tconf}.`:"Needs at least half of the technical indicators.";
  const gp=k=>{const v=S.groups[k]&&S.groups[k].sT;return v!=null?v.toFixed(1):"∅"};
  const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"";
@@ -1859,7 +1878,7 @@ function snap(){
  const crypto=S.cr?{phase:S.cr.ph,phase_label:S.cr.lab,own_data:S.cr.own,mvrv:S.cr.r?S.cr.r.mvrv:null,realized_price:S.cr.r?S.cr.r.realized_price:null,mvrv_pct_4y:S.cr.r?S.cr.r.mvrv_pct_4y:null,date:S.cr.r?S.cr.r.date:null,phase_since:S.cr.age?S.cr.age.since:null,phase_days:S.cr.age?S.cr.age.days:null,change_since_phase_start:S.cr.age?S.cr.age.change_since_start:null,fng:S.cr.fng?S.cr.fng.value:null}:null;
  return{sym:S.sym,kind:S.kind||"equity",name:S.name||S.sym,cur:S.cur,exchange:S.ex,sector:S.sector||null,industry:S.industry||null,fin:S.isFin?1:0,crypto,price:r2(S.price,4),
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
-  long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?"Insufficient data":null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined},
+  long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined},
   lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,entry_missing:S.tt.full.entryMissing}:null,

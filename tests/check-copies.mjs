@@ -10,6 +10,7 @@
 //   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 //   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
+//   roicCore in index.html = skill score.py roic_core (audit M21, 12 Dec 2026).
 //   spanCagr / yoyGrowth / piotroskiF in index.html = skill score.py span_cagr / yoy_growth / piotroski_f (audit M07/M13, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
@@ -138,6 +139,14 @@ export function piotroskiFixtures() {
   return out;
 }
 
+// ROIC (audit M21): positive / zero / negative invested capital, operating-capital fallback, missing tax rate or parts
+export function roicFixtures() {
+  const out = [];
+  for (const op of [200, -50, 0, null]) for (const tr of [.2, 0, null]) for (const [debt, eq, cash] of [[500, 800, 300], [10, -100, 50], [0, 0, 0], [null, 800, 300], [100, 50, 400]])
+    for (const [as, cl] of [[2000, 400], [400, 150], [300, 400], [null, 400]]) out.push([op, tr, debt, eq, cash, as, cl]);
+  return out;
+}
+
 export function gateFixtures() {
   const LW = { growth: 8, profit: 21, health: 9, value: 22, quality: 14, div: 3, ltvol: 7.5, tech: 0, mkt: 9.2 };
   const names = { growth: "Growth", profit: "Profitability", health: "Financial health", value: "Valuation", quality: "Quality", div: "Dividend", ltvol: "Long-term volatility", tech: "Technicals", mkt: "Market & sentiment" };
@@ -147,7 +156,7 @@ export function gateFixtures() {
     { growth: .5, profit: .5, health: .5, value: .5, quality: .5, div: .5, ltvol: .5, mkt: .5 }, { growth: .7, profit: .7, health: .7, value: .7, quality: .7, div: .7, ltvol: .7, mkt: .7 },
     { growth: .69, profit: .69, health: .69, value: .69, quality: .69, div: .69, ltvol: .69, mkt: .69 }, { mkt: 0, ltvol: 0, div: 0 }, { quality: .41, ltvol: .41 }];
   const out = [];
-  for (const c of C) for (const [wn, kind] of [[20, "equity"], [11, "equity"], [12, "equity"], [9, "fund"], [10, "fund"], [8, "crypto"], [7, "crypto"]]) out.push([mk(c), LW, wn, kind]);
+  for (const c of C) for (const [wn, kind] of [[20, "equity"], [11, "equity"], [12, "equity"], [9, "fund"], [10, "fund"], [8, "crypto"], [7, "crypto"], [20, "financial"], [20, "reit"]]) out.push([mk(c), LW, wn, kind]);
   return out;
 }
 
@@ -305,6 +314,9 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     periodFixtures().forEach((r, i) => { for (const n of [3, 5]) pc.push([`spanCagr #${i} n=${n}`, PCX.spanCagr(r, n), { fn: "skill_score.span_cagr", args: [r, n] }]); pc.push([`yoyGrowth #${i}`, PCX.yoyGrowth(r), { fn: "skill_score.yoy_growth", args: [r] }]); });
     piotroskiFixtures().forEach((R, i) => pc.push([`piotroskiF #${i}`, PCX.piotroskiF(R), { fn: "skill_score.piotroski_f", args: [R] }]));
     compare("index.html spanCagr / yoyGrowth / piotroskiF ↔ skill score.py", pc, python(pc.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    const RCf = vm.runInNewContext(extract(html, "function roicCore(") + ";roicCore", {});
+    const rc = roicFixtures().map((x, i) => [`roicCore #${i}`, RCf(...x), { fn: "skill_score.roic_core", args: x }]);
+    compare("index.html roicCore ↔ skill score.py roic_core", rc, python(rc.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
     const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);

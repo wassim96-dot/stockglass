@@ -250,7 +250,7 @@ section("Coverage gate");
   ok(!e && r(1, 11).ok === false && r(1, 12).ok === true && GC(G(1), LW, 10, "fund").ok === true && GC(G(1), LW, 8, "crypto").ok === true, "gateCore: at least 12 weighted indicators (funds 10, crypto 8)");
   ok(/wn=REG\.filter\(m=>V\[m\.k\]&&V\[m\.k\]\.s==="ok"&&WE\[m\.k\]&&WE\[m\.k\]\[0\]>0\)/.test(IX), "ltGate counts only indicators with a long-term weight (weight-0 context lines used to count toward the 12)");
   ok((IX.match(/S\.score=ws&&S\.gate\.ok\?/g) || []).length === 2 && !/S\.score=ws&&ok>=(8|12)\?/.test(IX), "both score paths (stocks; funds, indices, crypto) publish a long-term score only through the gate");
-  ok(/Withheld: \$\{S\.gate\.reasons\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?"Insufficient data"/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
+  ok(/Withheld: \$\{S\.gate\.reasons\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?\(S\.gate\.sector\?"Not scored \(sector model\)":"Insufficient data"\)/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
 }
 
 // 4b8. Statements: one provider per statement and year (N05), cross-source conflicts (N06), statement currency (C04). Audit PR 5–6, 11 Dec 2026.
@@ -307,6 +307,26 @@ section("Periods and methods");
   ok(/else if\(ke==null\)set\("impG"/.test(IX) && /gg=\(ke-fy\)\/\(1\+fy\)\*100/.test(IX), "M12: implied FCF growth uses the cost of equity against market value (was WACC)");
   ok(/LV_MIN3=150,LV_N1=53,LV_MIN1=51,LV_JOIN=\.95/.test(IX) && /ltVol\(W\.map\(x=>\[dIso\(x\),x\.c\]\),sw\.map\(x=>\[dIso\(x\),x\.c\]\)/.test(IX), "M16: volatility needs 95% of its window and joins stock and sector by week");
   ok(/dps===0&&px>0\?\{dd:"0% \(suspended: none in the last 12 months\)"\}/.test(IX) && /src:"estimated: dividends paid ÷ shares, latest fiscal year"/.test(IX), "N16/N17: a suspended dividend has its own reading; a dividend derived from the statements is marked estimated");
+}
+
+// 4b10. Weights, confidence, financials, parity (audit PRs 9–11, 12 Dec 2026): M14, M19, N02, N08, M18, M21, M15.
+section("Weights, confidence, financials");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  const fn = k => { const a = IX.indexOf(k); if (a < 0) return ""; let d = 0, j = IX.indexOf("{", a); for (; j < IX.length; j++) { if (IX[j] === "{") d++; else if (IX[j] === "}" && --d === 0) break; } return IX.slice(a, j + 1); };
+  let e = null, G = null, RC = null;
+  try { G = vm.runInNewContext(line("const MIN_COV=") + ";" + line("const GATE=") + ";" + fn("function gateCore(") + ";gateCore", {}); } catch (x) { e = x.message; }
+  try { RC = vm.runInNewContext(fn("function roicCore(") + ";roicCore", {}); } catch (x) { e = e || x.message; }
+  const full = Object.fromEntries(["growth", "profit", "health", "value", "quality", "div", "ltvol"].map(k => [k, { cov: 1, tw: 1, name: k }]));
+  const gb = G && G(full, { growth: 8, profit: 21, health: 9, value: 22, quality: 14, div: 3, ltvol: 7.5 }, 30, "financial");
+  ok(!e && gb && gb.ok === false && gb.sector === true && /CET1/.test(gb.reasons[0]) && G(full, { profit: 1 }, 30, "reit").sector === true, `M15: banks, insurers and REITs get no generic long-term score, with the reason${e ? ": " + e : ""}`);
+  const rc = RC && RC(200, .2, 10, -100, 50, 400, 150);
+  ok(!e && rc && Math.abs(rc.v - 80) < 1e-9 && /operating capital/.test(rc.src), "M21: roicCore falls back to operating capital (same definition as the skill)");
+  ok(/const LW_S=\{[^}]*mkt:0\}/.test(IX) && /M\("dilut","quality"/.test(IX), "N08: share-count change sits in Quality; the market group leaves the long-term score");
+  ok(/ pe:\[\.625,\.625\],peFwd:\[\.625,\.625\]/.test(IX) && /if\(V\.peFwd&&V\.peFwd\.s==="ok"&&V\.pe&&V\.pe\.s==="ok"\)\{WE=\{\.\.\.WE,pe:\[0,0\]\}/.test(IX), "M14: one earnings multiple: forward P/E when there is one, else trailing");
+  ok(/const VAL_T=4,VAL_K=0,vmult=/.test(IX), "M19: valuation stress off (×1) until tested");
+  ok(/gscore=\(k,j,noEst\)/.test(IX) && /S\.conf=clab\(S\.confCov\)/.test(IX) && /est:1\}/.test(IX), "N02: data confidence counts observed inputs only; estimates are flagged");
+  ok(/function adjOrRaw\(ad,cl\)/.test(IX) && !/ad&&ad\[i\]!=null\?ad\[i\]:q\.close/.test(IX), "M18: one price basis per series (adjusted for every bar, else raw, flagged); no mixing");
 }
 
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
