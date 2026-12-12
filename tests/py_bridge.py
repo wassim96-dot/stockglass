@@ -56,6 +56,7 @@ def main():
         fns["skill_score.span_cagr"] = lambda: _sm().span_cagr
         fns["skill_score.yoy_growth"] = lambda: _sm().yoy_growth
         fns["skill_score.piotroski_f"] = lambda: _sm().piotroski_f
+        fns["skill_score.roic_core"] = lambda: _sm().roic_core   # ROIC, 12 Dec 2026 (audit M21)
         fns["skill_ltvol.lt_vol"] = lambda: load_module(os.path.join(os.path.dirname(os.path.abspath(opt("--score"))), "ltvol.py"), "skill_ltvol").lt_vol   # Long-term volatility, 6 Dec 2026
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")
     cache, out = {}, []
