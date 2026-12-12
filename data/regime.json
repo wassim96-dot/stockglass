@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T16:50:54.966Z",
+ "updated": "2026-12-12T21:00:57.515Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -88,7 +88,8 @@
     "date": "2026-12-12",
     "chg_1w": 0,
     "chg_4w": 0,
-    "source": "ECB"
+    "source": "ECB",
+    "stale": true
    },
    "y2": {
     "value": 2.97,
@@ -144,7 +145,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-12T11:57:06.889Z",
+  "updated": "2026-12-12T16:50:54.966Z",
   "rates": {
    "y2": {
     "value": 4.74,
