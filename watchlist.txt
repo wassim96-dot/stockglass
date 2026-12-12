@@ -160,3 +160,4 @@ GET.PA    # Getlink
 BVI.PA    # Bureau Veritas
 MA
 ASML
+FICO
