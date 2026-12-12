@@ -161,3 +161,4 @@ BVI.PA    # Bureau Veritas
 MA
 ASML
 FICO
+EDEN.PA
