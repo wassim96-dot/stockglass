@@ -1,5 +1,12 @@
 # Backtest: short-term scores, 2012–2026 (28 Nov 2026)
 
+> **Limits of this study (12 Dec 2026, audit M20).** The universe is 98 stocks that are listed *today* (US, 2012–2026): companies
+> that were delisted, merged or went bankrupt are missing, so returns are biased upward (survivorship bias) and any link between a
+> score and later returns may be overstated. The fundamentals are today's restated figures, not the values known at each date (M11).
+> No predictive claim is made from it: the page shows the setup score as trend quality, never as a forecast. A claim about returns
+> needs a point-in-time universe that includes delisted companies and as-first-reported statements.
+
+
 Kept here when draft PR #59 was closed (5 Dec 2026). All code, data and results stay on the branch
 `backtest-timing` (commit `08c3b9a677`): `backtest/HYPOTHESES*.md` (written before
 any result), `run.py`, `setup.py`, `setup3.py`, `stats*.json`, `charts/*.csv`, `results.csv`.
