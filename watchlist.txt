@@ -158,3 +158,4 @@ ISRG      # Intuitive Surgical
 IDXX      # IDEXX Laboratories
 GET.PA    # Getlink
 BVI.PA    # Bureau Veritas
+MA
