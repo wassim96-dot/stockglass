@@ -231,6 +231,40 @@ section("EPS and trailing 12 months");
     "SEC statements: per-share and share-count quarters are never year-to-date differences (Q4 shares were year − 9 months)");
 }
 
+// 4b6b. Half-year reporters and dates (12 Dec 2026): trailing 12 months from half-years, dd/mm/yyyy, a date beside each group score
+section("Half-years and dates");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const a = IX.indexOf("function merge(){"), b = IX.indexOf("/* ---------- technicals", a);
+  const pre = IX.slice(IX.indexOf("const YM="), IX.indexOf("\n", IX.indexOf("const YF1=")) + 1);
+  const ctx = vm.createContext({ S: {}, last: x => x[x.length - 1], sum: x => x.reduce((p, c) => p + c, 0) });
+  let e = null, h1, h2, h3;
+  try { vm.runInContext(pre.replace(/^const /gm, "var ") + IX.slice(a, b), ctx); } catch (x) { e = x.message; }
+  const run = yf => { ctx.S = { yf }; return vm.runInContext("merge()", ctx); };
+  // Getlink-like: FY 2025 1595, H1 2025 739, H2 2025 856, H1 2026 824 → 1595 + 824 − 739 = 1680
+  const halves = { annualTotalRevenue: [{ end: "2024-12-31", v: 1614 }, { end: "2025-12-31", v: 1595 }], annualNetIncome: [{ end: "2024-12-31", v: 317 }, { end: "2025-12-31", v: 320 }],
+    quarterlyTotalRevenue: [{ end: "2025-06-30", v: 739 }, { end: "2025-12-31", v: 856 }, { end: "2026-06-30", v: 824 }],
+    quarterlyNetIncome: [{ end: "2025-06-30", v: 113 }, { end: "2025-12-31", v: 207 }, { end: "2026-06-30", v: 118 }] };
+  if (!e) try {
+    h1 = run(halves);
+    h2 = run({ ...halves, quarterlyTotalRevenue: [{ end: "2025-06-30", v: 372 }, { end: "2025-12-31", v: 1223 - 300 }, { end: "2026-06-30", v: 824 }] });   // halves that do not add up to the year
+    h3 = run({ ...halves, quarterlyTotalRevenue: [{ end: "2025-06-30", v: 739 }, { end: "2025-12-31", v: 856 }] });   // nothing after the fiscal year
+  } catch (x) { e = x.message; }
+  ok(!e && h1.T.rev === 1680 && h1.T.ni === 325 && h1.T.end === "2026-06-30" && h1.T.start === "2025-07-01" && h1.T.basis === "half-years", `merge(): half-year reporter → fiscal year + current half − the same half a year earlier${e ? ": " + e : ""}`);
+  ok(!e && h2 && h2.T.rev == null && h2.T.end == null, "merge(): vendor periods that do not add up to the fiscal year are not used as half-years");
+  ok(!e && h3 && h3.T.end == null, "merge(): no half after the fiscal year → no trailing 12 months");
+  const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  let D = null;
+  try { const c2 = vm.createContext({}); vm.runInContext(IX.slice(IX.indexOf("const p2=n=>"), IX.indexOf("const money=")).replace(/^const /, "var ") + ";this.DMY=DMY;this.DMYT=DMYT", c2); D = c2; } catch (x) { e = x.message; }
+  ok(D && D.DMY("2026-06-30") === "30/06/2026" && D.DMY(Date.UTC(2026, 11, 12, 12)) === "12/12/2026" && /^\d\d\/\d\d\/\d{4} \d\d:\d\d$/.test(D.DMYT(Date.now())) && D.DMY(null) === "",
+    "DMY: ISO days read as written (30/06/2026), timestamps as dd/mm/yyyy, nothing for no date");
+  ok(!/toLocale(Date|Time)?String\(undefined/.test(IX) && !/month:"short"/.test(IX) && !/toLocale(Date|Time)?String\(undefined/.test(fs.readFileSync(P("today.html"), "utf8"))
+    && !/toLocaleDateString\(undefined/.test(fs.readFileSync(P("history.html"), "utf8")), "pages: no locale date formats left (every date is dd/mm/yyyy)");
+  ok(/const GRP_T=\{tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"F",div:"DF",value:"PF",mkt:"E"/.test(IX) && /function grpTime\(k\)/.test(IX)
+    && /const dp=k=>\{const t=grpTime\(k\)/.test(IX) && /\$\{grpTime\(k\)\?" · 🕒 "\+esc\(grpTime\(k\)\):""\}<\/div><\/section>/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
+    "every group score shows when it was measured (Score by group, group card footer, batch group_dates)");
+}
+
 // 4b7. Coverage gate (audit PR 4, 11 Dec 2026): no long-term score on too little evidence (C02); weighted indicators only.
 section("Coverage gate");
 {
