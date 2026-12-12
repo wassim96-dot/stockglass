@@ -212,8 +212,8 @@ section("EPS and trailing 12 months");
   ok(!e && r1.T.rev === 40 && r1.T.ni == null && r1.T.end === "2025-12-31", `merge(): a field whose last four quarters differ from revenue's is left out of the trailing 12 months${e ? ": " + e : ""}`);
   ok(!e && r2 && r2.T.rev == null && r2.T.end == null, "merge(): quarters with a gap give no trailing 12 months");
   ok(!e && r3 && r3.T.rev == null, "merge(): quarters older than the latest fiscal year give no trailing 12 months");
-  ok(/const cg=\(f,n\)=>\{let s=A\.filter\(x=>x\[f\]!=null\);if\(f==="eps"&&s\.length\)\{const b=last\(s\)\.epsC===2;s=s\.filter\(x=>\(x\.epsC===2\)===b\)\}/.test(IX)
-    && /set\("epsYoY",[^;]*\(L\.epsC===2\)===\(P\.epsC===2\)/.test(IX), "EPS growth and EPS YoY compare years on one EPS basis only (M03)");
+  ok(/const serF=f=>\{const s0=A\.filter\(x=>x\[f\]!=null\),b2=f==="eps"&&s0\.length\?last\(s0\)\.epsC===2:null;/.test(IX)
+    && /set\("epsYoY",yoyGrowth\(serF\("eps"\)\)\)/.test(IX), "EPS growth and EPS YoY compare years on one EPS basis only (M03)");
   ok(/ni:\["ProfitLossAttributableToOwnersOfParent","ProfitLoss"\]/.test(IX) && /dsh:\["AdjustedWeightedAverageShares"/.test(IX), "IFRS: net income attributable to shareholders first; diluted weighted shares read (M03)");
   const { toStatements } = await import(P("scripts/sec-statements.mjs"));
   const d = (start, end, val, form, filed) => ({ start, end, val, form, filed });
@@ -281,6 +281,32 @@ section("Statements: providers, conflicts, currency");
   ok(!e && y(r3) && y(r3).op == null && y(r3).rev === 140e9 && y(r3).ni === -7.2e9, "N06: operating income −6.3 bn vs +42.4 bn → left empty (conflict), the agreeing fields kept");
   ok(!e && r4 && r4.A.length === 0 && y(r5) && Math.abs(y(r5).rev - 3.8e12 * .031) < 1 && y(r5).shares === 2.59e10, "C04: statements in another currency are left out without a dated rate, converted with one (share counts unchanged)");
   ok(/async function fxTask\(g\)/.test(IX) && /await fxTask\(g\);/.test(IX) && /S\.yfCur=Object\.entries\(cc\)/.test(IX), "C04: Yahoo's statement currency is read and a dated exchange rate fetched before scoring");
+}
+
+// 4b9. Periods and methods (audit PRs 7–8, 11 Dec 2026): growth spans and gaps (M07), dated volatility join (M16), implied growth at the
+// cost of equity (M12), original Piotroski F (M13), estimated / suspended dividends (N16, N17).
+section("Periods and methods");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  let e = null, F = {};
+  try {
+    const fn = k => { const a = IX.indexOf(k); if (a < 0) throw new Error(k + " missing"); let d = 0, j = IX.indexOf("{", a); for (; j < IX.length; j++) { if (IX[j] === "{") d++; else if (IX[j] === "}" && --d === 0) break; } return IX.slice(a, j + 1); };
+    F = vm.runInNewContext("const isN=v=>typeof v===\"number\"&&isFinite(v);" + line("const cagr=") + ";" + line("const dDays=") + ";" + fn("function spanCagr(") + fn("function yoyGrowth(") + fn("function piotroskiF(") + ";({spanCagr,yoyGrowth,piotroskiF})", {});
+  } catch (x) { e = x.message; }
+  const rows = ys => ys.map((y, i) => [`${y}-12-31`, 100 * 1.1 ** i]);
+  ok(!e && F.spanCagr(rows([2021, 2022, 2024, 2025, 2026]), 3) === null && F.spanCagr(rows([2021, 2022, 2024, 2025, 2026]), 5) === null && F.yoyGrowth(rows([2024, 2026])) === null,
+     `M07: a missing fiscal year breaks the span (no "3-year" growth over 4 years); year-on-year needs the year just before${e ? ": " + e : ""}`);
+  const r4 = !e && F.spanCagr(rows([2022, 2023, 2024, 2025, 2026]), 5);
+  ok(!e && r4 && r4.years === 4 && Math.abs(r4.v - 10) < .01 && /cgD=\(f,n,v\)=>v!=null&&cgS\[f\+n\]<n\?\{dd:v\.toFixed\(1\)\+"% \("\+cgS\[f\+n\]\+"y\)"\}/.test(IX), "M07: five rows give a 4-year span, shown with its true length \"(4y)\"");
+  const PR = [{ ni: 93.736, ocf: 118.254, assets: 364.98, ltd: 85.75, ca: 152.987, cl: 176.392, shares: 15.117, gross: 180.683, rev: 391.035 },
+    { ni: 112.01, ocf: 111.482, assets: 359.241, ltd: 78.328, ca: 147.957, cl: 165.631, shares: 14.773, gross: 195.201, rev: 416.161 },
+    { ni: 132.175, ocf: 145.097, assets: 404.548, ltd: 68.208, ca: 173.857, cl: 169.915, shares: 14.8, gross: 233.602, rev: 478.834 }];
+  const pf = !e && F.piotroskiF(PR), pf2 = !e && F.piotroskiF(PR.map((r, i) => i === 2 ? { ...r, ocf: null } : r));
+  ok(!e && pf.f === 8 && pf.tests.eq_offer === false && pf2.f === null && pf2.n === 7, "M13: original Piotroski F, hand-scored 8 (shares up 0.2% = equity issued); an incomplete set is not scored");
+  ok(/const PF=piotroskiF\(A\.slice\(-3\)\)/.test(IX) && /ltd:\["LongTermDebtNoncurrent","LongTermDebt"\]/.test(IX) && /const YM=\{ltd:"LongTermDebt",/.test(IX) && !/delete x\.ltd/.test(IX), "M13: Piotroski reads long-term debt from SEC, Nasdaq and Yahoo");
+  ok(/else if\(ke==null\)set\("impG"/.test(IX) && /gg=\(ke-fy\)\/\(1\+fy\)\*100/.test(IX), "M12: implied FCF growth uses the cost of equity against market value (was WACC)");
+  ok(/LV_MIN3=150,LV_N1=53,LV_MIN1=51,LV_JOIN=\.95/.test(IX) && /ltVol\(W\.map\(x=>\[dIso\(x\),x\.c\]\),sw\.map\(x=>\[dIso\(x\),x\.c\]\)/.test(IX), "M16: volatility needs 95% of its window and joins stock and sector by week");
+  ok(/dps===0&&px>0\?\{dd:"0% \(suspended: none in the last 12 months\)"\}/.test(IX) && /src:"estimated: dividends paid ÷ shares, latest fiscal year"/.test(IX), "N16/N17: a suspended dividend has its own reading; a dividend derived from the statements is marked estimated");
 }
 
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one

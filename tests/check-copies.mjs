@@ -10,6 +10,7 @@
 //   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 //   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
+//   spanCagr / yoyGrowth / piotroskiF in index.html = skill score.py span_cagr / yoy_growth / piotroski_f (audit M07/M13, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
 import path from "node:path";
@@ -99,11 +100,44 @@ export function lvFixtures() {
   for (const f of [calm, wild, crash]) for (const n of [20, 30, 60, 104, 105, 130, 157, 200, 260]) for (const [sf, sn] of [[sect, 260], [sect, 120], [sect, 40], [tiny, 260], [null, 0]])
     out.push([ser(n, f), sf ? ser(sn, sf) : null, sf ? "XLK" : null]);
   out.push([ser(200, flat), ser(200, sect), "Flat sector"], [ser(200, sect), ser(200, flat), null], [[], ser(200, sect), "X"], [[1, null, 2, -3, "a", 4, ...ser(150, calm)], [0, ...ser(160, sect)], "Junk"]);
+  // (M16, 11 Dec 2026) dated series joined by week: same weeks, a day apart, 4% and 10% of weeks missing, another period, short histories
+  const dts = (n, off = 0, y0 = "2022-01-03") => Array.from({ length: n }, (_, i) => new Date(Date.parse(y0 + "T00:00:00Z") + (i * 7 + off) * 864e5).toISOString().slice(0, 10));
+  const dated = (n, f, off, y0) => dts(n, off, y0).map((d, i) => [d, Math.round(f(i) * 1e4) / 1e4]);
+  for (const n of [60, 106, 150, 157, 200]) {
+    const st = dated(n, wild, 0);
+    out.push([st, dated(n, sect, 0), "XLK"], [st, dated(n, sect, 1), "XLK"], [st, dated(n, sect, 0).filter((_, i) => i % 25), "XLK"], [st, dated(n, sect, 0).filter((_, i) => i % 10), "XLK"],
+      [st, dated(n, sect, 0, "2015-01-05"), "XLK"], [st, null, null], [st, ser(n, sect), "XLK"]);
+  }
   return out;
 }
 
 // ---------- inputs: saved data + variants that reach every branch ----------
 // coverage gate (11 Dec 2026, audit C02): group coverages around 40% / 50% / 70%, groups that do not apply (tw 0), counts around the minimum
+// periods (audit M07): spans around 3/4/5 years ± 1 month, missing years, 52-53-week fiscal years, negative and zero values
+export function periodFixtures() {
+  const ys = (y0, n, md = "12-31", step = 365.25) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${y0}-${md}T00:00:00Z`) + Math.round(i * step) * 864e5).toISOString().slice(0, 10));
+  const S = [];
+  for (const md of ["12-31", "09-26", "01-31"]) for (const n of [3, 4, 5, 6, 7]) for (const step of [365.25, 364, 371]) {
+    const d = ys(2018, n, md, step); S.push(d.map((x, i) => [x, 100 * 1.08 ** i]));
+    S.push(d.map((x, i) => [x, i === 1 ? null : 100 + 10 * i]));               // a middle value missing (year present)
+    S.push(d.filter((_, i) => i !== 1).map((x, i) => [x, 50 + 5 * i]));        // a fiscal year missing
+    S.push(d.map((x, i) => [x, i === 0 ? -5 : 10 + i]), d.map((x, i) => [x, i === d.length - 1 ? -3 : 10 + i]), d.map((x, i) => [x, i === 0 ? 0 : 10 + i]));
+  }
+  S.push([], [["2024-12-31", 1]], [["2024-12-31", 1], ["2025-12-31", null]], [["2023-12-31", 1], ["2025-12-31", 2]], [["2025-06-30", 1], ["2025-12-31", 2]]);
+  return S;
+}
+// Piotroski (audit M13): the nine tests on both sides of each comparison, missing fields, zero assets, fewer than three years
+export function piotroskiFixtures() {
+  const base = [{ ni: 80, ocf: 95, assets: 900, ltd: 300, ca: 400, cl: 300, shares: 100, gross: 400, rev: 1000 },
+    { ni: 90, ocf: 110, assets: 1000, ltd: 280, ca: 420, cl: 300, shares: 100, gross: 420, rev: 1050 },
+    { ni: 120, ocf: 130, assets: 1050, ltd: 250, ca: 470, cl: 310, shares: 99, gross: 470, rev: 1150 }];
+  const out = [base];
+  const tweaks = [["ni", -10], ["ocf", -5], ["ocf", 100], ["ltd", 400], ["ltd", 0], ["ca", 300], ["shares", 101], ["shares", 100], ["gross", 400], ["rev", 900], ["assets", 0], ["ltd", null], ["ocf", null], ["cl", 0]];
+  for (const [k, v] of tweaks) for (const y of [0, 1, 2]) { const R = base.map(o => ({ ...o })); R[y][k] = v; out.push(R); }
+  out.push(base.slice(1), base.slice(2), [], [{}, {}, {}]);
+  return out;
+}
+
 export function gateFixtures() {
   const LW = { growth: 8, profit: 21, health: 9, value: 22, quality: 14, div: 3, ltvol: 7.5, tech: 0, mkt: 9.2 };
   const names = { growth: "Growth", profit: "Profitability", health: "Financial health", value: "Valuation", quality: "Quality", div: "Dividend", ltvol: "Long-term volatility", tech: "Technicals", mkt: "Market & sentiment" };
@@ -265,6 +299,12 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const GCf = vm.runInNewContext(html.slice(html.indexOf("const MIN_COV="), html.indexOf("\n", html.indexOf("const MIN_COV="))) + html.slice(html.indexOf("const GATE="), html.indexOf("\n", html.indexOf("const GATE="))) + extract(html, "function gateCore(") + ";gateCore", {});
     const gc = gateFixtures().map((x, i) => [`gateCore #${i}`, GCf(...x), { fn: "skill_score.gate_core", args: x }]);
     compare("index.html gateCore ↔ skill score.py gate_core", gc, python(gc.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // periods and Piotroski (11 Dec 2026, audit M07/M13): index.html spanCagr / yoyGrowth / piotroskiF = skill span_cagr / yoy_growth / piotroski_f
+    const PCX = vm.runInNewContext("const isN=v=>typeof v===\"number\"&&isFinite(v);" + html.slice(html.indexOf("const cagr="), html.indexOf("\n", html.indexOf("const cagr="))) + html.slice(html.indexOf("const dDays="), html.indexOf("\n", html.indexOf("const dDays="))) + extract(html, "function spanCagr(") + extract(html, "function yoyGrowth(") + extract(html, "function piotroskiF(") + ";({spanCagr,yoyGrowth,piotroskiF})", {});
+    const pc = [];
+    periodFixtures().forEach((r, i) => { for (const n of [3, 5]) pc.push([`spanCagr #${i} n=${n}`, PCX.spanCagr(r, n), { fn: "skill_score.span_cagr", args: [r, n] }]); pc.push([`yoyGrowth #${i}`, PCX.yoyGrowth(r), { fn: "skill_score.yoy_growth", args: [r] }]); });
+    piotroskiFixtures().forEach((R, i) => pc.push([`piotroskiF #${i}`, PCX.piotroskiF(R), { fn: "skill_score.piotroski_f", args: [R] }]));
+    compare("index.html spanCagr / yoyGrowth / piotroskiF ↔ skill score.py", pc, python(pc.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
     const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);

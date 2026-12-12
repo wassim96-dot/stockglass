@@ -324,6 +324,29 @@ const pc=(v,d=1)=>isN(v)?v.toFixed(d)+"%":"∅",xf=(v,d=1)=>isN(v)?v.toFixed(d)+
 const CUR={USD:"$",EUR:"€",GBP:"£",JPY:"¥",CHF:"CHF ",CAD:"C$",AUD:"A$",HKD:"HK$",INR:"₹",KRW:"₩",SEK:"kr ",NOK:"kr ",DKK:"kr ",PLN:"zł "},pence=c=>c==="GBp"||c==="GBX";
 const money=(v,c)=>{if(!isN(v))return"∅";if(pence(c))return v.toFixed(2)+"p";return(CUR[c]||esc(c)+" ")+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
 const cagr=(a,b,n)=>isN(a)&&isN(b)&&a>0&&n>0?(b<=0?-100:(Math.pow(b/a,1/n)-1)*100):null;
+/* Periods and Piotroski (11 Dec 2026, audit M07/M13; copies of the skill's score.py span_cagr, yoy_growth, piotroski_f, checked by
+   tests/check-copies.mjs). rows = [[fiscal year end ISO, value or null], ...] oldest → newest, one per reported fiscal year. */
+const dDays=(a,b)=>Math.round((Date.parse(b.slice(0,10)+"T00:00:00Z")-Date.parse(a.slice(0,10)+"T00:00:00Z"))/864e5);
+function spanCagr(rows,n){rows=rows.filter(r=>r&&r[0]);const idx=rows.map((r,i)=>r[1]!=null?i:-1).filter(i=>i>=0);if(idx.length<2)return null;
+ const ie=idx[idx.length-1],e=rows[ie];
+ for(const k of n>=5?[n,n-1]:[n])for(const ib of idx.slice(0,-1)){const yrs=dDays(rows[ib][0],e[0])/365.25;if(Math.abs(yrs-k)>1/12)continue;
+  let gap=false;for(let j=ib+1;j<=ie;j++){const d=dDays(rows[j-1][0],rows[j][0]);if(d<330||d>400){gap=true;break}}if(gap)continue;
+  const v=cagr(rows[ib][1],e[1],yrs);if(v!=null)return{v,years:k}}
+ return null}
+function yoyGrowth(rows){rows=rows.filter(r=>r&&r[0]);if(rows.length<2)return null;const a=rows[rows.length-2],b=rows[rows.length-1];
+ if(b[1]==null||a[1]==null||!(a[1]>0))return null;const d=dDays(a[0],b[0]);return d<330||d>400?null:(b[1]/a[1]-1)*100}
+function piotroskiF(R){const r=[...Array(Math.max(0,3-R.length)).fill({}),...R].slice(-3),[a2,a1,a0]=r;
+ const g=(o,k)=>typeof (o||{})[k]==="number"&&isFinite(o[k])?o[k]:null,pos=x=>x!=null&&x>0,T={};
+ const roa0=g(a0,"ni")!=null&&pos(g(a1,"assets"))?g(a0,"ni")/g(a1,"assets"):null,roa1=g(a1,"ni")!=null&&pos(g(a2,"assets"))?g(a1,"ni")/g(a2,"assets"):null;
+ T.roa=roa0==null?null:roa0>0;T.cfo=g(a0,"ocf")==null||!pos(g(a1,"assets"))?null:g(a0,"ocf")>0;T.droa=roa0==null||roa1==null?null:roa0>roa1;
+ T.accrual=g(a0,"ocf")==null||g(a0,"ni")==null?null:g(a0,"ocf")>g(a0,"ni");
+ const av0=pos(g(a0,"assets"))&&pos(g(a1,"assets"))?(g(a0,"assets")+g(a1,"assets"))/2:null,av1=pos(g(a1,"assets"))&&pos(g(a2,"assets"))?(g(a1,"assets")+g(a2,"assets"))/2:null;
+ T.dlever=[av0,av1,g(a0,"ltd"),g(a1,"ltd")].includes(null)?null:g(a0,"ltd")/av0<g(a1,"ltd")/av1;
+ T.dliquid=g(a0,"ca")==null||g(a1,"ca")==null||!pos(g(a0,"cl"))||!pos(g(a1,"cl"))?null:g(a0,"ca")/g(a0,"cl")>g(a1,"ca")/g(a1,"cl");
+ T.eq_offer=g(a0,"shares")==null||g(a1,"shares")==null?null:g(a0,"shares")<=g(a1,"shares");
+ T.dmargin=g(a0,"gross")==null||g(a1,"gross")==null||!pos(g(a0,"rev"))||!pos(g(a1,"rev"))?null:g(a0,"gross")/g(a0,"rev")>g(a1,"gross")/g(a1,"rev");
+ T.dturn=g(a0,"rev")==null||g(a1,"rev")==null||!pos(g(a1,"assets"))||!pos(g(a2,"assets"))?null:g(a0,"rev")/g(a1,"assets")>g(a1,"rev")/g(a2,"assets");
+ const v=Object.values(T),n=v.filter(x=>x!=null).length;return{f:n===9?v.filter(Boolean).length:null,n,tests:T}}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
 
 /* ---------- theme ---------- */
@@ -363,7 +386,7 @@ async function cached(k,ttl,fn){const h=read("sg_"+k,null);if(h&&Date.now()-h.t<
 const Y="https://query1.finance.yahoo.com";
 const yCh=(s,r,i)=>`${Y}/v8/finance/chart/${encodeURIComponent(s)}?range=${r}&interval=${i}&events=div`;
 const ySr=q=>`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
-const YM={rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA",dsh:"DilutedAverageShares"};
+const YM={ltd:"LongTermDebt",rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA",dsh:"DilutedAverageShares"};
 const YQ=["TotalRevenue","NetIncome","DilutedEPS","FreeCashFlow","OperatingCashFlow","CapitalExpenditure","OperatingIncome","GrossProfit","TotalDebt","CashCashEquivalentsAndShortTermInvestments","StockholdersEquity","TotalAssets","CurrentAssets","CurrentLiabilities","OrdinarySharesNumber","Inventory","DilutedAverageShares"];
 const YF1=["debt","cash","int","ebitda"];
 const yTS=s=>{const n=Math.floor(Date.now()/1e3);return`${Y}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?symbol=${encodeURIComponent(s)}&period1=${n-346e6}&period2=${n}&type=${[...Object.values(YM).map(x=>"annual"+x),...YQ.map(x=>"quarterly"+x)].join(",")}&merge=false`};
@@ -400,7 +423,7 @@ M("ps","value","P/S",xf,[[.7,9.5],[1,9],[2,8],[4,6.5],[8,4],[15,1.5],[25,.5]],"M
 M("pfcf","value","P/FCF",xf,[[6,9.5],[8,9],[12,8.5],[18,7],[25,5.5],[40,3],[60,1]],"Market cap / free cash flow. Context only: the inverse of FCF yield, which is scored."),
 M("evEbitda","value","EV / EBITDA",xf,[[4,9.5],[6,9],[10,8],[14,6.5],[20,4.5],[30,2],[45,.5]],"Enterprise value / EBITDA."),
 M("fcfY","value","FCF yield",pc,[[0,.5],[2,4],[4,6.5],[6,8.5],[9,10]],"FCF / market cap. Target ≥4%."),
-M("impG","value","Implied FCF growth",v=>v.toFixed(1)+"%/yr",[[0,10],[2,9],[3,7.5],[4,6],[5,4.5],[6,3],[8,1]],"Reverse DCF: the free-cash-flow growth per year, forever, that today's price assumes at the WACC: (WACC − FCF yield) / (1 + FCF yield). Long-run economy ≈ 4%. Context, not scored."),
+M("impG","value","Implied FCF growth",v=>v.toFixed(1)+"%/yr",[[0,10],[2,9],[3,7.5],[4,6],[5,4.5],[6,3],[8,1]],"Reverse DCF: the free-cash-flow growth per year, forever, that today's price assumes at the cost of equity: (cost of equity − FCF yield) / (1 + FCF yield). Long-run economy ≈ 4%. Context, not scored."),
 M("shY","value","Net payout yield",pc,[[-2,1],[0,2.5],[1,4.5],[3,7],[5,9],[8,10]],"(Dividends + buybacks − share issuance) / market cap (Boudoukh et al. 2007)."),
 M("pb","value","P/B",v=>xf(v,2),[[.5,9],[.8,8],[1,7],[1.5,5],[2,3.5],[3,1.5]],"Price / book. Scored for banks and insurers only."),
 M("piotroski","quality","Piotroski F",v=>v.toFixed(0)+"/9",[[0,0],[3,3],[5,5.5],[7,7.5],[8,9],[9,10]],"9-point fundamental-strength score."),
@@ -552,10 +575,12 @@ const TIMING_S={tech:100},SETUP_W=.5;
 const LV_W={vol3y:.45,vol1y:.15,dvol3y:.2,mdd3y:.2};
 const LV_ABS={vol3y:[[12,9.5],[20,8.5],[30,7],[45,5],[65,2.5],[100,.5]],vol1y:[[12,9.5],[20,8.5],[30,7],[45,5],[65,2.5],[100,.5]],
  dvol3y:[[8,9.5],[13,8.5],[20,7],[30,5],[45,2.5],[70,.5]],mdd3y:[[-80,.5],[-60,2],[-45,4],[-30,6],[-20,7.5],[-10,9],[0,9.5]]};
-const LV_REL=[[.6,9.5],[.8,8],[1,6.5],[1.25,4.5],[1.6,2.5],[2.2,.5]],LV_N3=157,LV_MIN3=105,LV_N1=53,LV_MIN1=27;
+const LV_REL=[[.6,9.5],[.8,8],[1,6.5],[1.25,4.5],[1.6,2.5],[2.2,.5]],LV_N3=157,LV_MIN3=150,LV_N1=53,LV_MIN1=51,LV_JOIN=.95;   /* (M16, 11 Dec 2026) 95% of each window (was 105 / 27); dated series joined on dates */
 function ltVol(stock,sector,name){
  const bd=(v,s)=>{if(v==null)return null;if(v<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++){const[a,x]=s[i-1],[b,y]=s[i];if(v<=b)return x+(y-x)*(v-a)/(b-a)}return s[s.length-1][1]};
  const pos=a=>(a||[]).filter(x=>typeof x==="number"&&isFinite(x)&&x>0);
+ const wkKey=d=>{const t=Date.parse(String(d).slice(0,10)+"T00:00:00Z");if(!isFinite(t))return null;const w=new Date(t);w.setUTCDate(w.getUTCDate()-(w.getUTCDay()+6)%7);return w.toISOString().slice(0,10)};   /* dates → the Monday of their week, so weekly bars of two markets meet */
+ const pairs=a=>(a||[]).map(x=>Array.isArray(x)&&x.length===2?[x[0]?wkKey(x[0]):null,x[1]]:[null,x]).filter(([d,c])=>typeof c==="number"&&isFinite(c)&&c>0);
  const sd=r=>{const m=r.reduce((p,q)=>p+q,0)/r.length;return Math.sqrt(r.reduce((p,q)=>p+(q-m)**2,0)/r.length)};
  const meas=c=>{c=pos(c);const o={vol3y:null,vol1y:null,dvol3y:null,mdd3y:null,weeks:0},w3=c.slice(-LV_N3);
   if(w3.length>=LV_MIN3){const r=[];for(let i=1;i<w3.length;i++)r.push(Math.log(w3[i]/w3[i-1]));
@@ -563,8 +588,10 @@ function ltVol(stock,sector,name){
    let pk=w3[0],dd=0;for(const x of w3){pk=Math.max(pk,x);dd=Math.min(dd,(x/pk-1)*100)}o.mdd3y=dd;o.weeks=r.length}
   const w1=c.slice(-LV_N1);if(w1.length>=LV_MIN1){const r1=[];for(let i=1;i<w1.length;i++)r1.push(Math.log(w1[i]/w1[i-1]));o.vol1y=sd(r1)*Math.sqrt(52)*100}
   return o};
- const s=meas(stock),n3=Math.min(pos(stock).length,LV_N3),sec=pos(sector);
- const b=sec.length>=Math.min(n3,LV_N3)?meas(n3?sec.slice(-n3):sec):sec.length>=LV_MIN1?meas(sec.slice(-LV_N1)):null,M={};
+ const sp=pairs(stock),bp=pairs(sector),s=meas(sp.map(x=>x[1])),n3=Math.min(sp.length,LV_N3);let b=null;const M={};
+ if(sp.length&&bp.length&&sp.every(x=>x[0])&&bp.every(x=>x[0])){const bm=new Map(bp);   /* dated: the sector on the weeks of the stock, 95% present */
+  for(const w of [sp.slice(-n3),sp.slice(-LV_N1)]){const j=w.filter(x=>bm.has(x[0])).map(x=>bm.get(x[0]));if(w.length&&j.length>=LV_JOIN*w.length){b=meas(j);break}}}
+ else{const sec=bp.map(x=>x[1]);b=sec.length>=Math.min(n3,LV_N3)?meas(n3?sec.slice(-n3):sec):sec.length>=LV_MIN1?meas(sec.slice(-LV_N1)):null}
  for(const k of ["vol3y","vol1y","dvol3y","mdd3y"]){const v=s[k];
   if(v==null){M[k]={v:null,sector:null,ratio:null,abs:null,rel:null,score:null};continue}
   const bv=b?b[k]:null,a=bd(v,LV_ABS[k]);let ratio=null;
@@ -703,7 +730,7 @@ function cikOf(sym){if(CIKP[sym])return CIKP[sym];
   try{const m=await tickMap();if(m[sym]){cik=m[sym];store("sg_cik_"+sym,cik);return cik}}catch(e){}
   const{j}=await race("https://www.sec.gov/files/company_tickers.json",j=>j&&typeof j==="object",{direct:true});const r=Object.values(j).find(x=>String(x.ticker).toUpperCase()===sym);if(!r)throw Error("no cik");
   cik=String(r.cik_str).padStart(10,"0");store("sg_cik_"+sym,cik);return cik})().catch(e=>{delete CIKP[sym];throw e});return CIKP[sym]}
-const SM={rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
+const SM={ltd:["LongTermDebtNoncurrent","LongTermDebt"],rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
 const IM={rev:["Revenue"],ni:["ProfitLossAttributableToOwnersOfParent","ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],dsh:["AdjustedWeightedAverageShares","WeightedAverageShares"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"]};
 const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
 /* one series from a list of XBRL concepts. 11 Dec 2026: per period, the first concept in the list that has that period wins (union),
@@ -857,7 +884,7 @@ function parseNdFin(d){const by={},T={inc:d.incomeStatementTable,bal:d.balanceSh
   const cols=Object.keys(tb.headers).filter(k=>k!=="value1").map(k=>[k,dt(tb.headers[k])]).filter(c=>c[1]);
   for(const r of tb.rows){const f=NDF[t][String(r.value1||"").toLowerCase().replace(/\s+/g," ").trim()];if(!f)continue;
    for(const[k,end]of cols){const v=nn(r[k]);if(v!=null)((by[end]=by[end]||{end})[f]=v*1e3)}}}
- return Object.values(by).map(x=>{if(x.std!=null||x.ltd!=null)x.debt=(x.std||0)+(x.ltd||0);if(x.cash!=null&&x.sti!=null)x.cash+=x.sti;delete x.std;delete x.ltd;delete x.sti;return x})
+ return Object.values(by).map(x=>{if(x.std!=null||x.ltd!=null)x.debt=(x.std||0)+(x.ltd||0);if(x.cash!=null&&x.sti!=null)x.cash+=x.sti;delete x.std;delete x.sti;return x})   /* ltd kept: Piotroski leverage test (M13) */
   .filter(x=>x.rev!=null||x.ni!=null).sort((a,b)=>a.end<b.end?-1:1)}
 async function ndFinTask(sym,g){
  if(/[.^=]/.test(sym)){stat("ndfin").className="st nf";return}
@@ -978,7 +1005,7 @@ function merge(){
    same year; a gap above 5% (and above 1% of revenue) is a conflict: the field is left empty and listed in Sources & method
    (TotalEnergies 2020 operating income: −6.3 bn in the 20-F vs +42.4 bn elsewhere). */
 const ST_G=[["income",["rev","gross","op","pretax","tax","ni","eps","dsh","sga","dep"],["rev","ni"],["rev","op","ni"]],
- ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares"],["assets","equity"],["equity"]],
+ ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares","ltd"],["assets","equity"],["equity"]],
  ["cash flow",["ocf","capex","div","buy","iss","fcf"],["ocf"],["ocf","capex"]],
  ["debt & cash",["debt","cash","int","ebitda"],[],[]]],ST_ORDER={"debt & cash":["Yahoo","SEC","Nasdaq","ESEF"]};
 const NOFX=new Set(["OrdinarySharesNumber","DilutedAverageShares"]);
@@ -1131,7 +1158,9 @@ function calc(){
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
  /* 11 Dec 2026 (audit M03): EPS growth compares years on one basis only: diluted (reported, or net income ÷ diluted weighted shares)
     vs net income ÷ year-end shares (epsC 2) */
- const cg=(f,n)=>{let s=A.filter(x=>x[f]!=null);if(f==="eps"&&s.length){const b=last(s).epsC===2;s=s.filter(x=>(x.epsC===2)===b)}const e=last(s);if(!e)return null;const pick=k=>{let r=null;for(const x of s)if(new Date(x.end)<=new Date(e.end)-k*365.25*864e5+120*864e5)r=x;return r};let bs=pick(n);if((!bs||bs===e)&&n>=5)bs=pick(n-1);if(!bs||bs===e)return null;const y=(new Date(e.end)-new Date(bs.end))/(365.25*864e5);return y<n-1.2?null:cagr(bs[f],e[f],y)};
+ /* (M07) growth from the fiscal year-end dates: the span must match its label (± 1 month) with no missing year in between; (M03) one EPS basis */
+ const serF=f=>{const s0=A.filter(x=>x[f]!=null),b2=f==="eps"&&s0.length?last(s0).epsC===2:null;return A.map(x=>[x.end,x[f]!=null&&(b2==null||(x.epsC===2)===b2)?x[f]:null])};
+ const cgS={},cg=(f,n)=>{const o=spanCagr(serF(f),n);if(!o)return null;cgS[f+n]=o.years;return o.v},cgD=(f,n,v)=>v!=null&&cgS[f+n]<n?{dd:v.toFixed(1)+"% ("+cgS[f+n]+"y)"}:{};
  const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebitda=lat("ebitda");
  /* ADR ratio (11 Dec 2026): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab: P/E 3.6× instead of ~36×).
     With an independent market value (Nasdaq), market value ÷ net income gives the P/E on the quote's basis; when price ÷ EPS is
@@ -1141,8 +1170,8 @@ function calc(){
  /* share-class mismatch (e.g. Berkshire B quoted, figures per A share): a trailing P/E below 1 means price and per-share data are not the same class, so a market cap from shares × price is wrong */
  if(!nd.mcap&&eps>0&&px&&px/eps<1){mcap=null;S.clsWarn="Share-class mismatch: the quoted price and the per-share figures are for different share classes; market-cap ratios left out"}
  const debt=b("debt"),cash=b("cash"),eq=b("equity"),as=b("assets"),ca=b("ca"),cl=b("cl"),inv=b("inv");   /* 11 Dec 2026 (M06): missing inventory is not 0 */
- set("revCagr5",cg("rev",5));set("revCagr3",cg("rev",3));set("epsCagr5",cg("eps",5));set("fcfCagr5",cg("fcf",5));
- set("revYoY",L.rev!=null&&P.rev>0?(L.rev/P.rev-1)*100:null);set("epsYoY",L.eps!=null&&P.eps>0&&(L.epsC===2)===(P.epsC===2)?(L.eps/P.eps-1)*100:null);   /* (M03) same EPS basis only */
+ for(const[k,f,n]of[["revCagr5","rev",5],["revCagr3","rev",3],["epsCagr5","eps",5],["fcfCagr5","fcf",5]]){const v=cg(f,n);set(k,v,cgD(f,n,v))}
+ set("revYoY",yoyGrowth(serF("rev")));set("epsYoY",yoyGrowth(serF("eps")));   /* (M07) the fiscal year just before; (M03) same EPS basis only */
  [["gross","gross"],["op","op"],["net","ni"],["fcfM","fcf"]].forEach(([k,f])=>{const[a,d]=same(f);set(k,a!=null&&d>0?a/d*100:null)});
  const roes=A.filter(x=>x.ni!=null&&x.equity>0).map(x=>x.ni/x.equity*100);
  /* 11 Dec 2026 (audit M06): negative equity -> n/m, never an older year's ROE */
@@ -1176,7 +1205,7 @@ function calc(){
  const gr=V.epsCagr5.v;set("peg",pe>0&&gr>0?pe/gr:null);
  set("ps",mcap>0&&rev>0?mcap/rev:null);
  {const[gp_]=same("gross");set("gpa",gp_!=null&&as>0?gp_/as*100:null)}
- set("assetG",as>0&&L.assets>0&&P.assets>0?(L.assets/P.assets-1)*100:null);
+ set("assetG",yoyGrowth(serF("assets")));   /* (M07) vs the fiscal year just before */
  /* abnormal capital investment (Titman, Wei & Xie 2004), version 2 (21 Nov 2026): capex / average revenue of the year and the
     year before (so a revenue surge does not hide a capex surge, and a revenue collapse does not fake one), vs its mean over the
     3 previous years (5 for semiconductors and energy, whose cycles are longer). Penalty capped when revenue grew faster than
@@ -1193,7 +1222,7 @@ function calc(){
  fcf!=null&&fcf<=0?set("pfcf",null,{dd:"n/m",force:.5}):set("pfcf",mcap>0&&fcf>0?mcap/fcf:null);
  const ev=mcap!=null&&debt!=null&&cash!=null?mcap+debt-cash:null;   /* 11 Dec 2026 (M09): no missing part taken as 0 */
  ebitda!=null&&ebitda<=0?set("evEbitda",null,{dd:"n/m (neg. EBITDA)",force:.5}):set("evEbitda",ev>0&&ebitda>0?ev/ebitda:null);set("fcfY",mcap>0&&fcf!=null?fcf/mcap*100:null);
- if(mcap>0&&fcf!=null){if(fcf<=0)set("impG",null,{dd:"n/m (neg. FCF)",force:1});else if(wacc==null)set("impG",null,{dd:nd.beta==null?"n/a (beta missing)":"n/a (cost of capital missing)"});else{const fy=fcf/mcap,gg=(wacc-fy)/(1+fy)*100;set("impG",Math.abs(gg)<.05?0:gg)}}else set("impG",null);
+ if(mcap>0&&fcf!=null){if(fcf<=0)set("impG",null,{dd:"n/m (neg. FCF)",force:1});else if(ke==null)set("impG",null,{dd:nd.beta==null?"n/a (beta missing)":"n/a (cost of capital missing)"});else{const fy=fcf/mcap,gg=(ke-fy)/(1+fy)*100;   /* (M12) FCF after interest = cash to shareholders: market value of equity and cost of EQUITY (was WACC) */set("impG",Math.abs(gg)<.05?0:gg)}}else set("impG",null);
  /* expectations check (context): implied growth vs revenue-growth trend */
  {const rg=[];for(let i=1;i<A.length;i++)if(A[i-1].rev>0&&A[i].rev!=null)rg.push((A[i].rev/A[i-1].rev-1)*100);
   const ig=V.impG&&isN(V.impG.v)?V.impG.v:null,negF=V.impG&&V.impG.d&&V.impG.d.startsWith("n/m"),pe_=isN(pe)&&pe>0?pe:null;
@@ -1206,16 +1235,8 @@ function calc(){
  {const bb=lat("buy"),dv=lat("div"),is_=lat("iss");   /* 11 Dec 2026 (audit M09): buybacks and dividends both reported (0 counts); without issuance: gross, shown, not scored */
   if(mcap>0&&bb!=null&&dv!=null){if(is_!=null)set("shY",(Math.abs(bb)+Math.abs(dv)-Math.abs(is_))/mcap*100);else set("shY",null,{dd:((Math.abs(bb)+Math.abs(dv))/mcap*100).toFixed(1)+"% gross",src:"issuance not reported: gross payout yield shown, not scored"})}else set("shY",null)}
  /* quality */
- if(A.length>=2){let f=0,n=0;const ok=c=>{n++;if(c)f++};
-  if(L.ni!=null&&as>0)ok(L.ni/as>0);if(L.ocf!=null)ok(L.ocf>0);
-  if(L.ni!=null&&P.ni!=null&&L.assets>0&&P.assets>0)ok(L.ni/L.assets>P.ni/P.assets);
-  if(L.ocf!=null&&L.ni!=null)ok(L.ocf>L.ni);
-  if(L.debt!=null&&P.debt!=null&&L.assets>0&&P.assets>0)ok(L.debt/L.assets<=P.debt/P.assets);
-  if(L.ca!=null&&L.cl>0&&P.ca!=null&&P.cl>0)ok(L.ca/L.cl>P.ca/P.cl);
-  if(L.shares!=null&&P.shares!=null)ok(L.shares<=P.shares*1.01);
-  if(L.gross!=null&&L.rev>0&&P.gross!=null&&P.rev>0)ok(L.gross/L.rev>P.gross/P.rev);
-  if(L.rev!=null&&L.assets>0&&P.rev!=null&&P.assets>0)ok(L.rev/L.assets>P.rev/P.assets);
-  set("piotroski",n>=7?f:null)}else set("piotroski",null);
+ /* Piotroski F (11 Dec 2026, audit M13): the original nine tests (piotroskiF); all nine needed, else "x/9 tests", not scored */
+ {const PF=piotroskiF(A.slice(-3));if(PF.f!=null)set("piotroski",PF.f);else set("piotroski",null,PF.n?{dd:PF.n+"/9 tests",src:"not scored: the original score needs all nine tests (missing: "+Object.keys(PF.tests).filter(k=>PF.tests[k]==null).join(", ")+")"}:{})}
  if(A.length>=2&&[L.rev,P.rev,L.recv,P.recv,L.gross,P.gross,L.ca,P.ca,L.ppe,P.ppe,L.assets,P.assets,L.dep,P.dep,L.sga,P.sga,L.ni,L.ocf].every(x=>x!=null&&x!==0)&&L.gross>0&&P.gross>0){
   const DS=(L.recv/L.rev)/(P.recv/P.rev),GM=(P.gross/P.rev)/(L.gross/L.rev),   /* audit M01: GMI = gross margin t-1 / gross margin t (Beneish 1999) */aq=x=>1-(x.ca+x.ppe)/x.assets,AQ=aq(L)/aq(P),SG=L.rev/P.rev,dr=x=>Math.abs(x.dep)/(Math.abs(x.dep)+x.ppe),DP=dr(P)/dr(L),SA=(L.sga/L.rev)/(P.sga/P.rev),lv=x=>((x.debt||0)+x.cl)/x.assets,LV=lv(L)/lv(P),TA=(L.ni-L.ocf)/L.assets;
   const m=-4.84+.92*DS+.528*GM+.404*AQ+.892*SG+.115*DP-.172*SA+4.679*TA-.327*LV;set("beneish",isFinite(m)?m:null)}else set("beneish",null);
@@ -1226,9 +1247,9 @@ function calc(){
  /* dividends */
  const D=S.divs||[];let dps=D.filter(d=>d.t>=Date.now()-366*864e5).reduce((a,d)=>a+d.a,0);
  if(!dps&&nd.divRate)dps=nd.divRate;
- if(!dps&&!D.length&&L.div!=null&&sh)dps=Math.abs(L.div)/sh;   /* 11 Dec 2026 (audit M10): latest fiscal year only, no look-back */
+ let dpsEst=false;if(!dps&&!D.length&&L.div!=null&&sh){dps=Math.abs(L.div)/sh;dpsEst=true}   /* 11 Dec 2026 (audit M10): latest fiscal year only, no look-back; (N16) estimated */
  if(!(dps>0)&&!D.length)["divY","payout","divCagr","streak"].forEach(k=>set(k,null,{s:"na"}));
- else{set("divY",px>0?dps/px*100:null);set("payout",eps>0?dps/eps*100:null);
+ else{set("divY",px>0?dps/px*100:null,dps===0&&px>0?{dd:"0% (suspended: none in the last 12 months)"}:dpsEst?{src:"estimated: dividends paid ÷ shares, latest fiscal year"}:{});   /* (N17) a payer at 0 = suspended, its own reading */set("payout",eps>0?dps/eps*100:null);
   const dy={};D.forEach(d=>{const y=new Date(d.t).getUTCFullYear();dy[y]=(dy[y]||0)+d.a});
   const full=Object.keys(dy).map(Number).filter(y=>y<new Date().getUTCFullYear()).sort((a,b)=>a-b);
   if(full.length>=2){const e=last(full);set("divCagr",dy[e-5]>0?cagr(dy[e-5],dy[e],5):null);let s=0;for(let i=full.length-1;i>0;i--){if(dy[full[i]]>dy[full[i-1]]*1.001)s++;else break}set("streak",s)}else{set("divCagr",null);set("streak",null)}}
@@ -1241,7 +1262,8 @@ function calc(){
  set("e200",t.s200>0?(t.p/t.s200-1)*100:null);set("vol",t.vol);set("rev1m",t.r1m);set("ext50",t.ext50);set("rvol",t.rvol);
  /* long-term volatility (6 Dec 2026): 3 years of weekly closes vs the sector fund over the same weeks (ltVol) */
  {const W=S.wk||[],lt=W.length?W[W.length-1].t:0,sw=(S.secWk||[]).filter(x=>x.t<=lt+3*864e5);
-  S.lv=W.length?ltVol(W.map(x=>x.c),sw.map(x=>x.c),S.secWkN):null;
+  const dIso=x=>new Date(x.t+12*36e5).toISOString().slice(0,10);   /* (M16) dated weekly closes (local day: +12 h absorbs the time zone of the exchange), joined by week inside ltVol */
+  S.lv=W.length?ltVol(W.map(x=>[dIso(x),x.c]),sw.map(x=>[dIso(x),x.c]),S.secWkN):null;
   for(const k of ["vol3y","vol1y","dvol3y","mdd3y"]){const x=S.lv&&S.lv.m[k];
    if(x&&x.v!=null)set(k,x.v,{force:x.score,src:x.ratio!=null?`vs ${S.lv.sector_name}`:"no sector fund history: level only"});else set(k,null)}}
  if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
