@@ -322,6 +322,10 @@ const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).tri
 const col=s=>isLight()?`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 66% 40%)`:`hsl(${s<=5?4+s/5*44:48+(s-5)/5*102} 88% 64%)`;
 const pc=(v,d=1)=>isN(v)?v.toFixed(d)+"%":"∅",xf=(v,d=1)=>isN(v)?v.toFixed(d)+"×":"∅";
 const CUR={USD:"$",EUR:"€",GBP:"£",JPY:"¥",CHF:"CHF ",CAD:"C$",AUD:"A$",HKD:"HK$",INR:"₹",KRW:"₩",SEK:"kr ",NOK:"kr ",DKK:"kr ",PLN:"zł "},pence=c=>c==="GBp"||c==="GBX";
+/* 12 Dec 2026: every date on the page reads day/month/year (dd/mm/yyyy), with the time when it matters (same in today.html, history.html,
+   the weekly review and the skill). An ISO day "2026-12-11" is read as written, never shifted by the viewer's time zone. */
+const p2=n=>String(n).padStart(2,"0"),DMY=x=>{if(x==null||x==="")return"";if(typeof x==="string"&&/^\d{4}-\d{2}-\d{2}/.test(x)&&x.length<=10)return x.slice(8,10)+"/"+x.slice(5,7)+"/"+x.slice(0,4);
+ const d=new Date(x);return isNaN(d)?String(x):p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()},DMYT=x=>{const d=new Date(x);return isNaN(d)?"":DMY(d)+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 const money=(v,c)=>{if(!isN(v))return"∅";if(pence(c))return v.toFixed(2)+"p";return(CUR[c]||esc(c)+" ")+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
 const cagr=(a,b,n)=>isN(a)&&isN(b)&&a>0&&n>0?(b<=0?-100:(Math.pow(b/a,1/n)-1)*100):null;
 /* Periods and Piotroski (11 Dec 2026, audit M07/M13; copies of the skill's score.py span_cagr, yoy_growth, piotroski_f, checked by
@@ -1006,7 +1010,7 @@ function merge(){
  const yby={};for(const f in YM)ya(YM[f]).forEach(p=>{const o=yby[p.end.slice(0,4)]||(yby[p.end.slice(0,4)]={end:p.end});o[f]=p.v});
  const SRC=[["SEC",S.sec?S.sec.annual:[]],["Nasdaq",S.ndf||[]],["ESEF",S.esef&&S.esef.cur&&S.esef.cur===S.cur?S.esef.annual:[]],["Yahoo",Object.values(yby)]]
   .map(([n,a])=>{const by={};a.forEach(r=>{if(r&&r.end)by[r.end.slice(0,4)]=r});return{n,by}});
- S.curNote=S.yfCur&&S.yfCur!==qc&&(S.yf&&Object.keys(S.yf).length)?(yr!=null?`Yahoo figures in ${S.yfCur} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${S.fx.date})`:`Yahoo figures are in ${S.yfCur}, the quote in ${qc}: no exchange rate, so they are left out`):null;
+ S.curNote=S.yfCur&&S.yfCur!==qc&&(S.yf&&Object.keys(S.yf).length)?(yr!=null?`Yahoo figures in ${S.yfCur} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${String(S.fx.date).slice(8,10)}/${String(S.fx.date).slice(5,7)}/${String(S.fx.date).slice(0,4)})`:`Yahoo figures are in ${S.yfCur}, the quote in ${qc}: no exchange rate, so they are left out`):null;
  const{rows,conflicts}=stmtMerge(SRC);S.conflicts=conflicts;S.stmtSrc=rows;
  const A=Object.values(rows).filter(x=>x.end&&(x.rev!=null||x.ni!=null)).sort((a,b)=>a.end<b.end?-1:1);
  A.forEach(x=>{if(x.capex!=null)x.capex=-Math.abs(x.capex);if(x.div!=null)x.div=-Math.abs(x.div);if(x.buy!=null)x.buy=-Math.abs(x.buy);if(x.int!=null)x.int=Math.abs(x.int);
@@ -1022,7 +1026,20 @@ function merge(){
   if(gaps.every(x=>x>=80&&x<=100)&&!(la&&la.end>last(l).end)){T.end=last(l).end;T.start=l[0].end;
    [["rev","TotalRevenue"],["ni","NetIncome"],["eps","DilutedEPS"],["fcf","FreeCashFlow"],["op","OperatingIncome"],["gross","GrossProfit"],["ocf","OperatingCashFlow"],["capex","CapitalExpenditure"]].forEach(([f,n])=>{const z=yq(n).slice(-4);if(z.length===4&&z.map(p=>p.end).join()===ends)T[f]=sum(z.map(p=>p.v))});
    if(T.ocf!=null&&T.capex!=null){const r=T.ocf-Math.abs(T.capex);if(T.fcf==null||Math.abs(T.fcf-r)>.05*Math.abs(r))T.fcf=r}
-   if(T.eps==null&&T.ni!=null){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0&&z.end===T.end){T.eps=T.ni/z.v;T.epsC=1}}}}
+   if(T.eps==null&&T.ni!=null){const z=last(yq("DilutedAverageShares"));if(z&&z.v>0&&z.end===T.end){T.eps=T.ni/z.v;T.epsC=1}}T.basis="quarters"}}
+ /* half-year reporters (12 Dec 2026, same rule as the skill's half_ttm): no four quarters, but Yahoo lists 6-month periods. Trailing 12 months =
+    latest fiscal year + current half − the same half a year earlier, only when the periods line up (fiscal year end 175–190 days after the
+    earlier half, halves 355–375 days apart), the two halves of the last fiscal year add up to it (±2%), and revenue is plausible (earlier half
+    30–70% of the year, halves within ×1.5). A field needs all three values; per-share figures from the year-end share count, flagged. */
+ if(!T.end&&la&&la.end&&la.rev>0){const d=x=>new Date(x+"T00:00:00Z"),dd=(a,b)=>(d(a)-d(b))/864e5,cur=last(q.filter(p=>p.end>la.end));
+  const prv=cur&&q.find(p=>{const g=dd(cur.end,p.end);return g>=355&&g<=375}),h2=q.find(p=>p.end===la.end);
+  if(cur&&prv&&h2&&dd(la.end,prv.end)>=175&&dd(la.end,prv.end)<=190&&Math.abs(prv.v+h2.v-la.rev)<=.02*la.rev&&prv.v/la.rev>=.3&&prv.v/la.rev<=.7&&cur.v/prv.v>=1/1.5&&cur.v/prv.v<=1.5){
+   T.end=cur.end;T.start=new Date(d(prv.end).getTime()+864e5).toISOString().slice(0,10);T.basis="half-years";
+   [["rev","TotalRevenue"],["ni","NetIncome"],["op","OperatingIncome"],["gross","GrossProfit"],["ocf","OperatingCashFlow"],["capex","CapitalExpenditure"]].forEach(([f,n])=>{
+    const z=yq(n),c=z.find(p=>p.end===cur.end),p=z.find(p=>p.end===prv.end),y=la[f];
+    if(c&&p&&y!=null)T[f]=f==="capex"?-(Math.abs(y)+Math.abs(c.v)-Math.abs(p.v)):y+c.v-p.v});
+   if(T.ocf!=null&&T.capex!=null)T.fcf=T.ocf+T.capex;
+   if(T.ni!=null){const sh=(last(yq("OrdinarySharesNumber"))||{}).v||la.shares;if(sh>0){T.eps=T.ni/sh;T.epsC=2}}}}
  [["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].forEach(([f,n])=>{const z=last(yq(n));if(z)B[f]=z.v});
  return{A,T,B}}
 
@@ -1370,11 +1387,11 @@ const mfReady=(async()=>{try{const r=await fetch("data/market.json",{cache:"no-c
  if(m&&isN(m.score)&&Date.now()-Date.parse(m.date+"T00:00:00Z")<8*864e5)MF=m}}catch(e){}})();
 /* Live VIX: context only, never scored. The fear score stays on the official daily close (fear phase and premium are
    defined close to close); the live quote shows how far the market has moved since that close. Refreshed every 5 minutes. */
-let LV=null;const fdClose=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+let LV=null;const fdClose=d=>DMY(d);
 /* time tags (27 Nov 2026): every reading says when it was measured. Saved readings: the market close or date they describe
    and when the nightly job computed them; live readings: the time of the quote. Shown in grey after each line title. */
-const tWhen=t=>new Date(t).toLocaleString(undefined,Math.abs(Date.now()-new Date(t))<6*864e5?{weekday:"short",hour:"2-digit",minute:"2-digit"}:{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),   // "Fri 11:56", or "19 Nov 11:56" when older than 6 days
- tClock=t=>new Date(t).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}),
+const tWhen=t=>DMYT(t),   // "11/12/2026 11:56" (12 Dec 2026: always the full date)
+ tClock=t=>DMYT(t),
  tClose=d=>d?"close "+fdClose(d):null,tLive=t=>t?"live "+tClock(t):null,tComp=iso=>iso?"computed "+tWhen(iso):null,
  tDay=(d,src)=>d?fdClose(d)+(src?" · "+src:""):null,
  tsTag=(...p)=>{const s=p.filter(Boolean).join(" · ");return s?`<span class="ts">🕒 ${esc(s)}</span>`:""};
@@ -1390,7 +1407,7 @@ const credWhen=(cc,key)=>{const s=cc&&cc.spreads&&cc.spreads[key],a=s?ageDays(s.
 /* plain reading after a line: Positive / Neutral / Negative / Mixed / Not rated, with a short reason. Context only, never a score. */
 const RDT={pos:["Positive","var(--good)"],neg:["Negative","var(--bad)"],neu:["Neutral","var(--ink2)"],mix:["Mixed","var(--warn)"],na:["Not rated","var(--ink3)"]};
 const RD=(k,w)=>` → <b style="color:${RDT[k][1]}">${RDT[k][0]}</b>${w?`<span style="color:var(--ink3)">: ${w}.</span>`:""}`;
-function lvHTML(){if(!LV)return "Live quote unavailable right now.";const F=MF,tm=new Date(LV.t).toLocaleString(undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"});
+function lvHTML(){if(!LV)return "Live quote unavailable right now.";const F=MF,tm=DMYT(LV.t);
  const d=F&&isN(F.vix)?(LV.v/F.vix-1)*100:null;
  return `<b>${LV.v.toFixed(2)}</b> at ${esc(tm)}${d!=null?` (${d>=0?"+":""}${d.toFixed(1)}% vs the scored close ${F.vix.toFixed(1)})`:""}.`+(d!=null&&Math.abs(d)>=10?" A move this large can change the fear phase at the next update.":"")+(d==null?"":d<=-10?RD("pos","fear easing since the scored close"):d>=10?RD("neg","fear rising since the scored close"):RD("neu","little change since the scored close"))}
 function fillLV(){const el=document.getElementById("lvix");if(el)el.innerHTML=lvHTML()}
@@ -1399,7 +1416,7 @@ async function liveVix(){try{const {j}=await race(yCh("^VIX","1d","5m"),j=>isN(j
 /* Live credit line (context only, never scored): today's change of the high-yield (HYG) and investment-grade (LQD) bond funds
    vs Treasuries (IEF) and of the S&P 500 (SPY), against the previous close. The card's 1- and 4-week readings stay on closes. */
 let LC=null;
-function lcHTML(){if(!LC)return "Live quotes unavailable right now.";const pc=v=>(v>=0?"+":"")+v.toFixed(2)+"%",tm=new Date(LC.t).toLocaleString(undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"});
+function lcHTML(){if(!LC)return "Live quotes unavailable right now.";const pc=v=>(v>=0?"+":"")+v.toFixed(2)+"%",tm=DMYT(LC.t);
  const parts=[LC.hy!=null?`high-yield bonds <b>${pc(LC.hy)}</b>`:null,LC.ig!=null?`investment-grade bonds <b>${pc(LC.ig)}</b>`:null,LC.sp!=null?`S&amp;P 500 ${pc(LC.sp)}`:null].filter(Boolean);
  const neg=(LC.hy!=null&&LC.hy<=-.3)||(LC.ig!=null&&LC.ig<=-.15),pos=(LC.hy==null||LC.hy>=.3)&&(LC.ig==null||LC.ig>=.15)&&(LC.hy!=null||LC.ig!=null),div=LC.sp!=null&&LC.hy!=null&&LC.sp>=.8&&LC.hy<=-.2;
  return `Today vs the last close, vs Treasuries and rate-adjusted: ${parts.join(" · ")} (at ${esc(tm)}${LC.stale?", market closed: last session":""}).`+(div?RD("neg","stocks up while credit weakens today"):neg?RD("neg","credit weakening today"):pos?RD("pos","credit firming today"):RD("neu","little change in credit today"))}
@@ -1471,7 +1488,7 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  /* market trend, rates, inflation */
  if(regimeLine.length){H.push(sec("Trend","w_regime"));regimeLine.forEach(l=>H.push(lineHTML([...l,M_?tsTag(S.mktC&&S.mktC.size?"to "+fdClose([...S.mktC.keys()].pop()):null,M_.n):tsTag(tClose(fm&&F.date))])))}
  H.push(sec("Rates"));
- H.push(R.length?R.map(l=>{const x=RG.rates[/^2-year/.test(l[0])?"y2":/real/.test(l[0])?"real10":"y10"];return lineHTML([...l,x?tsTag(tDay(x.date,/^FRED/.test(x.source||"")?"FRED":"Treasury")+(x.stale?" (last value)":""),tComp(RG.updated)):""])}).join("")+(isN(tnx)&&y10?`<p class="muted">Live 10-year yield ${tnx.toFixed(2)}% vs ${y10.value.toFixed(2)}% at the saved close (${esc(y10.date)}).</p>`:""):'<p class="muted">Waiting for the first nightly run with rates.</p>');
+ H.push(R.length?R.map(l=>{const x=RG.rates[/^2-year/.test(l[0])?"y2":/real/.test(l[0])?"real10":"y10"];return lineHTML([...l,x?tsTag(tDay(x.date,/^FRED/.test(x.source||"")?"FRED":"Treasury")+(x.stale?" (last value)":""),tComp(RG.updated)):""])}).join("")+(isN(tnx)&&y10?`<p class="muted">Live 10-year yield ${tnx.toFixed(2)}% vs ${y10.value.toFixed(2)}% at the saved close (${esc(DMY(y10.date))}).</p>`:""):'<p class="muted">Waiting for the first nightly run with rates.</p>');
  H.push(sec("Inflation","inf_trend"));
  H.push(I.length?I.map(l=>{const x=Object.values(RG.inflation||{}).find(v=>v&&l[1].startsWith(v.month+":"));return lineHTML([...l,tsTag(x?x.month+" data (monthly)":null,x&&x.stale?"last value":null,tComp(RG.updated))])}).join(""):'<p class="muted">Waiting for the first nightly run with inflation data.</p>');
  /* euro area (10 Dec 2026, data/regime.json → eu, ECB Data Portal): same reading rules as the US lines */
@@ -1506,15 +1523,15 @@ function liveAsset(A,L){if(!A||!L)return A;const c=A.columns.indexOf("PriceUSD")
  const nr=lr.slice();nr[0]=d;nr[c]=L.p;if(lr[mv]!=null)nr[mv]=lr[mv]*L.p/lr[c];if(lr[0]>=d)rows[rows.length-1]=nr;else rows.push(nr);return{columns:A.columns,rows}}
 function renderBTC(){const el=$("btcp");if(!el||!window.SGRegime)return;if(!CH||!CH.assets||!CH.assets.btc){el.innerHTML='<h3><span class="ht" data-g="p_btc">BTC Cycle</span></h3><p class="muted">Crypto data unavailable.</p>';return}
  const A=CH.assets.btc,fng=CH.fng&&CH.fng.length?CH.fng[CH.fng.length-1][1]:null,sv=SGRegime.btcCycle(A,CH.funding&&CH.funding.btc,fng),lv=BL?SGRegime.btcCycle(liveAsset(A,BL),CH.funding&&CH.funding.btc,fng):null,B=lv||sv;if(!B)return;
- const eth=CH.assets.eth?SGRegime.btcCycle(liveAsset(CH.assets.eth,null),CH.funding&&CH.funding.eth,null):null,tm=BL?new Date(BL.t).toLocaleString(undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"}):null;
+ const eth=CH.assets.eth?SGRegime.btcCycle(liveAsset(CH.assets.eth,null),CH.funding&&CH.funding.eth,null):null,tm=BL?DMYT(BL.t):null;
  el.innerHTML=`<h3><span class="ht" data-g="p_btc">BTC Cycle</span><span class="chip" style="color:${B.col};border-color:color-mix(in srgb,${B.col} 45%,transparent)">${esc(B.state)}</span>${lv?`<span class="hzl">🕒 live ${esc(tm)}</span>`:""}</h3><div class="fw">
-  <div><h4>BTC cycle state</h4>${zoneHTML({tag:B.state+" · "+B.type,col:B.col,txt:B.note})}${lv?`<p>Live price ${money(BL.p,"USD")} · saved close (${esc(sv.date)}): <b>${esc(sv.state)}</b> at ${money(sv.price,"USD")} (${BL.p>=sv.price?"+":""}${((BL.p/sv.price-1)*100).toFixed(1)}%).</p>`:""}</div>
+  <div><h4>BTC cycle state</h4>${zoneHTML({tag:B.state+" · "+B.type,col:B.col,txt:B.note})}${lv?`<p>Live price ${money(BL.p,"USD")} · saved close (${esc(DMY(sv.date))}): <b>${esc(sv.state)}</b> at ${money(sv.price,"USD")} (${BL.p>=sv.price?"+":""}${((BL.p/sv.price-1)*100).toFixed(1)}%).</p>`:""}</div>
   ${B.lines.map(l=>{const oc=/^MVRV|^Valuation/.test(l[0]),fs=/^Funding/.test(l[0]),fu=CH.funding&&CH.funding.btc,fl=fu&&fu.length?fu[fu.length-1][0]:null,fg=CH.fng&&CH.fng.length?CH.fng[CH.fng.length-1][0]:null;
     return lineHTML([...l,fs?tsTag(fl?"funding "+tWhen(fl):null,fg?"fear & greed "+fdClose(fg):null):oc?tsTag(lv?"live price × on-chain to "+fdClose(sv.date):"on-chain "+fdClose(sv.date),tComp(CH.updated)):tsTag(lv?tLive(BL.t):tClose(sv.date),lv?null:tComp(CH.updated))])}).join("")}
   ${(()=>{const of=SGRegime.onchainFlows?SGRegime.onchainFlows(A,CH.stables,"BTC"):null,oe=SGRegime.onchainFlows&&CH.assets.eth?SGRegime.onchainFlows(CH.assets.eth,null,"ETH"):null;if(!of&&!oe)return"";   /* on-chain flows (29 Nov 2026), context only */
     const tg=(d,src)=>tsTag(d?src+" "+fdClose(d):null,tComp(CH.updated)),rows=[...(of?of.lines:[]).map(l=>lineHTML([...l,tg(/^Stablecoin/.test(l[0])?of.stables_date:of.date,/^Stablecoin/.test(l[0])?"DefiLlama":"on-chain")])),...(oe?oe.lines.filter(l=>!/^Stablecoin/.test(l[0])).map(l=>lineHTML([l[0]+" · ETH",l[1],l[2],l[3],tg(oe.date,"on-chain")])):[])];
     return `<h3 class="sub"><span data-g="oc_flows">On-chain flows</span></h3>${rows.join("")}<p class="muted">Exchange inflows came with weaker returns over the next hours to days (Hoang &amp; Baur 2021; Chi, Chu &amp; Hao 2024); stablecoin growth did not predict prices (Lyons &amp; Viswanath-Natraj). Context only.</p>`})()}
-  ${eth?`<div><h4>Ethereum</h4><p>Cycle state: <b style="color:${eth.col}">${esc(eth.state)}</b> (saved close ${esc(eth.date)}).</p></div>`:""}
+  ${eth?`<div><h4>Ethereum</h4><p>Cycle state: <b style="color:${eth.col}">${esc(eth.state)}</b> (saved close ${esc(DMY(eth.date))}).</p></div>`:""}
   <div><button class="btnl" id="btcopen">Open BTC-USD in crypto mode</button> <button class="btnl" id="ethopen">ETH-USD</button></div>
   <p class="muted">On-chain data and exchange flows: Coin Metrics Community (CC BY-NC 4.0), stablecoin supply DefiLlama, funding OKX, sentiment alternative.me. Live: MVRV moved with the live price (realised value changes slowly). Tap any line for a plain explanation.</p></div>`;
  $("btcopen").onclick=()=>{$("q").value="BTC-USD";load("BTC-USD")};$("ethopen").onclick=()=>{$("q").value="ETH-USD";load("ETH-USD")}}
@@ -1565,17 +1582,17 @@ function dirNote(){if(S.tscore==null)return null;if(S.kind==="crypto")return dir
    IEF ~7.3 y); plus the 10-year Treasury yield and a stocks-vs-credit line. Credit stress has tended to come before or with weaker
    stocks and activity (excess bond premium: Gilchrist & Zakrajsek 2012). Same rules in today.html, scripts/weekly_review.py and
    the stock-verdict skill. Older files (version 1) only have plain fund ratios. */
-function creditRead(cc){if(!cc)return null;
+function creditRead(cc){if(!cc)return null;const dmy=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4):"";   /* 12 Dec 2026: dd/mm/yyyy */
  const pc=v=>v==null?"∅":(v>=0?"+":"")+v.toFixed(2)+"%",pt=v=>v==null?"∅":(v>=0?"+":"")+v.toFixed(2)+" pt";
  const tone=(c1,c4,t1,t4,up)=>{if(c4==null&&c1==null)return null;const f=(c,t)=>c==null?"neu":(up?c>=t:c<=-t)?"neg":(up?c<=-t:c>=t)?"pos":"neu";
   const w=f(c4,t4),s=f(c1,t1);return w==="neu"?s:(s!=="neu"&&s!==w?"mix":w)};
  const W={pos:"lenders are calmer",neg:"lenders are more worried",neu:"little change",mix:"the last week goes against the 4-week trend"};
  const L=[],C=[],sp=cc.spreads||{},HY=sp.hy,IG=sp.ig,A=cc.hy_adj,B=cc.ig_adj;
  const lvl=x=>x.pct_3y==null?"":x.pct_3y>=80?"; already high versus the last 3 years":x.pct_3y<=20?"; low versus the last 3 years":"";
- if(HY){const k=tone(HY.chg_1w,HY.chg_4w,.2,.4,1);L.push(["High-yield credit spread",`${HY.value.toFixed(2)}% · ${pt(HY.chg_1w)} over 1 week, ${pt(HY.chg_4w)} over 4 weeks · higher than ${HY.pct_3y}% of the last 3 years${HY.stale?` (last value, ${HY.date})`:""}`,k,(k==="neg"?"spread widening: "+W.neg:k==="pos"?"spread narrowing: "+W.pos:W[k])+lvl(HY)]);C.push(k)}
+ if(HY){const k=tone(HY.chg_1w,HY.chg_4w,.2,.4,1);L.push(["High-yield credit spread",`${HY.value.toFixed(2)}% · ${pt(HY.chg_1w)} over 1 week, ${pt(HY.chg_4w)} over 4 weeks · higher than ${HY.pct_3y}% of the last 3 years${HY.stale?` (last value, ${dmy(HY.date)})`:""}`,k,(k==="neg"?"spread widening: "+W.neg:k==="pos"?"spread narrowing: "+W.pos:W[k])+lvl(HY)]);C.push(k)}
  const CQ=sp.ccc;
- if(IG){const k=tone(IG.chg_1w,IG.chg_4w,.05,.1,1);L.push(["Investment-grade credit spread",`${IG.value.toFixed(2)}% · ${pt(IG.chg_1w)} over 1 week, ${pt(IG.chg_4w)} over 4 weeks · higher than ${IG.pct_3y}% of the last 3 years${IG.stale?` (last value, ${IG.date})`:""}`,k,(k==="neg"?"spread widening: "+W.neg+" (the bonds of large, solid companies such as the AI hyperscalers sit here)":k==="pos"?"spread narrowing: "+W.pos:W[k])+lvl(IG)]);C.push(k)} 
- if(CQ&&isN(CQ.value)){const k=tone(CQ.chg_1w,CQ.chg_4w,.5,1,1);L.push(["CCC credit spread",`${CQ.value.toFixed(2)}% · ${pt(CQ.chg_1w)} over 1 week, ${pt(CQ.chg_4w)} over 4 weeks · higher than ${CQ.pct_3y}% of the last 3 years${CQ.stale?` (last value, ${CQ.date})`:""}`,k,(k==="neg"?"the riskiest borrowers pay sharply more: stress shows here first":k==="pos"?"spread narrowing: weak borrowers find money more easily":W[k])+(CQ.value>=12?"; above 12% = serious stress":"")]);C.push(k)}
+ if(IG){const k=tone(IG.chg_1w,IG.chg_4w,.05,.1,1);L.push(["Investment-grade credit spread",`${IG.value.toFixed(2)}% · ${pt(IG.chg_1w)} over 1 week, ${pt(IG.chg_4w)} over 4 weeks · higher than ${IG.pct_3y}% of the last 3 years${IG.stale?` (last value, ${dmy(IG.date)})`:""}`,k,(k==="neg"?"spread widening: "+W.neg+" (the bonds of large, solid companies such as the AI hyperscalers sit here)":k==="pos"?"spread narrowing: "+W.pos:W[k])+lvl(IG)]);C.push(k)} 
+ if(CQ&&isN(CQ.value)){const k=tone(CQ.chg_1w,CQ.chg_4w,.5,1,1);L.push(["CCC credit spread",`${CQ.value.toFixed(2)}% · ${pt(CQ.chg_1w)} over 1 week, ${pt(CQ.chg_4w)} over 4 weeks · higher than ${CQ.pct_3y}% of the last 3 years${CQ.stale?` (last value, ${dmy(CQ.date)})`:""}`,k,(k==="neg"?"the riskiest borrowers pay sharply more: stress shows here first":k==="pos"?"spread narrowing: weak borrowers find money more easily":W[k])+(CQ.value>=12?"; above 12% = serious stress":"")]);C.push(k)}
  if(A||B){const ka=A?tone(A.chg_1w,A.chg_4w,.5,1,0):null,kb=B?tone(B.chg_1w,B.chg_4w,.25,.5,0):null,ks=[ka,kb].filter(Boolean),k=ks.includes("neg")?"neg":ks.length&&ks.every(x=>x==="pos")?"pos":ks.includes("mix")?"mix":"neu";
   L.push(["Bond funds vs Treasuries (rate-adjusted)",[A?`high-yield ${pc(A.chg_1w)} / ${pc(A.chg_4w)}`:null,B?`investment-grade ${pc(B.chg_1w)} / ${pc(B.chg_4w)}`:null].filter(Boolean).join(" · ")+" (1 / 4 weeks)",k,k==="neg"?"corporate bonds lag Treasuries even after removing the rate effect":k==="pos"?"corporate bonds beat Treasuries after removing the rate effect":W[k]]);if(!HY&&!IG)C.push(k)}
  if(!cc.version&&cc.hy){const k=tone(cc.hy.chg_1w,cc.hy.chg_4w,.5,1,0);L.push(["High-yield bonds vs Treasuries (HYG/IEF, not rate-adjusted)",`${pc(cc.hy.chg_1w)} over 1 week, ${pc(cc.hy.chg_4w)} over 4 weeks`,k,W[k]+"; part of a move can come from interest rates"]);C.push(k)}
@@ -1691,7 +1708,7 @@ function minerviniCard(T){if(!T)return "";const X=T.X,M=T.ma||{},sg=v=>(v>=0?"+"
   ${st||dir?`<h4 class="gsub">Risk and direction</h4><div class="rows">${st}${dir}</div>`:""}
   <div class="src">${m!=null?"Full check = half of the short-term setup score · ":""}${esc(ft.read)}</div></section>`}
 /* future expectations & sales (equities, 28 Nov 2026): sections of the "Expectations, sales & filings" card: [title, html] */
-function fwdSecs(){const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"",parts=[],bn=v=>Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m";
+function fwdSecs(){const fdt=t=>t?DMY(t):"",parts=[],bn=v=>Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m";
   const eq=S.estQ&&S.estQ[0],ey=(S.est||[]).slice(0,2);
   if(eq||ey.length){let t="";if(eq)t+=`Next quarter (${esc(eq.p)}): EPS ${eq.eps.toFixed(2)}${isN(eq.n)?` (${eq.n} analysts)`:""}. `;
    if(ey.length)t+=ey.map(r=>`FY${r.y}: EPS ${r.eps.toFixed(2)}`).join(" · ")+(ey.length===2&&ey[0].eps>0?` (${((ey[1].eps/ey[0].eps-1)*100).toFixed(0)}% growth expected)`:"")+".";
@@ -1711,9 +1728,9 @@ function render(){try{renderRegime()}catch(e){}
  $("price").textContent=S.price!=null?money(S.price,S.cur):"∅";
  const pf=perf(),ce=$("chg");
  $("per").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===S.per));
- if(pf){ce.textContent=(pf.pct>=0?"+":"")+pf.pct.toFixed(2)+"% · "+S.per+(pf.short?" (since first data)":"");ce.title="vs close of "+new Date(pf.from).toLocaleDateString();ce.style.color=pf.pct>=0?"var(--good)":"var(--bad)";ce.style.background=pf.pct>=0?"color-mix(in srgb,var(--good) 15%,transparent)":"color-mix(in srgb,var(--bad) 15%,transparent)"}else ce.textContent="—";
+ if(pf){ce.textContent=(pf.pct>=0?"+":"")+pf.pct.toFixed(2)+"% · "+S.per+(pf.short?" (since first data)":"");ce.title="vs close of "+DMY(pf.from);ce.style.color=pf.pct>=0?"var(--good)":"var(--bad)";ce.style.background=pf.pct>=0?"color-mix(in srgb,var(--good) 15%,transparent)":"color-mix(in srgb,var(--bad) 15%,transparent)"}else ce.textContent="—";
  {/* when each part was measured: the price (quote time), the indicators (computed now from it) and the statements */
-  const mo=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{month:"short",year:"numeric"}),A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end;
+  const mo=d=>DMY(d),A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end;
   const fresh=S.qt&&Date.now()-S.qt<20*6e4;
   S.calcT=Date.now();$("asof").textContent=[S.qt?(fresh?"price live "+tClock(S.qt):"price of "+tWhen(S.qt)):null,"indicators computed "+tClock(Date.now()),
    fy?"statements: year to "+mo(fy)+(tt&&tt>fy?", last 12 months to "+mo(tt):""):null].filter(Boolean).join(" · ")}
@@ -1730,7 +1747,7 @@ function render(){try{renderRegime()}catch(e){}
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k],wi=(S.WE||WI)[m.k],tw_=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw_;const cc=v.s==="ok"&&!ctx?col(v.sc):"var(--ink3)";
    const tip=`${m.l}: ${m.tip}${v.src?" Source: "+v.src+".":""} ${ctx?"Shown for context, not scored.":(v.s==="ok"?"Score "+v.sc.toFixed(1)+"/10.":v.s==="na"?"Not applicable, excluded.":"Not found, excluded.")+` Weight: long-term ×${wi[0]}${tw_?", short-term ×"+tw_:""}.`}`;
    return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}${v.s==="ok"||isN(v.v)?" "+indTime(m):""}</p>${m.k==="rsi"&&S.rsiNote?`<p class="md rx" data-k="rsi_ctx"><em class="cmp cx">Context:</em> ${esc(S.rsiNote.text)}</p>`:""}${m.g==="ltvol"?lvNote(m.k):""}</div>`}).join("");
-  return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)"${stOnly?' title="short-term score (technicals half of the setup score)"':""}>${gTxt}</span></div>${k==="ltvol"?lvKey():""}<div class="rows">${rows}</div><div class="src">${nOk}/${nTot} scored${stOnly?" (short-term)":LW[k]>0&&G.tw>0?` · data ${Math.round((G.cov||0)*100)}%`:""}</div></section>`}).join("")+minerviniCard(S.tt);
+  return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)"${stOnly?' title="short-term score (technicals half of the setup score)"':""}>${gTxt}</span></div>${k==="ltvol"?lvKey():""}<div class="rows">${rows}</div><div class="src">${nOk}/${nTot} scored${stOnly?" (short-term)":LW[k]>0&&G.tw>0?` · data ${Math.round((G.cov||0)*100)}%`:""}${grpTime(k)?" · 🕒 "+esc(grpTime(k)):""}</div></section>`}).join("")+minerviniCard(S.tt);
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
  const pill=(id,t)=>{const e=$(id);if(t){e.textContent=t[0];e.style.color=t[1];e.style.background=`color-mix(in srgb,${t[1]} 14%,transparent)`}else{e.textContent="not enough data";e.style.color="var(--ink3)";e.style.background="var(--field)"}};
@@ -1740,12 +1757,12 @@ function render(){try{renderRegime()}catch(e){}
  $("lmean").textContent=S.sent?(S.gate&&S.gate.provisional?`Provisional score, built on ${S.covPct}% of the data. Short of a full score: ${S.gate.reasons.join("; ")}. `:"")+S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`:S.gate&&!S.gate.ok?(S.gate.sector?`No long-term score: ${S.gate.reasons[0]}. The indicators below are shown for reference.`:`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`):"";
  ringSet("tfg","t1","t2","tnum",S.tscore);pill("tsent",S.tsent);$("tmean").textContent=S.tsent?S.tsent[2]+` Data confidence: ${S.tconf}.`:"Needs at least half of the technical indicators.";
  const gp=k=>{const v=S.groups[k]&&S.groups[k].sT;return v!=null?v.toFixed(1):"∅"};
- const fdt=t=>t?new Date(t+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"";
+ const fdt=t=>t?DMY(t):"";
  /* context windows under the short-term setup score: one card per subject */
  {const CW=[],P=t=>`<p>${t}</p>`,mu=t=>`<p class="muted">${t}</p>`,tone=l=>/^(Supportive|Long|OK|🟢)/.test(l)?"var(--good)":/^(Hostile|Unsupportive|Short setups|Warning|🔴)/.test(l)?"var(--bad)":/risky|Watch|Mixed|🟡/.test(l)?"var(--warn)":"var(--ink2)";
   const HZ={S:"short term · 2–12 weeks",L:"long term · 1–3 years",B:"short and long term"},add=(t,st,sc,secs,cls,hz,ns)=>CW.push({t,st,sc:sc||tone(st||""),secs:secs.filter(x=>x&&x[1]),cls,hz,ns});   /* a section may carry a time tag as its 3rd item */
   const E=S.nextEarn;
-  if(E){const days=Math.round((E.t-Date.now())/864e5),ds=new Date(E.t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),cf=E.confirmed?"confirmed":"estimated";
+  if(E){const days=Math.round((E.t-Date.now())/864e5),ds=DMY(E.t),cf=E.confirmed?"confirmed":"estimated";
    if(days>=0&&days<=EVENT_DAYS){const vs=S.groups.value.sT!=null&&S.groups.value.sT<VAL_T;add("Next earnings",`in ${days} day${days===1?"":"s"}`,"var(--warn)",[["Date",P(`${ds} (${cf})`)],["What it means",P("The report can move the price sharply and override the short-term score."+(vs?" With valuation this stretched, a disappointment usually costs more than a beat gains."+RD("neg","event risk with a rich price"):RD("mix","a big move either way is possible")))]],"in","S")}
    else if(days>EVENT_DAYS)add("Next earnings",`in ${days} days`,"var(--ink2)",[["Date",P(`${ds} (${cf}), after the 12-week window`+RD("neu","no report inside the timing window"))]],"","S")}
   const M_=S.mkt;
@@ -1786,13 +1803,14 @@ function render(){try{renderRegime()}catch(e){}
      (timing weights) and the Minervini full check, the two halves of the short-term setup score. Same as the skill's render.py. */
   const br=(l,s,d)=>{const c=s!=null?col(s):"var(--ink3)";return`<div class="br"><span>${esc(l)}</span><u><i style="width:${s!=null?s*10:0}%;background:${c}"></i></u><b style="color:${c}">${s!=null?s.toFixed(1):"∅"}</b>${d!=null?`<small class="bd" data-k="data_pct">${d}</small>`:""}</div>`};
   /* (12 Dec 2026) data % of each long-term group: share of its indicator weight with an observed value */
-  const dp=k=>{const G=S.groups[k];if(!G||!(LW[k]>0)||!(G.tw>0))return null;const p=Math.round((G.cov||0)*100);return`data ${p}%`+(G.cov<MIN_COV?" · left out":"")};
+  const dp0=k=>{const G=S.groups[k];if(!G||!(LW[k]>0)||!(G.tw>0))return null;const p=Math.round((G.cov||0)*100);return`data ${p}%`+(G.cov<MIN_COV?" · left out":"")};
+  const dp=k=>{const t=grpTime(k),a=[dp0(k),t?"🕒 "+t:null].filter(Boolean);return a.length?esc(a.join(" · ")):null};   /* (12 Dec 2026) + when the group was measured */
   const lv=GR.some(([k])=>k==="ltvol");
   /* (m06, 12 Dec 2026) each long-term group shows its effective weight: lens weight × coverage, over the groups that count (sums to 100%) */
   const EW={};{let t=0;GR.forEach(([k])=>{const G=S.groups[k]||{};const e=LW[k]>0&&G.s!=null&&G.cov>=MIN_COV?LW[k]*G.cov:0;EW[k]=e;t+=e});GR.forEach(([k])=>{EW[k]=t?EW[k]/t*100:0})}
   const ewl=k=>EW[k]>0?` · ${Math.round(EW[k])}%`:"";
   $("bars").innerHTML=GR.filter(([k])=>!(lv&&k==="tech")&&!(lv&&!(LW[k]>0))).map(([k,n])=>br((k==="ltvol"?"Volatility":n.split(" ")[0])+ewl(k),(S.groups[k]||{}).s,dp(k))).join("")
-   +(lv?`<p class="bst" data-k="st_scores">Short-term scores</p>`+br("Technicals",S.tech!=null?S.tech:(S.groups.tech||{}).sT)+br("Minervini",S.mchk):"")}
+   +(lv?`<p class="bst" data-k="st_scores">Short-term scores</p>`+br("Technicals",S.tech!=null?S.tech:(S.groups.tech||{}).sT,dp("tech"))+br("Minervini",S.mchk,dp("tech")):"")}
  $("srcs").querySelectorAll(".st").forEach(e=>{const k=e.dataset.k;e.title=e.classList.contains("ok")?"loaded"+(S.via[k]?" via "+S.via[k]:""):""});
  /* (N05/N06/C04) which provider gave each statement of the latest year, conflicts left empty, currency conversion */
  {const L=S.F&&last(S.F.A),FN={rev:"revenue",op:"operating profit",ni:"net income",equity:"equity",ocf:"operating cash flow",capex:"capex"},bn=v=>(Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m"),t=[];
@@ -1812,9 +1830,23 @@ function lvKey(){const L=S.lv;if(!L||!L.text)return"";const W=S.wk||[],d=W.lengt
    Same idea in the skill's render.py (row "asof"). */
 const IND_T={tech:"P",risk:"W",ltvol:"W",growth:"Fs",profit:"F",quality:"F",health:"F",div:"F",value:"PF",mkt:"F",size:"U",cost:"U",divers:"U",chain:"C"};
 const IND_K={roe5:"Fs",divY:"PD",divCagr:"D",streak:"D",peFwd:"PE",upside:"PE",surprise:"E",beta:"W",adv:"P",idy:"U",ipe:"U",ipb:"U",impG:"PF"};
+/* when each group score was measured (12 Dec 2026, same rule as the skill's group_dates): the newest date its inputs describe, dd/mm/yyyy.
+   P price, W weekly closes, F statements (12 months when fresher than the fiscal year), S fiscal years, D dividends, E consensus, U fund data, C on-chain */
+const GRP_T={tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"F",div:"DF",value:"PF",mkt:"E",size:"U",cost:"U",divers:"U",chain:"C"};
+function grpTime(k){const A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end,o=[];
+ for(const c of GRP_T[k]||""){
+  if(c==="P"&&S.qt)o.push("price "+DMY(S.qt));
+  else if(c==="W"&&S.wk&&S.wk.length)o.push("weekly closes to "+DMY(new Date(last(S.wk).t).toISOString().slice(0,10)));
+  else if(c==="F"&&(tt||fy))o.push(tt&&(!fy||tt>fy)?"12 m to "+DMY(tt):"FY to "+DMY(fy));
+  else if(c==="S"&&fy)o.push("years to "+DMY(fy));
+  else if(c==="D"&&S.divs&&S.divs.length)o.push("dividends to "+DMY(new Date(last(S.divs).t).toISOString().slice(0,10)));
+  else if(c==="E"&&S.anaT)o.push("consensus "+DMY(S.anaT));
+  else if(c==="U"&&S.qt)o.push("fund data "+DMY(S.qt));
+  else if(c==="C"&&CR&&CR.updated)o.push("on-chain "+DMY(CR.updated));}
+ return o.join(" · ")}
 function indTime(m){
- const code=IND_K[m.k]||IND_T[m.g]||"",mo=d=>new Date(d+"T12:00:00Z").toLocaleDateString(undefined,{month:"short",year:"numeric"});
- const day=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+ const code=IND_K[m.k]||IND_T[m.g]||"",mo=d=>DMY(d);
+ const day=t=>DMY(t);
  const A_=S.F&&S.F.A,fy=A_&&A_.length?A_[A_.length-1].end:null,tt=S.F&&S.F.T&&S.F.T.end,fresh=S.qt&&Date.now()-S.qt<20*6e4,o=[];
  // where the statements came from and whether they are a copy saved by a job or fetched live now
  const fsrc=S.sec&&S.sec.annual&&S.sec.annual.length?(S.sec.saved?"SEC copy saved "+day(S.sec.saved):"SEC, fetched "+tClock(S.sec.fetched||Date.now()))
@@ -1851,9 +1883,9 @@ function note(pass,tot){
 /* ---------- ETF / index / crypto panels ---------- */
 function fundFacts(){
  const el=$("fwd"),Q=S.fq||{},V=S.v,row=(l,v)=>v!=null&&v!==""?`<tr><td>${esc(l)}</td><td>${v}</td></tr>`:"";el.className="fw";
- if(S.kind==="crypto"){const C=S.cr,r=C&&C.r;el.innerHTML=`<div><p>A crypto asset: no company accounts or cash flows. Scored on where it stands in the crypto cycle (on-chain data), its long-run risk and its trend.</p>${C?`<p><b>Cycle phase: ${esc(C.lab)}</b>${C.age?` · day ${C.age.days} (since ${esc(C.age.since)}${isN(C.age.change_since_start)?`, price ${C.age.change_since_start>=0?"+":""}${C.age.change_since_start}% since`:""})`:""} — ${esc(C.note)} <span class="muted">(${esc(C.src)}${r&&r.date?", "+esc(r.date):""})</span></p>${C.ph==="accumulation"&&C.pa&&C.pa.median_days?`<p>Past accumulation phases lasted ${C.pa.min_days}–${C.pa.max_days} days (median ${C.pa.median_days})${C.own?"":" for Bitcoin"}; prices often kept falling during them, so the turn of the trend ("Long setups favoured") is the confirmation.</p>`:""}`:"<p class=\"muted\">Cycle data unavailable.</p>"}${r&&r.mvrv!=null?`<p>MVRV ${r.mvrv.toFixed(2)} · holders' average cost (realised price) ${money(r.realized_price,"USD")} · 200-day average ${money(r.ma200,"USD")}${r.adr_growth_1y!=null?` · active addresses ${r.adr_growth_1y>=0?"+":""}${r.adr_growth_1y}% in a year`:""}</p>`:C&&C.btc&&C.btc.mvrv!=null?`<p>Bitcoin: MVRV ${C.btc.mvrv.toFixed(2)}, average cost ${money(C.btc.realized_price,"USD")}.</p>`:""}<p class="muted">Long-term = Cycle & on-chain ${LW.chain}% + Risk & return ${LW.risk}% + Technicals ${LW.tech}%; entry timing = Technicals ${TIMING.tech}% + cycle ${TIMING.chain}%. Market fear (VIX) is not applied to crypto. On-chain data: Coin Metrics Community (CC BY-NC 4.0).</p></div>`;return}
+ if(S.kind==="crypto"){const C=S.cr,r=C&&C.r;el.innerHTML=`<div><p>A crypto asset: no company accounts or cash flows. Scored on where it stands in the crypto cycle (on-chain data), its long-run risk and its trend.</p>${C?`<p><b>Cycle phase: ${esc(C.lab)}</b>${C.age?` · day ${C.age.days} (since ${esc(C.age.since)}${isN(C.age.change_since_start)?`, price ${C.age.change_since_start>=0?"+":""}${C.age.change_since_start}% since`:""})`:""} — ${esc(C.note)} <span class="muted">(${esc(C.src)}${r&&r.date?", "+esc(DMY(r.date)):""})</span></p>${C.ph==="accumulation"&&C.pa&&C.pa.median_days?`<p>Past accumulation phases lasted ${C.pa.min_days}–${C.pa.max_days} days (median ${C.pa.median_days})${C.own?"":" for Bitcoin"}; prices often kept falling during them, so the turn of the trend ("Long setups favoured") is the confirmation.</p>`:""}`:"<p class=\"muted\">Cycle data unavailable.</p>"}${r&&r.mvrv!=null?`<p>MVRV ${r.mvrv.toFixed(2)} · holders' average cost (realised price) ${money(r.realized_price,"USD")} · 200-day average ${money(r.ma200,"USD")}${r.adr_growth_1y!=null?` · active addresses ${r.adr_growth_1y>=0?"+":""}${r.adr_growth_1y}% in a year`:""}</p>`:C&&C.btc&&C.btc.mvrv!=null?`<p>Bitcoin: MVRV ${C.btc.mvrv.toFixed(2)}, average cost ${money(C.btc.realized_price,"USD")}.</p>`:""}<p class="muted">Long-term = Cycle & on-chain ${LW.chain}% + Risk & return ${LW.risk}% + Technicals ${LW.tech}%; entry timing = Technicals ${TIMING.tech}% + cycle ${TIMING.chain}%. Market fear (VIX) is not applied to crypto. On-chain data: Coin Metrics Community (CC BY-NC 4.0).</p></div>`;return}
  if(S.kind!=="fund"){el.innerHTML=`<div><p>A market index: no fees, holdings data or company accounts here. Scored on long-run return, drawdowns and price trend only.</p><p class="muted">Long-term = Risk & return ${LW.risk}% + Technicals ${LW.tech}%; entry timing = Technicals.</p></div>`;return}
- const dt=t=>t?new Date(t).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):null;
+ const dt=t=>t?DMY(t):null;
  const h=(Q.hold||[]).slice(0,10).map(x=>`<li>${esc(x.n||x.s)}${x.s?` <span class="muted">${esc(x.s)}</span>`:""}<b>${x.w.toFixed(2)}%</b></li>`).join("");
  const sc=(Q.sect||[]).slice(0,5).map(x=>`${esc(String(x.k).replace(/_/g," "))} ${x.w.toFixed(1)}%`).join(" · ");
  el.innerHTML=`<div><table class="ff">${row("Fund family",esc(Q.fam||""))}${row("Category",esc(Q.cat||""))}${row("Legal type",esc(Q.legal||""))}${row("Launched",dt(Q.inc))}${row("TER",V.ter.d!=="∅"?V.ter.d:null)}${row("Fund size",V.aum.d!=="∅"?V.aum.d+" "+esc(S.cur):null)}${row("NAV",isN(Q.nav)?money(Q.nav,S.cur):null)}${row("Price vs NAV",V.prem.d!=="∅"?V.prem.d:null)}${row("Stocks / bonds",isN(Q.stocks)?Q.stocks.toFixed(1)+"% / "+(Q.bonds||0).toFixed(1)+"%":null)}${row("Yahoo 3y Sharpe",isN(Q.ysharpe)?Q.ysharpe.toFixed(2):null)}${(()=>{const x=S.ix;if(!x)return"";const l=x.latest,p=[l.pe?"P/E "+l.pe.toFixed(1):"",l.fpe?"forward "+l.fpe.toFixed(1):"",l.cape?"CAPE "+l.cape.toFixed(1):"",l.dy?"yield "+l.dy.toFixed(1)+"%":""].filter(Boolean).join(" · "),d=(l.pe_date||l.fpe_date||l.cape_date||"").split("-").reverse().join("/");
@@ -1947,6 +1979,7 @@ function snap(){
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
+   group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
   lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,

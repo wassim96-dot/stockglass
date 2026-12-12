@@ -96,7 +96,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let RUNS=[],DATA={},cur=null;
 $("theme").onclick=()=>{const t=light()?"dark":"light";document.documentElement.dataset.theme=t;store("sg_theme",t);render()};
 
-const fmtD=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+const fmtD=d=>d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"–";   // 12 Dec 2026: dd/mm/yyyy everywhere
 const dmy=d=>d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"–";
 const money=(v,c)=>isN(v)?(({USD:"$",EUR:"€",GBP:"£",CHF:"CHF ",SEK:"kr "})[c]||(c?esc(c)+" ":""))+v.toLocaleString("en-US",{maximumFractionDigits:v<10?3:2}):"∅";
 const px=v=>isN(v)?v.toLocaleString("en-US",{minimumFractionDigits:v>=1000?0:2,maximumFractionDigits:v>=1000?0:v<1?4:2}):"–";

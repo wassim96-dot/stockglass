@@ -177,6 +177,13 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   conflict between a filing (`FILING`: SEC, ESEF) and a vendor keeps the filing figure (conflict listed, `kept`); vendor vs vendor stays
   empty (same in the skill's build_input.py, `--drop-conflicts`). (4) ESEF parser 2 (`PARSER_V`): cash, borrowings → debt (total, else
   current + non-current, never one part), long-term debt, interest expense; filings read by parser 1 are read again once.
+- Fresh figures and dates (12 Dec 2026, same in the skill): half-year reporters get trailing 12 months = latest fiscal year + current
+  half − the same half a year earlier (`merge()` in index.html, `T.basis` "half-years"; skill `build_input.py` `half_ttm`, `--half` release
+  file): periods must line up (fiscal year 175–190 days after the earlier half, halves 355–375 days apart), the vendor's two halves must add
+  up to the year (±2%), revenue plausible. Every group score shows when it was measured (`grpTime`/`GRP_T` → Score by group bar, group card
+  footer, batch `group_dates`; skill `group_dates`). Every date reads dd/mm/yyyy (`DMY`/`DMYT` in index.html, `dW`/`tW` today.html, `fmtD`
+  history.html, `fd` weekly_review.py, skill `dmy`); copied functions (`creditRead`/`credit_read`, `merge`) format dates inline because the
+  copy checker runs them alone. Tests: run.mjs "Half-years and dates"; skill selftest half-years, hard case 46.
 - Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
   trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)
   and weekly SPY/^STOXX/^GSPTSE; `scripts/lib/save-files.mjs` (`saveFiles`, called by run-watchlist.mjs, not for Discovery) writes

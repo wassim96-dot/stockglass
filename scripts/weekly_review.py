@@ -17,6 +17,9 @@ A = ap.parse_args()
 RUNS = json.load(open(os.path.join(ROOT, "data/runs/index.json")))["runs"]
 DATA = {d: {r["sym"]: r for r in json.load(open(os.path.join(ROOT, f"data/runs/{d}.json")))["results"]} for d in RUNS}
 cur_d = RUNS[-1]; CUR = DATA[cur_d]; D = dt.date.fromisoformat
+def fd(d):   # 12 Dec 2026: every date reads dd/mm/yyyy (same as the pages and the skill); text that is not a date is kept
+    try: return D(str(d)[:10]).strftime("%d/%m/%Y")
+    except Exception: return str(d) if d is not None else ""
 # market fear (VIX, variance risk premium): daily series from scripts/market-fear.mjs; each run file also keeps its reading
 try: _mh = json.load(open(os.path.join(ROOT, "data/market-history.json"))); MH, MHC = _mh["rows"], _mh.get("columns") or []
 except Exception: MH, MHC = [], []
@@ -138,7 +141,7 @@ for s, r in CUR.items():
     ne = r.get("next_earnings")
     if ne and ne.get("date"):
         days = (D(ne["date"]) - D(cur_d)).days
-        if 0 <= days <= 14: f.append(f"earnings on {ne['date']}" + ("" if ne.get("confirmed") else " (est.)"))
+        if 0 <= days <= 14: f.append(f"earnings on {fd(ne['date'])}" + ("" if ne.get("confirmed") else " (est.)"))
     if r.get("warning"): f.append("data warning: " + r["warning"])
     if f: alerts.append({"sym": s, "name": r.get("name"), "kind": kind(r), "flags": f})
 wk = {x["sym"]: x for x in (H["week"].get("rows") or [])}; st = {x["sym"]: x for x in (H["start"].get("rows") or [])}
@@ -256,13 +259,13 @@ dl = lambda v: "" if not num(v) or abs(v) < .05 else f'<span class="d {"u" if v 
 pc = lambda v: "" if not num(v) else f'<span class="d {"u" if v >= 0 else "n"}">{v:+.1f}%</span>'
 f1 = lambda v: f"{v:.1f}" if num(v) else "∅"
 badge = lambda x: f'<span class="k">{KIND[x["kind"]]}</span>' if x["kind"] in KIND else ""
-fd = lambda d: D(d).strftime("%-d %b %Y")
 def ul(items, empty): return "<ul>" + ("".join(items) or f'<li class="mt">{empty}</li>') + "</ul>"
 def li(x, right, sub=None): return f'<li><b>{e(x["sym"])}</b>{badge(x)} <span class="nm">{e(sub if sub is not None else x["name"])}</span><span class="r">{right}</span></li>'
 def credit_read(cc):
     """Credit check (context only, never scored), version 2: ICE BofA option-adjusted spreads (FRED) as the main measure, bond funds vs
     Treasuries with the interest-rate effect removed as backup, the 10-year Treasury yield and a stocks-vs-credit line. Older files
     (no "version") only have plain fund ratios. Same rules as creditRead() in StockGlass index.html. Returns None without data."""
+    _dmy = lambda d: f"{str(d)[8:10]}/{str(d)[5:7]}/{str(d)[:4]}" if d else ""   # 12 Dec 2026: dd/mm/yyyy, same as the pages
     if not cc: return None
     pc = lambda v: "∅" if v is None else f"{v:+.2f}%"
     pt = lambda v: "∅" if v is None else f"{v:+.2f} pt"
@@ -288,7 +291,7 @@ def credit_read(cc):
                    else W[k]) + ("; above 12% = serious stress" if X["value"] >= 12 else "")
         else:
             why = ("spread widening: " + W["neg"] + extra if k == "neg" else "spread narrowing: " + W["pos"] if k == "pos" else W[k]) + lvl(X)
-        L.append((nm, f'{X["value"]:.2f}% · {pt(X.get("chg_1w"))} over 1 week, {pt(X.get("chg_4w"))} over 4 weeks · higher than {X.get("pct_3y")}% of the last 3 years' + (f' (last value, {X.get("date")})' if X.get("stale") else ""),
+        L.append((nm, f'{X["value"]:.2f}% · {pt(X.get("chg_1w"))} over 1 week, {pt(X.get("chg_4w"))} over 4 weeks · higher than {X.get("pct_3y")}% of the last 3 years' + (f' (last value, {_dmy(X.get("date"))})' if X.get("stale") else ""),
                   k, why))
         C.append(k)
     if A or B:
@@ -511,7 +514,7 @@ if CRD and CRD["lines"]:
     credit_card = card(f'Credit markets <span style="color:{CRD["col"]};font-size:12px">· {CRD["status"]}</span>',
         (lambda z: f'<p style="border-left:3px solid {z["col"]};padding-left:8px"><b style="color:{z["col"]}">Vs history: {e(z["tag"])}</b>. {e(z["txt"])}</p>' if z else "")(__import__("regime").credit_zone(_mk.get("credit_check")))
         + "".join(f'<p><b>{e(h)}</b>: {e(t)}{rd(k, e(w))}</p>' for h, t, k, w in CRD["lines"]) + f'<p>{e(CRD["meaning"])}</p>',
-        f'Context, not scored · short and long term · close of {e(CRD["date"] or "?")}. {e(CRD["note"])} The fading-fear check still uses the plain high-yield/Treasury fund ratio.')
+        f'Context, not scored · short and long term · close of {e(fd(CRD["date"]) if CRD["date"] else "?")}. {e(CRD["note"])} The fading-fear check still uses the plain high-yield/Treasury fund ratio.')
 crypto_card = ""
 if CRY and CRY.get("assets"):
     def _cl(a, nm):
@@ -525,7 +528,7 @@ if CRY and CRY.get("assets"):
     btc = CRY["assets"].get("btc") or {}
     crypto_card = card("Crypto cycle", _cl("btc", "Bitcoin") + _cl("eth", "Ethereum")
         + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"])}</p>' if btc.get("phase") else "")
-        + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(CRY["fng"]["date"])}), context only.</p>' if CRY.get("fng") else ""),
+        + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(fd(CRY["fng"]["date"]))}), context only.</p>' if CRY.get("fng") else ""),
         "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
 # ---- page (5 Dec 2026, owner's layout v2): search · one mini card per ticker (full analysis behind "Full analysis") · folded market cards ----
 KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
@@ -702,4 +705,4 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 }})();
 </script>"""
 open(os.path.join(A.out, "review.html"), "w", encoding="utf-8").write(page)
-print(f"review.html + review.json written: {cur_d}, {len(RUNS)} runs since {RUNS[0]}; horizons: " + ", ".join(f'{k} {"from " + v["from"] if v["available"] else "n/a"}' for k, v in H.items()))
+print(f"review.html + review.json written: {fd(cur_d)}, {len(RUNS)} runs since {fd(RUNS[0])}; horizons: " + ", ".join(f'{k} {"from " + v["from"] if v["available"] else "n/a"}' for k, v in H.items()))
