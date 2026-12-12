@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T22:21:19.526Z",
+ "updated": "2026-12-12T11:57:06.889Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -85,7 +85,7 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.5,
-    "date": "2026-12-11",
+    "date": "2026-12-12",
     "chg_1w": 0,
     "chg_4w": 0,
     "source": "ECB"
@@ -144,29 +144,29 @@
   }
  },
  "previous": {
-  "updated": "2026-12-11T18:03:25.306Z",
+  "updated": "2026-12-11T22:21:19.526Z",
   "rates": {
    "y2": {
-    "value": 4.78,
-    "date": "2026-12-10",
-    "chg_1w": -0.08,
-    "chg_4w": 0.05,
-    "pct_3y": 91,
+    "value": 4.74,
+    "date": "2026-12-11",
+    "chg_1w": -0.05,
+    "chg_4w": -0.12,
+    "pct_3y": 89,
     "source": "US Treasury"
    },
    "y10": {
-    "value": 4.93,
-    "date": "2026-12-10",
-    "chg_1w": -0.15,
-    "chg_4w": -0.05,
-    "pct_3y": 93,
+    "value": 4.88,
+    "date": "2026-12-11",
+    "chg_1w": -0.13,
+    "chg_4w": -0.22,
+    "pct_3y": 92,
     "source": "US Treasury"
    },
    "real10": {
-    "value": 2.8,
-    "date": "2026-12-10",
-    "chg_1w": -0.15,
-    "chg_4w": 0.02,
+    "value": 2.79,
+    "date": "2026-12-11",
+    "chg_1w": -0.11,
+    "chg_4w": -0.07,
     "pct_3y": 96,
     "source": "US Treasury"
    }
