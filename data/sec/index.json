@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-12T15:24:46.398Z",
+ "updated": "2026-12-12T15:30:30.136Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -545,6 +545,22 @@
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
    "updated": "2026-12-12T15:24:46.397Z"
+  },
+  "ASML": {
+   "sec": "ASML",
+   "file": "ASML.json",
+   "currency": "EUR",
+   "last_annual": "2025-12-31",
+   "last_quarter": null,
+   "updated": "2026-12-12T15:30:30.121Z"
+  },
+  "FICO": {
+   "sec": "FICO",
+   "file": "FICO.json",
+   "currency": "USD",
+   "last_annual": "2026-09-30",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-12T15:30:30.136Z"
   }
  }
 }
