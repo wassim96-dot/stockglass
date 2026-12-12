@@ -840,7 +840,8 @@ async function filingTask(sym,g){
 async function yahooTask(sym,g){
  try{const{j,via}=await cached("yc2_"+sym,20*6e4,()=>race(yCh(sym,"2y","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const r=j.chart.result[0],m=r.meta||{},q=(r.indicators.quote||[{}])[0],ts=r.timestamp||[];
-  S.closes=[];ts.forEach((t,i)=>{if(q.close&&q.close[i]!=null)S.closes.push({t:t*1e3,c:q.close[i],h:q.high[i]??q.close[i],l:q.low[i]??q.close[i],v:q.volume?q.volume[i]:null})});
+  S.gmtOff=isN(m.gmtoffset)?m.gmtoffset:null;   /* 12 Dec 2026: exchange UTC offset, so the saved daily bars carry the trading day */
+  S.closes=[];ts.forEach((t,i)=>{if(q.close&&q.close[i]!=null)S.closes.push({t:t*1e3,c:q.close[i],h:q.high[i]??q.close[i],l:q.low[i]??q.close[i],v:q.volume?q.volume[i]:null,o:q.open?q.open[i]??null:null})});
   S.price=m.regularMarketPrice??last(S.closes)?.c??null;S.qt=m.regularMarketTime?m.regularMarketTime*1e3:last(S.closes)?.t??null;   // time of the price shown
   S.cur=/^(?:[A-Z]{3}|GBp|GBX)$/.test(m.currency)?m.currency:"USD";   // ISO code only: the relay answer is not trusted as HTML
   S.ex=m.fullExchangeName||m.exchangeName||"";S.hi52=m.fiftyTwoWeekHigh??null;
@@ -1914,6 +1915,23 @@ async function load(sym,fresh){
 
 /* ---------- batch mode: run every watchlist ticker, then export all results (JSON / CSV) ---------- */
 const r2=(v,d=2)=>isN(v)?+v.toFixed(d):null;
+/* 12 Dec 2026: the weekly run saves each stock's price history and analyst snapshot (data/bars, data/analyst, written by
+   run-watchlist.mjs) so the stock-verdict skill can read them where its own connectors cannot reach Yahoo (European listings). */
+function batchFiles(){
+ const day=(t,off)=>new Date(t+(off||0)*1e3).toISOString().slice(0,10),wd=x=>new Date(x.t+12*36e5).toISOString().slice(0,10),r=v=>isN(v)?Math.round(v*1e4)/1e4:null;
+ const daily=(S.closes||[]).slice(-320).map(x=>({d:day(x.t,S.gmtOff),o:r(x.o),h:r(x.h),l:r(x.l),c:r(x.c),v:isN(x.v)?x.v:null}));
+ const weekly=(S.wk||[]).map(x=>({d:wd(x),c:r(x.c)}));
+ const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,daily,weekly,weekly_adjusted:S.wkAdj??null,
+  sector:S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk}:null}:null;
+ const fund=S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk,weekly:S.secWk.map(x=>({d:wd(x),c:r(x.c)}))}:null;
+ const nd=S.nd||{},ne=S.nextEarn;
+ const analyst=S.est&&S.est.length||nd.target!=null||nd.fpe!=null||S.surp!=null||ne||S.rev?{symbol:S.sym,currency:S.cur||null,price:r(S.price),
+  as_of:S.anaT?new Date(S.anaT).toISOString():null,source:S.estSrc||(S.via&&S.via.yAnalyst)||"Nasdaq consensus",
+  eps_estimates:(S.est||[]).map(e=>({fy:e.y,eps:r(e.eps),analysts:e.n??null})),eps_next_quarter:(S.estQ||[])[0]?{period:S.estQ[0].p,eps:r(S.estQ[0].eps),analysts:S.estQ[0].n??null}:null,
+  forward_pe:r(nd.fpe),forward_pe_source:nd.fpeSrc||null,target_mean:r(nd.target),eps_surprise_pct_avg2:r(S.surp),
+  revision:S.rev?{fy:S.rev.fy,pct_90d:r(S.rev.pct),up_30d:S.rev.up??null,down_30d:S.rev.down??null}:null,
+  next_earnings:ne?{date:day(ne.t),confirmed:!!ne.confirmed}:null}:null;
+ return{bars,fund,analyst}}
 function snap(){
  const V=S.v||{},m={},g={},c=S.closes||[];const F=MF;
  /* every indicator of the asset's model, found or not, so each one can be followed week by week */
@@ -1962,7 +1980,12 @@ async function runBatch(){
   if(!cur){$("bj").onclick=()=>dl(`stockglass-${d}.json`,JSON.stringify(window.SG_BATCH,null,1),"application/json");$("bc").onclick=()=>dl(`stockglass-${d}.csv`,toCSV(R),"text/csv")}};
  for(const sym of list){paint(sym);
   try{await Promise.race([load(sym,true),new Promise(r=>setTimeout(r,90000))]);await new Promise(r=>setTimeout(r,700));if(S.sym===sym)draw()}catch(e){}
-  try{R.push(S.sym===sym?snap():{sym,name:sym,long_term:{},timing:{},groups:{},metrics:{},status:"error"})}catch(e){R.push({sym,name:sym,long_term:{},timing:{},groups:{},metrics:{},status:"error: "+e.message})}}
+  try{R.push(S.sym===sym?snap():{sym,name:sym,long_term:{},timing:{},groups:{},metrics:{},status:"error"})}catch(e){R.push({sym,name:sym,long_term:{},timing:{},groups:{},metrics:{},status:"error: "+e.message})}
+  try{if(S.sym===sym)(window.SG_BATCH.files=window.SG_BATCH.files||{})[sym]=batchFiles()}catch(e){}}
+ /* broad benchmarks, weekly closes for 5 years (market regime and relative strength in the skill) */
+ for(const b of ["SPY","^STOXX","^GSPTSE"])try{const{j}=await race(yCh(b,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]);const r0=j.chart.result[0],ts=r0.timestamp||[],
+   A_=adjOrRaw(((r0.indicators.adjclose||[])[0]||{}).adjclose,(r0.indicators.quote||[{}])[0].close),w=[];ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)w.push({d:new Date(t*1e3+12*36e5).toISOString().slice(0,10),c:Math.round(c*1e4)/1e4})});
+   if(w.length>100)(window.SG_BATCH.bench=window.SG_BATCH.bench||{})[b]={symbol:b,weekly:w,weekly_adjusted:A_.adj}}catch(e){}
  Object.assign(window.SG_BATCH,{done:true,date:new Date().toISOString(),seconds:Math.round((Date.now()-t0)/1000)});paint(null)}
 
 /* ---------- search ---------- */

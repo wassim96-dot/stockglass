@@ -177,6 +177,13 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   conflict between a filing (`FILING`: SEC, ESEF) and a vendor keeps the filing figure (conflict listed, `kept`); vendor vs vendor stays
   empty (same in the skill's build_input.py, `--drop-conflicts`). (4) ESEF parser 2 (`PARSER_V`): cash, borrowings → debt (total, else
   current + non-current, never one part), long-term debt, interest expense; filings read by parser 1 are read again once.
+- Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
+  trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)
+  and weekly SPY/^STOXX/^GSPTSE; `scripts/lib/save-files.mjs` (`saveFiles`, called by run-watchlist.mjs, not for Discovery) writes
+  `data/bars/<SYM>.json` + `index.json` (funds, benchmarks; "^" → "_") and `data/analyst/<SYM>.json` (latest + one `history` row per run);
+  a stock with < 60 daily and < 53 weekly bars keeps its previous file. The skill reads them with `sg_bars.py` / `sg_analyst.py`.
+  ESEF: names the filings list does not match go to GLEIF (`gleifCandidates`, api.gleif.org fuzzy name search); a candidate LEI is
+  accepted only when it files at filings.xbrl.org (`pickByLei`). Tests: run.mjs "Saved price history and analyst snapshot", ESEF GLEIF.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

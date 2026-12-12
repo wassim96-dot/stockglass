@@ -505,6 +505,10 @@ section("ESEF statements");
   const ents = [{ lei: "L1", name: "L'Air Liquide S.A." }, { lei: "L2", name: "LVMH Moët Hennessy Louis Vuitton SE" }, { lei: "L3", name: "Sanofi" }, { lei: "L4", name: "Sanofi Winthrop Industrie" }, { lei: "L5", name: "Banco Santander, S.A." }];
   ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null && E.matchEntity(["AIR"], ents, true) === null && E.matchEntity(["SANOFI"], ents, true)?.lei === "L3",
     "names matched per country: legal forms and articles ignored, exact name preferred when several contain it, unknown → none, ticker root only as a whole name");
+  { const g = { data: [{ type: "fuzzycompletions", attributes: { value: "DE' LONGHI S.P.A." }, relationships: { "lei-records": { data: { type: "lei-records", id: "815600AAAABBBBCCCC12" } } } }, { type: "fuzzycompletions", attributes: { value: "x" } }, { relationships: { "lei-records": { data: { id: "bad" } } } }] };
+    const L = E.gleifLeis(g);
+    ok(L.length === 1 && L[0] === "815600AAAABBBBCCCC12" && E.pickByLei(["X1234567890123456789", L[0]], [{ lei: L[0], name: null }]) === L[0] && E.pickByLei(L, [{ lei: "OTHER" }]) === null,
+      "GLEIF: candidate LEIs from a name search, accepted only when that LEI files at filings.xbrl.org"); }
   ok(E.countryOf("TTE.PA") === "FR" && E.countryOf("SAP.DE") === "DE" && E.countryOf("NESN.SW") === null && E.countryOf("AAPL") === null, "Yahoo suffix → filing country (no ESEF in Switzerland)");
   const pg = { data: [{ id: "7", type: "filing", attributes: { period_end: "2025-12-31", json_url: "/529900ABCDEFGHIJKL12/2025-12-31/ESEF/FR/0/r.json", processed: "2026-03-20" }, relationships: { entity: { data: { id: "3", type: "entity" } } } }],
     included: [{ id: "3", type: "entity", attributes: { identifier: "529900ABCDEFGHIJKL12", name: "Test SA" } }] };
@@ -518,6 +522,30 @@ section("ESEF statements");
     ctx.S = { cur: "EUR", esef: { cur: "EUR", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 104 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; A1 = vm.runInContext("merge()", ctx).A;
     ctx.S = { cur: "EUR", esef: { cur: "USD", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }] } }; A2 = vm.runInContext("merge()", ctx).A; } catch (x) { e = x.message; }
   ok(!e && A1 && A1.at(-1).rev === 105 && A1.at(-1).ni === 10 && A1.length === 3 && A2.length === 1 && A2[0].rev === 999, `merge(): ESEF years before Yahoo's when the currency matches the listing, ignored otherwise${e ? ": " + e : ""}`);
+}
+
+// 6d9. saved price history and analyst snapshot for the skill (12 Dec 2026)
+section("Saved price history and analyst snapshot");
+{
+  const { saveFiles } = await import(P("scripts/lib/save-files.mjs"));
+  const os = await import("node:os"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sgf-"));
+  const daily = Array.from({ length: 300 }, (_, i) => ({ d: `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + i % 28).padStart(2, "0")}`, o: 10, h: 11, l: 9, c: 10 + i / 100, v: 1000 }));
+  const weekly = Array.from({ length: 260 }, (_, i) => ({ d: `w${i}`, c: 10 + i / 10 }));
+  const mk = (eps, tgt) => ({ files: { "DLG.MI": { bars: { symbol: "DLG.MI", currency: "EUR", daily, weekly, weekly_adjusted: true, sector: { symbol: "EXH7.DE", name: "STOXX 600 Personal & household goods" } },
+      fund: { symbol: "EXH7.DE", name: "STOXX 600 Personal & household goods", weekly }, analyst: { symbol: "DLG.MI", price: 46.8, eps_estimates: [{ fy: 2026, eps, analysts: 9 }], forward_pe: 19.5, target_mean: tgt } },
+    "BAD": { bars: { symbol: "BAD", daily: daily.slice(0, 10), weekly: [] }, fund: null, analyst: null } }, bench: { "^STOXX": { symbol: "^STOXX", weekly, weekly_adjusted: false } } });
+  let e = null, r1, r2;
+  try { r1 = saveFiles(mk(2.4, 50), tmp, "2026-12-11", "2026-12-12T09:00:00.000Z"); r2 = saveFiles(mk(2.5, 52), tmp, "2026-12-18", "2026-12-19T09:00:00.000Z"); } catch (x) { e = x.message; }
+  const rd = f => JSON.parse(fs.readFileSync(path.join(tmp, f), "utf8"));
+  let B, A, BI, ST;
+  try { B = rd("data/bars/DLG.MI.json"); A = rd("data/analyst/DLG.MI.json"); BI = rd("data/bars/index.json"); ST = rd("data/bars/_STOXX.json"); } catch (x) { e = e || x.message; }
+  ok(!e && r1.bars === 1 && B.daily.length === 300 && B.weekly.length === 260 && B.sector.symbol === "EXH7.DE" && !fs.existsSync(path.join(tmp, "data/bars/BAD.json")) && BI.symbols["DLG.MI"].file === "DLG.MI.json" && BI.funds["EXH7.DE"] && ST.weekly.length === 260 && BI.benchmarks["^STOXX"].file === "_STOXX.json",
+    `saveFiles: price history per stock (a stock with too few bars keeps no file), sector fund and benchmark files, index${e ? ": " + e : ""}`);
+  ok(!e && A.history.length === 2 && A.history[0].run === "2026-12-11" && A.history[1].target_mean === 52 && A.target_mean === 52 && A.history[1].eps === 2.5, "saveFiles: analyst snapshot keeps one dated row per run (estimates history builds up week by week)");
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  ok(/function batchFiles\(\)/.test(IX) && /window\.SG_BATCH\.files=window\.SG_BATCH\.files\|\|\{\}\)\[sym\]=batchFiles\(\)/.test(IX) && /for\(const b of \["SPY","\^STOXX","\^GSPTSE"\]\)/.test(IX) && /S\.gmtOff=/.test(IX)
+    && /saveFiles\(batch, ROOT, day\)/.test(fs.readFileSync(P("scripts/run-watchlist.mjs"), "utf8")) && /git add data\/runs data\/latest\.json data\/bars data\/analyst/.test(fs.readFileSync(P(".github/workflows/weekly-watchlist.yml"), "utf8")),
+    "The weekly run exports bars and analyst data from the page, saves them and commits data/bars and data/analyst");
 }
 
 // 6e0. consensus data in the weekly run (12 Dec 2026): 0 of 129 stocks had a forward P/E in the 12 Dec run
