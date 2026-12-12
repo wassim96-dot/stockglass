@@ -58,8 +58,17 @@ export const FIELDS = {
   ppe: ["PropertyPlantAndEquipment"],
   recv: ["TradeAndOtherCurrentReceivables", "CurrentTradeReceivables"],
   ret: ["RetainedEarnings"],
+  // 12 Dec 2026 (parser 2): cash, borrowings and interest, so leverage, interest cover, EV and ROIC no longer depend on Yahoo for Europe.
+  // Debt = total borrowings as reported, else current + non-current borrowings when both are tagged (never one part alone).
+  cash: ["CashAndCashEquivalents"],
+  bor: ["Borrowings"],
+  bcur: ["CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "ShorttermBorrowings"],
+  bnc: ["NoncurrentPortionOfNoncurrentBorrowings", "LongtermBorrowings"],
+  int: ["InterestExpense", "InterestExpenseOnBorrowings"],
 };
-const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret"]);
+const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret", "cash", "bor", "bcur", "bnc"]);
+// filings read by an older parser are read again once (their saved rows lack the newer fields)
+export const PARSER_V = 2;
 const DAY = 864e5;
 const ymd = t => new Date(t).toISOString().slice(0, 10);
 // xBRL-JSON dates: "2024-01-01T00:00:00" means the start of that day, i.e. the end of the previous day
@@ -92,6 +101,11 @@ export function parseXbrlJson(j) {
 export function mergeFilings(parsed) {
   const out = new Map();
   for (const p of parsed) for (const [end, r] of p.rows) { const o = out.get(end) || { end }; Object.assign(o, r); out.set(end, o); }
+  for (const r of out.values()) {   // borrowings → debt (reported total, else both parts), long-term debt = the non-current part
+    if (r.bor != null) r.debt = r.bor; else if (r.bcur != null && r.bnc != null) r.debt = r.bcur + r.bnc;
+    if (r.bnc != null) r.ltd = r.bnc;
+    delete r.bor; delete r.bcur; delete r.bnc;
+  }
   return [...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS);
 }
 
@@ -205,7 +219,8 @@ async function main() {
       const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = [];
       try {
         for (const f of fl) {
-          let rows = known.get(f.id)?.rows ? new Map(Object.entries(known.get(f.id).rows)) : null, currency = known.get(f.id)?.currency || null;
+          const kf = known.get(f.id), fresh = kf?.rows && (kf.pv || 1) === PARSER_V;
+          let rows = fresh ? new Map(Object.entries(kf.rows)) : null, currency = fresh ? kf.currency || null : null;
           if (!rows) { await sleep(1000); const j = await get(f.json_url, true, 240000); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; }
           parsed.push({ ...f, rows, currency });
         }
@@ -214,7 +229,7 @@ async function main() {
       if (!annual.length) { console.log(`${sym}: no annual figures in ${parsed.length} filings`); unmatched.push(sym); continue; }
       if (prev && prev.annual && prev.annual.length > annual.length) { console.log(`${sym}: fewer years than the saved file; kept`); same++; continue; }
       const out = { symbol: sym, lei: m.lei, entity: m.name, currency, source: "ESEF annual reports via filings.xbrl.org (XBRL International); IFRS tags, consolidated totals",
-        annual, filings: parsed.map(p => ({ id: p.id, period_end: p.period_end, json_url: p.json_url, currency: p.currency, rows: Object.fromEntries(p.rows) })) };
+        annual, filings: parsed.map(p => ({ id: p.id, period_end: p.period_end, json_url: p.json_url, currency: p.currency, pv: PARSER_V, rows: Object.fromEntries(p.rows) })) };
       const s = JSON.stringify(out); let old = null; try { old = fs.readFileSync(file, "utf8"); } catch {}
       if (old !== s) { fs.writeFileSync(file, s); saved++; } else same++;
       ix.symbols[sym] = { lei: m.lei, entity: m.name, currency, years: annual.length, last: annual.at(-1).end, matched: manual[sym] ? "manual" : "name" };
