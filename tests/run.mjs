@@ -329,6 +329,23 @@ section("Weights, confidence, financials");
   ok(/function adjOrRaw\(ad,cl\)/.test(IX) && !/ad&&ad\[i\]!=null\?ad\[i\]:q\.close/.test(IX), "M18: one price basis per series (adjusted for every bar, else raw, flagged); no mixing");
 }
 
+// 4b11. ETF units, cyclicals, regime ages, effective weights (audit PRs 12–14, 12 Dec 2026): M22, N11, M23, m04–m06.
+section("ETF, cyclicals, ages, weights");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  const fn = k => { const a = IX.indexOf(k); if (a < 0) return ""; let d = 0, j = IX.indexOf("{", a); for (; j < IX.length; j++) { if (IX[j] === "{") d++; else if (IX[j] === "}" && --d === 0) break; } return IX.slice(a, j + 1); };
+  let e = null, FS = null;
+  try { FS = vm.runInNewContext(line("const ageDays=") + ";" + line("const SPREAD_MAX_DAYS=") + ";" + fn("function freshSpreads(") + ";freshSpreads", {}); } catch (x) { e = x.message; }
+  const old = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10), now = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const fsr = FS && FS({ spreads: { hy: { date: old, value: 3 }, ig: { date: now, value: 1 } } });
+  ok(!e && fsr && !fsr.spreads.hy && fsr.spreads.ig && fsr.hidden.length === 1 && /credWhen=[^\n]*days old/.test(IX), `M23: a credit spread older than 7 days is hidden (named), readings show their age from 3 days${e ? ": " + e : ""}`);
+  ok(/M\("sharpe","risk","Sharpe proxy 3y"/.test(IX) && /cr=CASH\[S\.cur\]\?\?null/.test(IX), "m05: Sharpe proxy label; no 3% default cash rate");
+  ok(/const CYC_RX=/.test(IX) && /peak-cycle risk: latest earnings/.test(IX), "N11: cyclicals get the P/E on average earnings and a peak-cycle flag");
+  ok(/const EW=\{\};/.test(IX) && /br\(\(k==="ltvol"\?"Volatility":n\.split\(" "\)\[0\]\)\+ewl\(k\)/.test(IX), "m06: each group shows its effective weight after coverage");
+  ok(/fund total assets as Yahoo reports them/.test(IX), "M22: the fund-size line says what the figure is");
+  ok(/semideviation of weekly returns below 0, over all weeks/.test(IX) && !/falling weeks only/.test(IX), "m04: downside volatility described as the semideviation over all weeks");
+}
+
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
 section("SEC concept merge");
 {
