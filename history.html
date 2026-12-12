@@ -150,7 +150,7 @@ function card(r){
  <div class="pr">${cell("Added",P.a)}${cell("Last week",P.l)}${cell("Now",P.n,r.cur)}</div>
  <div class="ch"><span>1 week${pb(r.w1)}</span><span>Since added${pb(r.sa)}</span></div>
  <div class="ex" hidden>
-  <div class="lb"><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
+  <div class="lb"><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}${r.long_term&&r.long_term.provisional?" · provisional":""}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
   ${r.warning?`<div class="warn">⚠ ${esc(r.warning)}</div>`:""}
   <section class="sec"><h4>Scores at each run</h4>${spark(r.sym)}</section>
   ${g.length?`<section class="sec"><h4>Score by group</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}

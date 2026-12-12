@@ -142,10 +142,11 @@ for s, r in CUR.items():
     if r.get("warning"): f.append("data warning: " + r["warning"])
     if f: alerts.append({"sym": s, "name": r.get("name"), "kind": kind(r), "flags": f})
 wk = {x["sym"]: x for x in (H["week"].get("rows") or [])}; st = {x["sym"]: x for x in (H["start"].get("rows") or [])}
+def prov(r): return bool((r or {}).get("long_term", {}).get("provisional")) if isinstance((r or {}).get("long_term"), dict) else False   # 12 Dec 2026: score on 40-70% data
 watch = []
 for s, r in CUR.items():
     lt, tm = sc(r, "long_term"), sc(r, "timing")
-    if num(lt) and lt >= 6.2 and num(tm) and (tm >= 6.2 or (num((wk.get(s) or {}).get("dtm")) and wk[s]["dtm"] >= 1)):
+    if num(lt) and lt >= 6.2 and not prov(r) and num(tm) and (tm >= 6.2 or (num((wk.get(s) or {}).get("dtm")) and wk[s]["dtm"] >= 1)):
         watch.append({"sym": s, "name": r.get("name"), "kind": kind(r), "lt": lt, "tm": tm, "ltl": lab(r, "long_term"),
                       "streak": (st.get(s) or {}).get("streak") or 0})
 watch = sorted(watch, key=lambda x: -(x["lt"] + x["tm"]))[:6]
@@ -204,6 +205,7 @@ def coverage_of(rows):
     eq = [r for r in rows.values() if r.get("kind", "equity") == "equity" and not r.get("crypto") and r.get("metrics")]
     if not eq: return None
     held = [r["sym"] for r in eq if (r.get("long_term") or {}).get("label") == "Insufficient data"]
+    provl = [r["sym"] for r in eq if (r.get("long_term") or {}).get("provisional")]   # (12 Dec 2026) scored on 40-70% of the data
     sector = [r["sym"] for r in eq if (r.get("long_term") or {}).get("label") == "Not scored (sector model)"]   # banks, insurers, REITs (M15)
     covs = sorted(x for x in ((r.get("long_term") or {}).get("coverage") for r in eq) if num(x))
     miss = {}
@@ -236,7 +238,7 @@ def coverage_of(rows):
             c = rho(vals[a], vals[b])
             if c is not None and abs(c) > .8: pairs.append((lab[a], lab[b], round(c, 2)))
     pairs.sort(key=lambda x: -abs(x[2]))
-    return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "sector_model": sector, "correlated": pairs[:8], "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
+    return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "provisional": provl, "sector_model": sector, "correlated": pairs[:8], "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
 COV = coverage_of(CUR)
 facts = {"date": cur_d, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
          "horizons": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in H.items()}, "tickers": TK,
@@ -399,9 +401,9 @@ def section(h, label=None, also=(), nt=None):
 wkrows = {x["sym"]: x for x in (H["week"].get("rows") or [])}; strows = {x["sym"]: x for x in (H["start"].get("rows") or [])}
 tables = ""
 for kd, n in KN.items():
-    xs = sorted([(s, r) for s, r in CUR.items() if kind(r) == kd], key=lambda t: -(sc(t[1], "long_term") if num(sc(t[1], "long_term")) else -1))
+    xs = sorted([(s, r) for s, r in CUR.items() if kind(r) == kd], key=lambda t: (prov(t[1]), -(sc(t[1], "long_term") if num(sc(t[1], "long_term")) else -1)))   # provisional scores after full ones
     if not xs: continue
-    tr = "".join(f'<tr><td><b>{e(s)}</b><small>{e(r.get("name"))}</small></td><td style="color:{col(sc(r, "long_term"))}">{f1(sc(r, "long_term"))}{dl((wkrows.get(s) or {}).get("dlt"))}</td>'
+    tr = "".join(f'<tr><td><b>{e(s)}</b><small>{e(r.get("name"))}</small></td><td style="color:{col(sc(r, "long_term"))}">{f1(sc(r, "long_term"))}{"<small> prov.</small>" if prov(r) else ""}{dl((wkrows.get(s) or {}).get("dlt"))}</td>'
                  f'<td style="color:{col(sc(r, "timing"))}">{f1(sc(r, "timing"))}{dl((wkrows.get(s) or {}).get("dtm"))}</td><td>{dl((strows.get(s) or {}).get("dlt")) or "–"}</td><td>{(f"{r['price']:,.2f}" if num(r.get("price")) else "∅")}<small>{e(r.get("cur") or "")}</small></td><td>{pc(r.get("chg_1w"))}</td><td>{pc((strows.get(s) or {}).get("dpx")) or "–"}</td></tr>' for s, r in xs)
     tables += f'<section class="c"><h3>{n} <span class="sub">{len(xs)}</span></h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>LT since start</th><th>Price</th><th>1 week</th><th>Price since start</th></tr>{tr}</table></div></section>'
 watch_html = ul([li(x, f'<i style="color:{col(x["lt"])}">{f1(x["lt"])}</i> <i style="color:{col(x["tm"])}">{f1(x["tm"])}</i>', f'{x["name"]} · {x["ltl"]}' + (f' · improving {x["streak"]} weeks' if x["streak"] >= 2 else "")) for x in watch],
@@ -612,14 +614,15 @@ def refold(html_):   # the market cards are built with card(); turn each into a 
 cards = "".join(mcard(t) for t in ALL)
 cov_card = ""
 if COV:
-    _w = COV["withheld"]
+    _w = COV["withheld"]; _p = COV.get("provisional") or []
     cov_card = card("Data coverage", f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score'
                     + (f'; <b>{len(_w)}</b> withheld for insufficient data ({e(", ".join(_w[:12]))}{"…" if len(_w) > 12 else ""})' if _w else "")
+                    + (f'; <b>{len(_p)}</b> of them provisional (40–70% of the data, listed after full scores)' if _p else "")
                     + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
                     + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else "")
                     + (f'<p class=sub>Banks, insurers and REITs without a long-term score (sector model not built): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
                     + ("<p class=sub>Scored indicators that rank alike across these stocks (rank correlation above 0.8): " + e("; ".join(f"{a} / {b} {c:+.2f}" for a, b, c in COV["correlated"])) + ".</p>" if COV.get("correlated") else ""),
-                    "A long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators.")
+                    "A full long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators; from 40% (with profitability and valuation present) it is shown as provisional.")
 _sec = {}
 for t in ALL:
     k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
