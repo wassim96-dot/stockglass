@@ -1695,11 +1695,16 @@ function render(){try{renderRegime()}catch(e){}
  S.au=S.auIn?aurelionCheck({...S.auIn,above50:S.tt&&S.tt.ma&&S.tt.ma.p!=null&&S.tt.ma.s50!=null?S.tt.ma.p>S.tt.ma.s50:null,rising200:S.tt?S.tt.blocks[1][1]:null,
   mratio:S.tt&&S.tt.full&&S.tt.full.total?S.tt.full.passed/S.tt.full.total:null}):null;
  $("aucw").innerHTML=aurelionCard(S.au);
- $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{},gc=G.s!=null?col(G.s):"var(--ink3)";
+ $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{};
+  /* 12 Dec 2026: a group with no long-term weight shows the score it does count in: Technicals = the technicals half of the short-term
+     setup score (same number as the "Technicals" bar in Score by group); a group of context lines only shows "context" */
+  const stOnly=!(LW[k]>0)&&TIMING[k],gv=LW[k]>0?G.s:stOnly?(S.tech!=null?S.tech:G.sT):null,gc=gv!=null?col(gv):"var(--ink3)",
+   gTxt=gv!=null?gv.toFixed(1):!(LW[k]>0)&&!stOnly?"context":"∅",
+   nOk=stOnly?REG.filter(m=>m.g===k&&S.v[m.k]&&S.v[m.k].s==="ok"&&((S.WE||WI)[m.k]||[0,0])[1]>0).length:G.n||0,nTot=stOnly?REG.filter(m=>m.g===k&&((S.WE||WI)[m.k]||[0,0])[1]>0).length:G.tot||0;
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k],wi=(S.WE||WI)[m.k],tw_=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw_;const cc=v.s==="ok"&&!ctx?col(v.sc):"var(--ink3)";
    const tip=`${m.l}: ${m.tip}${v.src?" Source: "+v.src+".":""} ${ctx?"Shown for context, not scored.":(v.s==="ok"?"Score "+v.sc.toFixed(1)+"/10.":v.s==="na"?"Not applicable, excluded.":"Not found, excluded.")+` Weight: long-term ×${wi[0]}${tw_?", short-term ×"+tw_:""}.`}`;
    return`<div class="m ${v.s}${ctx?" ctx":""}" data-k="${m.k}" style="--c:${cc}" title="${esc(tip)}"><div class="mr"><i></i><span>${esc(m.l)}</span><b>${esc(v.d)}</b></div><p class="md">${esc(DESC[m.k]||m.tip)}${!ctx&&COMPOSITE[m.k]?' <em class="cmp">'+esc(COMPOSITE[m.k])+' composite</em>':ctx&&CTXW[m.k]?' <em class="cmp cx">Context: '+esc(CTXW[m.k])+'</em>':""}${v.s==="ok"||isN(v.v)?" "+indTime(m):""}</p>${m.k==="rsi"&&S.rsiNote?`<p class="md rx" data-k="rsi_ctx"><em class="cmp cx">Context:</em> ${esc(S.rsiNote.text)}</p>`:""}${m.g==="ltvol"?lvNote(m.k):""}</div>`}).join("");
-  return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)">${G.s!=null?G.s.toFixed(1):"∅"}</span></div>${k==="ltvol"?lvKey():""}<div class="rows">${rows}</div><div class="src">${G.n||0}/${G.tot||0} scored</div></section>`}).join("")+minerviniCard(S.tt);
+  return`<section class="grp glass"><div class="gh"><h3 style="--gc:${c}">${name}</h3><span class="gs" style="color:${gc};background:color-mix(in srgb,${gc} 12%,transparent)"${stOnly?' title="short-term score (technicals half of the setup score)"':""}>${gTxt}</span></div>${k==="ltvol"?lvKey():""}<div class="rows">${rows}</div><div class="src">${nOk}/${nTot} scored${stOnly?" (short-term)":""}</div></section>`}).join("")+minerviniCard(S.tt);
  const C=2*Math.PI*38;
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
  const pill=(id,t)=>{const e=$(id);if(t){e.textContent=t[0];e.style.color=t[1];e.style.background=`color-mix(in srgb,${t[1]} 14%,transparent)`}else{e.textContent="not enough data";e.style.color="var(--ink3)";e.style.background="var(--field)"}};

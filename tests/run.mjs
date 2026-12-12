@@ -344,6 +344,7 @@ section("ETF, cyclicals, ages, weights");
   ok(/const EW=\{\};/.test(IX) && /br\(\(k==="ltvol"\?"Volatility":n\.split\(" "\)\[0\]\)\+ewl\(k\)/.test(IX), "m06: each group shows its effective weight after coverage");
   ok(/fund total assets as Yahoo reports them/.test(IX), "M22: the fund-size line says what the figure is");
   ok(/semideviation of weekly returns below 0, over all weeks/.test(IX) && !/falling weeks only/.test(IX), "m04: downside volatility described as the semideviation over all weeks");
+  ok(/stOnly=!\(LW\[k\]>0\)&&TIMING\[k\],gv=LW\[k\]>0\?G\.s:stOnly\?\(S\.tech!=null\?S\.tech:G\.sT\):null/.test(IX) && /\$\{gTxt\}<\/span>/.test(IX), "Technicals card shows the technicals score it counts in (short-term), not ∅; context-only groups say so");
 }
 
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
