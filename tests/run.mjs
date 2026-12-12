@@ -261,7 +261,7 @@ section("Statements: providers, conflicts, currency");
   const ctx = vm.createContext({ S: {}, last: x => x[x.length - 1], sum: x => x.reduce((p, q) => p + q, 0), isN: v => typeof v === "number" && isFinite(v) });
   let e = null; try { vm.runInContext(code, ctx); } catch (x) { e = x.message; }
   const run = S => { ctx.S = S; return vm.runInContext("merge()", ctx); };
-  let r1, r2, r3, r4, r5, c1;
+  let r1, r2, r3, r4, r5, r6, c1, c6;
   if (!e) try {
     // TotalEnergies-like: SEC revenue 201.2 bn, Nasdaq 182.3 bn (excise taxes); SEC has no gross profit, Nasdaq has
     r1 = run({ cur: "USD", sec: { annual: [{ end: "2025-12-31", rev: 201.2e9, ni: 15e9, op: 20e9, assets: 280e9, equity: 120e9 }] }, ndf: [{ end: "2025-12-31", rev: 182.3e9, gross: 60e9, ni: 15.1e9, op: 20.1e9 }] });
@@ -274,11 +274,14 @@ section("Statements: providers, conflicts, currency");
     const yf = { annualTotalRevenue: [{ end: "2025-12-31", v: 3.8e12 }], annualNetIncome: [{ end: "2025-12-31", v: 1.7e12 }], annualOrdinarySharesNumber: [{ end: "2025-12-31", v: 2.59e10 }] };
     r4 = run({ cur: "USD", yfCur: "TWD", yf });
     r5 = run({ cur: "USD", yfCur: "TWD", yf, fx: { from: "TWD", to: "USD", rate: .031, date: "2026-12-10" } });
+    // 12 Dec 2026: two data vendors that disagree (no filing): the field is left empty
+    r6 = run({ cur: "USD", ndf: [{ end: "2025-12-31", rev: 100e9, op: 10e9, ni: 8e9 }], yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 100.5e9 }], annualOperatingIncome: [{ end: "2025-12-31", v: 14e9 }], annualNetIncome: [{ end: "2025-12-31", v: 8e9 }] } }); c6 = ctx.S.conflicts;
   } catch (x) { e = x.message; }
   const y = r => r && r.A.at(-1);
-  ok(!e && y(r1) && y(r1).rev == null && y(r1).gross == null && Array.isArray(c1) && c1.some(c => c.f === "rev" && c.a[0] === "SEC" && c.b[0] === "Nasdaq"), `N05/N06: revenues 10% apart → revenue left empty as a conflict, and no gross profit borrowed from the other definition${e ? ": " + e : ""}`);
+  ok(!e && y(r1) && y(r1).rev === 201.2e9 && y(r1).gross == null && Array.isArray(c1) && c1.some(c => c.f === "rev" && c.a[0] === "SEC" && c.b[0] === "Nasdaq" && c.kept === "SEC"), `N05/N06: revenues 10% apart → the filing (SEC) figure kept and the conflict listed as kept; no gross profit borrowed from the other definition${e ? ": " + e : ""}`);
+  ok(!e && y(r6) && y(r6).op == null && y(r6).rev === 100e9 && Array.isArray(c6) && c6.some(c => c.f === "op" && !c.kept), "Two data vendors (Nasdaq, Yahoo) 40% apart on operating income, no filing → left empty as a conflict");
   ok(!e && y(r2) && y(r2).rev === 200e9 && y(r2).gross === 60e9 && y(r2)._src?.income === "SEC", "N05: a source that agrees on revenue within 2% fills the missing field; the statement keeps its provider");
-  ok(!e && y(r3) && y(r3).op == null && y(r3).rev === 140e9 && y(r3).ni === -7.2e9, "N06: operating income −6.3 bn vs +42.4 bn → left empty (conflict), the agreeing fields kept");
+  ok(!e && y(r3) && y(r3).op === -6.315e9 && y(r3).rev === 140e9 && y(r3).ni === -7.2e9, "N06: operating income −6.3 bn (20-F) vs +42.4 bn (vendor) → the filing figure kept, conflict listed");
   ok(!e && r4 && r4.A.length === 0 && y(r5) && Math.abs(y(r5).rev - 3.8e12 * .031) < 1 && y(r5).shares === 2.59e10, "C04: statements in another currency are left out without a dated rate, converted with one (share counts unchanged)");
   ok(/async function fxTask\(g\)/.test(IX) && /await fxTask\(g\);/.test(IX) && /S\.yfCur=Object\.entries\(cc\)/.test(IX), "C04: Yahoo's statement currency is read and a dated exchange rate fetched before scoring");
 }
@@ -491,6 +494,10 @@ section("ESEF statements");
     "xBRL-JSON: totals only (segment and quarter facts ignored), first concept wins, instants dated at year end, prior year kept");
   const m = E.mergeFilings([E.parseXbrlJson(rep(2024)), a]);
   ok(m.length === 3 && m.at(-1).end === "2025-12-31" && m[1].rev === 103.5 && m[0].end === "2023-12-31" && m[0].rev === 102.5, "filings merged: newest filing wins per year, oldest → newest");
+  { const rb = y => ({ documentInfo: rep(y).documentInfo, facts: { ...rep(y).facts, c1: ins(y, "CashAndCashEquivalents", 40), c2: ins(y, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", 15), c3: ins(y, "NoncurrentPortionOfNoncurrentBorrowings", 60), c4: dur(y, "InterestExpense", 3) } });
+    const b = E.mergeFilings([E.parseXbrlJson(rb(2025))]).at(-1), only = E.mergeFilings([E.parseXbrlJson({ ...rep(2025), facts: { ...rep(2025).facts, c3: ins(2025, "NoncurrentPortionOfNoncurrentBorrowings", 60) } })]).at(-1);
+    ok(b.cash === 40 && b.debt === 75 && b.ltd === 60 && b.int === 3 && b.bcur === undefined && only.debt === undefined && only.ltd === 60 && E.PARSER_V === 2,
+      "ESEF parser 2: cash, debt = current + non-current borrowings (never one part alone), long-term debt, interest expense; older filings read again once"); }
   const ents = [{ lei: "L1", name: "L'Air Liquide S.A." }, { lei: "L2", name: "LVMH Moët Hennessy Louis Vuitton SE" }, { lei: "L3", name: "Sanofi" }, { lei: "L4", name: "Sanofi Winthrop Industrie" }, { lei: "L5", name: "Banco Santander, S.A." }];
   ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null && E.matchEntity(["AIR"], ents, true) === null && E.matchEntity(["SANOFI"], ents, true)?.lei === "L3",
     "names matched per country: legal forms and articles ignored, exact name preferred when several contain it, unknown → none, ticker root only as a whole name");
@@ -507,6 +514,19 @@ section("ESEF statements");
     ctx.S = { cur: "EUR", esef: { cur: "EUR", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 104 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; A1 = vm.runInContext("merge()", ctx).A;
     ctx.S = { cur: "EUR", esef: { cur: "USD", annual: m }, yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 999 }] } }; A2 = vm.runInContext("merge()", ctx).A; } catch (x) { e = x.message; }
   ok(!e && A1 && A1.at(-1).rev === 105 && A1.at(-1).ni === 10 && A1.length === 3 && A2.length === 1 && A2[0].rev === 999, `merge(): ESEF years before Yahoo's when the currency matches the listing, ignored otherwise${e ? ": " + e : ""}`);
+}
+
+// 6e0. consensus data in the weekly run (12 Dec 2026): 0 of 129 stocks had a forward P/E in the 12 Dec run
+section("Consensus in the weekly run");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8"), RW = fs.readFileSync(P("scripts/run-watchlist.mjs"), "utf8");
+  ok(/if\(DIRECT\)\{const ac=new AbortController\(\)/.test(IX) && /via="Yahoo quoteSummary \(weekly run\)"/.test(IX) && /page\.route\(\/\^https:\\\/\\\/query\[12\]\\\.finance\\\.yahoo\\\.com\\\/v10\\\/finance\\\/quoteSummary/.test(RW),
+    "Analyst consensus: the weekly run asks quoteSummary directly (the runner adds Yahoo's crumb, as for fund data), then the own relay");
+  const m = IX.match(/if\(fe==null&&px&&Array\.isArray\(S\.est\)[^\n]*\n[^\n]*\}\}/);
+  let fe = null, fs_ = null, e = null;
+  try { const f = new Function("S", "L", "px", "let fe=null,fs=null;" + m[0] + ";return [fe,fs]");
+    [fe, fs_] = f({ est: [{ y: 2026, eps: 8.5, n: 30 }, { y: 2027, eps: 9.4, n: 28 }, { y: 2025, eps: 7.9 }] }, { end: "2025-09-27" }, 255); } catch (x) { e = x.message; }
+  ok(!e && Math.abs(fe - 30) < 1e-9 && /fiscal 2026 \(30 analysts\)/.test(fs_), `Forward P/E from Nasdaq consensus EPS: price ÷ EPS of the first fiscal year after the latest reported one${e ? ": " + e : ""}`);
 }
 
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set

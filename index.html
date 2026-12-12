@@ -910,8 +910,14 @@ async function ndFinTask(sym,g){
 async function ownJSON(url,t=12000){if(!MY_PROXY)throw Error("no own relay");const ac=new AbortController(),to=setTimeout(()=>ac.abort(),t);
  try{const r=await fetch(MY_PROXY+encodeURIComponent(url),{signal:ac.signal});const x=await r.text();if(!r.ok)throw Error("HTTP "+r.status);return JSON.parse(x)}finally{clearTimeout(to)}}
 async function yAnalystTask(sym,g){
- if(!MY_PROXY||/^\^|=|-USD$/i.test(sym))return;
- try{const j=await cached("ya1_"+sym,6*36e5,()=>ownJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(sym)}?modules=earningsTrend,earningsHistory,calendarEvents,financialData`));
+ if((!MY_PROXY&&!DIRECT)||/^\^|=|-USD$/i.test(sym))return;
+ /* 12 Dec 2026: the weekly GitHub run (direct=1) answers quoteSummary with its own Yahoo crumb (run-watchlist.mjs, as for fund data):
+    tried first there, then the own relay (which got no consensus in the 12 Dec run: 0 of 129 stocks had a forward P/E) */
+ const qu=`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(sym)}?modules=earningsTrend,earningsHistory,calendarEvents,financialData`;let via="own relay (Yahoo quoteSummary)";
+ const getQ=async()=>{if(DIRECT){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+   try{const r=await fetch(qu,{signal:ac.signal});const x=await r.text();if(r.ok){const j=JSON.parse(x);if(j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]){via="Yahoo quoteSummary (weekly run)";return j}}}catch(e){}finally{clearTimeout(to)}}
+  if(!MY_PROXY)throw Error("no route");return ownJSON(qu)};
+ try{const j=await cached("ya1_"+sym,6*36e5,getQ);
   const R=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0];if(!R||g!==S.gen)return;
   const fd=R.financialData||{},tr=((R.earningsTrend||{}).trend)||[],per=p=>tr.find(x=>x.period===p),y0=per("0y"),y1=per("+1y"),q0=per("0q");
   const est=x=>x&&x.earningsEstimate&&rw(x.earningsEstimate.avg);
@@ -924,7 +930,7 @@ async function yAnalystTask(sym,g){
   if(S.nd.fpe==null){const e=est(y0)>0?est(y0):est(y1)>0?est(y1):null,px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null;if(e&&px)S.nd.fpe=px/e,S.nd.fpeSrc="Yahoo consensus (S&P Global), current fiscal year"}
   if(S.surp==null){const h=((R.earningsHistory||{}).history||[]).map(x=>rw(x.surprisePercent)).filter(isN).slice(-2);if(h.length){S.surp=sum(h)/h.length*100;stat("surp").className="st ok"}}
   if(!S.nextEarn){const ce=(R.calendarEvents||{}).earnings||{},d=(ce.earningsDate||[]).map(rw).filter(isN)[0];if(d&&d*1e3>Date.now()-864e5)S.nextEarn={t:d*1e3,confirmed:ce.isEarningsDateEstimate===false}}
-  S.via.yAnalyst="own relay (Yahoo quoteSummary)"}catch(e){}soon()}
+  S.via.yAnalyst=via}catch(e){}soon()}
 
 /* ---------- benchmark for relative strength: US sector ETF, else STOXX Europe 600 ---------- */
 const SECTOR_ETF=[[/health|pharma|biotech|medical/i,"XLV"],[/tech|software|semicond|computer|electronic/i,"XLK"],[/communic|telecom|media|internet|entertain/i,"XLC"],
@@ -1022,6 +1028,10 @@ const ST_G=[["income",["rev","gross","op","pretax","tax","ni","eps","dsh","sga",
  ["debt & cash",["debt","cash","int","ebitda"],[],[]]],ST_ORDER={"debt & cash":["Yahoo","SEC","Nasdaq","ESEF"]};
 const NOFX=new Set(["OrdinarySharesNumber","DilutedAverageShares"]);
 function fxRate(from,to){if(!from||from===to)return 1;return S.fx&&S.fx.from===from&&S.fx.to===to&&isN(S.fx.rate)?S.fx.rate:null}
+/* 12 Dec 2026: a statement taken from a filing (SEC XBRL, ESEF) keeps its value when a data vendor disagrees: the conflict is still listed,
+   marked "kept"; between two vendors (Nasdaq, Yahoo) the field is left empty as before. In the 12 Dec run, conflicts emptied operating
+   profit or capex for 38 of 129 stocks, nearly all filing vs Yahoo, whose operating income and capex use other definitions. */
+const FILING=new Set(["SEC","ESEF"]);
 function stmtMerge(SRC){
  const rows={},conflicts=[],years=new Set();SRC.forEach(s=>Object.keys(s.by).forEach(y=>years.add(y)));
  const mag=(f,v)=>["capex","div","buy","int"].includes(f)?Math.abs(v):v;
@@ -1035,7 +1045,7 @@ function stmtMerge(SRC){
     const same=A0&&P[A0]!=null&&Q[A0]!=null&&Math.abs(Q[A0]/P[A0]-1)<=.02;   /* share counts carry no accounting definition: they may fill from any source */
     F.forEach(f=>{if(o[f]==null&&Q[f]!=null&&(same||f==="shares"||f==="dsh"))o[f]=Q[f]});
     for(const f of rec){if(P[f]==null||Q[f]==null||o[f]==null)continue;const a=mag(f,P[f]),b=mag(f,Q[f]),d=Math.abs(a-b),rv=Math.abs(P.rev??Q.rev??0);
-     if(d>.05*Math.max(Math.abs(a),Math.abs(b))&&(!rv||d>.01*rv)){conflicts.push({y,f,a:[prim.n,P[f]],b:[s.n,Q[f]]});o[f]=null}}}}}
+     if(d>.05*Math.max(Math.abs(a),Math.abs(b))&&(!rv||d>.01*rv)){const keep=FILING.has(prim.n);conflicts.push({y,f,a:[prim.n,P[f]],b:[s.n,Q[f]],kept:keep?prim.n:null});if(!keep)o[f]=null}}}}}
  return{rows,conflicts}}
 
 /* ---------- technicals ---------- */
@@ -1212,6 +1222,10 @@ function calc(){
  /* 11 Dec 2026 (audit M05): a zero or negative P/E (also one supplied by Nasdaq) is n/m, never a cheap band */
  eps!=null&&eps<=0||pe!=null&&pe<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,!nd.pe&&epsC?{est:epsC===2||!!adrNote?1:0,src:(epsC===2?"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)":"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:!nd.pe&&adrNote?{src:"EPS "+adrNote,est:1}:{});
  let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
+ /* 12 Dec 2026: Nasdaq's summary often has no ForwardPE1Yr; its earnings-forecast table (S.est) has the consensus EPS per fiscal year:
+    price / consensus EPS of the first fiscal year after the latest reported one (a consensus, never a model) */
+ if(fe==null&&px&&Array.isArray(S.est)&&S.est.length&&L&&L.end){const ly=+L.end.slice(0,4),c=S.est.filter(r=>r.y>ly&&r.eps>0).sort((a,b)=>a.y-b.y)[0];
+  if(c){fe=px/c.eps;fs=`${S.estSrc||"Nasdaq consensus EPS"}, fiscal ${c.y}${c.n?` (${c.n} analysts)`:""}`}}
  /* 11 Dec 2026 (audit N01): forward P/E from a consensus only; no model estimate (trailing EPS × past growth) is scored */
  set("peFwd",fe,fe!=null?{src:fs}:{});
  const gr=V.epsCagr5.v;set("peg",pe>0&&gr>0?pe/gr:null);
@@ -1767,7 +1781,8 @@ function render(){try{renderRegime()}catch(e){}
  /* (N05/N06/C04) which provider gave each statement of the latest year, conflicts left empty, currency conversion */
  {const L=S.F&&last(S.F.A),FN={rev:"revenue",op:"operating profit",ni:"net income",equity:"equity",ocf:"operating cash flow",capex:"capex"},bn=v=>(Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m"),t=[];
   if(L&&L._src)t.push(`Statements ${L.end.slice(0,4)}: `+Object.entries(L._src).map(([g,n])=>g+" "+n).join(", ")+" (one provider per statement and year).");
-  if(S.conflicts&&S.conflicts.length)t.push("Conflicts over 5% between sources, left empty: "+S.conflicts.slice(-4).map(c=>`${c.y} ${FN[c.f]||c.f} ${c.a[0]} ${bn(c.a[1])} vs ${c.b[0]} ${bn(c.b[1])}`).join("; ")+(S.conflicts.length>4?` (+${S.conflicts.length-4} more)`:"")+".");
+  if(S.conflicts&&S.conflicts.length){const K=S.conflicts.filter(c=>c.kept),E_=S.conflicts.filter(c=>!c.kept),cl=c=>`${c.y} ${FN[c.f]||c.f} ${c.a[0]} ${bn(c.a[1])} vs ${c.b[0]} ${bn(c.b[1])}`,ls=x=>x.slice(-4).map(cl).join("; ")+(x.length>4?` (+${x.length-4} more)`:"");
+   if(K.length)t.push("Differences over 5% with a data vendor, the filing figure kept: "+ls(K)+".");if(E_.length)t.push("Conflicts over 5% between data vendors, left empty: "+ls(E_)+".")}
   if(S.curNote)t.push(S.curNote+".");
   const el=$("stsrc");el.textContent=t.join(" ");el.hidden=!t.length}
  chart();
