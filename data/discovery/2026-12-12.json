@@ -1,0 +1,186 @@
+{
+ "date": "2026-12-12",
+ "run_at": "2026-12-12T09:00:09.108Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "TTWO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Take-Two Interactive Software, Inc.",
+   "status": "scored",
+   "lt": 4.2,
+   "st": 6,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $43.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HLNE",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Hamilton Lane Incorporated",
+   "status": "scored",
+   "lt": 7.4,
+   "st": 3.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "JHX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "James Hardie Industries plc",
+   "status": "scored",
+   "lt": 3.8,
+   "st": 6.5,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $15.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FSLR",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "First Solar, Inc.",
+   "status": "scored",
+   "lt": 7.2,
+   "st": 2.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "No setup",
+   "aurelion": {
+    "na": "market cap about $15.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FRT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Real Estate",
+   "name": "Federal Realty Investment Trust",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HOLM-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Holmen AB (publ)",
+   "status": "scored",
+   "lt": 6.7,
+   "st": 3.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LAGR-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Lagercrantz Group AB (publ)",
+   "status": "scored",
+   "lt": 5.8,
+   "st": 5.6,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "KESKOB.HE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Kesko Oyj",
+   "status": "scored",
+   "lt": 5.8,
+   "st": 8.1,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SUNN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Sunrise Communications AG",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "PHIA.AS",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Koninklijke Philips N.V.",
+   "status": "scored",
+   "lt": 5.7,
+   "st": 7.2,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $27.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
