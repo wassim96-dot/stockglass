@@ -161,6 +161,24 @@ async function countryFilings(cc) {
   return all;
 }
 
+// 12 Dec 2026: GLEIF (the global LEI register, free API, CC0) for names the filings list does not match: candidate LEIs for the
+// company's name, accepted only when that LEI actually files at filings.xbrl.org (a filing in the country list, named or not).
+export const GLEIF = process.env.GLEIF_BASE || "https://api.gleif.org/api/v1";
+export function gleifLeis(j) {
+  return [...new Set(((j && j.data) || []).map(d => d?.relationships?.["lei-records"]?.data?.id || (d?.type === "lei-records" ? d.id : null))
+    .filter(x => /^[A-Z0-9]{20}$/.test(x || "")))];
+}
+export function pickByLei(leis, filings) { const have = new Set(filings.map(f => f.lei)); return leis.find(l => have.has(l)) || null; }
+async function gleifCandidates(names) {
+  const out = [];
+  for (const n of names.slice(0, 2)) {
+    if (!n || n.length < 3) continue;
+    try { const j = await get(`${GLEIF}/fuzzycompletions?field=entity.legalName&q=${encodeURIComponent(n)}`); out.push(...gleifLeis(j)); } catch (e) { console.log(`GLEIF ${n}: ${e.message}`); }
+    await sleep(500);
+  }
+  return [...new Set(out)];
+}
+
 function watchSymbols() {
   const lines = fs.readFileSync(path.join(ROOT, "watchlist.txt"), "utf8").split("\n");
   const out = new Map();
@@ -204,6 +222,12 @@ async function main() {
       let F = home.F, entities = home.entities;
       let m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : find(sym, entities);
       if (!m && cc !== "NL" && cc !== "GB") { const nl = await listOf("NL"); const x = nl.F && find(sym, nl.entities); if (x) { m = x; F = nl.F; console.log(`${sym}: found in the Netherlands`); } }
+      if (!m) {   // (12 Dec 2026) GLEIF: the company's LEI, if it files in the home country or the Netherlands
+        const leis = await gleifCandidates(syms.get(sym) || []);
+        const nl = cc !== "NL" && cc !== "GB" ? await listOf("NL") : null;
+        const lh = pickByLei(leis, home.F), ln = !lh && nl?.F ? pickByLei(leis, nl.F) : null;
+        if (lh || ln) { const L = lh || ln; if (ln) F = nl.F; m = { lei: L, name: (lh ? home : nl).F.find(f => f.lei === L && f.name)?.name || null }; console.log(`${sym}: matched through GLEIF (${L})`); }
+      }
       if (!m) { unmatched.push(sym); continue; }
       // latest filing per period (amendments and language versions: the latest processed wins), newest MAX_FILINGS periods
       if (m && !F.some(f => f.lei === m.lei) && cc !== "NL") { const nl = await listOf("NL"); if (nl.F && nl.F.some(f => f.lei === m.lei)) F = nl.F; }   // a manual LEI that files in NL

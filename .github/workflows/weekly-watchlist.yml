@@ -88,7 +88,7 @@ jobs:
           git config user.name "stockglass-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # only this job's files: market and crypto data are committed by their own jobs (avoids rebase conflicts on them)
-          git add data/runs data/latest.json
+          git add data/runs data/latest.json data/bars data/analyst
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           D="${{ steps.guard.outputs.day }}"; [ -n "$D" ] || D=$(TZ=Europe/Paris date +%F)
           git commit -m "Weekly watchlist run $D"

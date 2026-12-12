@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { saveFiles } from "./lib/save-files.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const PORT = 8765;
@@ -82,6 +83,9 @@ fs.writeFileSync(path.join(dir, `${day}.json`), JSON.stringify(out));
 fs.writeFileSync(path.join(ROOT, "data", "latest.json"), JSON.stringify(out));
 const runs = fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(0, 10)).sort();
 fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ runs }));
+
+const saved = saveFiles(batch, ROOT, day);
+console.log(`Saved price history for ${saved.bars} and analyst snapshots for ${saved.analyst} symbols → data/bars, data/analyst`);
 
 const scored = batch.results.filter(r => r.status === "scored").length;
 const priced = batch.results.filter(r => r.status !== "no data" && !String(r.status).startsWith("error")).length;
