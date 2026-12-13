@@ -175,29 +175,104 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name"
+  },
+  "AIR.PA": {
+   "lei": "MINO79WLOO247M1IL051",
+   "entity": "AIRBUS SE",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SAF.PA": {
+   "lei": "969500UIC89GT3UL7L24",
+   "entity": "SAFRAN",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SAN.PA": {
+   "lei": "549300E9PC51EN656011",
+   "entity": "SANOFI",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "SOI.PA": {
+   "lei": "969500ZR92SQCU9TST26",
+   "entity": "SOITEC",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2026-03-31",
+   "matched": "name"
+  },
+  "GET.PA": {
+   "lei": "9695007ZEQ7M0OE74G82",
+   "entity": "GETLINK S.E.",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "BVI.PA": {
+   "lei": "969500TPU5T3HA5D1F11",
+   "entity": "BUREAU VERITAS",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "EDEN.PA": {
+   "lei": "9695006LOD5B2D7Y0N70",
+   "entity": "EDENRED",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
   }
  },
  "unmatched": [
+  "AL2SI.PA",
+  "ALTAI.PA",
+  "ASY.PA",
+  "C50.PA",
+  "EUDV.PA",
+  "MEUD.PA"
+ ],
+ "stale": [],
+ "left_for_next_run": [
+  "RMS.PA",
+  "ESSITY-B.ST",
+  "AZN.ST",
+  "SIVE.ST",
+  "BESI.AS",
+  "ASML.AS",
+  "IFX.DE",
+  "SIE.DE",
   "ALV.DE",
   "DTE.DE",
   "ENR.DE",
+  "JEN.DE",
   "EUNL.DE",
   "EXV4.DE",
-  "IFX.DE",
-  "JEN.DE",
-  "SIE.DE",
-  "VOS.DE"
- ],
- "stale": [
-  "AGS.BR",
+  "VOS.DE",
   "FER.MC",
-  "UCB.BR"
- ],
- "left_for_next_run": [
+  "IBE.MC",
+  "ITX.MC",
+  "SAN.MC",
+  "AENA.MC",
+  "UCB.BR",
+  "AGS.BR",
+  "ABI.BR",
+  "KBC.BR",
+  "ELI.BR",
   "EQNR.OL",
   "DNB.OL",
   "KOG.OL",
   "AKRBP.OL",
+  "TEL.OL",
   "UCG.MI",
   "RACE.MI",
   "ENEL.MI",
@@ -215,6 +290,6 @@
   "EDV.L",
   "ROR.L"
  ],
- "updated": "2026-12-13T23:16:49.784Z",
+ "updated": "2026-12-13T23:41:49.788Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page."
 }
