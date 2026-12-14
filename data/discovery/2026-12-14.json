@@ -1,0 +1,184 @@
+{
+ "date": "2026-12-14",
+ "run_at": "2026-12-14T07:17:20.268Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "SIRI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Sirius XM Holdings Inc.",
+   "status": "scored",
+   "lt": 6,
+   "st": 7.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "IFF",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "International Flavors & Fragrances Inc.",
+   "status": "scored",
+   "lt": 3.9,
+   "st": 6.1,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $20.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FHI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Federated Hermes, Inc.",
+   "status": "scored",
+   "lt": 8,
+   "st": 7.3,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "AVGO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Broadcom Inc.",
+   "status": "scored",
+   "lt": 6,
+   "st": 4.3,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $1674.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CBSH",
+   "region": "us",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Commerce Bancshares, Inc.",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ULVR.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Unilever PLC",
+   "status": "scored",
+   "lt": 6.8,
+   "st": 6.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $139.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LOGN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Logitech International S.A.",
+   "status": "scored",
+   "lt": 8.3,
+   "st": 5,
+   "lt_label": "Strong long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 5,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MBG.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Mercedes-Benz Group AG",
+   "status": "scored",
+   "lt": 6.1,
+   "st": 2.8,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "No setup",
+   "aurelion": {
+    "na": "market cap about $37.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "UMG.AS",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Universal Music Group N.V.",
+   "status": "scored",
+   "lt": 6.6,
+   "st": 5.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $34.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HUH1V.HE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Huhtamäki Oyj",
+   "status": "scored",
+   "lt": 6.2,
+   "st": 4.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
