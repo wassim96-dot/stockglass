@@ -1,29 +1,29 @@
 {
- "updated": "2026-12-12T21:00:57.515Z",
+ "updated": "2026-12-15T16:11:03.130Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
-   "value": 4.74,
-   "date": "2026-12-11",
-   "chg_1w": -0.05,
-   "chg_4w": -0.12,
-   "pct_3y": 89,
+   "value": 4.72,
+   "date": "2026-12-14",
+   "chg_1w": -0.07,
+   "chg_4w": -0.16,
+   "pct_3y": 87,
    "source": "US Treasury"
   },
   "y10": {
-   "value": 4.88,
-   "date": "2026-12-11",
-   "chg_1w": -0.13,
-   "chg_4w": -0.22,
+   "value": 4.86,
+   "date": "2026-12-14",
+   "chg_1w": -0.15,
+   "chg_4w": -0.29,
    "pct_3y": 92,
    "source": "US Treasury"
   },
   "real10": {
-   "value": 2.79,
-   "date": "2026-12-11",
+   "value": 2.78,
+   "date": "2026-12-14",
    "chg_1w": -0.11,
-   "chg_4w": -0.07,
-   "pct_3y": 96,
+   "chg_4w": -0.13,
+   "pct_3y": 95,
    "source": "US Treasury"
   }
  },
@@ -72,12 +72,12 @@
   "ppi": {
    "id": "PPIFIS",
    "via": "BLS WPSFD4",
-   "date": "2026-10-01",
-   "month": "Oct 2026",
-   "mom": 0.35,
-   "prev_mom": 1.41,
-   "yoy": 6.52,
-   "ann3m": 9.01
+   "date": "2026-11-01",
+   "month": "Nov 2026",
+   "mom": -0.13,
+   "prev_mom": 0.09,
+   "yoy": 5.74,
+   "ann3m": 5.65
   }
  },
  "eu": {
@@ -85,24 +85,23 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.5,
-    "date": "2026-12-12",
+    "date": "2026-12-15",
     "chg_1w": 0,
     "chg_4w": 0,
-    "source": "ECB",
-    "stale": true
+    "source": "ECB"
    },
    "y2": {
-    "value": 2.97,
-    "date": "2026-12-10",
+    "value": 2.94,
+    "date": "2026-12-14",
     "chg_1w": -0.07,
-    "chg_4w": -0.1,
+    "chg_4w": -0.17,
     "source": "ECB"
    },
    "y10": {
-    "value": 3.2,
-    "date": "2026-12-10",
-    "chg_1w": -0.11,
-    "chg_4w": -0.17,
+    "value": 3.16,
+    "date": "2026-12-14",
+    "chg_1w": -0.1,
+    "chg_4w": -0.27,
     "source": "ECB"
    }
   },
@@ -136,16 +135,16 @@
   },
   "ea": {
    "value": 0.016,
-   "date": "2026-12-10",
-   "chg_4w": 0.009,
-   "pct": 18,
+   "date": "2026-12-11",
+   "chg_4w": 0.011,
+   "pct": 19,
    "since": "1999-01-01",
-   "n": 7298,
+   "n": 7299,
    "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
   }
  },
  "previous": {
-  "updated": "2026-12-12T16:50:54.966Z",
+  "updated": "2026-12-12T21:00:57.515Z",
   "rates": {
    "y2": {
     "value": 4.74,
