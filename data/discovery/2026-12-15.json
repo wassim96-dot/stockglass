@@ -1,0 +1,182 @@
+{
+ "date": "2026-12-15",
+ "run_at": "2026-12-15T13:34:35.699Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "FCFS",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "FirstCash Holdings, Inc.",
+   "status": "scored",
+   "lt": 7.7,
+   "st": 4,
+   "lt_label": "Strong long-term profile",
+   "prov": true,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CHTR",
+   "region": "us",
+   "slot": "new",
+   "sector": "Telecommunications",
+   "name": "Charter Communications, Inc.",
+   "status": "scored",
+   "lt": 5.6,
+   "st": 3.1,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $20.2 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LSCC",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Lattice Semiconductor Corporation",
+   "status": "scored",
+   "lt": 3.4,
+   "st": 6.4,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $22.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "AMCR",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Amcor plc",
+   "status": "scored",
+   "lt": 5.7,
+   "st": 5.1,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $19.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MRSH",
+   "region": "us",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Marsh & McLennan Companies, Inc.",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "IDR.MC",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Indra Sistemas, S.A.",
+   "status": "scored",
+   "lt": 6,
+   "st": 7.8,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GIVN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Givaudan SA",
+   "status": "scored",
+   "lt": 5.8,
+   "st": 8.4,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $45.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FME.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Fresenius Medical Care AG",
+   "status": "scored",
+   "lt": 6.6,
+   "st": 4.1,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ABF.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Defensive",
+   "name": "Associated British Foods plc",
+   "status": "scored",
+   "lt": 6.9,
+   "st": 5.3,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $16.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "LSEG.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "London Stock Exchange Group plc",
+   "status": "scored",
+   "lt": 5.2,
+   "st": 7,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
