@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T13:26:13.060Z",
+ "updated": "2026-12-16T16:18:44.159Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -134,17 +134,17 @@
    "source": "St. Louis Fed Financial Stress Index (FRED STLFSI4; 0 = normal)"
   },
   "ea": {
-   "value": 0.016,
-   "date": "2026-12-11",
-   "chg_4w": 0.011,
-   "pct": 19,
+   "value": 0.013,
+   "date": "2026-12-15",
+   "chg_4w": 0.005,
+   "pct": 15,
    "since": "1999-01-01",
-   "n": 7299,
+   "n": 7301,
    "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
   }
  },
  "previous": {
-  "updated": "2026-12-16T09:56:44.150Z",
+  "updated": "2026-12-16T13:26:13.060Z",
   "rates": {
    "y2": {
     "value": 4.67,

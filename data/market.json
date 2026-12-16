@@ -33,10 +33,10 @@
   "beta_scaled": "5 + (score − 5) × clip(beta, 0.5, 1.5)"
  },
  "credit_spread": {
-  "date": "2026-12-14",
-  "value": 3.85,
+  "date": "2026-12-15",
+  "value": 3.91,
   "pct": 98,
-  "high_20d": 3.85
+  "high_20d": 3.91
  },
  "credit_proxy": {
   "series": "HYG/IEF total-return ratio",
@@ -48,24 +48,24 @@
   "spreads": {
    "source": "ICE BofA option-adjusted spreads (FRED), percentage points",
    "hy": {
-    "value": 3.85,
-    "date": "2026-12-14",
-    "chg_1w": 0.22,
-    "chg_4w": 0.51,
+    "value": 3.91,
+    "date": "2026-12-15",
+    "chg_1w": 0.31,
+    "chg_4w": 0.48,
     "pct_3y": 98
    },
    "ig": {
-    "value": 1.01,
-    "date": "2026-12-14",
-    "chg_1w": 0.05,
+    "value": 1.03,
+    "date": "2026-12-15",
+    "chg_1w": 0.08,
     "chg_4w": 0.11,
-    "pct_3y": 94
+    "pct_3y": 96
    },
    "ccc": {
-    "value": 13.74,
-    "date": "2026-12-14",
-    "chg_1w": 0.1,
-    "chg_4w": 0.64,
+    "value": 13.7,
+    "date": "2026-12-15",
+    "chg_1w": 0.11,
+    "chg_4w": 0.41,
     "pct_3y": 99
    }
   },
@@ -175,7 +175,7 @@
   }
  },
  "cnn_fear_greed": {
-  "score": 24,
+  "score": 21,
   "rating": "extreme fear",
   "date": "2026-12-16"
  },
@@ -183,7 +183,7 @@
   "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-16T13:25:28.795Z",
+ "updated": "2026-12-16T16:17:22.045Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
