@@ -1,29 +1,29 @@
 {
- "date": "2026-12-15",
- "vix": 25.4,
- "vix3m": 25.83,
- "vix_vix3m": 0.983,
- "rv22": 733.3,
- "rv_expected": 523.6,
- "vrp": 121.5,
- "vrp_pct": 79,
- "vix_pct": 86,
+ "date": "2026-12-14",
+ "vix": 24.61,
+ "vix3m": 25.06,
+ "vix_vix3m": 0.982,
+ "rv22": 715,
+ "rv_expected": 493.4,
+ "vrp": 112.3,
+ "vrp_pct": 77,
+ "vix_pct": 84,
  "window_years": 10,
  "phase": "early",
  "phase_label": "Early fear",
- "stress_days": 2,
- "vix_peak": 25.399999618530273,
+ "stress_days": 1,
+ "vix_peak": 24.61,
  "risk_flag": true,
  "fading_checks": null,
- "premium_score": 6.2,
+ "premium_score": 6.1,
  "phase_score": 5,
  "score": 5.3,
  "label": "Neutral",
- "note": "Early fear (day 2 of stress, VIX high 25.4): Fear has just begun and the VIX is near its high. Average returns after such days have been normal, but they were followed by the deepest drops: not the bottom, a high-risk entry. Variance risk premium (HAR) higher than 79% of the last 10 years.",
+ "note": "Early fear (day 1 of stress, VIX high 24.6): Fear has just begun and the VIX is near its high. Average returns after such days have been normal, but they were followed by the deepest drops: not the bottom, a high-risk entry. Variance risk premium (HAR) higher than 77% of the last 10 years.",
  "market": {
   "index": "S&P 500",
   "above_200d": false,
-  "ret_24m": 14.2,
+  "ret_24m": 15.4,
   "bear_state": false
  },
  "weights": {
@@ -40,7 +40,7 @@
  },
  "credit_proxy": {
   "series": "HYG/IEF total-return ratio",
-  "easing": null
+  "easing": false
  },
  "credit_check": {
   "version": 2,
@@ -85,13 +85,13 @@
    "chg_4w": -3.05
   },
   "ust10": {
-   "value": 4.84,
-   "chg_1w": -0.17,
-   "chg_4w": -0.28
+   "value": 4.86,
+   "chg_1w": -0.14,
+   "chg_4w": -0.29
   },
   "spx": {
-   "chg_1w": -5.01,
-   "chg_4w": -7.05
+   "chg_1w": -3.29,
+   "chg_4w": -7.63
   },
   "durations": {
    "HYG": 3.2,
@@ -177,13 +177,13 @@
  "cnn_fear_greed": {
   "score": 22,
   "rating": "extreme fear",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "vix_source": {
-  "VIX": "Cboe + Yahoo (1 newer day)",
+  "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-16T01:29:51.621Z",
+ "updated": "2026-12-16T09:56:07.405Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
