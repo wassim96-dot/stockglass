@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-16T19:40:36.181Z",
+ "updated": "2026-12-17T16:04:16.978Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -79,8 +79,8 @@
    "file": "COST.json",
    "currency": "USD",
    "last_annual": "2026-08-30",
-   "last_quarter": "2026-05-10",
-   "updated": "2026-12-12T15:24:45.738Z"
+   "last_quarter": "2026-11-22",
+   "updated": "2026-12-17T16:04:16.019Z"
   },
   "GOOG": {
    "sec": "GOOG",
