@@ -184,6 +184,14 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   footer, batch `group_dates`; skill `group_dates`). Every date reads dd/mm/yyyy (`DMY`/`DMYT` in index.html, `dW`/`tW` today.html, `fmtD`
   history.html, `fd` weekly_review.py, skill `dmy`); copied functions (`creditRead`/`credit_read`, `merge`) format dates inline because the
   copy checker runs them alone. Tests: run.mjs "Half-years and dates"; skill selftest half-years, hard case 46.
+- One date per ratio, one price (18 Dec 2026, audit of 16 Dec P01/P02/P17; same in the skill, methodology §5w): the Yahoo quarterly balance
+  sheet keeps only fields of its newest date (`B.end`); `bal()` in index.html gives net debt, EV, debt/equity, current/quick and P/B all
+  parts from `B` when it is newer than the fiscal year and complete for that ratio, else all from the fiscal year (returns on capital
+  stay on the fiscal year). P/E = price ÷ EPS first (`peOwn`), Nasdaq P/E only as fallback; Nasdaq market value vs shares × price and
+  Nasdaq P/E vs our P/E are cross-checks in `S.qWarn` (Sources & method). Consumer and specialty lenders (`LENDER_RX`, `LENDERS`
+  symbol list: Yahoo files them under "Credit Services" with Visa/Mastercard) get `GATE.sector.lender` ("Not scored (sector model)").
+  Health group date adds "balance sheet dd/mm/yyyy". Batch rows carry `engine` ("2026-12-18 period-aware"). Python copies round like
+  JS `Math.round` (`_jround` in regime.py: 42.5 → 43). Tests: run.mjs "Half-years and dates" (balance, P/E, lenders), check-copies gateCore lender.
 - Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
   trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)
   and weekly SPY/^STOXX/^GSPTSE; `scripts/lib/save-files.mjs` (`saveFiles`, called by run-watchlist.mjs, not for Discovery) writes
