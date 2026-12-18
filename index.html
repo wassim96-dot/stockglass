@@ -2056,7 +2056,7 @@ function snap(){
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
-   engine:"2026-12-18 period-aware v2",   /* (18 Dec 2026) same value as the skill ENGINE: latest balance sheet, one quote */
+   engine:"2026-12-18 period-aware v3",   /* (18 Dec 2026) same value as the skill ENGINE: latest balance sheet, one quote */
    group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
   lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
