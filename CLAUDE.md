@@ -136,6 +136,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Aurelion card rules (`aurelionCheck`, `AU_FX`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
 | RSI context line under RSI 14 (`rsiSeries`, `rsiNote`: weekly RSI 14 + 14-day path) | `index.html` ↔ skill `scripts/score.py` (`rsi_series`, `rsi_note`); fixtures in `rsiFixtures()` |
 | Weekly Bollinger context line under Bollinger %B (`bollNote`: weekly %B, 20-week band ±2σ, not scored) | `index.html` ↔ skill `scripts/score.py` (`boll_note`); fixtures in `rsiFixtures()` |
+| Bar windows (`barWin`: 12-1 momentum, 1-month return, 1-year volatility) and weekly beta (`weeklyBeta`) | `index.html` ↔ skill `scripts/score.py` (`bar_windows`, `weekly_beta`); fixtures in `barFixtures()`, `betaFixtures()` |
 | Coverage gate (`GATE`, `gateCore`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`); fixtures in `gateFixtures()` |
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
@@ -206,6 +207,18 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   a stock with < 60 daily and < 53 weekly bars keeps its previous file. The skill reads them with `sg_bars.py` / `sg_analyst.py`.
   ESEF: names the filings list does not match go to GLEIF (`gleifCandidates`, api.gleif.org fuzzy name search); a candidate LEI is
   accepted only when it files at filings.xbrl.org (`pickByLei`). Tests: run.mjs "Saved price history and analyst snapshot", ESEF GLEIF.
+- Indicator audit (18 Dec 2026, V / AIR.PA / CIBR; same in the skill where it applies): market value = shares × our price (`S.mcapSrc`; Nasdaq's
+  value only for ADRs or when it is > 10% higher = other share classes; 2–10% gaps listed in `S.qWarn`); sector fund text = Yahoo's sector and
+  industry first (`secTxt`, `SECTOR_FIX` for V/MA/PYPL/AXP; Nasdaq filed Visa under Consumer Discretionary → XLY), real estate and utilities
+  matched before industrials and energy; EPS from share counts = net income ÷ average of opening and closing shares (`epsAvg`; skill
+  `eps_basis` "shares_avg"); gross profit = GrossProfit, else revenue − cost of revenue from the filing (`SM.cor`, ESEF `CostOfSales`,
+  sec-statements `costOfRevenue`); a SEC copy with neither (`noGross`, copies with `sg_v` ≥ 2) is never filled with a vendor's gross; no gross
+  → gross profit/assets row = operating profit / assets with its own bands (as the skill); beta = `weeklyBeta` (2 years of weekly returns,
+  same in the skill; the old 5-day steps gave Visa 0.20), Nasdaq beta only without it, the same beta feeds the cost of capital; momentum,
+  1-month return and volatility = `barWin` (bars, not calendar days); raise streak "≥ n y (data limit)"; weekly series keep one point per
+  Monday-based week (`wkDedupe`: Yahoo added the latest quote as a second point in 162 of 169 saved files). ESEF parser 3 lists look-alike
+  concepts of empty fields of the newest filing in `data/esef/index.json` `gaps` (Airbus tags operating profit, capex and debt its own way;
+  filings.xbrl.org is not reachable from Claude sessions). Tests: run.mjs "Indicator audit 18 Dec 2026", check-copies barWin/weeklyBeta.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only
