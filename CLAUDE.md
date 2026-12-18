@@ -192,6 +192,11 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   symbol list: Yahoo files them under "Credit Services" with Visa/Mastercard) get `GATE.sector.lender` ("Not scored (sector model)").
   Health group date adds "balance sheet dd/mm/yyyy". Batch rows carry `engine` ("2026-12-18 period-aware"). Python copies round like
   JS `Math.round` (`_jround` in regime.py: 42.5 → 43). Tests: run.mjs "Half-years and dates" (balance, P/E, lenders), check-copies gateCore lender.
+- Average capital and labels (18 Dec 2026, audit PR B; same in the skill, methodology §5x): ROE, ROIC (`roicCore` on averaged parts) and gross
+  profit/assets use `avgCap` (index.html): the balance sheets nearest the start and end of the profit's period (trailing 12 months `T.end` or the
+  fiscal year), within 100 days, averaged; else ending capital, said on the row. A setup score without the Minervini check reads "· technicals
+  only" (batch `timing.technicals_only`). Batch `engine` "2026-12-18 period-aware v2". Skill only: year-to-date quarterly cash flows give no
+  trailing FCF; a consensus over 30 days old is shown, not scored (the page fetches its consensus live). Tests: run.mjs avgCap, technicals only.
 - Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
   trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)
   and weekly SPY/^STOXX/^GSPTSE; `scripts/lib/save-files.mjs` (`saveFiles`, called by run-watchlist.mjs, not for Discovery) writes

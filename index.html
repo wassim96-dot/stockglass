@@ -1243,12 +1243,22 @@ function calc(){
  [["gross","gross"],["op","op"],["net","ni"],["fcfM","fcf"]].forEach(([k,f])=>{const[a,d]=same(f);set(k,a!=null&&d>0?a/d*100:null)});
  const roes=A.filter(x=>x.ni!=null&&x.equity>0).map(x=>x.ni/x.equity*100);
  /* 11 Dec 2026 (audit M06): negative equity -> n/m, never an older year's ROE */
- eq!=null&&eq<=0?set("roe",null,{dd:"n/m (neg. equity)",src:"current equity is zero or negative"}):set("roe",ni!=null&&eq>0?ni/eq*100:null);set("roe5",roes.length>=3?sum(roes.slice(-5))/Math.min(5,roes.length):null);
+ /* (18 Dec 2026, audit PR B / T05, same rule as the skill avg_cap) returns on AVERAGE capital: the balance sheets nearest the start and the
+    end of the period the profit covers (trailing 12 months or fiscal year), within 100 days; with none near the start, ending capital, said */
+ const capPts=A.map(r=>[r.end,r]).concat(bNew?[[B.end,B]]:[]),dd_=(a,b2)=>Math.abs((new Date(a)-new Date(b2))/864e5);
+ const avgCap=(fs,ttm)=>{const we=ttm?T.end:L.end;if(!we)return[null,null];const ws=new Date(new Date(we).getTime()-365*864e5).toISOString().slice(0,10);
+  const near=t=>{let b=null;for(const[d,r]of capPts){if(!d||!fs.every(f=>r[f]!=null))continue;const x=dd_(d,t);if(x<=100&&(!b||x<b[0]))b=[x,d,r]}return b};
+  const c1=near(we),c0=near(ws);if(!c1)return[null,null];
+  if(!c0||c0[1]===c1[1])return[Object.fromEntries(fs.map(f=>[f,c1[2][f]])),`capital at ${DMY(c1[1])} (no balance sheet near the start of the period)`];
+  return[Object.fromEntries(fs.map(f=>[f,(c0[2][f]+c1[2][f])/2])),`average capital ${DMY(c0[1])} and ${DMY(c1[1])}`]};
+ const[ceA,ceS]=avgCap(["equity"],T.ni!=null),eqAv=ceA?ceA.equity:eq;
+ eq!=null&&eq<=0||eqAv!=null&&eqAv<=0?set("roe",null,{dd:"n/m (neg. equity)",src:"current equity is zero or negative"}):set("roe",ni!=null&&eqAv>0?ni/eqAv*100:null,ceS?{src:ceS}:{});set("roe5",roes.length>=3?sum(roes.slice(-5))/Math.min(5,roes.length):null);
  /* 11 Dec 2026 (audit N07, M06): tax rate from reported tax / pretax only (no 25% default); invested capital needs debt, equity and cash all reported */
  const[tx_,pt_]=same("tax","pretax"),tr=pt_>0&&tx_!=null?clamp(tx_/pt_,0,.4):null,   /* (N10): tax rate from the same period as operating profit */ic=debt!=null&&eq!=null&&cash!=null?debt+eq-cash:null;
  /* negative equity (big buybacks) makes debt + equity − cash ≤ 0: fall back to operating capital = assets − cash − current liabilities;
     if that is ≤ 0 too while operating profit is positive, the business runs on customers' money: ROIC is not meaningful, shown as such and left out of the score */
- const R_=roicCore(op,tr,debt,eq,cash,as,cl),roic=R_.v;set("roic",roic,{...(R_.src?{src:R_.src}:{}),...(R_.disp?{dd:R_.disp}:{}),...(R_.na?{s:"na"}:{})});   /* (M21) one definition, same as the skill: roicCore = roic_core */
+ const[ciA,ciS]=avgCap(["debt","equity","cash","assets","cl"],T.op!=null&&T.rev!=null),cI=ciA||{debt,equity:eq,cash,assets:as,cl};
+ const R_=roicCore(op,tr,cI.debt,cI.equity,cI.cash,cI.assets,cI.cl),roic=R_.v,rS=[R_.src,ciS].filter(Boolean).join("; ");set("roic",roic,{...(rS?{src:rS}:{}),...(R_.disp?{dd:R_.disp}:{}),...(R_.na?{s:"na"}:{})});   /* (M21) one definition, same as the skill: roicCore = roic_core */
  /* 11 Dec 2026 (audit N15): no beta of 1, no constant risk-free rate: without both, ROIC − WACC and the implied growth are left out */
  const rfN=rfFor(S.cur),beta=nd.beta!=null?nd.beta:null,ke=rfN&&beta!=null?(rfN.v+beta*ERP)/100:null,kd=ke!=null&&debt>0&&lat("int")>0?clamp(lat("int")/debt,.02,.12):ke,
   wacc=ke==null?null:mcap&&debt!=null?(tr!=null?(mcap*ke+debt*kd*(1-tr))/(mcap+debt):null):ke;
@@ -1274,7 +1284,7 @@ function calc(){
  set("peFwd",fe,fe!=null?{src:fs}:{});
  const gr=V.epsCagr5.v;set("peg",pe>0&&gr>0?pe/gr:null);
  set("ps",mcap>0&&rev>0?mcap/rev:null);
- {const[gp_]=same("gross");set("gpa",gp_!=null&&as>0?gp_/as*100:null)}
+ {const[gp_]=same("gross"),[caA,caS]=avgCap(["assets"],T.gross!=null&&T.rev!=null),asAv=caA?caA.assets:as;set("gpa",gp_!=null&&asAv>0?gp_/asAv*100:null,caS?{src:caS}:{})}
  set("assetG",yoyGrowth(serF("assets")));   /* (M07) vs the fiscal year just before */
  /* abnormal capital investment (Titman, Wei & Xie 2004), version 2 (21 Nov 2026): capex / average revenue of the year and the
     year before (so a revenue surge does not hide a capex surge, and a revenue collapse does not fake one), vs its mean over the
@@ -1771,7 +1781,10 @@ function render(){try{renderRegime()}catch(e){}
  /* (12 Dec 2026) provisional score: grey ring, the label kept word for word plus "provisional", the data % in the explanation */
  {const pv=!!(S.score!=null&&S.gate&&S.gate.provisional);["r1","r2"].forEach(id=>$(id).style.stopColor=pv?"var(--ink3)":"");if(pv&&S.sent){const e=$("sent");e.textContent=S.sent[0]+" · provisional";e.style.color="var(--ink2)";e.style.background="var(--field)"}}const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
  $("lmean").textContent=S.sent?(S.gate&&S.gate.provisional?`Provisional score, built on ${S.covPct}% of the data. Short of a full score: ${S.gate.reasons.join("; ")}. `:"")+S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`:S.gate&&!S.gate.ok?(S.gate.sector?`No long-term score: ${S.gate.reasons[0]}. The indicators below are shown for reference.`:`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`):"";
- ringSet("tfg","t1","t2","tnum",S.tscore);pill("tsent",S.tsent);$("tmean").textContent=S.tsent?S.tsent[2]+` Data confidence: ${S.tconf}.`:"Needs at least half of the technical indicators.";
+ ringSet("tfg","t1","t2","tnum",S.tscore);pill("tsent",S.tsent);
+ /* (18 Dec 2026, audit §6, same as the skill technicals_only) a setup score without the Minervini check is technicals only: said on the label */
+ const tOnly=S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity");if(tOnly&&S.tsent)$("tsent").textContent=S.tsent[0]+" · technicals only";
+ $("tmean").textContent=S.tsent?S.tsent[2]+(tOnly?" Technicals only: the Minervini full check needs at least 200 daily or 62 weekly bars, so this is not comparable with a full setup score.":"")+` Data confidence: ${S.tconf}.`:"Needs at least half of the technical indicators.";
  const gp=k=>{const v=S.groups[k]&&S.groups[k].sT;return v!=null?v.toFixed(1):"∅"};
  const fdt=t=>t?DMY(t):"";
  /* context windows under the short-term setup score: one card per subject */
@@ -1999,10 +2012,10 @@ function snap(){
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
-   engine:"2026-12-18 period-aware",   /* (18 Dec 2026) same value as the skill ENGINE: latest balance sheet, one quote */
+   engine:"2026-12-18 period-aware v2",   /* (18 Dec 2026) same value as the skill ENGINE: latest balance sheet, one quote */
    group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
-  lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
+  lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,entry_missing:S.tt.full.entryMissing}:null,
   groups:g,metrics:m,coverage:S.cov||null,conflicts:S.conflicts&&S.conflicts.length?S.conflicts:undefined,fx_note:S.curNote||undefined,filing_check:S.fil&&S.fil.lab||null,
