@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-17T16:04:16.978Z",
+ "updated": "2026-12-18T16:00:27.351Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -518,9 +518,9 @@
    "sec": "HEI",
    "file": "HEI.json",
    "currency": "USD",
-   "last_annual": "2025-10-31",
-   "last_quarter": "2026-07-31",
-   "updated": "2026-12-12T15:24:46.348Z"
+   "last_annual": "2026-10-31",
+   "last_quarter": "2026-10-31",
+   "updated": "2026-12-18T16:00:27.116Z"
   },
   "ISRG": {
    "sec": "ISRG",
