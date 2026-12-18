@@ -300,6 +300,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const RNf = vm.runInNewContext(extract(html, "function rsiSeries(") + ";" + extract(html, "function rsiNote(") + ";rsiNote", {});
     const rn = rsiFixtures().map((x, i) => [`rsiNote #${i}`, RNf(x), { fn: "skill_score.rsi_note", args: [x] }]);
     compare("index.html rsiNote ↔ skill score.py rsi_note", rn, python(rn.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // weekly Bollinger context line (18 Dec 2026): index.html bollNote = skill boll_note on the same series as the RSI line
+    const BNf = vm.runInNewContext(extract(html, "function bollNote(") + ";bollNote", {});
+    const bn = rsiFixtures().map((x, i) => [`bollNote #${i}`, BNf(x), { fn: "skill_score.boll_note", args: [x] }]);
+    compare("index.html bollNote ↔ skill score.py boll_note", bn, python(bn.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Aurelion card (4 Dec 2026): index.html aurelionCheck = skill aurelion_check on inputs that cross every threshold and branch
     const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
