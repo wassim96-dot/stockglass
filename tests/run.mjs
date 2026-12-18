@@ -260,6 +260,11 @@ section("Half-years and dates");
   ok(!e && bq && bq.end === "2026-06-30" && bq.debt === 1000 && bq.equity === 500 && bq.ca == null, "merge(): latest balance sheet keeps only fields reported on its newest date (B.end)");
   ok(/const bal=\(\.\.\.fs\)=>bNew&&fs\.every\(f=>B\[f\]!=null\)/.test(IX) && /set\("de",eqE>0&&debtE!=null/.test(IX) && /const ev=mcap!=null&&debtN!=null&&cashN!=null\?mcap\+debtN-cashN/.test(IX)
     && /peOwn=eps>0&&px&&!S\.clsWarn\?px\/eps:null,pe=peOwn\|\|nd\.pe/.test(IX), "point-in-time ratios from one balance-sheet date; P/E = price ÷ EPS first (vendor P/E only as fallback and cross-check)");
+  // (18 Dec 2026, PR B) returns on average capital; technicals-only setup label
+  {let ac=null;try{const a0=IX.indexOf(" const capPts="),a1=IX.indexOf(" const[ceA,ceS]=");const c2=vm.createContext({DMY:d=>d});
+    vm.runInContext("var A=[{end:'2024-12-31',equity:600,assets:1600},{end:'2025-12-31',equity:800,assets:2000}],B={},bNew=false,T={},L=A[1];"+IX.slice(a0,a1).replace(/\bconst /g,"var ")+";this.r1=avgCap(['equity'],false);this.r2=avgCap(['equity'],true)",c2);ac=c2}catch(x){e=x.message}
+   ok(ac&&ac.r1[0].equity===700&&/^average capital 2024-12-31 and 2025-12-31/.test(ac.r1[1])&&ac.r2[0]==null, `avgCap: average of the balance sheets at the start and end of the period (ROE 150 / 700); no period end → none${e?": "+e:""}`)}
+  ok(/const tOnly=S\.tscore!=null&&S\.mchk==null/.test(IX)&&/technicals_only:S\.tscore!=null/.test(IX), "setup score without the Minervini check is labelled technicals only (page and batch)");
   ok(/LENDERS=new Set\(\["FCFS","EZPW"/.test(IX) && /S\.isLender\?"lender"/.test(IX) && /lender:"consumer and specialty lenders/.test(IX), "consumer and specialty lenders get no generic long-term score (sector model), payment networks stay scored");
   const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
   let D = null;
