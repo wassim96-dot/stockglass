@@ -66,7 +66,7 @@ export function trimForPage(j, C, now = new Date()) {
       if (Object.keys(units).length) (facts[ns] = facts[ns] || {})[name] = { units };
     }
   }
-  return { cik: j.cik, entityName: j.entityName, facts };
+  return { cik: j.cik, entityName: j.entityName, sg_v: 2, facts };   // sg_v 2 (18 Dec 2026): the copy carries the cost-of-revenue concepts (page: noGross)
 }
 
 // submissions JSON → the filing-check fields, last 3 years, the forms the page looks at

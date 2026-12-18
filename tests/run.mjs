@@ -415,6 +415,69 @@ section("SEC concept merge");
   ok(!e && r && r.length === 5 && r.at(-1).v === 16 && r[0].v === 11, `recent years from a second concept are kept${e ? ": " + e : ""}`);
 }
 
+// 4b9. indicator audit of 18 Dec 2026 (V, AIR.PA, CIBR): one price for market value, sector text, EPS on average shares, weekly beta,
+// no vendor gross profit when the filing has none, raise streak at the data limit, one point per week, ESEF gap report
+section("Indicator audit 18 Dec 2026");
+{
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const a = IX.indexOf("function merge(){"), b = IX.indexOf("/* ---------- technicals", a);
+  const pre = IX.slice(IX.indexOf("const YM="), IX.indexOf("\n", IX.indexOf("const YF1=")) + 1);
+  const ctx = vm.createContext({ S: {}, last: x => x[x.length - 1], sum: x => x.reduce((p, c) => p + c, 0), dDiff: (x, y) => Math.round((new Date(x) - new Date(y)) / 864e5) });
+  let e = null;
+  try { vm.runInContext(pre.replace(/^const /gm, "var ") + IX.slice(a, b), ctx); } catch (x) { e = x.message; }
+  // Visa-like: SEC gives no gross profit and no EPS; Yahoo has a gross profit (vendor-made) and year-end shares
+  let r = null;
+  if (!e) try {
+    ctx.S = { sec: { annual: [{ end: "2025-09-30", rev: 40000, ni: 20058, op: 23994, noGross: 1 }, { end: "2026-09-30", rev: 45903, ni: 23504, op: 28110, noGross: 1 }] },
+      yf: { annualTotalRevenue: [{ end: "2025-09-30", v: 40000 }, { end: "2026-09-30", v: 45903 }], annualGrossProfit: [{ end: "2025-09-30", v: 33000 }, { end: "2026-09-30", v: 37969 }],
+        annualOrdinarySharesNumber: [{ end: "2025-09-30", v: 1917.45 }, { end: "2026-09-30", v: 1869 }] } };
+    r = vm.runInContext("merge()", ctx);
+  } catch (x) { e = x.message; }
+  const L = r && r.A && r.A[r.A.length - 1];
+  ok(!e && L && L.gross == null && L.rev === 45903, `merge(): a filing without gross profit is not filled with a vendor's gross profit (Visa)${e ? ": " + e : ""}`);
+  ok(/x\.gross=x\.rev-x\.cor;x\.grossC=1/.test(IX) && /corKnown=!\/saved daily\/\.test\(via\)\|\|\(j\.sg_v\|\|0\)>=2/.test(IX), "SEC: gross profit = revenue − cost of revenue when GrossProfit is not tagged; no-gross flag only from a copy that carries the cost concepts");
+  ok(!e && L && L.epsC === 2 && L.epsAvg === 1 && Math.abs(L.eps - 23504 / ((1869 + 1917.45) / 2)) < 1e-9, "merge(): EPS from share counts uses the average of the opening and closing shares when the previous year is there");
+  // Yahoo-only stock keeps Yahoo's gross profit
+  let r2 = null;
+  if (!e) try { ctx.S = { yf: { annualTotalRevenue: [{ end: "2025-12-31", v: 100 }], annualGrossProfit: [{ end: "2025-12-31", v: 40 }], annualNetIncome: [{ end: "2025-12-31", v: 9 }] } }; r2 = vm.runInContext("merge()", ctx); } catch (x) { e = x.message; }
+  ok(!e && r2 && r2.A[0].gross === 40, "merge(): a vendor's own statement keeps its gross profit");
+  // market value: shares × price first, Nasdaq kept for ADRs and missing share classes
+  ok(/if\(sh&&px&&!S\.adrK\)\{const r=nd\.mcap\?sh\*px\/nd\.mcap:1;if\(r>\.9\)\{mcap=sh\*px/.test(IX), "market value = shares × our price (Nasdaq only for ADRs or when it is over 10% higher: other share classes)");
+  // sector text: Yahoo first, payment networks fixed to Financials
+  {const c2 = vm.createContext({ S: {} }); let t = null;
+   try { vm.runInContext(IX.slice(IX.indexOf("const SECTOR_ETF=["), IX.indexOf("\n", IX.indexOf("const SECTOR_ETF=[") + 900)).replace(/^const /gm, "var ").split("/* Canadian")[0]
+       + ";" + IX.slice(IX.indexOf("const SECTOR_FIX="), IX.indexOf("\n", IX.indexOf("const secTxt=")) + 1).replace(/^const /gm, "var ")
+       + ";this.f=(sym,S0)=>{S=S0;const x=secTxt(sym);return (SECTOR_ETF.find(([r])=>r.test(x))||[0,'SPY'])[1]}", c2); t = c2.f; } catch (x) { e = x.message; }
+   ok(t && t("V", { sector: "Consumer Discretionary", industry: "Business Services" }) === "XLF" && t("XYZ", { sector: "Consumer Discretionary", industry: "Business Services", ySec: "Financial Services", yInd: "Credit Services" }) === "XLF"
+     && t("ABC", { sector: "Technology", industry: "Software" }) === "XLK" && t("O", { ySec: "Real Estate", yInd: "REIT—Industrial" }) === "XLRE" && t("ATO", { ySec: "Utilities", yInd: "Utilities—Regulated Gas" }) === "XLU",
+     `sector fund: Yahoo's sector first (Visa → XLF, not Nasdaq's Consumer Discretionary → XLY); REITs and gas utilities before industrials and energy${e ? ": " + e : ""}`)}
+  // weekly beta and bar windows (copy-checked against the skill); the old 5-day beta is gone
+  ok(/function weeklyBeta\(st,mk\)/.test(IX) && /function betaPick\(\)/.test(IX) && !/i\+=5\)\{a\.push/.test(IX) && /beta=BT\?BT\.v:null/.test(IX), "beta = weekly returns over 2 years (same function as the skill), used for the cost of capital too");
+  // raise streak at the data limit
+  ok(/≥\$\{s\} y \(data limit\)/.test(IX), "raise streak: '≥ n y (data limit)' when the dividend history starts inside the streak");
+  // one point per Monday-based week
+  {let w = null; try { const c3 = vm.createContext({}); vm.runInContext(IX.slice(IX.indexOf("const monK="), IX.indexOf("\n", IX.indexOf("function wkDedupe("))).replace(/^const /gm, "var ")
+      + ";this.r=wkDedupe([{d:'2026-11-30',c:1},{d:'2026-12-07',c:2},{d:'2026-12-12',c:2}],x=>Date.parse(x.d));this.r2=wkDedupe([{t:Date.parse('2026-12-07T05:00Z'),c:2},{t:Date.parse('2026-12-11T21:00Z'),c:2.1}])", c3); w = c3; } catch (x) { e = x.message; }
+   ok(w && w.r.length === 2 && w.r[1].d === "2026-12-12" && w.r2.length === 1 && w.r2[0].c === 2.1, `weekly series: the extra point Yahoo adds in the current week is dropped (the later close kept)${e ? ": " + e : ""}`)}
+}
+{
+  const SS = await import(P("scripts/sec-statements.mjs"));
+  const pt = (v, y) => ({ start: `${y}-01-01`, end: `${y}-12-31`, val: v, form: "10-K", fy: y, fp: "FY", filed: `${y + 1}-02-10` });
+  const cf = { facts: { "us-gaap": { Revenues: { units: { USD: [pt(1000, 2024), pt(1100, 2025)] } }, CostOfRevenue: { units: { USD: [pt(400, 2024), pt(420, 2025)] } },
+    NetIncomeLoss: { units: { USD: [pt(100, 2024), pt(120, 2025)] } } } } };
+  let g = null, e2 = null; try { g = SS.toStatements(cf, "TEST").income.annualReports[0]; } catch (x) { e2 = x.message; }
+  ok(g && g.grossProfit === "680" && g.costOfRevenue === "420", `skill SEC copy: gross profit = revenue − cost of revenue when GrossProfit is not tagged${e2 ? ": " + e2 : ""}`);
+}
+{
+  const E = await import(P("scripts/esef-statements.mjs"));
+  const j = { facts: { a: { value: "100", dimensions: { concept: "ifrs-full:Revenue", entity: "x", period: "2025-01-01T00:00:00/2026-01-01T00:00:00", unit: "iso4217:EUR" } },
+    b: { value: "7", dimensions: { concept: "air:EBIT", entity: "x", period: "2025-01-01T00:00:00/2026-01-01T00:00:00", unit: "iso4217:EUR" } },
+    c: { value: "5", dimensions: { concept: "ifrs-full:CurrentAssets", entity: "x", period: "2026-01-01T00:00:00", unit: "iso4217:EUR", "ifrs-full:SegmentsAxis": "y" } } } };
+  const p = E.parseXbrlJson(j);
+  ok(E.PARSER_V === 3 && p.rows.get("2025-12-31").rev === 100 && p.cand.op[0] === "air:EBIT" && p.cand.ca[0] === "ifrs-full:CurrentAssets (dimension)" && p.rows.get("2025-12-31").ca == null,
+    "ESEF: look-alike concepts of empty fields are listed for index.json gaps (company tags, dimensioned totals); totals rule unchanged");
+}
+
 // 4c. index valuations job (scripts/index-pe.mjs): parse the Siblis answer, merge without losing saved points
 section("Index valuations");
 {
@@ -547,7 +610,7 @@ section("ESEF statements");
   ok(m.length === 3 && m.at(-1).end === "2025-12-31" && m[1].rev === 103.5 && m[0].end === "2023-12-31" && m[0].rev === 102.5, "filings merged: newest filing wins per year, oldest → newest");
   { const rb = y => ({ documentInfo: rep(y).documentInfo, facts: { ...rep(y).facts, c1: ins(y, "CashAndCashEquivalents", 40), c2: ins(y, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", 15), c3: ins(y, "NoncurrentPortionOfNoncurrentBorrowings", 60), c4: dur(y, "InterestExpense", 3) } });
     const b = E.mergeFilings([E.parseXbrlJson(rb(2025))]).at(-1), only = E.mergeFilings([E.parseXbrlJson({ ...rep(2025), facts: { ...rep(2025).facts, c3: ins(2025, "NoncurrentPortionOfNoncurrentBorrowings", 60) } })]).at(-1);
-    ok(b.cash === 40 && b.debt === 75 && b.ltd === 60 && b.int === 3 && b.bcur === undefined && only.debt === undefined && only.ltd === 60 && E.PARSER_V === 2,
+    ok(b.cash === 40 && b.debt === 75 && b.ltd === 60 && b.int === 3 && b.bcur === undefined && only.debt === undefined && only.ltd === 60 && E.PARSER_V >= 2,
       "ESEF parser 2: cash, debt = current + non-current borrowings (never one part alone), long-term debt, interest expense; older filings read again once"); }
   const ents = [{ lei: "L1", name: "L'Air Liquide S.A." }, { lei: "L2", name: "LVMH Moët Hennessy Louis Vuitton SE" }, { lei: "L3", name: "Sanofi" }, { lei: "L4", name: "Sanofi Winthrop Industrie" }, { lei: "L5", name: "Banco Santander, S.A." }];
   ok(E.matchEntity(["Air Liquide"], ents)?.lei === "L1" && E.matchEntity(["LVMH"], ents)?.lei === "L2" && E.matchEntity(["SANOFI SA"], ents)?.lei === "L3" && E.matchEntity(["BANCO SANTANDER"], ents)?.lei === "L5" && E.matchEntity(["Kering"], ents) === null && E.matchEntity(["AIR"], ents, true) === null && E.matchEntity(["SANOFI"], ents, true)?.lei === "L3",

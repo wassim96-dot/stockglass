@@ -44,6 +44,7 @@ export const FIELDS = {
   capex: ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "PurchaseOfPropertyPlantAndEquipment", "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
   op: ["ProfitLossFromOperatingActivities"],
   gross: ["GrossProfit"],
+  cor: ["CostOfSales"],   // 18 Dec 2026: gross profit = revenue − cost of sales when GrossProfit is not tagged
   pretax: ["ProfitLossBeforeTax"],
   tax: ["IncomeTaxExpenseContinuingOperations"],
   div: ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities", "DividendsPaid"],
@@ -68,7 +69,11 @@ export const FIELDS = {
 };
 const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret", "cash", "bor", "bcur", "bnc"]);
 // filings read by an older parser are read again once (their saved rows lack the newer fields)
-export const PARSER_V = 2;
+export const PARSER_V = 3;   // 3 (18 Dec 2026): reads the newest filing once more to list concepts for empty fields (index.json gaps)
+// (18 Dec 2026, audit 4) fields often missing for European filers (Airbus: no operating profit, pretax, capex, current items or debt): the
+// concepts of the newest filing that look like them, any prefix and with or without dimensions, go to index.json "gaps" for review
+export const GAP_RX = { op: /Operat|EBIT/i, pretax: /BeforeTax|BeforeIncomeTax/i, capex: /PurchaseOf.*(PropertyPlant|Intangible)|Capital(Expenditure|Investment)/i,
+  ca: /^CurrentAssets$|TotalCurrentAssets/i, cl: /^CurrentLiabilities$|TotalCurrentLiabilities/i, debt: /Borrowing|FinancingLiabilit|FinancialDebt|^Debt/i, ocf: /OperatingActivities/i };
 const DAY = 864e5;
 const ymd = t => new Date(t).toISOString().slice(0, 10);
 // xBRL-JSON dates: "2024-01-01T00:00:00" means the start of that day, i.e. the end of the previous day
@@ -76,9 +81,12 @@ const endOf = s => { const t = Date.parse(s.length === 10 ? s + "T00:00:00Z" : s
 
 // xBRL-JSON (OIM) report → { currency, rows: Map(end → {field: value}) } from facts without extra dimensions
 export function parseXbrlJson(j) {
-  const facts = (j && j.facts) || {}, byField = {}, cur = {};
+  const facts = (j && j.facts) || {}, byField = {}, cur = {}, cand = {};
   for (const f of Object.values(facts)) {
-    const d = f && f.dimensions; if (!d || !d.concept || !d.period || !d.concept.startsWith(I)) continue;
+    const d0 = f && f.dimensions;
+    if (d0 && d0.concept) { const ln = d0.concept.split(":").pop(), dim = Object.keys(d0).some(k => !["concept", "entity", "period", "unit", "language"].includes(k));
+      for (const [g, rx] of Object.entries(GAP_RX)) if (rx.test(ln)) { const k = d0.concept + (dim ? " (dimension)" : ""); (cand[g] = cand[g] || {})[k] = (cand[g][k] || 0) + 1; } }
+    const d = d0; if (!d || !d.concept || !d.period || !d.concept.startsWith(I)) continue;
     if (Object.keys(d).some(k => !["concept", "entity", "period", "unit", "language"].includes(k))) continue;   // a breakdown, not the total
     const name = d.concept.slice(I.length), v = parseFloat(f.value); if (!isFinite(v)) continue;
     for (const [field, list] of Object.entries(FIELDS)) {
@@ -94,7 +102,8 @@ export function parseXbrlJson(j) {
   const rows = new Map();
   for (const { field, end, v } of Object.values(byField)) { if (!rows.has(end)) rows.set(end, { end }); rows.get(end)[field] = v; }
   const currency = Object.entries(cur).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-  return { currency, rows };
+  const top = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  return { currency, rows, cand: Object.fromEntries(Object.keys(GAP_RX).map(g => [g, top(cand[g])])) };
 }
 
 // several filings (newest last) → annual rows, newest filing wins per year and field; keeps years with revenue or net income
@@ -104,6 +113,8 @@ export function mergeFilings(parsed) {
   for (const r of out.values()) {   // borrowings → debt (reported total, else both parts), long-term debt = the non-current part
     if (r.bor != null) r.debt = r.bor; else if (r.bcur != null && r.bnc != null) r.debt = r.bcur + r.bnc;
     if (r.bnc != null) r.ltd = r.bnc;
+    if (r.gross == null && r.cor != null && r.rev != null) r.gross = r.rev - Math.abs(r.cor);
+    delete r.cor;
     delete r.bor; delete r.bcur; delete r.bnc;
   }
   return [...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS);
@@ -240,12 +251,12 @@ async function main() {
         stale.push(sym); delete ix.symbols[sym]; try { fs.unlinkSync(path.join(OUT, `${sym}.json`)); } catch {} continue;
       }
       const file = path.join(OUT, `${sym}.json`); let prev = null; try { prev = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
-      const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = [];
+      const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = []; let cand = null;
       try {
         for (const f of fl) {
-          const kf = known.get(f.id), fresh = kf?.rows && (kf.pv || 1) === PARSER_V;
+          const kf = known.get(f.id), fresh = kf?.rows && ((kf.pv || 1) === PARSER_V || ((kf.pv || 1) === 2 && f !== fl.at(-1)));   // parser 2 rows stay; only the newest filing is read again
           let rows = fresh ? new Map(Object.entries(kf.rows)) : null, currency = fresh ? kf.currency || null : null;
-          if (!rows) { await sleep(1000); const j = await get(f.json_url, true, 240000); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; }
+          if (!rows) { await sleep(1000); const j = await get(f.json_url, true, 240000); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; if (f === fl.at(-1)) cand = p.cand; }
           parsed.push({ ...f, rows, currency });
         }
       } catch (e) { console.log(`${sym}: ${e.message}; previous file kept`); failed++; continue; }
@@ -257,6 +268,8 @@ async function main() {
       const s = JSON.stringify(out); let old = null; try { old = fs.readFileSync(file, "utf8"); } catch {}
       if (old !== s) { fs.writeFileSync(file, s); saved++; } else same++;
       ix.symbols[sym] = { lei: m.lei, entity: m.name, currency, years: annual.length, last: annual.at(-1).end, matched: manual[sym] ? "manual" : "name" };
+      if (cand) { const la = annual.at(-1), miss = Object.keys(GAP_RX).filter(g => la[g] == null);   // empty fields of the newest year, with look-alike concepts
+        ix.gaps = ix.gaps || {}; if (miss.length) ix.gaps[sym] = Object.fromEntries(miss.map(g => [g, cand[g] || []])); else delete ix.gaps[sym]; }
       console.log(`${sym}: ${m.name} (${m.lei}) · ${annual.length} years to ${annual.at(-1).end} · ${currency}`);
     }
     await sleep(1500);

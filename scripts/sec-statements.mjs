@@ -40,6 +40,8 @@ export const MAP = {
     totalRevenue: [[G, "Revenues"], [G, "RevenueFromContractWithCustomerExcludingAssessedTax"], [G, "RevenueFromContractWithCustomerIncludingAssessedTax"],
       [G, "SalesRevenueNet"], [G, "RevenuesNetOfInterestExpense"], [I, "Revenue"], [I, "RevenueFromContractsWithCustomers"], [I, "RevenueFromSaleOfGoods"]],
     grossProfit: [[G, "GrossProfit"], [I, "GrossProfit"]],
+    costOfRevenue: [[G, "CostOfRevenue"], [G, "CostOfGoodsAndServicesSold"], [G, "CostOfGoodsSold"], [G, "CostOfServices"],
+      [G, "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"], [I, "CostOfSales"]],   // 18 Dec 2026: gross = revenue − cost when GrossProfit is not tagged
     operatingIncome: [[G, "OperatingIncomeLoss"], [I, "ProfitLossFromOperatingActivities"]],
     netIncome: [[G, "NetIncomeLoss"], [G, "ProfitLoss"], [I, "ProfitLossAttributableToOwnersOfParent"], [I, "ProfitLoss"]],
     interestExpense: [[G, "InterestExpense"], [G, "InterestExpenseNonoperating"], [G, "InterestExpenseDebt"], [I, "FinanceCosts"], [I, "InterestExpense"]],
@@ -169,6 +171,7 @@ export function toStatements(cf, symbol) {
       const base = { fiscalDateEnding: d, reportedCurrency: cur }; if (kind === "annual") base.filed = aEnds.get(d);
       const i = { ...base }; for (const [f, ch] of Object.entries(MAP.income)) i[f] = pickDur(f === "totalRevenue" ? revChain : ch, d, kind);
       i.dilutedEPS = pickRep(EPS_C, d, kind); i.dilutedAverageShares = pickRep(DSH_C, d, kind);   // audit M03 (11 Dec 2026)
+      if (i.grossProfit == null && i.costOfRevenue != null && i.totalRevenue != null) i.grossProfit = i.totalRevenue - i.costOfRevenue;   // 18 Dec 2026: from the filing
       if (i.sellingGeneralAndAdministrative == null) { const sm = pickDur([[G, "SellingAndMarketingExpense"]], d, kind), ga = pickDur([[G, "GeneralAndAdministrativeExpense"]], d, kind); if (sm != null && ga != null) i.sellingGeneralAndAdministrative = sm + ga; }
       i.ebitda = i.operatingIncome != null && i.depreciationAndAmortization != null ? i.operatingIncome + i.depreciationAndAmortization : null;
       const b = { ...base }; for (const [f, ch] of Object.entries(MAP.balance)) b[f] = pickInst(ch, d);

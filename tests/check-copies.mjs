@@ -74,6 +74,26 @@ export function rsiFixtures() {
   return out;
 }
 
+// closes for the bar windows (18 Dec 2026): lengths on both sides of 22/23 (1-month), 101/102 (volatility) and 253/254 (12-1)
+export function barFixtures() {
+  const f = (n, k) => Array.from({ length: n }, (_, i) => Math.round((100 + i * 0.21 * k + 6 * Math.sin(i / (2.3 + k)) + (i % 7) * 0.4) * 1e4) / 1e4);
+  const out = [];
+  for (const n of [5, 22, 23, 101, 102, 103, 253, 254, 255, 320]) for (const k of [1, -0.6]) out.push(f(n, k));
+  out.push(Array.from({ length: 300 }, () => 50));   // flat
+  return out;
+}
+// [date, close] pairs for the weekly beta: daily weekday series (2 years and more, and too short), one point per week, shifted market
+export function betaFixtures() {
+  const days = (n, step, f) => { const o = []; let t = Date.UTC(2023, 0, 2), i = 0; while (o.length < n) { const d = new Date(t), wd = d.getUTCDay();
+    if (step === 7 || (wd > 0 && wd < 6)) o.push([d.toISOString().slice(0, 10), Math.round(f(i++) * 1e4) / 1e4]); t += 864e5 * (step === 7 ? 7 : 1); } return o; };
+  const mk = i => 400 + i * 0.3 + 9 * Math.sin(i / 4.1) + 4 * Math.cos(i / 1.7), st1 = i => 100 + i * 0.1 + 3.2 * Math.sin(i / 4.1) + 2.5 * Math.sin(i / 2.9),
+    st2 = i => 50 + 2.2 * Math.sin(i / 4.1 + 0.4) - 1.1 * Math.cos(i / 1.7) + (i % 5) * 0.3;
+  const out = [];
+  for (const [n, s] of [[520, 1], [560, 1], [400, 1], [130, 7], [80, 7]]) for (const f of [st1, st2]) out.push([days(n, s, f), days(n, s, mk)]);
+  out.push([days(520, 1, st1), days(520, 1, () => 300)]);   // flat market: no variance
+  return out;
+}
+
 // Aurelion card inputs: a base company and one change at a time on both sides of each threshold (values avoid exact halves)
 export function auFixtures() {
   const base = { mcap: 5e9, cur: "USD", sector: "Technology Software", fcf: 4e8, fcf_avg5: 3e8, fcf_sum5: 1.81e9, ni_sum5: 1.6e9, n5: 5, conv: 110,
@@ -304,6 +324,13 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const BNf = vm.runInNewContext(extract(html, "function bollNote(") + ";bollNote", {});
     const bn = rsiFixtures().map((x, i) => [`bollNote #${i}`, BNf(x), { fn: "skill_score.boll_note", args: [x] }]);
     compare("index.html bollNote ↔ skill score.py boll_note", bn, python(bn.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // bar windows and weekly beta (18 Dec 2026, audit 5/6): index.html barWin / weeklyBeta = skill bar_windows / weekly_beta
+    const BWf = vm.runInNewContext(extract(html, "function barWin(") + ";barWin", {});
+    const bw = barFixtures().map((x, i) => [`barWin #${i}`, BWf(x), { fn: "skill_score.bar_windows", args: [x] }]);
+    compare("index.html barWin ↔ skill score.py bar_windows", bw, python(bw.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    const WBf = vm.runInNewContext(extract(html, "function weeklyBeta(") + ";weeklyBeta", {});
+    const wb = betaFixtures().map((x, i) => [`weeklyBeta #${i}`, WBf(x[0], x[1]), { fn: "skill_score.weekly_beta", args: x }]);
+    compare("index.html weeklyBeta ↔ skill score.py weekly_beta", wb, python(wb.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Aurelion card (4 Dec 2026): index.html aurelionCheck = skill aurelion_check on inputs that cross every threshold and branch
     const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
