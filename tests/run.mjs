@@ -253,6 +253,14 @@ section("Half-years and dates");
   ok(!e && h1.T.rev === 1680 && h1.T.ni === 325 && h1.T.end === "2026-06-30" && h1.T.start === "2025-07-01" && h1.T.basis === "half-years", `merge(): half-year reporter → fiscal year + current half − the same half a year earlier${e ? ": " + e : ""}`);
   ok(!e && h2 && h2.T.rev == null && h2.T.end == null, "merge(): vendor periods that do not add up to the fiscal year are not used as half-years");
   ok(!e && h3 && h3.T.end == null, "merge(): no half after the fiscal year → no trailing 12 months");
+  // (18 Dec 2026, audit P01) the latest balance sheet is one date: a field last reported on an older quarter is not mixed in
+  let bq = null;
+  if (!e) try { bq = run({ ...halves, quarterlyTotalDebt: [{ end: "2026-03-31", v: 900 }, { end: "2026-06-30", v: 1000 }], quarterlyStockholdersEquity: [{ end: "2026-06-30", v: 500 }],
+    quarterlyCurrentAssets: [{ end: "2026-03-31", v: 77 }] }).B; } catch (x) { e = x.message; }
+  ok(!e && bq && bq.end === "2026-06-30" && bq.debt === 1000 && bq.equity === 500 && bq.ca == null, "merge(): latest balance sheet keeps only fields reported on its newest date (B.end)");
+  ok(/const bal=\(\.\.\.fs\)=>bNew&&fs\.every\(f=>B\[f\]!=null\)/.test(IX) && /set\("de",eqE>0&&debtE!=null/.test(IX) && /const ev=mcap!=null&&debtN!=null&&cashN!=null\?mcap\+debtN-cashN/.test(IX)
+    && /peOwn=eps>0&&px&&!S\.clsWarn\?px\/eps:null,pe=peOwn\|\|nd\.pe/.test(IX), "point-in-time ratios from one balance-sheet date; P/E = price ÷ EPS first (vendor P/E only as fallback and cross-check)");
+  ok(/LENDERS=new Set\(\["FCFS","EZPW"/.test(IX) && /S\.isLender\?"lender"/.test(IX) && /lender:"consumer and specialty lenders/.test(IX), "consumer and specialty lenders get no generic long-term score (sector model), payment networks stay scored");
   const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
   let D = null;
   try { const c2 = vm.createContext({}); vm.runInContext(IX.slice(IX.indexOf("const p2=n=>"), IX.indexOf("const money=")).replace(/^const /, "var ") + ";this.DMY=DMY;this.DMYT=DMYT", c2); D = c2; } catch (x) { e = x.message; }
@@ -260,7 +268,7 @@ section("Half-years and dates");
     "DMY: ISO days read as written (30/06/2026), timestamps as dd/mm/yyyy, nothing for no date");
   ok(!/toLocale(Date|Time)?String\(undefined/.test(IX) && !/month:"short"/.test(IX) && !/toLocale(Date|Time)?String\(undefined/.test(fs.readFileSync(P("today.html"), "utf8"))
     && !/toLocaleDateString\(undefined/.test(fs.readFileSync(P("history.html"), "utf8")), "pages: no locale date formats left (every date is dd/mm/yyyy)");
-  ok(/const GRP_T=\{tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"F",div:"DF",value:"PF",mkt:"E"/.test(IX) && /function grpTime\(k\)/.test(IX)
+  ok(/const GRP_T=\{tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"FB",div:"DF",value:"PF",mkt:"E"/.test(IX) && /function grpTime\(k\)/.test(IX)
     && /const dp=k=>\{const t=grpTime\(k\)/.test(IX) && /\$\{grpTime\(k\)\?" · 🕒 "\+esc\(grpTime\(k\)\):""\}<\/div><\/section>/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
     "every group score shows when it was measured (Score by group, group card footer, batch group_dates)");
 }

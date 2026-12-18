@@ -12,6 +12,7 @@ readings (last close, a week ago) for comparison.
   onchain_flows(asset, stables, unit)  on-chain flow lines (exchange flows, stablecoin supply; unscored)
 """
 import math
+_jround = lambda x: int(__import__("math").floor(x + 0.5))   # JS Math.round (Python round() goes to even: 42.5 -> 42, JS -> 43)
 
 PH = {"calm": (5, "Calm"), "early": (5, "Early fear"), "peak": (5.5, "Peak stress"), "fading": (7.5, "Fading fear (confirmed)"),
       "fading_unconfirmed": (5.5, "Fading fear (unconfirmed)"), "after": (4.5, "After fear")}
@@ -40,7 +41,7 @@ def fear_at(hist, back=0):
     if i < 300: return None
     s = _score_at(R, i)
     return {"date": R[i]["date"], "vix": R[i]["vix"], "phase": R[i]["phase"], "phase_label": PH[R[i]["phase"]][1], "score": s["score"], "label": s["label"],
-            "vix_pct": round(s["pk"] * 100), "vrp_pct": round(s["pv"] * 100)}
+            "vix_pct": _jround(s["pk"] * 100), "vrp_pct": _jround(s["pv"] * 100)}
 
 
 def live_fear(hist, live):
@@ -75,7 +76,7 @@ def live_fear(hist, live):
     s = _score_at(A, i); ma200 = sum(x["spx"] for x in A[-200:]) / 200; a24 = A[i - 504]["spx"] if i >= 504 else None
     return {"live": True, "time": live.get("time"), "date": L["date"], "vix": round(L["vix"], 2), "vix3m": round(L["vix3m"], 2) if L["vix3m"] else None,
             "vix_vix3m": round(L["vix"] / L["vix3m"], 3) if L["vix3m"] else None, "rv_expected": L["rvhar"], "vrp": round(L["vrp"], 1),
-            "vrp_pct": round(s["pv"] * 100), "vix_pct": round(s["pk"] * 100), "window_years": round(s["years"], 1), "phase": L["phase"], "phase_label": PH[L["phase"]][1],
+            "vrp_pct": _jround(s["pv"] * 100), "vix_pct": _jround(s["pk"] * 100), "window_years": round(s["years"], 1), "phase": L["phase"], "phase_label": PH[L["phase"]][1],
             "stress_days": age, "vix_peak": peak if stress else None, "risk_flag": L["phase"] == "early", "premium_score": round(s["prem"], 1), "phase_score": s["ph"],
             "score": s["score"], "label": s["label"],
             "fading_checks": {"credit_easing": L["credit_easing"], "new_low_5d": L["new_low5"], "bear_state": L["bear"]} if L["phase"].startswith("fading") else None,
