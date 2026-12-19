@@ -1,14 +1,14 @@
 {
  "facts": {
-  "companies": 931,
-  "missing": 2,
-  "bulk_last_modified": "Fri, 18 Dec 2026 06:09:13 GMT",
-  "updated": "2026-12-18T16:00:08.988Z"
+  "companies": 930,
+  "missing": 3,
+  "bulk_last_modified": "Sat, 19 Dec 2026 05:55:36 GMT",
+  "updated": "2026-12-19T08:54:34.554Z"
  },
  "submissions": {
-  "companies": 78,
+  "companies": 79,
   "kept": 0,
-  "updated": "2026-12-18T16:00:25.634Z"
+  "updated": "2026-12-19T08:54:49.441Z"
  },
  "source": "SEC EDGAR (companyfacts bulk file, submissions API), public domain; trimmed for the page by scripts/sec-bulk.mjs"
 }
