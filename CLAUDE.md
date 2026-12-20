@@ -95,6 +95,13 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   ("→ Positive/Negative/Mixed/Neutral") colours its main value (first number with a sign, decimal, %, ×, pt, bn or /10 within
   the first 60 characters) in the reading's colour; any "x/10" score in a line takes the score-bar scale (red 0 → amber 5 →
   green 10). Counts (`.src`, `.gs`, `.chip`, "6/10 scored") and plain integers (years, "S&P 500") are left alone.
+- Compact rows (20 Dec 2026, same in the skill's render.py): every indicator, Aurelion, Minervini and market line is one line on the card; its
+  description, composite/context notes, score and weight and its date sit in a hidden `.gx` block (`GX(title,{d,x,w})` in index.html: `.gd` = the
+  line's own definition, replaces the glossary's "what"; `.gw` = when it was measured) that `glossInit` (`gxOf`, `show(k, el)`) merges into the ⓘ
+  popover; a `.gx` with no glossary entry still opens (`data-g="_"`). The score cards keep ring, title and label; their explanation is in the
+  title's popover. Dates sit beside titles on one line (`GT(text)` → `.gt`: compact wording, shrunk to 10 px by `fit()` in glossInit, then the
+  short form `data-s` = the first date): group cards, Aurelion, Minervini, Score by group bars (weight and data % in the bar's popover) and the
+  Market backdrop sections (`sec(t,g,ts)`, first dated line via `LT0`). Neutral readings are soft teal (`--neu`, `RDT.neu`).
 - On-chain flows (29 Nov 2026, context only): crypto-data.mjs adds Coin Metrics FlowInExNtv / FlowOutExNtv / SplyExNtv and DefiLlama
   total stablecoin supply (`stables`, million USD, 4 years); `onchainFlows(A, stables, unit)` gives the "On-chain flows" lines in the BTC
   Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Nansen positioning and

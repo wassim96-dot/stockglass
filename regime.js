@@ -267,19 +267,33 @@
     st.textContent = `[data-g]{cursor:pointer}[data-g]:not(.m)::after,.m[data-g] .mr>span::after{content:"ⓘ";font-size:.8em;margin-left:4px;opacity:.5;font-weight:400}
 #gpop{position:fixed;inset:auto 12px 12px 12px;max-width:440px;margin:0 auto;z-index:9999;background:var(--bg3,var(--bg,#fff));color:var(--ink,#111);border:1px solid var(--ln,#ccd);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:16px 18px 14px;font-size:15px;line-height:1.5;max-height:70vh;overflow:auto}
 #gpop h5{margin:0 26px 6px 0;font-size:17px}#gpop p{margin:6px 0}#gpop b{font-weight:650}#gpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit;opacity:.6}
-#gpop .lv{background:color-mix(in srgb,var(--warn,#c80) 10%,transparent);border-radius:8px;padding:6px 8px}#gpop .s{opacity:.7;font-size:12.5px}`;
+#gpop .lv{background:color-mix(in srgb,var(--warn,#c80) 10%,transparent);border-radius:8px;padding:6px 8px}#gpop .s{opacity:.7;font-size:12.5px}
+.gx{display:none!important}#gpop .gw{display:block;opacity:.8;font-size:12.5px;margin-top:8px;padding-top:6px;border-top:1px solid var(--ln,#ccd)}#gpop .cmp{font-style:normal}
+.gt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:400;color:var(--ink3,#789);letter-spacing:0;text-transform:none}.gt.sh>span{display:none}.gt.sh::before{content:attr(data-s)}`;
     document.head.appendChild(st);
     const pop = document.createElement("div"); pop.id = "gpop"; pop.hidden = true; pop.setAttribute("role", "dialog"); document.body.appendChild(pop);
     const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
     const cl = t => { t = String(t).replace(/^(higher|lower|above|below)[^=]{0,40}=\s*/i, m => /^(higher|lower)\s*=/i.test(m) ? "" : m); return t.charAt(0).toUpperCase() + t.slice(1); };
-    const show = k => { const x = G[k]; if (!x) return;
-      pop.innerHTML = `<button class="x" aria-label="Close">×</button><h5>${esc(x.n)}</h5><p>${esc(x.w)}</p><p><b>Higher ↑</b> ${esc(cl(x.hi))}</p><p><b>Lower ↓</b> ${esc(cl(x.lo))}</p>${x.lv ? `<p class="lv"><b>Levels to know</b> ${esc(x.lv)}</p>` : ""}<p class="s">Plain explanation for beginners; context, not advice.</p>`;
+    // (20 Dec 2026) a line's own text (description, weights, readings) and its date sit in a hidden ".gx" block of the line, not on the card:
+    // the popover merges them with the glossary entry. ".gd" = the line's own definition (replaces the glossary's "what"), ".gw" = when it was measured.
+    const gxOf = el => { for (const p of [el, el && el.parentElement]) { const g = p && [...p.children].find(c => c.classList && c.classList.contains("gx")); if (g) return g; } return null; };
+    const show = (k, el) => { const x = G[k], g = gxOf(el); if (!x && !g) return;
+      const gd = g && g.querySelector(":scope>.gd"), gw = g && g.querySelector(":scope>.gw"), ex = g ? [...g.children].filter(c => c !== gd && c !== gw && c.textContent.trim()).map(c => `<p>${c.innerHTML}</p>`).join("") : "";
+      pop.innerHTML = `<button class="x" aria-label="Close">×</button><h5>${esc(x ? x.n : g.dataset.t || "")}</h5>${gd ? `<p>${gd.innerHTML}</p>` : x ? `<p>${esc(x.w)}</p>` : ""}${ex}`
+        + (x ? `<p><b>Higher ↑</b> ${esc(cl(x.hi))}</p><p><b>Lower ↓</b> ${esc(cl(x.lo))}</p>${x.lv ? `<p class="lv"><b>Levels to know</b> ${esc(x.lv)}</p>` : ""}` : "")
+        + `${gw ? `<p class="gw">${gw.innerHTML}</p>` : ""}<p class="s">Plain explanation for beginners; context, not advice.</p>`;
       pop.hidden = false; };
+    // a date next to a title stays on one line: its text shrinks down to 10 px, then the short form (data-s) replaces it
+    const over = e => e.scrollWidth > e.clientWidth, shrink = e => { let f = parseFloat(getComputedStyle(e).fontSize) || 12.5; while (over(e) && f > 10) { f -= .5; e.style.fontSize = f + "px"; } };
+    const fit = () => document.querySelectorAll(".gt").forEach(e => { if (!e.offsetParent) return; e.classList.remove("sh"); e.style.fontSize = ""; shrink(e);
+      if (over(e) && e.dataset.s) { e.classList.add("sh"); e.style.fontSize = ""; shrink(e); } });
     const mark = () => {
       document.querySelectorAll(".m[data-k]:not([data-g])").forEach(el => { if (G[el.dataset.k]) el.dataset.g = el.dataset.k; });
       [...document.querySelectorAll(".cws h4:not([data-g]),.fw h4:not([data-g]),.cw h3>span:first-child:not([data-g]),.cw>h3:not([data-g]),#mrp>h3:not([data-g]),#btcp>h3:not([data-g]),.gl-t:not([data-g]),.grp .gh h3:not([data-g]),.snm:not([data-g]),.br>span:first-child:not([data-g]),.tile h3:not([data-g]),.tile>b:not([data-g])")].reverse().forEach(el => { const k = el.querySelector("[data-g]") ? null : find(el.textContent); el.dataset.g = k || ""; });
       document.querySelectorAll('[data-g=""]').forEach(el => el.removeAttribute("data-g"));
-      tint();
+      document.querySelectorAll(".gx").forEach(g => { const p = g.parentElement; if (!p || p.matches("[data-g]") || p.querySelector(":scope>[data-g]")) return;   // a line with its own text but no glossary entry still opens
+        const t = p.matches(".m") ? p : p.querySelector(":scope>h4,:scope>span:not(.gx)") || p; t.dataset.g = "_"; });
+      tint(); fit();
     };
     // Colour the main value of every line that ends with a reading ("→ Positive / Negative / Mixed / Neutral", 29 Nov 2026):
     // a score "x/10" takes the score-bar scale (red 0 → amber 5 → green 10), any other value the reading's colour.
@@ -315,9 +329,10 @@
     document.addEventListener("click", ev => {
       if (ev.target.closest("#gpop .x")) { pop.hidden = true; return; }
       if (ev.target.closest("#gpop")) return;
-      const el = ev.target.closest("[data-g]"); if (el && !ev.target.closest("a,button,input")) { ev.stopPropagation(); show(el.dataset.g); return; }
-      pop.hidden = true;
+      const el = ev.target.closest("[data-g]"); if (el && !ev.target.closest("a,button,input")) { ev.stopPropagation(); show(el.dataset.g, el); return; }
+      pop.hidden = true; setTimeout(fit, 60);   // a card opened by its fold button gets its dates fitted
     }, true);
+    W.addEventListener("resize", () => { clearTimeout(W.__gf); W.__gf = setTimeout(fit, 150); });
     document.addEventListener("keydown", ev => { if (ev.key === "Escape") pop.hidden = true; });
     mark(); new MutationObserver(() => { clearTimeout(W.__gm); W.__gm = setTimeout(mark, 120); }).observe(document.body, { childList: true, subtree: true });
   }
