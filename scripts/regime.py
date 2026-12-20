@@ -6,7 +6,7 @@ rules of the nightly StockGlass job (scripts/market-fear.mjs), so a live run sco
 readings (last close, a week ago) for comparison.
   live_fear(hist, live)  fear phase and score for a live row appended to data/market-history.json
   fear_at(hist, back)    score of a saved row (back = 0 last close, 5 = a week ago)
-  fear_zone(F), credit_zone(cc)   plain, colour-coded readings vs history (near a bottom, bull run, bearish risk); not forecasts
+  fear_zone(F), credit_zone(cc)   plain, colour-coded readings vs history (stress, easing, bull run, bearish risk); not forecasts, never a call on a market low
   rates_read(rg), inflation_read(rg)   Market Regime lines from StockGlass data/regime.json
   btc_cycle(asset, funding, fng)       BTC Cycle panel (unscored), from data/crypto-history.json
   onchain_flows(asset, stables, unit)  on-chain flow lines (exchange flows, stablecoin supply; unscored)
@@ -88,11 +88,11 @@ def live_fear(hist, live):
 def fear_zone(F):
     if not F: return None
     v, p = F.get("vix"), F.get("vix_pct"); mk = F.get("market") or {}; up, bear = mk.get("above_200d"), mk.get("bear_state"); ph = F.get("phase")
-    if ph == "early": z = ["Bearish phase starting", BAD, "Fear has just begun. In past stress episodes the first days were not the bottom: the deepest follow-on drops came from here."]
-    elif ph == "peak" and v is not None and v >= 40: z = ["Panic zone: near a bottom, not confirmed", WARN, "VIX closes above 40 came near the 2008–09, 2010, 2011, 2020 and 2025 lows, but in late 2008 prices still fell much further after the first one."]
-    elif ph == "peak": z = ["Stress peak: possible bottom area", WARN, "Past bottoms formed around such stress peaks, often after a retest of the low. No confirmation yet."]
-    elif ph == "fading": z = ["Bottoming process confirmed", GOOD, "Fear is fading with credit stable and no new low: historically how recoveries started (2009, 2016, 2020, 2022–23). Not a guarantee."]
-    elif ph == "fading_unconfirmed": z = ["Possible bottom forming, not confirmed", WARN, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."]
+    if ph == "early": z = ["Bearish phase starting", BAD, "Fear has just begun. In past stress episodes the deepest follow-on drops came after the first days of fear."]
+    elif ph == "peak" and v is not None and v >= 40: z = ["Panic zone: extreme fear", WARN, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."]
+    elif ph == "peak": z = ["Stress peak", WARN, "Fear is at a stress level. After past peaks markets often retested their lows; nothing here says the decline is over."]
+    elif ph == "fading": z = ["Fear fading, credit stable", GOOD, "Fear is fading with credit stable and no new low, as in the 2009, 2016, 2020 and 2022–23 recoveries; in other episodes the easing did not last. Easing fear does not show that the decline is over."]
+    elif ph == "fading_unconfirmed": z = ["Fear easing, credit not confirming", WARN, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."]
     elif ph == "after": z = ["Recovery stage after stress", INK, "Stress ended within the last month; returns right after have been below average."]
     elif up and p is not None and p <= 10: z = ["Late bull: complacency", WARN, "Very low VIX with the market in an uptrend. Sharp corrections have started from such calm (January 2018, July 2024)."]
     elif up and not bear: z = ["Bull-market conditions", GOOD, "Calm volatility with the S&P 500 above its 200-day average: the usual backdrop of bull runs."]
@@ -107,11 +107,11 @@ def credit_zone(cc):
     lv, c4, c1 = H["value"], H.get("chg_4w"), H.get("chg_1w")
     wid = (isn(c4) and c4 >= .4) or (isn(c1) and c1 >= .2); nar = isn(c4) and c4 <= -.4
     if wid and lv < 4.5: z = ["Bearish risk: stress building from tight levels", BAD, f"The high-yield spread ({lv:.2f}%) is widening from a tight level. In 2007, 2015 and early 2022 this came before or with stock declines."]
-    elif wid: z = ["Credit stress, still widening", BAD, f"The high-yield spread ({lv:.2f}%) is high and still rising. In 2008, 2011, 2015–16 and 2020 stocks bottomed only once spreads stopped widening."]
-    elif nar and lv >= 5: z = ["Spreads turning down from stress: near a bottom", GOOD, f"The high-yield spread ({lv:.2f}%) is falling from a stress level. Stock-market bottoms came within about three months of the spread peak in 2009, 2016, 2020 and 2022."]
+    elif wid: z = ["Credit stress, still widening", BAD, f"The high-yield spread ({lv:.2f}%) is high and still rising. In 2008, 2011, 2015–16 and 2020 stock declines continued while spreads were still widening."]
+    elif nar and lv >= 5: z = ["Spreads turning down from stress", GOOD, f"The high-yield spread ({lv:.2f}%) is falling from a stress level, as it did around the 2009, 2016, 2020 and 2022 market lows; a falling spread can turn up again and does not mark a low by itself."]
     elif nar: z = ["Credit easing", GOOD, "Spreads are narrowing: lenders are calmer, consistent with a healthy or recovering market."]
     elif lv < 3: z = ["Late cycle: very tight spreads", WARN, f"At {lv:.2f}% lenders ask little extra yield: complacency with little cushion (as in 2007, 2021 and late 2024)."]
-    elif lv >= 6: z = ["High but stable spreads", WARN, "Stress has paused. A turn lower would be the classic confirmation of a bottom."]
+    elif lv >= 6: z = ["High but stable spreads", WARN, "Stress has paused; spreads have not started to fall."]
     else: z = ["Normal credit conditions", INK, "Spreads near normal levels (long-run average about 5%): no stress signal."]
     Q = sp.get("ccc")
     if Q and isn(Q.get("chg_4w")) and isn(c4) and Q["chg_4w"] >= 1 and Q["chg_4w"] > 2 * c4:

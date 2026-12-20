@@ -729,6 +729,18 @@ function ltTierPick(score,level,val,cuts){if(score==null)return[null,null];let i
  if(i===0){if(level!=="full")why="provisional score";else if(val==null)why="no valuation score";else if(val<LT_STRONG_VAL)why="valuation "+val.toFixed(1)+"/10, below 4";if(why)i=1}
  return[i,why]}
 /* (20 Dec 2026, audit of 20 Dec, P1; same as skill price_check) price check next to the long-term score: reverse-DCF FCF growth vs delivered growth; context only */
+/* (20 Dec 2026, audit of 20 Dec; same as skill score.py fwd_eps) forward EPS from fiscal-year consensus estimates: FY1 = first estimated year
+   ending after the date, w = share of FY1 still ahead; with FY2 a next-12-month blend w*FY1 + (1-w)*FY2, FY1 alone only when at least half
+   of it is ahead, else none (a year almost over is not a forecast). est=[{y,eps}], lastEnd = latest reported fiscal year end (ISO). */
+function fwdEps(est,lastEnd,asOf){const pd=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x||""));return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null};
+ const le=pd(lastEnd),ad=pd(asOf);if(le==null||ad==null)return null;const L=new Date(le),mo=L.getUTCMonth(),dy=mo===1?Math.min(L.getUTCDate(),28):L.getUTCDate();
+ const endOf=y=>Date.UTC(y,mo,dy),isn=v=>typeof v==="number"&&isFinite(v);
+ const rows=(est||[]).filter(r=>r&&isn(r.y)&&isn(r.eps)&&r.y>L.getUTCFullYear()).sort((a,b)=>a.y-b.y);
+ const f1=rows.find(r=>endOf(r.y)>ad);if(!f1)return null;const w=Math.max(0,Math.min(1,Math.round((endOf(f1.y)-ad)/864e5)/365));
+ const f2=rows.find(r=>r.y===f1.y+1);let res;
+ if(f2)res={eps:w*f1.eps+(1-w)*f2.eps,basis:"next 12 months: "+Math.round(w*100)+"% FY"+f1.y+" + "+(100-Math.round(w*100))+"% FY"+f2.y,fy1:f1.y,fy2:f2.y,w};
+ else if(w>=.5)res={eps:f1.eps,basis:"fiscal "+f1.y+" ("+Math.round(w*100)+"% of it ahead)",fy1:f1.y,fy2:null,w};else return null;
+ return res.eps>0?res:null}
 function priceCheck(ig,dg,basis){if(ig==null||dg==null)return null;const d=ig-dg,rd=d<=-2?"Positive":d>2?"Negative":"Neutral",f=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1)+"%/yr";
  return{implied:ig,delivered:dg,basis,reading:rd,text:"price implies "+f(ig)+" FCF growth vs "+f(dg)+" delivered ("+basis+") → "+rd}}
 const FIN_NA=["gross","gpa","capexAb","fcfM","conv","ndEbitda","intCov","de","current","quick","evEbitda","pfcf","fcfY","impG","altman","beneish"];
@@ -1330,11 +1342,13 @@ function calc(){
  /* 11 Dec 2026 (audit M05): a zero or negative P/E (also one supplied by Nasdaq) is n/m, never a cheap band */
  eps!=null&&eps<=0||pe!=null&&pe<=0?set("pe",null,{dd:"n/m",force:1}):set("pe",pe,peOwn&&epsC?{est:epsC===2||!!adrNote?1:0,src:(epsC===2?(T.eps==null&&L.epsAvg?"EPS computed: net income ÷ average of opening and closing shares (no EPS figure in the available statements)":"EPS computed: net income ÷ shares at year end (no EPS figure in the available statements)"):"EPS computed: net income ÷ diluted shares (no EPS figure in the filing data)")+(adrNote?"; "+adrNote:"")}:peOwn&&adrNote?{src:"EPS "+adrNote,est:1}:peOwn?{}:{src:"Nasdaq P/E (no EPS in the statements)"});
  if(peOwn&&nd.pe>0&&Math.abs(peOwn/nd.pe-1)>.1)S.qWarn.push(`Nasdaq P/E ${nd.pe.toFixed(1)}× vs price ÷ EPS ${peOwn.toFixed(1)}×: price ÷ EPS used (other EPS basis or date)`);
- let fe=nd.fpe&&nd.fpe>0?nd.fpe:null,fs=nd.fpeSrc||"Nasdaq consensus";
- /* 12 Dec 2026: Nasdaq's summary often has no ForwardPE1Yr; its earnings-forecast table (S.est) has the consensus EPS per fiscal year:
-    price / consensus EPS of the first fiscal year after the latest reported one (a consensus, never a model) */
- if(fe==null&&px&&Array.isArray(S.est)&&S.est.length&&L&&L.end){const ly=+L.end.slice(0,4),c=S.est.filter(r=>r.y>ly&&r.eps>0).sort((a,b)=>a.y-b.y)[0];
-  if(c){fe=px/c.eps;fs=`${S.estSrc||"Nasdaq consensus EPS"}, fiscal ${c.y}${c.n?` (${c.n} analysts)`:""}`}}
+ let fe=null,fs="";
+ /* 12 Dec 2026: the earnings-forecast table (S.est: Nasdaq, else Yahoo/S&P Global) has the consensus EPS per fiscal year (a consensus, never a model) */
+ /* (20 Dec 2026, audit of 20 Dec) the consensus per fiscal year comes first, as one forward EPS (fwdEps: next-12-month blend; same as the skill);
+    Nasdaq's ready multiple only without estimates (its fiscal year is not shown) */
+ if(px&&Array.isArray(S.est)&&S.est.length&&L&&L.end){const f=fwdEps(S.est,L.end,new Date().toISOString().slice(0,10));
+  if(f){fe=px/f.eps;fs=`${S.estSrc||"Nasdaq consensus EPS"} ${f.eps.toFixed(2)}, ${f.basis}`}}
+ if(fe==null&&nd.fpe&&nd.fpe>0){fe=nd.fpe;fs=nd.fpeSrc||"Nasdaq consensus"}
  /* 11 Dec 2026 (audit N01): forward P/E from a consensus only; no model estimate (trailing EPS × past growth) is scored */
  set("peFwd",fe,fe!=null?{src:fs}:{});
  const gr=V.epsCagr5.v;set("peg",pe>0&&gr>0?pe/gr:null);
@@ -1668,7 +1682,7 @@ function dirNote(){if(S.tscore==null)return null;if(S.kind==="crypto")return dir
  let l,n;if(S.tscore>=6&&up){l="Long setups favoured";n="Strong uptrend (momentum above half its volatility) and favourable timing.";if(ph==="early")n+=" Early fear is a high-risk entry: spreading entries over the coming weeks has historically beaten buying the first days of a panic."}
  else if(S.tscore<=4&&dn&&calm&&bull){l="Short setups favoured";n="Strong downtrend with weak timing in a calm, rising market: trend-following shorts have worked on average; the risk is a squeeze on good news"+(hb?", larger with high beta"+bt:"")+"."}
  else if(S.tscore<=4&&dn){l="Shorts risky, no long setup";n=`Strong downtrend, but ${!bull?"the market is in a downtrend":"market fear is "+(fad?"fading":ph==="after"?"only just over":"high")}: losers tend to rebound hardest after high-volatility declines${hb?", especially high-beta stocks"+bt:bt}. Shorting now carries momentum-crash risk; a long entry needs the trend to turn first.`}
- else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up.";if(ph==="fading")n+=" Fear is fading with confirmation, historically the best market phase for adding long exposure"+(hb?`; high-beta stocks${bt} tend to rebound most.`:".");else if(ph==="early")n+=" Fear has only just begun: bottoms usually come after a period of fear, not at its start."}
+ else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up.";if(ph==="fading")n+=" Fear is fading with credit confirming; in past episodes this phase came before above-average market returns, but easing fear does not show that the decline is over"+(hb?`; high-beta stocks${bt} rebounded most in those episodes.`:".");else if(ph==="early")n+=" Fear has only just begun: in past episodes the deepest drops came after the first days of fear."}   /* (20 Dec 2026, audit) no market-low claims; same text as the skill dir_note */
  if(lb&&ph&&!calm)n+=` Low beta${bt}: moves less than the market in both directions.`;return{label:l,note:n,phase:ph}}
 /* market fear in the timing score, scaled by the stock's beta: 5 + (fear − 5) × clip(beta, 0.5, 1.5) */
 /* beta from prices when Nasdaq gives none (European stocks, the GitHub runner): 52 weekly returns vs the local index */
