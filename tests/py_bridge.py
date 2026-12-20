@@ -64,6 +64,7 @@ def main():
         fns["skill_score.fin_kind_core"] = lambda: _sm().fin_kind_core   # bank/insurer/lender routing (20 Dec 2026 audit)
         fns["skill_score.lt_tier_pick"] = lambda: _sm().lt_tier_pick     # top long-term label guard (20 Dec 2026 audit)
         fns["skill_score.price_check"] = lambda: _sm().price_check       # price check next to the long-term score (20 Dec 2026 audit)
+        fns["skill_score.fwd_eps"] = lambda: _sm().fwd_eps               # forward EPS, next-12-month blend (20 Dec 2026 audit)
         fns["skill_ltvol.lt_vol"] = lambda: load_module(os.path.join(os.path.dirname(os.path.abspath(opt("--score"))), "ltvol.py"), "skill_ltvol").lt_vol   # Long-term volatility, 6 Dec 2026
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")
     cache, out = {}, []

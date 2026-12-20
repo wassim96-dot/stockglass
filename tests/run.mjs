@@ -664,11 +664,15 @@ section("Consensus in the weekly run");
   const IX = fs.readFileSync(P("index.html"), "utf8"), RW = fs.readFileSync(P("scripts/run-watchlist.mjs"), "utf8");
   ok(/if\(DIRECT\)\{const ac=new AbortController\(\)/.test(IX) && /via="Yahoo quoteSummary \(weekly run\)"/.test(IX) && /page\.route\(\/\^https:\\\/\\\/query\[12\]\\\.finance\\\.yahoo\\\.com\\\/v10\\\/finance\\\/quoteSummary/.test(RW),
     "Analyst consensus: the weekly run asks quoteSummary directly (the runner adds Yahoo's crumb, as for fund data), then the own relay");
-  const m = IX.match(/if\(fe==null&&px&&Array\.isArray\(S\.est\)[^\n]*\n[^\n]*\}\}/);
-  let fe = null, fs_ = null, e = null;
-  try { const f = new Function("S", "L", "px", "let fe=null,fs=null;" + m[0] + ";return [fe,fs]");
-    [fe, fs_] = f({ est: [{ y: 2026, eps: 8.5, n: 30 }, { y: 2027, eps: 9.4, n: 28 }, { y: 2025, eps: 7.9 }] }, { end: "2025-09-27" }, 255); } catch (x) { e = x.message; }
-  ok(!e && Math.abs(fe - 30) < 1e-9 && /fiscal 2026 \(30 analysts\)/.test(fs_), `Forward P/E from Nasdaq consensus EPS: price ÷ EPS of the first fiscal year after the latest reported one${e ? ": " + e : ""}`);
+  // (20 Dec 2026, audit follow-up) the forward EPS is fwdEps on the fiscal-year consensus, dated today; Nasdaq's multiple only without estimates
+  const m = IX.match(/ if\(px&&Array\.isArray\(S\.est\)&&S\.est\.length&&L&&L\.end\)\{const f=fwdEps[^\n]*\n[^\n]*\}\}\n if\(fe==null&&nd\.fpe[^\n]*/);
+  const fsrc = (() => { const i = IX.indexOf("function fwdEps("); let d = 0; for (let k = IX.indexOf("{", i); k < IX.length; k++) { if (IX[k] === "{") d++; else if (IX[k] === "}" && !--d) return IX.slice(i, k + 1); } return ""; })();
+  let fe = null, fs_ = null, e = null, fe2 = null;
+  try { const f = new Function("S", "L", "px", "nd", "TODAY", fsrc + ";let fe=null,fs=null;" + m[0].replace("new Date().toISOString().slice(0,10)", "TODAY") + ";return [fe,fs]");
+    [fe, fs_] = f({ est: [{ y: 2026, eps: 8.5, n: 30 }, { y: 2027, eps: 9.4, n: 28 }, { y: 2025, eps: 7.9 }] }, { end: "2025-09-27" }, 255, {}, "2026-12-20");
+    [fe2] = f({ est: [] }, { end: "2025-09-27" }, 255, { fpe: 31.5 }, "2026-12-20"); } catch (x) { e = x.message; }
+  ok(!e && Math.abs(fe - 255 / 9.4) < 1e-9 && /fiscal 2027 \(77% of it ahead\)/.test(fs_) && fe2 === 31.5,
+    `Forward P/E: price ÷ fwdEps (September year end on 20/12/2026: FY2026 is over, 77% of FY2027 ahead, no FY2028 → FY2027 alone); Nasdaq's multiple only without estimates${e ? ": " + e : ""}`);
 }
 
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
@@ -886,6 +890,13 @@ section("Audit 20 Dec 2026");
   ok(G.price_check && G.price_check.n === "Price check", "glossary: price_check entry (tap-to-explain)");
   const DM = fs.readFileSync(P("scripts/daily-minervini.mjs"), "utf8");
   ok(/max_position_pct: T\.stop\.size == null \? null : Math\.round\(T\.stop\.size\)/.test(DM), "daily Minervini: no position size above a 10% stop");
+  // follow-up: forward EPS as a next-12-month blend, no market-bottom wording
+  let FW = null; try { FW = vm.runInNewContext(fn("function fwdEps(") + ";fwdEps", {}); } catch (x) { FW = null; }
+  const f1 = FW && FW([{ y: 2026, eps: 5 }, { y: 2027, eps: 6 }], "2025-12-31", "2026-12-20"), f2 = FW && FW([{ y: 2026, eps: 5 }], "2025-12-31", "2026-12-20");
+  ok(f1 && Math.abs(f1.eps - (11 / 365 * 5 + 354 / 365 * 6)) < 1e-9 && f2 === null, "fwdEps: in late December the forward EPS is next year's (11/365 of FY2026 + 354/365 of FY2027); a year almost over alone gives none");
+  ok(/const f=fwdEps\(S\.est,L\.end,/.test(IX) && /if\(fe==null&&nd\.fpe&&nd\.fpe>0\)\{fe=nd\.fpe;/.test(IX), "forward P/E from the consensus per fiscal year first (fwdEps), Nasdaq's multiple only without estimates");
+  const RJ = fs.readFileSync(P("regime.js"), "utf8"), cz = RJ.indexOf("function creditZone"), zones = RJ.slice(RJ.indexOf("function fearZone"), RJ.indexOf("\n  function ", cz + 10));
+  ok(zones.length > 500 && !/bottom/i.test(zones) && !/best market phase/.test(IX), "history zones (fearZone, creditZone) and the direction note make no market-bottom claims");
 }
 
 section("copies of shared rules");
