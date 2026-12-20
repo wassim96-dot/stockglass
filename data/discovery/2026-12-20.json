@@ -1,0 +1,184 @@
+{
+ "date": "2026-12-20",
+ "run_at": "2026-12-20T01:17:22.071Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "MSFT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Microsoft Corporation",
+   "status": "scored",
+   "lt": 7,
+   "st": 6.1,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $3357.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "NUE",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Nucor Corporation",
+   "status": "scored",
+   "lt": 5,
+   "st": 7.8,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $60.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "DTE",
+   "region": "us",
+   "slot": "new",
+   "sector": "Utilities",
+   "name": "DTE Energy Company",
+   "status": "scored",
+   "lt": 4.2,
+   "st": 4.4,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $28.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CBT",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Cabot Corporation",
+   "status": "scored",
+   "lt": 6.7,
+   "st": 3.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "s2"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TKO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "TKO Group Holdings, Inc.",
+   "status": "scored",
+   "lt": 6.3,
+   "st": 6.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $15.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "III.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "3i Group Ord",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "UPM.HE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "UPM-Kymmene Oyj",
+   "status": "scored",
+   "lt": 6.4,
+   "st": 3.7,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "EL.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "EssilorLuxottica Société anonyme",
+   "status": "scored",
+   "lt": 5.9,
+   "st": 2.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "No setup",
+   "aurelion": {
+    "na": "market cap about $78.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HEXA-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Hexagon AB (publ)",
+   "status": "scored",
+   "lt": 5.5,
+   "st": 7.2,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $27.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ITV.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "ITV plc",
+   "status": "scored",
+   "lt": 7.4,
+   "st": 4,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
