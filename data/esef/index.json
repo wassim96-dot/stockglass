@@ -287,12 +287,45 @@
    "years": 3,
    "last": "2025-12-31",
    "matched": "name"
+  },
+  "ENEL.MI": {
+   "lei": "WOCMU6HCI0OJWNPRZS33",
+   "entity": "ENEL - SPA",
+   "currency": "EUR",
+   "years": 5,
+   "last": "2024-12-31",
+   "matched": "name"
+  },
+  "ENI.MI": {
+   "lei": "BUCRF72VH5RBN7X3VL35",
+   "entity": "ENI S.P.A.",
+   "currency": "EUR",
+   "years": 7,
+   "last": "2025-12-31",
+   "matched": "name"
+  },
+  "G.MI": {
+   "lei": "549300X5UKJVE386ZB61",
+   "entity": "ASSICURAZIONI GENERALI SOCIETA' PER AZIONI",
+   "currency": "EUR",
+   "years": 6,
+   "last": "2025-12-31",
+   "matched": "name"
   }
  },
  "unmatched": [
   "ALE.WA",
+  "ALV.DE",
+  "DTE.DE",
+  "ENR.DE",
+  "EUNL.DE",
+  "EXV4.DE",
+  "IFX.DE",
+  "JEN.DE",
   "PZU.WA",
-  "RACE.MI"
+  "RACE.MI",
+  "SIE.DE",
+  "VOS.DE"
  ],
  "stale": [
   "AGS.BR",
@@ -303,6 +336,183 @@
   "UCB.BR"
  ],
  "left_for_next_run": [],
- "updated": "2026-12-14T00:22:04.827Z",
- "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page."
+ "updated": "2026-12-20T13:31:55.903Z",
+ "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
+ "gaps": {
+  "IBE.MC": {
+   "debt": [
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingCostsExplanatory"
+   ]
+  },
+  "SAN.MC": {
+   "op": [
+    "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "ifrs-full:ProfitLossFromContinuingOperations",
+    "ifrs-full:ProfitLossFromDiscontinuedOperations",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxHedgesOfNetInvestmentsInForeignOperations",
+    "ifrs-full:GainsLossesOnHedgesOfNetInvestmentsInForeignOperationsBeforeTax",
+    "ifrs-full:ReclassificationAdjustmentsOnHedgesOfNetInvestmentsInForeignOperationsBeforeTax"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "ABI.BR": {
+   "capex": [
+    "BUD:PurchaseOfPropertyPlantAndEquipmentAndPurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+   ],
+   "debt": [
+    "ifrs-full:LongtermBorrowings",
+    "ifrs-full:CurrentPortionOfLongtermBorrowings",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory"
+   ]
+  },
+  "KBC.BR": {
+   "op": [
+    "ifrs-full:OtherComprehensiveIncomeNetOfTaxHedgesOfNetInvestmentsInForeignOperations",
+    "ifrs-full:OperatingExpense",
+    "kbc:OperatingExpenseWithoutBankingAndInsuranceTax",
+    "kbc:OperatingExpenseAllocatedToInsuranceServiceExpenses",
+    "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "ifrs-full:ProfitLossFromDiscontinuedOperations"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "kbc:RepaymentsOfBorrowingsUnderTargetedLongerTermRefinancingOperations",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "ELI.BR": {
+   "debt": [
+    "eli:LongTermBorrowingsAndNonCurrentLeaseLiabilities",
+    "eli:ShortTermBorrowingsAndCurrentLeaseLiabilities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory"
+   ]
+  },
+  "EQNR.OL": {
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:LongtermBorrowings",
+    "ifrs-full:CurrentPortionOfLongtermBorrowings",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DisclosureOfBorrowingCostsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "DNB.OL": {
+   "op": [
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxHedgesOfNetInvestmentsInForeignOperations",
+    "ifrs-full:OtherOperatingIncomeExpense",
+    "ifrs-full:RevenueAndOperatingIncome",
+    "ifrs-full:OperatingExpense",
+    "dnbbankasa:PreTaxOperatingProfitBeforeImpairment",
+    "ifrs-full:IncomeTaxExpenseContinuingOperations"
+   ],
+   "capex": [],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:DebtInstrumentsHeld",
+    "ifrs-full:DebtSecurities"
+   ]
+  },
+  "KOG.OL": {
+   "debt": [
+    "ifrs-full:LongtermBorrowings",
+    "ifrs-full:CurrentPortionOfLongtermBorrowings",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "AKRBP.OL": {
+   "debt": [
+    "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings",
+    "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings (dimension)",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "ENEL.MI": {
+   "ca": [],
+   "cl": []
+  },
+  "ENI.MI": {
+   "ca": [],
+   "cl": []
+  },
+  "G.MI": {
+   "op": [
+    "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "ifrs-full:ProfitLossFromContinuingOperations",
+    "ifrs-full:ProfitLossFromDiscontinuedOperations",
+    "ext:ProfitLossFromDiscontinuedOperationsThatMayNotBeReclassified",
+    "ifrs-full:OtherComprehensiveIncomeNetOfTaxHedgesOfNetInvestmentsInForeignOperations",
+    "ext:ProfitLossFromDiscontinuedOperationsThatMayBeReclassified"
+   ],
+   "capex": [
+    "ext:NetCashFlowsFromSalePurchaseOfTangibleAndIntangibleAssets"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ],
+   "ocf": [
+    "ifrs-full:InterestReceivedClassifiedAsOperatingActivities",
+    "ifrs-full:DividendsReceivedClassifiedAsOperatingActivities",
+    "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
+    "ifrs-full:IncomeTaxesPaidRefundClassifiedAsOperatingActivities",
+    "ext:CashFlowsFromUsedInOperatingActivities"
+   ]
+  },
+  "UCG.MI": {
+   "op": [
+    "ifrs-full:OtherOperatingIncomeExpense",
+    "ext:CostiOperativi",
+    "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "ifrs-full:ProfitLossFromContinuingOperations",
+    "ifrs-full:ProfitLossFromDiscontinuedOperations",
+    "ifrs-full:CashFlowsFromUsedInOperations"
+   ],
+   "capex": [
+    "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:DebtSecurities",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingCostsExplanatory"
+   ]
+  },
+  "MAIRE.MI": {
+   "capex": [],
+   "debt": [
+    "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings",
+    "ifrs-full:RepaymentsOfNoncurrentBorrowings",
+    "ifrs-full:ProceedsFromNoncurrentBorrowings",
+    "ifrs-full:DisclosureOfBorrowingCostsExplanatory",
+    "ifrs-full:DisclosureOfDetailedInformationAboutBorrowingsExplanatory"
+   ]
+  }
+ }
 }
