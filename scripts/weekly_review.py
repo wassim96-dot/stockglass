@@ -626,6 +626,18 @@ if COV:
                     + (f'<p class=sub>Banks, insurers and REITs without a long-term score (sector model not built): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
                     + ("<p class=sub>Scored indicators that rank alike across these stocks (rank correlation above 0.8): " + e("; ".join(f"{a} / {b} {c:+.2f}" for a, b, c in COV["correlated"])) + ".</p>" if COV.get("correlated") else ""),
                     "A full long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators; from 40% (with profitability and valuation present) it is shown as provisional.")
+# forward test (20 Dec 2026, audit P2, docs/forward-test.md): the pre-registered tests from data/forward/report.json, "not yet" until enough weeks matured
+fwd_card = ""
+try: _FT = json.load(open(os.path.join(ROOT, "data/forward/report.json")))
+except Exception: _FT = None
+if _FT:
+    _lines = []
+    for _t in _FT.get("tests", []):
+        if not _t.get("primary"): continue
+        _nm = {"lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
+        _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'rank correlation {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, Holm p {_t.get("holm_p")}), {_t["dates"]} weeks.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
+    fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) are in report.json. Price returns vs the regional index, no costs or dividends.</p>',
+                    "Each weekly run is logged with its scores; returns are added when 4, 13 and 52 weeks have passed. Pre-registered: long-term score at 52 weeks, setup score at 13 weeks, shown from 26 matured weeks. A ranking test, not a portfolio result.")
 _sec = {}
 for t in ALL:
     k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
@@ -680,7 +692,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
 <div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by sector">{sector_opts}</select><button class="bt" id="fa" type="button">Expand all</button></div>
 <div class="grid" id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
-<h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}</div>
+<h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
 <p class="ft">Long-term = 1–3 years; Timing = short-term setup, 2–12 weeks. Changes are since last week's run. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>

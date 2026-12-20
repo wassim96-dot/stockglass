@@ -7,7 +7,7 @@ weekly.credit_read = credit_read() taken from scripts/weekly_review.py (that fil
 skill_render.credit_read = credit_read() from the skill's scripts/render.py when --render is given;
 skill_score.consts = the WI, LENS, LENS_ETF, LENS_CRYPTO, TM_TIERS, TM_TIERS_ETF and SETUP_W literals of the skill's scripts/score.py
 when --score is given; skill_score.setup_score = its setup_score() (short-term setup score, 28 Nov 2026); skill_score.aurelion_check =
-its aurelion_check() (Aurelion card, 4 Dec 2026); skill_score.boll_note = its boll_note() (weekly Bollinger line, 18 Dec 2026); skill_score.gate_core = its gate_core() (coverage gate, 11 Dec 2026); skill_ltvol.lt_vol = lt_vol() of the skill's scripts/ltvol.py
+its aurelion_check() (Aurelion card, 4 Dec 2026); skill_score.boll_note = its boll_note() (weekly Bollinger line, 18 Dec 2026); skill_score.gate_core = its gate_core() (coverage gate, 11 Dec 2026); skill_score.stop_guide / fin_kind_core / lt_tier_pick / price_check (audit of 20 Dec 2026); skill_ltvol.lt_vol = lt_vol() of the skill's scripts/ltvol.py
 (Long-term volatility, 6 Dec 2026).
 """
 import ast, importlib.util, json, os, sys
@@ -60,6 +60,10 @@ def main():
         fns["skill_score.yoy_growth"] = lambda: _sm().yoy_growth
         fns["skill_score.piotroski_f"] = lambda: _sm().piotroski_f
         fns["skill_score.roic_core"] = lambda: _sm().roic_core   # ROIC, 12 Dec 2026 (audit M21)
+        fns["skill_score.stop_guide"] = lambda: _sm().stop_guide         # position size from the stop (20 Dec 2026 audit)
+        fns["skill_score.fin_kind_core"] = lambda: _sm().fin_kind_core   # bank/insurer/lender routing (20 Dec 2026 audit)
+        fns["skill_score.lt_tier_pick"] = lambda: _sm().lt_tier_pick     # top long-term label guard (20 Dec 2026 audit)
+        fns["skill_score.price_check"] = lambda: _sm().price_check       # price check next to the long-term score (20 Dec 2026 audit)
         fns["skill_ltvol.lt_vol"] = lambda: load_module(os.path.join(os.path.dirname(os.path.abspath(opt("--score"))), "ltvol.py"), "skill_ltvol").lt_vol   # Long-term volatility, 6 Dec 2026
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")
     cache, out = {}, []
