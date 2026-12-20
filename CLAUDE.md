@@ -149,6 +149,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
 | Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), price check (`priceCheck`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `price_check`, `fwd_eps`); fixtures in `auditFixtures()` |
+| 200-week average context line (`w200Core`, `W200_SC`; weight 0) | `index.html` ↔ skill `scripts/score.py` (`w200_core`); fixtures in `auditFixtures()` (synthetic + saved bars) |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must
@@ -244,6 +245,10 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   `creditZone`, = regime.py) and the direction note no longer call stress peaks or easing fear a market bottom. Skill only: dated ERP in
   historical runs, catalyst weight by evidence, decision journal (private, in the Stock Verdict History artifact, never in this repo).
   Tests: run.mjs "Audit 20 Dec 2026", check-copies audit fixtures; skill hard cases 53–62.
+- 200-week average (20 Dec 2026, same in the skill, methodology §5z): Technicals row "vs 200-week average" = price ÷ mean of the last 200
+  weekly closes (`S.wk`, one per Monday week) and the mean's 13-week change ("avg ↑x%"); Positive above a rising mean, Negative below a falling
+  one, else Mixed; colour only, weight 0 everywhere (engine v4 frozen for the forward test: scoring it needs a dated amendment in
+  docs/forward-test.md first). < 200 weekly closes → ∅. Tests: run.mjs "Audit 20 Dec 2026", check-copies w200Core; skill hard case 63.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

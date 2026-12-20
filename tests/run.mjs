@@ -897,6 +897,13 @@ section("Audit 20 Dec 2026");
   ok(/const f=fwdEps\(S\.est,L\.end,/.test(IX) && /if\(fe==null&&nd\.fpe&&nd\.fpe>0\)\{fe=nd\.fpe;/.test(IX), "forward P/E from the consensus per fiscal year first (fwdEps), Nasdaq's multiple only without estimates");
   const RJ = fs.readFileSync(P("regime.js"), "utf8"), cz = RJ.indexOf("function creditZone"), zones = RJ.slice(RJ.indexOf("function fearZone"), RJ.indexOf("\n  function ", cz + 10));
   ok(zones.length > 500 && !/bottom/i.test(zones) && !/best market phase/.test(IX), "history zones (fearZone, creditZone) and the direction note make no market-bottom claims");
+  // 200-week average (20 Dec 2026): context line in Technicals, weight 0, needs 200 weekly closes
+  let W2 = null; try { W2 = vm.runInNewContext(fn("function w200Core(") + ";w200Core", {}); } catch (x) { W2 = null; }
+  const ser = Array.from({ length: 220 }, (_, i) => 100 + 0.5 * i), w2a = W2 && W2(ser, 246), w2b = W2 && W2(ser.slice(0, 199), 246);
+  ok(w2a && Math.abs(w2a.sma - 159.75) < 1e-9 && Math.abs(w2a.dist - (246 / 159.75 - 1) * 100) < 1e-9 && Math.abs(w2a.slope - (159.75 / 153.25 - 1) * 100) < 1e-9 && w2a.reading === "Positive" && w2b === null,
+    "w200Core: average of the last 200 weekly closes, its 13-week change, Positive above a rising average; none with 199 closes");
+  ok(/w200:\[0,0\],stack:\[0,\.25\]/.test(IX) && /w200:\[0,0\],stack:\[\.5,\.5\]/.test(IX) && /w200Set\(set,t\.p\)/.test(IX) && G.w200 && /hi52:"Trend",e200:"Trend",w200:"Trend"/.test(IX),
+    "200-week average: shown in Technicals (Trend), weight 0 for stocks and funds, glossary w200");
 }
 
 section("copies of shared rules");
