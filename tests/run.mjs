@@ -274,8 +274,8 @@ section("Half-years and dates");
   ok(!/toLocale(Date|Time)?String\(undefined/.test(IX) && !/month:"short"/.test(IX) && !/toLocale(Date|Time)?String\(undefined/.test(fs.readFileSync(P("today.html"), "utf8"))
     && !/toLocaleDateString\(undefined/.test(fs.readFileSync(P("history.html"), "utf8")), "pages: no locale date formats left (every date is dd/mm/yyyy)");
   ok(/const GRP_T=\{tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"FB",div:"DF",value:"PF",mkt:"E"/.test(IX) && /function grpTime\(k\)/.test(IX)
-    && /const dp=k=>\{const t=grpTime\(k\)/.test(IX) && /\$\{grpTime\(k\)\?" · 🕒 "\+esc\(grpTime\(k\)\):""\}<\/div><\/section>/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
-    "every group score shows when it was measured (Score by group, group card footer, batch group_dates)");
+    && /,grpTime\(k\),ewl\(k\)\+dp\(k\)\)/.test(IX) && /\$\{GT\(grpTime\(k\)\)\}<span class="gs"/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
+    "every group score shows when it was measured (Score by group bar, beside the group card title, batch group_dates)");
 }
 
 // 4b7. Coverage gate (audit PR 4, 11 Dec 2026): no long-term score on too little evidence (C02); weighted indicators only.
@@ -395,7 +395,7 @@ section("ETF, cyclicals, ages, weights");
   ok(!e && fsr && !fsr.spreads.hy && fsr.spreads.ig && fsr.hidden.length === 1 && /credWhen=[^\n]*days old/.test(IX), `M23: a credit spread older than 7 days is hidden (named), readings show their age from 3 days${e ? ": " + e : ""}`);
   ok(/M\("sharpe","risk","Sharpe proxy 3y"/.test(IX) && /cr=CASH\[S\.cur\]\?\?null/.test(IX), "m05: Sharpe proxy label; no 3% default cash rate");
   ok(/const CYC_RX=/.test(IX) && /peak-cycle risk: latest earnings/.test(IX), "N11: cyclicals get the P/E on average earnings and a peak-cycle flag");
-  ok(/const EW=\{\};/.test(IX) && /br\(\(k==="ltvol"\?"Volatility":n\.split\(" "\)\[0\]\)\+ewl\(k\)/.test(IX), "m06: each group shows its effective weight after coverage");
+  ok(/const EW=\{\};/.test(IX) && /br\(k==="ltvol"\?"Volatility":n\.split\(" "\)\[0\],\(S\.groups\[k\]\|\|\{\}\)\.s,grpTime\(k\),ewl\(k\)\+dp\(k\)\)/.test(IX) && /Weight in the long-term score: \$\{Math\.round\(EW\[k\]\)\}%/.test(IX), "m06: each group shows its effective weight after coverage (in the bar's ⓘ popover since 20 Dec 2026)");
   ok(/fund total assets as Yahoo reports them/.test(IX), "M22: the fund-size line says what the figure is");
   ok(/semideviation of weekly returns below 0, over all weeks/.test(IX) && !/falling weeks only/.test(IX), "m04: downside volatility described as the semideviation over all weeks");
   ok(/stOnly=!\(LW\[k\]>0\)&&TIMING\[k\],gv=LW\[k\]>0\?G\.s:stOnly\?\(S\.tech!=null\?S\.tech:G\.sT\):null/.test(IX) && /\$\{gTxt\}<\/span>/.test(IX), "Technicals card shows the technicals score it counts in (short-term), not ∅; context-only groups say so");
@@ -842,6 +842,23 @@ section("Cboe VIX file");
 }
 
 // 7. copies of shared rules
+section("Compact rows 20 Dec 2026");
+{
+  // one line per indicator: description, weights and dates go into a hidden .gx block read by the ⓘ popover; dates beside titles (.gt)
+  const IX = fs.readFileSync(P("index.html"), "utf8"), RJ = fs.readFileSync(P("regime.js"), "utf8");
+  const i = IX.indexOf("const tsTxt="), j = IX.indexOf("\n", IX.indexOf(" GT=x=>", i));
+  const c = vm.createContext({ esc: x => String(x ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])) });
+  let e = null; try { vm.runInContext(IX.slice(i, j).replace(/^const /, "var ") + ";this.GT=GT;this.GX=GX;this.tsTxt=tsTxt", c); } catch (x) { e = x.message; }
+  const gt = !e && c.GT("FY to 31/12/2025 · balance sheet 30/09/2026"), gx = !e && c.GX("Net debt", { d: "def", w: '<span class="ts">🕒 FY 31/12/2025 (S&amp;P)</span>' });
+  ok(!e && /class="gt" data-s="31\/12\/2025"/.test(gt) && /🕒 FY 31\/12\/2025 · BS 30\/09\/2026/.test(gt) && c.GT("") === "", `GT: date beside a title, compact wording, short form for narrow cards${e ? ": " + e : ""}`);
+  ok(!e && /^<div class="gx" hidden data-t="Net debt"><p class="gd">def<\/p><p class="gw">🕒 FY 31\/12\/2025 \(S&amp;P\)<\/p><\/div>$/.test(gx), "GX: hidden popover block with the line's definition and its date (tag text unescaped once)");
+  ok(!/<p class="md">/.test(IX) && !/class="md"[^>]*>\$\{esc\(DESC/.test(IX) && /<span class="gx" hidden data-t="Long-term score">/.test(IX) && /<span class="gx" hidden data-t="Short-term setup">/.test(IX),
+    "rows carry no description line on the card; the score explanations sit in the score title's popover");
+  ok(/const gxOf = el =>/.test(RJ) && /show\(el\.dataset\.g, el\)/.test(RJ) && /const fit = \(\) =>/.test(RJ) && /\.gt\.gts::before\{content:attr\(data-s\)\}/.test(RJ),
+    "glossInit: popover merges the line's own text and date with the glossary; titles' dates shrink to one line");
+  ok(/neu:\["Neutral","var\(--neu\)"\]/.test(IX) && (IX.match(/--neu:#[0-9a-f]{6}/g) || []).length === 2, "neutral readings have their own colour (soft teal), dark and light theme");
+}
+
 section("copies of shared rules");
 {
   const i = process.argv.indexOf("--skill"), skill = i > 0 ? path.resolve(process.argv[i + 1]) : null;
