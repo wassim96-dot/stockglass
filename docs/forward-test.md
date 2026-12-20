@@ -38,4 +38,6 @@ Price returns in the listing currency, no dividends, costs, taxes or FX; the wat
 survivorship bias); delisted stocks keep their last saved bars. This is a ranking test, not a portfolio result.
 
 ## Amendments
-(none)
+- 20/12/2026, before any row of the frozen engine was logged (the log held only older engines): the forward-P/E rule of engine
+  `2026-12-20 audit v4` was completed in the same day's follow-up (forward EPS = next-12-month blend of the fiscal-year consensus, `fwdEps`).
+  The frozen engine keeps its name; its first rows will come from the next weekly run. No result existed when this was decided.
