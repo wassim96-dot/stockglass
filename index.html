@@ -253,7 +253,7 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 .searchwrap .fold-all{flex:none;height:36px;min-height:0;padding:0 14px;border-radius:12px;font-size:13px;white-space:nowrap}
 @media(max-width:768px){.searchwrap .sbox,.searchwrap .fold-all{height:44px}.searchwrap .fold-all{font-size:14px}}
 /* (20 Dec 2026) compact rows: one line per indicator, its description and date in the ⓘ popover; the date beside each title, one line */
-.gh h3{flex:0 1 auto;min-width:0}.gh .gt{flex:1 1 0;margin-left:2px}.gh .gt.sh{font-variant-numeric:tabular-nums}.gh .gs{flex:none;margin-left:auto}
+.gh h3{flex:0 1 auto;min-width:0}.gh .gt{flex:1 1 0;margin-left:2px}.gh .gt.gts{font-variant-numeric:tabular-nums}.gh .gs{flex:none;margin-left:auto}
 .fw h3.sub .gt{flex:1 1 0;margin-left:6px}.br>.bd.gt{grid-area:auto;grid-column:1/-1;grid-row:3;width:auto;white-space:nowrap}
 .m{padding:6px 4px}.m .mr i{margin-top:0}.m .mr{align-items:center}.lvk{margin:4px 4px 6px}
 </style>
@@ -1509,7 +1509,9 @@ let LCP=null;const ccLive=()=>{const cc=(MFS||MF||{}).credit_check;return LCP&&w
 const liveCredTag=L=>{const b=L&&L.spreads&&L.spreads.hy&&L.spreads.hy.base;return tsTag(LCP?"live estimate "+tClock(LCP.t):null,b?"FRED "+fdClose(b.date)+" + bond funds since":null)};
 function liveCredHTML(L){if(!L)return "";const P=t=>`<p>${t}</p>`,mu=t=>`<p class="muted">${t}</p>`,s=L.spreads,pt=v=>(v>=0?"+":"")+v.toFixed(2)+" pt",one=(k,nm,f)=>{const x=s[k];return x&&x.est?`${nm} ≈ <b>${x.value.toFixed(2)}%</b> (FRED ${x.base.value.toFixed(2)}% on ${esc(fdClose(x.base.date))}, ${pt(x.delta)} since, from ${f} vs Treasuries)`:null};
  const parts=[one("hy","high-yield","HYG"),one("ig","investment-grade","LQD")].filter(Boolean),d=s.hy&&s.hy.est?s.hy.delta:s.ig&&s.ig.est?s.ig.delta*3:0;
- return P(parts.join(" · ")+(d>=.1?RD("neg","spreads wider than at FRED's last value"):d<=-.1?RD("pos","spreads narrower than at FRED's last value"):RD("neu","little change since FRED's last value")))+mu("Estimate, not a published spread: the fund's move against Treasuries, rate effect removed, divided by its duration (HYG ≈ 3.2 years, LQD ≈ 8.3). CCC has no fund and keeps FRED's value. The reading above uses this estimate; FRED's values below are kept for comparison.")}
+ return P(parts.join(" · ")+(d>=.1?RD("neg","spreads wider than at FRED's last value"):d<=-.1?RD("pos","spreads narrower than at FRED's last value"):RD("neu","little change since FRED's last value")))}
+/* (20 Dec 2026) the method note of the live estimate sits in its ⓘ popover */
+const LC_NOTE="Estimate, not a published spread: the fund's move against Treasuries, rate effect removed, divided by its duration (HYG ≈ 3.2 years, LQD ≈ 8.3). CCC has no fund and keeps FRED's value. The reading above uses this estimate; FRED's values below are kept for comparison.";
 /* ---------- live market fear (27 Nov 2026) ----------
    The fear score is now computed LIVE: today's VIX, VIX3M, S&P 500 and HYG/IEF quotes are appended to the saved daily history
    (data/market-history.json) and run through the same rules as the nightly job (regime.js liveFear = scripts/market-fear.mjs),
@@ -1547,7 +1549,7 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  const regimeLine=M_?[[`Market trend · ${M_.n}`,`${M_.lab}: ${M_.iv>=0?"+":""}${M_.iv.toFixed(1)}% vs its 200-day average; 50-day ${M_.up?"above":"below"} the 200-day${r24}${bs}`,M_.lab==="Supportive"?"pos":M_.lab==="Hostile"?"neg":"neu",
    M_.lab==="Supportive"?"the index is in an uptrend: new positions tend to work better":M_.lab==="Hostile"?"the index is in a downtrend: breakouts fail more often and losses come faster":"index signals disagree: no tailwind or headwind (most stocks move with their market)"]]
   :fm?[["Market trend · S&P 500",`${fm.above_200d?"above":"below"} its 200-day average${r24.replace(" S&P 500","")}${bs}`,fm.above_200d?"pos":"neg",fm.above_200d?"uptrend: a supportive backdrop":"downtrend: a tougher backdrop"]]:[];
- const sec=(t,g,ts)=>`<h3 class="sub"><span${g?` data-g="${g}"`:""}>${t}</span>${GT(ts)}</h3>`,ln=([h,b,ts])=>`<div><h4>${esc(h)}</h4>${b}${ts?GX(h,{w:ts}):""}</div>`,H=[];
+ const sec=(t,g,ts)=>`<h3 class="sub"><span${g?` data-g="${g}"`:""}>${t}</span>${GT(ts)}</h3>`,ln=([h,b,ts,x])=>`<div><h4>${esc(h)}</h4>${b}${ts||x?GX(h,{x,w:ts}):""}</div>`,H=[];
  /* fear */
  if(F){H.push(sec("Fear","w_fear",fearWhen(F)));
   if(fz)H.push(ln(["Where we are (history)",zoneHTML(fz,"")]));
@@ -1560,7 +1562,7 @@ function renderRegime(){const el=$("mrp");if(!el||!window.SGRegime)return;const 
  if(cc&&cc.hidden&&!(CR&&CR.lines.length))H.push(sec("Credit","w_credit"),`<p class="src">Credit spreads hidden: the last FRED values are too old (${esc(cc.hidden.join(", "))}; limit ${SPREAD_MAX_DAYS} days).</p>`);
  if(CR&&CR.lines.length){H.push(sec("Credit","w_credit",L?liveCredTag(L):credWhen(cc,"hy")));
   if(cz)H.push(ln([L?"Where we are (history) · live estimate":"Where we are (history)",zoneHTML(cz,""),L?liveCredTag(L):credWhen(cc,"hy")]));
-  if(L)H.push(ln(["Live spread estimate",liveCredHTML(L),liveCredTag(L)]));
+  if(L)H.push(ln(["Live spread estimate",liveCredHTML(L),liveCredTag(L),`<p>${esc(LC_NOTE)}</p>`]));
   CR.lines.forEach(([h,t,kk,w])=>H.push(ln([h,P(esc(t)+RD(kk,w)),/^High-yield credit spread/.test(h)?credWhen(cc,"hy"):/^Investment-grade credit spread/.test(h)?credWhen(cc,"ig"):/^CCC/.test(h)?credWhen(cc,"ccc"):tsTag(ccClose(cc))])));
   H.push(ln(["Live · today vs the last close",`<p id="lcred">${LC?lcHTML():"Loading live quotes…"}</p>`]));
   H.push(ln(["What credit says",P(esc(CR.meaning))]))}

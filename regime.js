@@ -269,7 +269,7 @@
 #gpop h5{margin:0 26px 6px 0;font-size:17px}#gpop p{margin:6px 0}#gpop b{font-weight:650}#gpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit;opacity:.6}
 #gpop .lv{background:color-mix(in srgb,var(--warn,#c80) 10%,transparent);border-radius:8px;padding:6px 8px}#gpop .s{opacity:.7;font-size:12.5px}
 .gx{display:none!important}#gpop .gw{display:block;opacity:.8;font-size:12.5px;margin-top:8px;padding-top:6px;border-top:1px solid var(--ln,#ccd)}#gpop .cmp{font-style:normal}
-.gt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:400;color:var(--ink3,#789);letter-spacing:0;text-transform:none}.gt.sh>span{display:none}.gt.sh::before{content:attr(data-s)}`;
+.gt{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:400;color:var(--ink3,#789);letter-spacing:0;text-transform:none}.gt.gts>span{display:none}.gt.gts::before{content:attr(data-s)}`;
     document.head.appendChild(st);
     const pop = document.createElement("div"); pop.id = "gpop"; pop.hidden = true; pop.setAttribute("role", "dialog"); document.body.appendChild(pop);
     const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -285,8 +285,8 @@
       pop.hidden = false; };
     // a date next to a title stays on one line: its text shrinks down to 10 px, then the short form (data-s) replaces it
     const over = e => e.scrollWidth > e.clientWidth, shrink = e => { let f = parseFloat(getComputedStyle(e).fontSize) || 12.5; while (over(e) && f > 10) { f -= .5; e.style.fontSize = f + "px"; } };
-    const fit = () => document.querySelectorAll(".gt").forEach(e => { if (!e.offsetParent) return; e.classList.remove("sh"); e.style.fontSize = ""; shrink(e);
-      if (over(e) && e.dataset.s) { e.classList.add("sh"); e.style.fontSize = ""; shrink(e); } });
+    const fit = () => document.querySelectorAll(".gt").forEach(e => { if (!e.offsetParent) return; e.classList.remove("gts"); e.style.fontSize = ""; shrink(e);
+      if (over(e) && e.dataset.s) { e.classList.add("gts"); e.style.fontSize = ""; shrink(e); } });
     const mark = () => {
       document.querySelectorAll(".m[data-k]:not([data-g])").forEach(el => { if (G[el.dataset.k]) el.dataset.g = el.dataset.k; });
       [...document.querySelectorAll(".cws h4:not([data-g]),.fw h4:not([data-g]),.cw h3>span:first-child:not([data-g]),.cw>h3:not([data-g]),#mrp>h3:not([data-g]),#btcp>h3:not([data-g]),.gl-t:not([data-g]),.grp .gh h3:not([data-g]),.snm:not([data-g]),.br>span:first-child:not([data-g]),.tile h3:not([data-g]),.tile>b:not([data-g])")].reverse().forEach(el => { const k = el.querySelector("[data-g]") ? null : find(el.textContent); el.dataset.g = k || ""; });

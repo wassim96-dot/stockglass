@@ -854,7 +854,7 @@ section("Compact rows 20 Dec 2026");
   ok(!e && /^<div class="gx" hidden data-t="Net debt"><p class="gd">def<\/p><p class="gw">🕒 FY 31\/12\/2025 \(S&amp;P\)<\/p><\/div>$/.test(gx), "GX: hidden popover block with the line's definition and its date (tag text unescaped once)");
   ok(!/<p class="md">/.test(IX) && !/class="md"[^>]*>\$\{esc\(DESC/.test(IX) && /<span class="gx" hidden data-t="Long-term score">/.test(IX) && /<span class="gx" hidden data-t="Short-term setup">/.test(IX),
     "rows carry no description line on the card; the score explanations sit in the score title's popover");
-  ok(/const gxOf = el =>/.test(RJ) && /show\(el\.dataset\.g, el\)/.test(RJ) && /const fit = \(\) =>/.test(RJ) && /\.gt\.sh::before\{content:attr\(data-s\)\}/.test(RJ),
+  ok(/const gxOf = el =>/.test(RJ) && /show\(el\.dataset\.g, el\)/.test(RJ) && /const fit = \(\) =>/.test(RJ) && /\.gt\.gts::before\{content:attr\(data-s\)\}/.test(RJ),
     "glossInit: popover merges the line's own text and date with the glossary; titles' dates shrink to one line");
   ok(/neu:\["Neutral","var\(--neu\)"\]/.test(IX) && (IX.match(/--neu:#[0-9a-f]{6}/g) || []).length === 2, "neutral readings have their own colour (soft teal), dark and light theme");
 }
