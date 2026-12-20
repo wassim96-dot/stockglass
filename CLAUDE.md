@@ -21,11 +21,12 @@ node scripts/market-regime.mjs         # rates + inflation → data/regime.json 
 node scripts/crypto-data.mjs           # Coin Metrics / OKX / alternative.me → data/crypto.json, crypto-history.json
 node scripts/daily-minervini.mjs       # daily light Minervini check → data/daily/
 python3 scripts/weekly_review.py --out /tmp/review   # weekly review page (needs data/runs)
+python3 scripts/forward_test.py log|report           # forward test: data/forward/log.json, report.json (docs/forward-test.md)
 gh workflow run market-fear.yml --ref <branch>       # test a job on a branch (it commits data to that branch)
 ```
 Jobs (cron in UTC; GitHub starts them 6–10 hours late, so each has backups and a once-per-period guard):
 `market-fear.yml` (weekdays after the US close, then regime step), `crypto-data.yml` (daily), `daily-minervini.yml`
-(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `index-pe.yml` (3rd and 17th of each month: index valuations), `sec-statements.yml` (Tue–Sat: SEC bulk file → `data/edgar/` + `data/sec/`; also started by a "Watchlist: add"), `esef-statements.yml` (Sunday: `data/esef/`), `probe.yml` (Monday or by hand: one request per source from a runner → `data/probe.json` + run summary), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
+(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `index-pe.yml` (3rd and 17th of each month: index valuations), `sec-statements.yml` (Tue–Sat: SEC bulk file → `data/edgar/` + `data/sec/`; also started by a "Watchlist: add"), `esef-statements.yml` (Sunday: `data/esef/`), `probe.yml` (Monday or by hand: one request per source from a runner → `data/probe.json` + run summary), the weekly job also runs `forward_test.py` (log + report, offline, never blocks the save), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
 Claude Code sessions cannot delete branches or change repo settings).
 Phase alerts go through `scripts/send-alerts.sh` (5 retries; never blocks the save; a new alert closes the older open
 issue of the same kind, the title up to the first ":"; "Job failed" issues are closed by hand). A failed or timed-out job opens one
@@ -147,6 +148,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Coverage gate (`GATE`, `gateCore`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`); fixtures in `gateFixtures()` |
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
+| Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), price check (`priceCheck`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `price_check`); fixtures in `auditFixtures()` |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must
@@ -226,6 +228,17 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   Monday-based week (`wkDedupe`: Yahoo added the latest quote as a second point in 162 of 169 saved files). ESEF parser 3 lists look-alike
   concepts of empty fields of the newest filing in `data/esef/index.json` `gaps` (Airbus tags operating profit, capex and debt its own way;
   filings.xbrl.org is not reachable from Claude sessions). Tests: run.mjs "Indicator audit 18 Dec 2026", check-copies barWin/weeklyBeta.
+- Audit of 20 Dec 2026 (external review "Stock Verdict audit"; same in the skill, engine "2026-12-20 audit v4"): position size = 1.25% ÷ stop
+  distance, none above a 10% stop (`stopGuide`; the old cap showed 12% for a 20% stop = 2.4% risk); text says the size assumes the stop fills.
+  Sector routing `finKindCore`: Yahoo's sector + industry first (Nasdaq text only without them), technology/software words never route to the
+  bank/insurer or lender model ("insurance software"); same 14 financials as before on the 18 Dec batch. One earnings slot: with the trailing
+  P/E only, `peFwd` gets weight 0 (not counted missing). "Strong long-term profile" needs a full score and valuation ≥ 4/10 (`ltTierPick`),
+  else the next label with "(Held below “Strong”: …)" and batch `capped`; its explanation no longer claims a reasonable price. Price check
+  under the long-term label (`priceCheck`: reverse-DCF FCF growth vs FCF 5y, else revenue 5y/3y, ±2 points; context; batch `price_check`;
+  glossary `price_check`). Minervini full check: `notMeasured` points listed apart, never failed (batch `full_not_measured`). Skill only:
+  duplicate news count once (`event_id`, else date + title), undated historical bars dropped and said. Forward test (`scripts/forward_test.py`,
+  weekly job, `data/forward/`, review card "Forward test"): rules fixed in `docs/forward-test.md`; never edit them after results.
+  Tests: run.mjs "Audit 20 Dec 2026", check-copies audit fixtures; skill hard cases 53–59.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

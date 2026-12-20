@@ -859,6 +859,35 @@ section("Compact rows 20 Dec 2026");
   ok(/neu:\["Neutral","var\(--neu\)"\]/.test(IX) && (IX.match(/--neu:#[0-9a-f]{6}/g) || []).length === 2, "neutral readings have their own colour (soft teal), dark and light theme");
 }
 
+section("Audit 20 Dec 2026");
+{
+  // sizing, sector routing, the top-label guard, the price check, one earnings slot and unmeasured setup points (same rules in the skill, copy-checked)
+  const IX = fs.readFileSync(P("index.html"), "utf8");
+  const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
+  const fn = n => { const i = IX.indexOf(n); let d = 0; for (let k = IX.indexOf("{", i); k < IX.length; k++) { if (IX[k] === "{") d++; else if (IX[k] === "}" && !--d) return IX.slice(i, k + 1); } return ""; };
+  let A = null, e = null;
+  try { A = vm.runInNewContext(fn("function stopGuide(") + ";" + line("const FIN_RX=") + ";" + line("const LENDER_RX=").replace(/,\s*$/, "") + ";" + line("const NOT_FIN_RX=") + ";" + line("const LT_STRONG_VAL=") + ";"
+    + fn("function finKindCore(") + ";" + fn("function ltTierPick(") + ";" + fn("function priceCheck(") + ";({stopGuide,finKindCore,ltTierPick,priceCheck})", {}); } catch (x) { e = x.message; }
+  ok(A && A.stopGuide(20).size === null && A.stopGuide(20).over === true, `stopGuide: no position size above a 10% stop (was 12% for a 20% stop = 2.4% risk)${e ? ": " + e : ""}`);
+  ok(A && Math.abs(A.stopGuide(8).size - 15.625) < 1e-9 && A.stopGuide(10).size === 12.5, "stopGuide: 1.25% / stop distance inside 10% (8% → 15.6%, 10% → 12.5%)");
+  ok(A && A.finKindCore("Insurance software") === null && A.finKindCore("Banking software Technology") === null && A.finKindCore("Banks - Regional") === "fin" && A.finKindCore("Pawn shops") === "lender" && A.finKindCore("Credit Services") === null,
+    "finKindCore: software and technology texts are never banks, insurers or lenders; Visa-style Credit Services stays generic");
+  ok(/S\.secKind=finKindCore\(\(S\.yInd\|\|S\.ySec\?\[S\.yInd,S\.ySec\]:\[S\.industry,S\.sector\]\)/.test(IX), "sector routing reads Yahoo's sector and industry first, Nasdaq's text only without them");
+  const C = [7.5, 6.2, 4.5, 3, -1];
+  ok(A && A.ltTierPick(9.1, "full", 7, C)[0] === 0 && A.ltTierPick(7.5, "full", 3.5, C)[0] === 1 && A.ltTierPick(8, "provisional", 8, C)[0] === 1 && A.ltTierPick(8, "full", null, C)[1] === "no valuation score" && A.ltTierPick(6.5, "full", 1, C)[1] === null,
+    "ltTierPick: Strong long-term profile needs a full score and valuation >= 4/10, else the next label with the reason; lower tiers untouched");
+  ok(!/the price is reasonable for them/.test(IX) && /valuation does not score weak \(4\/10 or more\)/.test(IX), "the top long-term explanation no longer claims a reasonable price");
+  ok(A && A.priceCheck(8.4, 6.3, "FCF, 5 years").reading === "Negative" && A.priceCheck(4, 6, "FCF, 5 years").reading === "Positive" && A.priceCheck(5, 6, "x").reading === "Neutral" && A.priceCheck(null, 3, "x") === null,
+    "priceCheck: implied vs delivered growth, ±2 points → Negative / Positive, else Neutral; nothing without both");
+  ok(/id="pck" class="pck"/.test(IX) && /price_check:S\.pchk\|\|undefined/.test(IX) && /capped:S\.ltCap\|\|undefined/.test(IX), "price check under the long-term label; batch rows carry price_check and capped");
+  ok(/else if\(V\.pe&&V\.pe\.s==="ok"&&!\(V\.peFwd&&V\.peFwd\.s==="ok"\)\)\{WE=\{\.\.\.WE,peFwd:\[0,0\]\}/.test(IX), "one earnings slot: a trailing P/E alone leaves no empty forward slot counted as missing");
+  ok(/notMeasured:\(5-Bk\.length\)\+\(TT_ENTRY-FI\.length\)/.test(IX) && /full_not_measured:S\.tt\.full\.notMeasured/.test(IX), "Minervini full check lists points not measured apart (never failed); batch full_not_measured");
+  const G = JSON.parse(fs.readFileSync(P("data/glossary.json"), "utf8"));
+  ok(G.price_check && G.price_check.n === "Price check", "glossary: price_check entry (tap-to-explain)");
+  const DM = fs.readFileSync(P("scripts/daily-minervini.mjs"), "utf8");
+  ok(/max_position_pct: T\.stop\.size == null \? null : Math\.round\(T\.stop\.size\)/.test(DM), "daily Minervini: no position size above a 10% stop");
+}
+
 section("copies of shared rules");
 {
   const i = process.argv.indexOf("--skill"), skill = i > 0 ? path.resolve(process.argv[i + 1]) : null;

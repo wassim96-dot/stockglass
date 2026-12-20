@@ -1,0 +1,170 @@
+{
+ "protocol": "docs/forward-test.md",
+ "frozen_engine": "2026-12-20 audit v4",
+ "min_dates": 26,
+ "made": "2026-12-20",
+ "tests": [
+  {
+   "signal": "lt",
+   "horizon_weeks": 4,
+   "cohort": "2026-12-20 audit v4",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "lt",
+   "horizon_weeks": 13,
+   "cohort": "2026-12-20 audit v4",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "lt",
+   "horizon_weeks": 52,
+   "cohort": "2026-12-20 audit v4",
+   "primary": true,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "setup",
+   "horizon_weeks": 4,
+   "cohort": "2026-12-20 audit v4",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "setup",
+   "horizon_weeks": 13,
+   "cohort": "2026-12-20 audit v4",
+   "primary": true,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "setup",
+   "horizon_weeks": 52,
+   "cohort": "2026-12-20 audit v4",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "trend",
+   "horizon_weeks": 4,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 1,
+   "pairs": 42,
+   "status": "not yet: 1/26 matured run dates"
+  },
+  {
+   "signal": "trend",
+   "horizon_weeks": 13,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "trend",
+   "horizon_weeks": 52,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "mom",
+   "horizon_weeks": 4,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 1,
+   "pairs": 42,
+   "status": "not yet: 1/26 matured run dates"
+  },
+  {
+   "signal": "mom",
+   "horizon_weeks": 13,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "mom",
+   "horizon_weeks": 52,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "ey",
+   "horizon_weeks": 4,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 1,
+   "pairs": 35,
+   "status": "not yet: 1/26 matured run dates"
+  },
+  {
+   "signal": "ey",
+   "horizon_weeks": 13,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "ey",
+   "horizon_weeks": 52,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "gpa",
+   "horizon_weeks": 4,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 1,
+   "pairs": 40,
+   "status": "not yet: 1/26 matured run dates"
+  },
+  {
+   "signal": "gpa",
+   "horizon_weeks": 13,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  },
+  {
+   "signal": "gpa",
+   "horizon_weeks": 52,
+   "cohort": "all engines (signal does not depend on the engine)",
+   "primary": false,
+   "dates": 0,
+   "pairs": 0,
+   "status": "not yet: 0/26 matured run dates"
+  }
+ ]
+}

@@ -11,6 +11,7 @@
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 //   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
 //   roicCore in index.html = skill score.py roic_core (audit M21, 12 Dec 2026).
+//   stopGuide / finKindCore / ltTierPick / priceCheck in index.html = skill score.py stop_guide / fin_kind_core / lt_tier_pick / price_check (audit of 20 Dec 2026).
 //   spanCagr / yoyGrowth / piotroskiF in index.html = skill score.py span_cagr / yoy_growth / piotroski_f (audit M07/M13, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
@@ -160,6 +161,20 @@ export function piotroskiFixtures() {
 }
 
 // ROIC (audit M21): positive / zero / negative invested capital, operating-capital fallback, missing tax rate or parts
+// audit of 20 Dec 2026: stop distances on both sides of 10% (sizing), sector texts (tech words beat bank/insurer/lender words),
+// long-term label guard (score, gate level, valuation group, cuts), price check (implied vs delivered on both sides of ±2 points)
+export function auditFixtures() {
+  const stops = [null, 0, 0.05, 0.1, 3.3, 7.5, 9.99, 10, 10.01, 14.2, 20, 55];
+  const texts = ["", "Banks - Regional Financial Services", "Insurance - Life", "Insurance Brokers", "Capital Markets", "Credit Services Financial Services",
+    "Software - Application insurance", "Insurance software", "Banking software Technology", "Pawn shops", "specialty lender", "Consumer Finance",
+    "Information Technology Services", "Semiconductors", "Major Banks Finance", "EDP Services banks", "Mortgage Finance", "Asset Management", null];
+  const cuts = [7.5, 6.2, 4.5, 3, -1];
+  const tiers = [];
+  for (const sc of [null, 9.1, 7.5, 7.49, 6.2, 2.1]) for (const lv of ["full", "provisional"]) for (const v of [null, 2.3, 3.96, 4, 7.2]) tiers.push([sc, lv, v, cuts]);
+  const pc = [[null, 5, "x"], [5, null, "x"], [4.1, 6.3, "FCF, 5 years"], [4, 6, "FCF, 5 years"], [8.4, 6.3, "revenue, 5 years"], [8.3, 6.3, "revenue, 3 years"], [-1.2, 3.4, "FCF, 5 years"], [3, 3, "FCF, 5 years"], [0, -2.5, "revenue, 5 years"]];
+  return { stops, texts, tiers, pc };
+}
+
 export function roicFixtures() {
   const out = [];
   for (const op of [200, -50, 0, null]) for (const tr of [.2, 0, null]) for (const [debt, eq, cash] of [[500, 800, 300], [10, -100, 50], [0, 0, 0], [null, 800, 300], [100, 50, 400]])
@@ -348,6 +363,18 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const RCf = vm.runInNewContext(extract(html, "function roicCore(") + ";roicCore", {});
     const rc = roicFixtures().map((x, i) => [`roicCore #${i}`, RCf(...x), { fn: "skill_score.roic_core", args: x }]);
     compare("index.html roicCore ↔ skill score.py roic_core", rc, python(rc.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // audit of 20 Dec 2026: stopGuide / finKindCore / ltTierPick / priceCheck in index.html = skill stop_guide / fin_kind_core / lt_tier_pick / price_check
+    {
+      const line = k => html.slice(html.indexOf(k), html.indexOf("\n", html.indexOf(k)));
+      const AX = vm.runInNewContext(extract(html, "function stopGuide(") + ";" + line("const FIN_RX=") + ";" + line("const LENDER_RX=").replace(/,\s*$/, "") + ";" + line("const NOT_FIN_RX=") + ";" + line("const LT_STRONG_VAL=")
+        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function priceCheck(") + ";({stopGuide,finKindCore,ltTierPick,priceCheck})", {});
+      const F = auditFixtures(), ac = [];
+      F.stops.forEach((x, i) => ac.push([`stopGuide #${i}`, AX.stopGuide(x), { fn: "skill_score.stop_guide", args: [x] }]));
+      F.texts.forEach((x, i) => ac.push([`finKindCore #${i}`, AX.finKindCore(x), { fn: "skill_score.fin_kind_core", args: [x] }]));
+      F.tiers.forEach((x, i) => ac.push([`ltTierPick #${i}`, AX.ltTierPick(...x), { fn: "skill_score.lt_tier_pick", args: x }]));
+      F.pc.forEach((x, i) => ac.push([`priceCheck #${i}`, AX.priceCheck(...x), { fn: "skill_score.price_check", args: x }]));
+      compare("index.html stopGuide / finKindCore / ltTierPick / priceCheck ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    }
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
     const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);

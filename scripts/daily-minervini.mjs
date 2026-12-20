@@ -133,7 +133,7 @@ for (const sym of tickers) {
     icon: T.verdict[0].slice(0, 2).trim(), verdict: T.verdict[0].replace(/^\S+\s/, ""), passed: T.passed, total: T.total, met: T.met,
     falling_200: T.fall, missing: T.missing, rs_w: r1(T.rsW), stress: T.why,
     full: T.full ? { passed: T.full.passed, total: T.full.total, entry: T.full.entry.map(([n, ok]) => [n, ok]), entry_missing: T.full.entryMissing, read: T.full.read } : null,
-    stop: T.stop ? { pct: r1(T.stop.pct), over_10: T.stop.over, max_position_pct: Math.round(T.stop.size) } : null,
+    stop: T.stop ? { pct: r1(T.stop.pct), over_10: T.stop.over, max_position_pct: T.stop.size == null ? null : Math.round(T.stop.size) } : null,
     rules: T.rules.map(([txt, ok]) => [txt, ok]),
     ctx: { rs_line_high: T.X.rsHigh ?? null, rs_line_leads: T.X.rsLead ?? null, ext_atr: r1(T.X.ext), ext_pct: r1(T.X.extPct), max_1d: r1(T.X.max1d),
       up_vol: T.X.upVol != null ? Math.round(T.X.upVol * 100) / 100 : null, up_day: T.X.upDay ?? null, vol_dry: T.X.dry != null ? Math.round(T.X.dry * 100) / 100 : null,

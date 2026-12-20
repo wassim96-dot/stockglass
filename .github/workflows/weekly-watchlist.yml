@@ -82,13 +82,19 @@ jobs:
           RUN_DAY: ${{ steps.guard.outputs.day }}
         run: node scripts/run-watchlist.mjs
 
+      - name: Forward test log (offline, saved files only)
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 5
+        # 20 Dec 2026 (audit P2, docs/forward-test.md): one row per equity and run, returns filled once they mature; never blocks the save
+        run: python3 scripts/forward_test.py log && python3 scripts/forward_test.py report || echo "forward test log failed, continuing"
+
       - name: Commit results
         if: steps.guard.outputs.go == 'true'
         run: |
           git config user.name "stockglass-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # only this job's files: market and crypto data are committed by their own jobs (avoids rebase conflicts on them)
-          git add data/runs data/latest.json data/bars data/analyst
+          git add data/runs data/latest.json data/bars data/analyst data/forward
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           D="${{ steps.guard.outputs.day }}"; [ -n "$D" ] || D=$(TZ=Europe/Paris date +%F)
           git commit -m "Weekly watchlist run $D"
