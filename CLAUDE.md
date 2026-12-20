@@ -148,7 +148,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Coverage gate (`GATE`, `gateCore`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`); fixtures in `gateFixtures()` |
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
-| Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), price check (`priceCheck`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `price_check`); fixtures in `auditFixtures()` |
+| Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), price check (`priceCheck`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `price_check`, `fwd_eps`); fixtures in `auditFixtures()` |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must
@@ -238,7 +238,12 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   glossary `price_check`). Minervini full check: `notMeasured` points listed apart, never failed (batch `full_not_measured`). Skill only:
   duplicate news count once (`event_id`, else date + title), undated historical bars dropped and said. Forward test (`scripts/forward_test.py`,
   weekly job, `data/forward/`, review card "Forward test"): rules fixed in `docs/forward-test.md`; never edit them after results.
-  Tests: run.mjs "Audit 20 Dec 2026", check-copies audit fixtures; skill hard cases 53–59.
+  Same day, follow-up: forward P/E = price ÷ `fwdEps` (next-12-month blend of the fiscal-year consensus in `S.est`: FY1 weighted by the share
+  of it still ahead, FY1 alone only when at least half is ahead, else none), Nasdaq's ready ForwardPE1Yr only without estimates (before,
+  "the first fiscal year after the latest reported" was used, i.e. a year almost over in December); history-zone texts (`fearZone`,
+  `creditZone`, = regime.py) and the direction note no longer call stress peaks or easing fear a market bottom. Skill only: dated ERP in
+  historical runs, catalyst weight by evidence, decision journal (private, in the Stock Verdict History artifact, never in this repo).
+  Tests: run.mjs "Audit 20 Dec 2026", check-copies audit fixtures; skill hard cases 53–62.
 - Oct 2025 CPI was never collected: year-on-year values can be `null`; code must show "not published", not 0.
 - History rows store the dividend-adjusted HYG/IEF ratio; live code uses the raw price ratio (fine for today's row).
 - Jobs commit `data/*`: before a PR, merge `origin/main` into the branch to avoid data conflicts. Each job commits only

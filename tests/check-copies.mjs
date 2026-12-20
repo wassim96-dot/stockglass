@@ -11,7 +11,7 @@
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 //   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
 //   roicCore in index.html = skill score.py roic_core (audit M21, 12 Dec 2026).
-//   stopGuide / finKindCore / ltTierPick / priceCheck in index.html = skill score.py stop_guide / fin_kind_core / lt_tier_pick / price_check (audit of 20 Dec 2026).
+//   stopGuide / finKindCore / ltTierPick / priceCheck / fwdEps in index.html = skill score.py stop_guide / fin_kind_core / lt_tier_pick / price_check / fwd_eps (audit of 20 Dec 2026).
 //   spanCagr / yoyGrowth / piotroskiF in index.html = skill score.py span_cagr / yoy_growth / piotroski_f (audit M07/M13, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
@@ -172,7 +172,13 @@ export function auditFixtures() {
   const tiers = [];
   for (const sc of [null, 9.1, 7.5, 7.49, 6.2, 2.1]) for (const lv of ["full", "provisional"]) for (const v of [null, 2.3, 3.96, 4, 7.2]) tiers.push([sc, lv, v, cuts]);
   const pc = [[null, 5, "x"], [5, null, "x"], [4.1, 6.3, "FCF, 5 years"], [4, 6, "FCF, 5 years"], [8.4, 6.3, "revenue, 5 years"], [8.3, 6.3, "revenue, 3 years"], [-1.2, 3.4, "FCF, 5 years"], [3, 3, "FCF, 5 years"], [0, -2.5, "revenue, 5 years"]];
-  return { stops, texts, tiers, pc };
+  // forward EPS (fwdEps): Dec and Sep year ends, dates early / mid / late in the fiscal year, one or two years ahead, a loss year, Feb year end
+  const E = (...a) => a.map(([y, eps]) => ({ y, eps }));
+  const fe = [];
+  for (const [est, le] of [[E([2026, 5], [2027, 6], [2028, 7]), "2025-12-31"], [E([2026, 5]), "2025-12-31"], [E([2027, 7.2], [2028, 8.1]), "2026-09-26"], [E([2027, 7.2]), "2026-09-26"],
+    [E([2026, -1.5], [2027, 2.25]), "2025-12-31"], [E([2026, 3.3], [2027, 3.9]), "2025-02-28"], [E([2025, 4], [2026, 4.4]), "2025-12-31"], [[], "2025-12-31"], [E([2026, 5]), "bad"]])
+    for (const d of ["2026-01-05", "2026-06-30", "2026-07-03", "2026-12-20", "2027-01-15"]) fe.push([est, le, d]);
+  return { stops, texts, tiers, pc, fe };
 }
 
 export function roicFixtures() {
@@ -367,13 +373,14 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     {
       const line = k => html.slice(html.indexOf(k), html.indexOf("\n", html.indexOf(k)));
       const AX = vm.runInNewContext(extract(html, "function stopGuide(") + ";" + line("const FIN_RX=") + ";" + line("const LENDER_RX=").replace(/,\s*$/, "") + ";" + line("const NOT_FIN_RX=") + ";" + line("const LT_STRONG_VAL=")
-        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function priceCheck(") + ";({stopGuide,finKindCore,ltTierPick,priceCheck})", {});
+        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function priceCheck(") + ";" + extract(html, "function fwdEps(") + ";({stopGuide,finKindCore,ltTierPick,priceCheck,fwdEps})", {});
       const F = auditFixtures(), ac = [];
       F.stops.forEach((x, i) => ac.push([`stopGuide #${i}`, AX.stopGuide(x), { fn: "skill_score.stop_guide", args: [x] }]));
       F.texts.forEach((x, i) => ac.push([`finKindCore #${i}`, AX.finKindCore(x), { fn: "skill_score.fin_kind_core", args: [x] }]));
       F.tiers.forEach((x, i) => ac.push([`ltTierPick #${i}`, AX.ltTierPick(...x), { fn: "skill_score.lt_tier_pick", args: x }]));
       F.pc.forEach((x, i) => ac.push([`priceCheck #${i}`, AX.priceCheck(...x), { fn: "skill_score.price_check", args: x }]));
-      compare("index.html stopGuide / finKindCore / ltTierPick / priceCheck ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
+      F.fe.forEach((x, i) => ac.push([`fwdEps #${i}`, AX.fwdEps(...x), { fn: "skill_score.fwd_eps", args: x }]));
+      compare("index.html stopGuide / finKindCore / ltTierPick / priceCheck / fwdEps ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
     }
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});

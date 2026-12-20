@@ -4,7 +4,7 @@
    readings are shown for comparison.
    - liveFear(hist, live): fear phase and score for a live row appended to data/market-history.json
    - fearAt(hist, i): score of a saved row (for "vs last close" and "vs a week ago")
-   - fearZone(F), creditZone(cc): plain, colour-coded readings vs history (near a bottom, bull run, bearish risk); not forecasts
+   - fearZone(F), creditZone(cc): plain, colour-coded readings vs history (stress, easing, bull run, bearish risk); not forecasts, never a call on a market low
    - creditLive(cc, live): today's high-yield and investment-grade spreads estimated from FRED's last value and the bond funds' move
    - ratesRead(rg), inflationRead(rg): Market Regime panel lines from data/regime.json
    - btcCycle(asset, funding, fng): BTC Cycle panel (unscored), from data/crypto-history.json (Coin Metrics Community)
@@ -69,11 +69,11 @@
     if (!F) return null;
     const v = F.vix, p = F.vix_pct, up = F.market && F.market.above_200d, bear = F.market && F.market.bear_state;
     let z;
-    if (F.phase === "early") z = ["Bearish phase starting", C.bad, "Fear has just begun. In past stress episodes the first days were not the bottom: the deepest follow-on drops came from here."];
-    else if (F.phase === "peak" && v >= 40) z = ["Panic zone: near a bottom, not confirmed", C.warn, "VIX closes above 40 came near the 2008–09, 2010, 2011, 2020 and 2025 lows, but in late 2008 prices still fell much further after the first one."];
-    else if (F.phase === "peak") z = ["Stress peak: possible bottom area", C.warn, "Past bottoms formed around such stress peaks, often after a retest of the low. No confirmation yet."];
-    else if (F.phase === "fading") z = ["Bottoming process confirmed", C.good, "Fear is fading with credit stable and no new low: historically how recoveries started (2009, 2016, 2020, 2022–23). Not a guarantee."];
-    else if (F.phase === "fading_unconfirmed") z = ["Possible bottom forming, not confirmed", C.warn, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."];
+    if (F.phase === "early") z = ["Bearish phase starting", C.bad, "Fear has just begun. In past stress episodes the deepest follow-on drops came after the first days of fear."];
+    else if (F.phase === "peak" && v >= 40) z = ["Panic zone: extreme fear", C.warn, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."];
+    else if (F.phase === "peak") z = ["Stress peak", C.warn, "Fear is at a stress level. After past peaks markets often retested their lows; nothing here says the decline is over."];
+    else if (F.phase === "fading") z = ["Fear fading, credit stable", C.good, "Fear is fading with credit stable and no new low, as in the 2009, 2016, 2020 and 2022–23 recoveries; in other episodes the easing did not last. Easing fear does not show that the decline is over."];
+    else if (F.phase === "fading_unconfirmed") z = ["Fear easing, credit not confirming", C.warn, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."];
     else if (F.phase === "after") z = ["Recovery stage after stress", C.ink, "Stress ended within the last month; returns right after have been below average."];
     else if (up && p != null && p <= 10) z = ["Late bull: complacency", C.warn, "Very low VIX with the market in an uptrend. Sharp corrections have started from such calm (January 2018, July 2024)."];
     else if (up && !bear) z = ["Bull-market conditions", C.good, "Calm volatility with the S&P 500 above its 200-day average: the usual backdrop of bull runs."];
@@ -86,11 +86,11 @@
     const lv = H.value, c4 = H.chg_4w, c1 = H.chg_1w, wid = (isN(c4) && c4 >= 0.4) || (isN(c1) && c1 >= 0.2), nar = isN(c4) && c4 <= -0.4;
     let z;
     if (wid && lv < 4.5) z = ["Bearish risk: stress building from tight levels", C.bad, `The high-yield spread (${lv.toFixed(2)}%) is widening from a tight level. In 2007, 2015 and early 2022 this came before or with stock declines.`];
-    else if (wid) z = ["Credit stress, still widening", C.bad, `The high-yield spread (${lv.toFixed(2)}%) is high and still rising. In 2008, 2011, 2015–16 and 2020 stocks bottomed only once spreads stopped widening.`];
-    else if (nar && lv >= 5) z = ["Spreads turning down from stress: near a bottom", C.good, `The high-yield spread (${lv.toFixed(2)}%) is falling from a stress level. Stock-market bottoms came within about three months of the spread peak in 2009, 2016, 2020 and 2022.`];
+    else if (wid) z = ["Credit stress, still widening", C.bad, `The high-yield spread (${lv.toFixed(2)}%) is high and still rising. In 2008, 2011, 2015–16 and 2020 stock declines continued while spreads were still widening.`];
+    else if (nar && lv >= 5) z = ["Spreads turning down from stress", C.good, `The high-yield spread (${lv.toFixed(2)}%) is falling from a stress level, as it did around the 2009, 2016, 2020 and 2022 market lows; a falling spread can turn up again and does not mark a low by itself.`];
     else if (nar) z = ["Credit easing", C.good, "Spreads are narrowing: lenders are calmer, consistent with a healthy or recovering market."];
     else if (lv < 3) z = ["Late cycle: very tight spreads", C.warn, `At ${lv.toFixed(2)}% lenders ask little extra yield: complacency with little cushion (as in 2007, 2021 and late 2024).`];
-    else if (lv >= 6) z = ["High but stable spreads", C.warn, "Stress has paused. A turn lower would be the classic confirmation of a bottom."];
+    else if (lv >= 6) z = ["High but stable spreads", C.warn, "Stress has paused; spreads have not started to fall."];
     else z = ["Normal credit conditions", C.ink, "Spreads near normal levels (long-run average about 5%): no stress signal."];
     const Q = sp.ccc;
     if (Q && isN(Q.chg_4w) && isN(c4) && Q.chg_4w >= 1 && Q.chg_4w > 2 * c4) z[2] += ` The riskiest bonds (CCC, ${Q.value.toFixed(2)}%) widen fastest (+${Q.chg_4w.toFixed(2)} pt in 4 weeks): stress is concentrated in weak borrowers.`;
