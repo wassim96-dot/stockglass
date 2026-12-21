@@ -1,0 +1,180 @@
+{
+ "date": "2026-12-21",
+ "run_at": "2026-12-21T01:28:44.296Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "CF",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "CF Industries Holdings, Inc.",
+   "status": "scored",
+   "lt": 7.8,
+   "st": 6,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $15.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SMCI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Super Micro Computer, Inc.",
+   "status": "scored",
+   "lt": 5.1,
+   "st": 2.3,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "No setup",
+   "aurelion": {
+    "na": "market cap about $17.2 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SMG",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "The Scotts Miracle-Gro Company",
+   "status": "scored",
+   "lt": 6,
+   "st": 3.2,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MDLZ",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Staples",
+   "name": "Mondelez International, Inc.",
+   "status": "scored",
+   "lt": 5.2,
+   "st": 6.8,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $79.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SOLV",
+   "region": "us",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Solventum Corporation",
+   "status": "scored",
+   "lt": 6.1,
+   "st": 7.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $15.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "BAS.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "BASF SE",
+   "status": "scored",
+   "lt": 5.4,
+   "st": 5.7,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $46.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ASM.AS",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "ASM International NV",
+   "status": "scored",
+   "lt": 6.5,
+   "st": 3.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $34.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "GBLB.BR",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Groupe Bruxelles Lambert SA",
+   "status": "timing only",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "VOD.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Vodafone Group Public Limited Company",
+   "status": "scored",
+   "lt": 6.1,
+   "st": 6.6,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $36.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SDZ.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Sandoz Group AG",
+   "status": "scored",
+   "lt": 5.7,
+   "st": 8.4,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $40.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
