@@ -1,0 +1,188 @@
+{
+ "date": "2026-12-22",
+ "run_at": "2026-12-21T23:55:34.664Z",
+ "threshold": 7.5,
+ "results": [
+  {
+   "sym": "GEN",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Gen Digital Inc.",
+   "status": "scored",
+   "lt": 7.1,
+   "st": 6.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $19.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CTVA",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Staples",
+   "name": "Corteva, Inc.",
+   "status": "scored",
+   "lt": 7.2,
+   "st": 2.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "No setup",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s1"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CCK",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Crown Holdings, Inc.",
+   "status": "scored",
+   "lt": 6.8,
+   "st": 6.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "met": 6,
+    "total": 7,
+    "stage": "s3"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MKSI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "MKS Inc.",
+   "status": "scored",
+   "lt": 5.5,
+   "st": 3,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "INCY",
+   "region": "us",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Incyte Corporation",
+   "status": "scored",
+   "lt": 8.2,
+   "st": 6.5,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $23.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HLN.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Haleon plc",
+   "status": "scored",
+   "lt": 6.4,
+   "st": 4.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $40.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FRES.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Fresnillo plc",
+   "status": "scored",
+   "lt": 7.9,
+   "st": 2.5,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "No setup",
+   "aurelion": {
+    "na": "market cap about $21.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "PST.MI",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Poste Italiane S.p.A.",
+   "status": "scored",
+   "lt": 5.9,
+   "st": 6.4,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $39.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "UHR.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "The Swatch Group AG",
+   "status": "scored",
+   "lt": 5.4,
+   "st": 7.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "AAF.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Airtel Africa Plc",
+   "status": "scored",
+   "lt": 6.9,
+   "st": 3.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
