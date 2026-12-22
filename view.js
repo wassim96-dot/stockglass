@@ -1,6 +1,6 @@
-/* StockGlass page view, design A "Night ledger" (22 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
+/* StockGlass page view, "Calendar tiles" (22 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
    by the stock-verdict skill (assets/view.js + view.css, inlined in its page). The caller gives data, this file makes the cards:
-     SGView.identity(x)        name, price, five changes, one-year bar, 200-week average
+     SGView.identity(x)        name, price, price line with five periods, one-year range, 200-week average
      SGView.decision(d, o)     decision file (decide() of decision.js / decision.py) with its folds
      SGView.nextReport(x)      next results date and what analysts expect
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
@@ -84,21 +84,34 @@
   }
 
   /* ---------- identity band ---------- */
+  const DAYS = { "1D": 1, "1W": 7, "1M": 30, "6M": 182, "1Y": 365 }, LONG = { "1D": "Last day", "1W": "Last week", "1M": "Last month", "6M": "Last 6 months", "1Y": "Last year" };
+  /* path of one period in a 358 × 88 box, x by date; null when the history does not start close to the period's first day, or when it does not
+     agree with the change shown (more than 5 points apart). L: [[ms, close], …] oldest first; the last point is the price now */
+  function wave(L, now, days, chg) {
+    if (!days || L.length < 2) return null; const end = L[L.length - 1][0], to = end - days * 864e5; let i = -1; L.forEach((p, j) => { if (p[0] <= to) i = j; });
+    if (i < 0 || to - L[i][0] > (days < 10 ? 5 : 12) * 864e5) return null; let v = L.slice(i).map(p => [p[0], p[1]]); if (isN(now)) v[v.length - 1][1] = now;
+    if (isN(chg) && Math.abs((v[v.length - 1][1] / v[0][1] - 1) * 100 - chg) > 5) return null;
+    const st = Math.max(1, Math.ceil(v.length / 130)), t0 = v[0][0]; v = v.filter((_, j) => j === 0 || (v.length - 1 - j) % st === 0); const c = v.map(p => p[1]), lo = Math.min(...c), hi = Math.max(...c);
+    return "M" + v.map(([t, y]) => `${((t - t0) / (end - t0) * 358).toFixed(1)} ${(8 + 62 * (1 - (hi > lo ? (y - lo) / (hi - lo) : .5))).toFixed(1)}`).join(" L");
+  }
   function identity(x) {
     const c = x.cur, tone = v => !isN(v) ? "n" : Math.abs(v) < .5 ? "a" : v > 0 ? "s" : "w";
-    const pf = (x.perf || []).map(([n, v]) => `<div class="t${tone(v)}">${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b></div>`).join("");
+    const tw = (n, v) => `${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b>`, P = x.perf || [], L = (x.line || []).filter(p => isN(p[0]) && isN(p[1])), wv = new Map(P.map(([n, v]) => [n, wave(L, x.price, DAYS[n], v)]));
+    /* the price line of each period; {p:1Y} and {h:1Y} are filled in when the card is drawn (the period last tapped, else the longest one with a line) */
+    const pf = !P.length ? "" : ![...wv.values()].some(Boolean) ? `<div class="v-pf">${P.map(([n, v]) => `<div>${tw(n, v)}</div>`).join("")}</div>`
+      : `<div class="v-ch" data-long="${esc(P.map(p => p[0]).filter(n => wv.get(n)).pop())}">${P.map(([n, v]) => { const w = wv.get(n); return `<div class="c${tone(v)}" {h:${n}}><div class="h"><span>${LONG[n] || esc(n)}</span><b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b></div>${w ? `<svg viewBox="0 0 358 88" preserveAspectRatio="none" role="img" aria-label="Price line, ${(LONG[n] || n).toLowerCase()}"><path class="f" d="${w} L358 88 L0 88 Z"/><path class="k" d="${w}"/></svg>` : `<div class="e">No price line for this period</div>`}</div>`; }).join("")}<div class="v-pf">${P.map(([n, v]) => `<button data-p="${esc(n)}" aria-pressed="{p:${n}}">${tw(n, v)}</button>`).join("")}</div></div>`;
     let bars = "";
     if (isN(x.lo) && isN(x.hi) && x.hi > x.lo && isN(x.price)) {
       const p = Math.min(100, Math.max(0, (x.price - x.lo) / (x.hi - x.lo) * 100)).toFixed(1);
-      bars += `<div class="v-bar"><div class="l"><span>1-year low ${price(x.lo, c)}</span><span>high ${price(x.hi, c)}</span></div><div class="t" role="img" aria-label="The price is ${Math.round(p)}% of the way from its one-year low to its one-year high"><i class="b${p >= 60 ? "s" : p >= 30 ? "a" : "w"}" style="left:0;width:${p}%"></i><u style="left:${p}%"></u></div></div>`;
+      bars += `<div class="v-bar"><div>1-year low and high</div><div class="l"><b>${price(x.lo, c)}</b><b>${price(x.hi, c)}</b></div><div class="t" role="img" aria-label="The price is ${Math.round(p)}% of the way from its one-year low to its one-year high"><i class="b${p >= 60 ? "s" : p >= 30 ? "a" : "w"}" style="left:0;width:${p}%"></i><u style="left:${p}%"></u></div><div class="f">${Math.round(p)}% of the way up</div></div>`;
     }
     const w = x.w200;
     if (w && isN(w.dist)) {
       /* the average sits in the middle of the bar; each half covers 60%, so a longer distance stops at the edge */
       const s = Math.max(-1, Math.min(1, w.dist / 60)) * 50, k = w.dist > 0 && w.slope > 0 ? "s" : w.dist < 0 && (w.slope == null || w.slope < 0) ? "w" : w.slope == null && w.dist > 0 ? "s" : "a";
-      bars += `<div class="v-bar"><div class="l"><span>200-week average ${price(w.sma, c)}</span><b class="c${k}">${sgn(w.dist)}%</b></div><div class="t" role="img" aria-label="The price is ${num(Math.abs(w.dist))}% ${w.dist >= 0 ? "above" : "below"} its 200-week average"><i class="b${k}" style="left:${Math.min(50, 50 + s).toFixed(1)}%;width:${Math.abs(s).toFixed(1)}%"></i><em style="left:50%"></em><u style="left:${(50 + s).toFixed(1)}%"></u></div><div class="f"><span>Price is ${w.dist >= 0 ? "above" : "below"} it${isN(w.slope) ? `. Average ${w.slope >= 0 ? "up" : "down"} ${num(Math.abs(w.slope))}% in 13 weeks` : ""}</span></div></div>`;
-    } else if (x.w200none) bars += `<div class="v-bar"><div class="l"><span>200-week average</span><span>${esc(x.w200none)}</span></div></div>`;
-    return `<div class="v-l1"><div class="v-nm"><div><h1>${esc(x.name)}</h1><small>${esc(x.sub || "")}</small></div><div><div class="px">${isN(x.price) ? money(x.price, c) : "∅"}</div><small>${esc(x.when || "")}</small></div></div>${x.chips ? `<div class="v-chips">${x.chips}</div>` : ""}</div>${pf ? `<div class="v-pf">${pf}</div>` : ""}<div class="v-l2">${bars}</div>`;
+      bars += `<div class="v-bar"><div>200-week average</div><div class="l"><b>${price(w.sma, c)}</b><b class="c${k}">${sgn(w.dist)}%</b></div><div class="t" role="img" aria-label="The price is ${num(Math.abs(w.dist))}% ${w.dist >= 0 ? "above" : "below"} its 200-week average"><i class="b${k}" style="left:${Math.min(50, 50 + s).toFixed(1)}%;width:${Math.abs(s).toFixed(1)}%"></i><em></em><u style="left:${(50 + s).toFixed(1)}%"></u></div><div class="f">${isN(w.slope) ? `${w.slope >= 0 ? "Up" : "Down"} ${num(Math.abs(w.slope))}% in 13 weeks` : `Price is ${w.dist >= 0 ? "above" : "below"} it`}</div></div>`;
+    } else if (x.w200none) bars += `<div class="v-bar"><div>200-week average</div><div class="f">${esc(x.w200none)}</div></div>`;
+    return `<div class="v-l1"><div class="v-nm"><div><h1>${esc(x.name)}</h1><small>${esc(x.sub || "")}</small></div><div><div class="px">${isN(x.price) ? money(x.price, c) : "∅"}</div><small>${esc(x.when || "")}</small></div></div>${x.chips ? `<div class="v-chips">${x.chips}</div>` : ""}</div>${pf}${bars ? `<div class="v-l2">${bars}</div>` : ""}`;
   }
 
   /* ---------- decision file ---------- */
@@ -141,15 +154,15 @@
     if (P && !use) folds.push({ id: "calc", n: "Price calculation", s: "Not used", c: "n", t: "Shown only for information", rows: [row("Range", `For ${pct(T.req_low, 0, 0)} to ${pct(T.req_high, 0, 0)} a year`, `${price(P.low, c)} – ${price(P.high, c)}`, "n", pd, "dec_range"), row("Base case return", "A year over 5 years", pct(P.expected, 1), "n", pd, "dec_scen")] });
     const nt = [...(d.gaps || []).map(x => "Gap: " + x), ...(d.notes || []), ...(o.notes || [])];
     if (nt.length) folds.push({ id: "notes", n: "Gaps and notes", s: String(nt.length), c: "n", t: "Where the figures come from", html: `<ul>${nt.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` });
-    const lim = `Limits: ${pct(T.req_low, 0, 0).replace("%", "")}–${pct(T.req_high, 0, 0)} a year, ${pct(T.cap, 0, 0)} a stock, ${pct(T.loss_budget, 0, 0)} loss`;
-    let head = isN(T.req_low) ? (o.edit ? `<button class="v-lm" data-f="limits" aria-expanded="{limits}"><span>${lim}</span><b>{limword}</b></button><div class="v-ls" data-b="limits" {limhid}>${[["req_low", "Lowest return you accept", "% a year, sets the top of the range", T.req_low], ["req_high", "Return you aim for", "% a year, sets the bottom", T.req_high], ["cap", "Most in one stock", "% of your portfolio", T.cap], ["loss_budget", "Loss you accept, severe case", "% of your portfolio", T.loss_budget]].map(([k, n, t, v]) => `<label><span><b>${n}</b>${t}</span><input data-k="${k}" inputmode="decimal" value="${+(v * 100).toFixed(2)}"></label>`).join("")}<p>They change the range and the size, never the safety and quality checks. Saved in this browser only; the weekly run uses 8–10%, 5% and 2%.</p></div>` : `<div class="v-lm"><span>${lim}</span></div>`) : "";
-    head += `<p class="v-st">${esc(d.label)}</p>`;
+    const lim = `${pct(T.req_low, 0, 0).replace("%", "")}–${pct(T.req_high, 0, 0)} a year, ${pct(T.cap, 0, 0)} a stock, ${pct(T.loss_budget, 0, 0)} loss`;
+    const lims = isN(T.req_low) ? (o.edit ? `<button class="v-lm" data-f="limits" aria-expanded="{limits}"><span>${lim}</span><b>{limword}</b></button><div class="v-ls" data-b="limits" {limhid}>${[["req_low", "Lowest return you accept", "% a year, sets the top of the range", T.req_low], ["req_high", "Return you aim for", "% a year, sets the bottom", T.req_high], ["cap", "Most in one stock", "% of your portfolio", T.cap], ["loss_budget", "Loss you accept, severe case", "% of your portfolio", T.loss_budget]].map(([k, n, t, v]) => `<label><span><b>${n}</b>${t}</span><input data-k="${k}" inputmode="decimal" value="${+(v * 100).toFixed(2)}"></label>`).join("")}<p>They change the range and the size, never the safety and quality checks. Saved in this browser only; the weekly run uses 8–10%, 5% and 2%.</p></div>` : `<div class="v-lm"><span>${lim}</span></div>`) : "";
+    let head = `<p class="v-st">${esc(d.label)}</p>`;
     if ((d.reasons || []).length) head += `<p class="v-why">${esc(d.reasons.map(x => (x.charAt(0).toUpperCase() + x.slice(1)).replace(/\.$/, "")).join(". "))}.</p>`;
     if (P && use) {
       const lo = Math.min(P.low, P.price) * .85, hi = Math.max(P.high, P.price) * 1.12, x = v => (v - lo) / (hi - lo) * 100, a = x(P.low), e = x(P.high), p = x(P.price), m = (a + e) / 2, k = cc, lab = v => Math.min(76, Math.max(24, v));
       head += `<div class="v-ru" role="img" aria-label="Range ${price(P.low, c)} to ${price(P.high, c)}. Price ${money(P.price, c)}, ${{ below: "below", in_range: "inside", price_high: "above" }[d.state]} the range."><b class="c${k}" style="left:${lab(p).toFixed(1)}%">${money(P.price, c)} today</b><u style="left:${p.toFixed(1)}%"></u><div><i style="width:${a.toFixed(1)}%"></i><i style="width:${Math.max(1.5, e - a).toFixed(1)}%"></i><i></i></div>${m > 32 ? `<span class="cs" style="left:0">below</span>` : ""}<em class="ca" style="left:${lab(m).toFixed(1)}%">${price(P.low, c)} – ${price(P.high, c)}</em>${m < 68 ? `<span class="cw" style="right:0">above</span>` : ""}</div>`;
     }
-    return { id: "dec", t: "Decision", s: d.route ? d.route.name : "", chip, c: cc, head, rows, folds, note: "Not proven to predict returns. Rule-based screen, not investment advice." };
+    return { id: "dec", t: "Decision", s: d.route ? d.route.name : "", chip, c: cc, head: head + lims, rows, folds, note: "Not proven to predict returns. Rule-based screen, not investment advice." };
   }
 
   /* ---------- next report ---------- */
@@ -293,7 +306,7 @@
 
   /* ---------- drawing ---------- */
   const INFO = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="7.3"/><path d="M8.5 7.6v4.2M8.5 5v.3" stroke-linecap="round"/></svg>';
-  const PM = open => `<svg class="v-pm" viewBox="0 0 22 22" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5" stroke-width="1.4"/><path d="${open ? "M6.5 11h9" : "M11 6.5v9M6.5 11h9"}"/></svg>`;
+  const PM = open => `<svg class="v-pm" viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="${open ? "M6.5 11h9" : "M11 6.5v9M6.5 11h9"}"/></svg>`;
   function create(root, o) {
     o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument; let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
@@ -303,10 +316,10 @@
     const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
-      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${(r.h ? HOLLOW : MARK)[r.c] || ""}</span><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
+      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${(r.h ? HOLLOW : MARK)[r.c] || ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
     const drawRows = (rows, id) => (rows || []).map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("");
     const drawFold = (f, id) => { const k = id + "." + f.id, open = isOpen(k, !!f.op);
-      return `<div><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
+      return `<div class="v-g"><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
     const groupOpen = (c, g) => { if ("scores." + g.k in st) return !!st["scores." + g.k]; if (c.openFirst === false) return false; const w = c.tiles.filter(t => isN(t.s) && t.rows.length).sort((a, b) => a.s - b.s)[0]; return !!w && w.k === g.k; };   // the weakest group starts open
     function draw(c) {
       const open = isOpen("card." + c.id, !c.shut), on = "card." + c.id;
@@ -317,7 +330,7 @@
       if (c.tiles) {
         const T = c.tiles, all = T.every(t => groupOpen(c, t));
         h += `<div class="v-tl"><button class="v-all" data-all="${all ? 0 : 1}">${all ? "Close all groups" : "Open all groups"}</button><div class="v-tg">${T.map(t => { const b = t.c || band(t.s); return `<button data-g="${esc(t.k)}" aria-pressed="${groupOpen(c, t)}"><span class="a"><span>${esc(SHORT[t.n] || t.n)}</span><b class="c${b}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</b></span><span class="u"><i class="b${b}" style="width:${isN(t.s) ? Math.max(2, t.s * 10) : 0}%"></i></span></button>`; }).join("")}</div><div class="v-lg"><span><span class="cs">▲</span> strong</span><span><span class="ca">●</span> average</span><span><span class="cw">▼</span> weak</span><span><span class="cd">◆</span> danger</span><span>△ ○ ▽ hollow: shown, not in the score</span></div></div>`;
-        h += T.filter(t => groupOpen(c, t)).map(t => `<div id="v-g-${esc(t.k)}"><button class="v-f" data-g="${esc(t.k)}" aria-expanded="true"><span class="a"><b>${esc(t.n)}</b><span class="s c${t.c || band(t.s)}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</span>${PM(true)}</span>${t.sub ? `<span class="t"><span>${esc(t.sub)}</span></span>` : ""}</button>${drawRows(t.rows, "scores." + t.k)}${t.note ? `<p class="v-p">${esc(t.note)}</p>` : ""}</div>`).join("");
+        h += T.filter(t => groupOpen(c, t)).map(t => `<div class="v-g" id="v-g-${esc(t.k)}"><button class="v-f" data-g="${esc(t.k)}" aria-expanded="true"><span class="a"><b>${esc(t.n)}</b><span class="s c${t.c || band(t.s)}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</span>${PM(true)}</span>${t.sub ? `<span class="t"><span>${esc(t.sub)}</span></span>` : ""}</button>${drawRows(t.rows, "scores." + t.k)}${t.note ? `<p class="v-p">${esc(t.note)}</p>` : ""}</div>`).join("");
       }
       h += (c.folds || []).map(f => drawFold(f, c.id)).join("");
       if (c.html) h += `<div class="v-t">${c.html}</div>`;
@@ -325,6 +338,7 @@
       return h;
     }
     const put = (el, html) => { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } };
+    const period = h => { const all = [...h.matchAll(/\{p:(\w+)\}/g)].map(m => m[1]), on = all.includes(st.per) ? st.per : (/data-long="(\w+)"/.exec(h) || [])[1]; return h.replace(/\{([ph]):(\w+)\}/g, (_, k, n) => k === "p" ? n === on : n === on ? "" : "hidden"); };
     function paint(only) {
       order.forEach(([id, side], i) => { if (only && id !== only) return; const c = cards[id]; let el = root.querySelector(`section[data-c="${id}"]`);
         if (!c) { if (el) el.remove(); return; }
@@ -333,12 +347,13 @@
         const next = order.slice(i + 1).map(([k]) => host.querySelector(`section[data-c="${k}"]`)).find(Boolean) || null; if (el.parentElement !== host) host.insertBefore(el, next);
         el.style.order = i; if (c.identity != null) el.className = "v-id";
         if (el.contains(D.activeElement) && D.activeElement.tagName === "INPUT") return;   // never redraw a card while a limit is being typed
-        const f = el.contains(D.activeElement) ? D.activeElement : null, sel = f && ["data-i", "data-o", "data-g", "data-f", "data-all"].map(a => f.getAttribute(a) != null ? `[${a}="${a === "data-all" ? "" : CSS.escape(f.getAttribute(a))}"]` : null).find(Boolean);
-        put(el, c.identity != null ? c.identity : draw(c)); if (sel) { const b = el.querySelector(sel.replace('[data-all=""]', "[data-all]")); if (b) b.focus({ preventScroll: true }); } });
+        const f = el.contains(D.activeElement) ? D.activeElement : null, sel = f && ["data-i", "data-o", "data-g", "data-f", "data-p", "data-all"].map(a => f.getAttribute(a) != null ? `[${a}="${a === "data-all" ? "" : CSS.escape(f.getAttribute(a))}"]` : null).find(Boolean);
+        put(el, c.identity != null ? period(c.identity) : draw(c)); if (sel) { const b = el.querySelector(sel.replace('[data-all=""]', "[data-all]")); if (b) b.focus({ preventScroll: true }); } });
     }
     root.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b || !root.contains(b)) return; const id = (b.closest("section") || {}).dataset?.c, d = b.dataset;
       if (d.i != null) info = info === d.i ? null : d.i;
+      else if (d.p != null) { st.per = d.p; save(); }
       else if (d.f === "limits") { st.limits = !st.limits; save(); }
       else if (d.o != null) { st[d.o] = !(d.o in st ? st[d.o] : d.def === "1"); save(); }
       else if (d.g != null) { const c = cards[id], g = c.tiles.find(t => t.k === d.g), was = groupOpen(c, g), tile = !!b.closest(".v-tg"); c.tiles.forEach(t => { st["scores." + t.k] = groupOpen(c, t); }); st["scores." + d.g] = !was; save(); paint(id);
