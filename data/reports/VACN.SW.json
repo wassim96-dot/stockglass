@@ -1,0 +1,31 @@
+{
+ "symbol": "VACN.SW",
+ "name": "VAT Group AG",
+ "currency": "CHF",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-03-03", "rev": 901159000, "op": 264862000, "pretax": 257735000, "tax": 40295000, "ni": 217440000, "eps": 7.24, "dsh": 30021000, "shares": 29985617, "int": 3517000, "dep": 43058000, "ocf": 239790000, "capex": 32425000, "intang": 10542000, "sbc": 1960000, "lease": 2433000, "intfin": 3732000, "div": 134982000, "buy": 4344000, "assets": 1064867000, "ca": 413684000, "cl": 159425000, "inv": 152763000, "equity": 634370000, "cash": 127152000, "debt": 199716000, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-05", "rev": 1145479000, "op": 359446000, "pretax": 356450000, "tax": 49671000, "ni": 306779000, "eps": 10.22, "dsh": 30010000, "shares": 29981918, "int": 3576000, "dep": 40969000, "ocf": 293968000, "capex": 58974000, "intang": 7265000, "sbc": 2177000, "lease": 3164000, "intfin": 3575000, "div": 164957000, "buy": 4459000, "assets": 1274786000, "ca": 589839000, "cl": 431977000, "inv": 229247000, "equity": 780320000, "cash": 174365000, "debt": 199929000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-05", "rev": 885316000, "op": 228584000, "pretax": 207085000, "tax": 16775000, "ni": 190310000, "eps": 6.34, "dsh": 30004000, "shares": 29979606, "int": 5308000, "dep": 42327000, "ocf": 256406000, "capex": 60267000, "intang": 8969000, "sbc": 2297000, "lease": 3137000, "intfin": 6952000, "div": 187436000, "buy": 5742000, "assets": 1168456000, "ca": 465692000, "cl": 343066000, "inv": 188455000, "equity": 757161000, "cash": 144108000, "debt": 198982000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-03", "rev": 942200000, "op": 250179000, "pretax": 252590000, "tax": 40791000, "ni": 211799000, "eps": 7.06, "dsh": 29997000, "shares": 29975989, "int": 5774000, "dep": 43487000, "ocf": 240642000, "capex": 46646000, "intang": 9022000, "sbc": 2332000, "lease": 2756000, "intfin": 4469000, "div": 187415000, "buy": 7019000, "assets": 1294746000, "ca": 557402000, "cl": 226630000, "inv": 247596000, "equity": 753877000, "cash": 158121000, "debt": 229338000, "src": 2},
+  {"end": "2025-12-31", "filed": "2026-03-03", "rev": 1073516000, "op": 272810000, "pretax": 257315000, "tax": 43034000, "ni": 214280000, "eps": 7.14, "dsh": 29995000, "shares": 29966926, "int": 3536000, "dep": 48768000, "ocf": 299172000, "capex": 58207000, "intang": 10098000, "sbc": 3304000, "lease": 3971000, "intfin": 4461000, "div": 187364000, "buy": 5421000, "assets": 1262878000, "ca": 475720000, "cl": 362014000, "inv": 190021000, "equity": 793169000, "cash": 140940000, "debt": 199600000, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-22", "rev": 511891000, "op": 122071000, "pretax": 119235000, "tax": 20453000, "ni": 98782000, "eps": 3.29, "dep": 26157000, "ocf": 65974000, "capex": 12871000, "intang": 7611000, "sbc": 2500000, "lease": 2055000, "intfin": 2038000, "div": 209800000, "buy": 4566000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-22", "rev": 557962000, "op": 141972000, "pretax": 129583000, "tax": 24016000, "ni": 105567000, "eps": 3.52, "dep": 23010000, "ocf": 94438000, "capex": 38801000, "intang": 3340000, "sbc": 1600000, "lease": 1506000, "intfin": 2150000, "div": 187364000, "buy": 2840000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-22", "assets": 1371417000, "ca": 579389000, "cl": 243696000, "inv": 273418000, "equity": 684959000, "cash": 115288000, "debt": 350000000, "src": 3},
+ "sources": [
+  {"title": "VAT Group Annual Report 2021", "url": "https://www.vatgroup.com/uploads/financial_reports/2022/VAT-Group-Complete-Annual-Report-2021.pdf", "published": "2022-03-03"},
+  {"title": "VAT Group Annual Report 2023", "url": "https://www.vatgroup.com/uploads/financial_reports/2024/VAT-Group-Complete-Annual-Report-2023.pdf", "published": "2024-03-05"},
+  {"title": "VAT Group consolidated financial statements 2025 (part of Annual Report 2025)", "url": "https://www.vatgroup.com/files/live/sites/vat/files/Investor%20relations/annual-report/2025/financial-statement.pdf", "published": "2026-03-03"},
+  {"title": "VAT Group Half-Year Report 2026", "url": "https://www.vatgroup.com/files/live/sites/vat/files/Investor%20relations/half-year-report/2026/vat-half-year-report-2026-en.pdf", "published": "2026-07-22"}
+ ],
+ "notes": [
+  "Published in CHF thousand; converted to full units. eps and dsh are diluted.",
+  "Gross profit is not a line of the income statement (nature-of-expense format): omitted.",
+  "sbc = share-based payment line of the personnel expense note (annual); half-year: amount recognised in equity, note 6, rounded to CHF 0.1m.",
+  "debt excludes lease liabilities (annual: note 'financial instruments' / loans and borrowings minus lease liability). 30/06/2026: principal of revolving 250.0m + incremental 100.0m (note 7); balance-sheet loans and borrowings 396.9m include leases, not shown apart.",
+  "Half-year: interest expense is not split from finance costs (int omitted); weighted share count and treasury share number not given (dsh, shares omitted).",
+  "Period-end shares = 30,000,000 issued less own shares held (33,074 in 2025; 24,011; 20,394; 18,082; 14,383).",
+  "2020 was restated in the 2021 report (accounting policy change); 2020 is not used here."
+ ]
+}

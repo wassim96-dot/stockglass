@@ -1,0 +1,35 @@
+{
+ "symbol": "ASY.PA",
+ "name": "Assystem S.A.",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-05-02", "rev": 445400000, "op": 30200000, "pretax": 37700000, "tax": 7200000, "ni": 34200000, "eps": 2.28, "dsh": 14992462, "shares": 14791445, "int": 1900000, "ocf": 11900000, "capex": 4900000, "sbc": 1500000, "lease": 10100000, "div": 14700000, "assets": 724600000, "ca": 244700000, "cl": 211000000, "equity": 357200000, "cash": 25700000, "debt": 90300000, "intang_in_capex": true, "src": 3},
+  {"end": "2022-12-31", "filed": "2024-04-11", "rev": 493500000, "op": 30000000, "pretax": 42700000, "tax": 6600000, "ni": 48900000, "eps": 3.24, "dsh": 15080937, "shares": 14834816, "int": 2000000, "dep": 14100000, "ocf": 35500000, "capex": 3900000, "sbc": 1800000, "lease": 9800000, "div": 14700000, "assets": 739400000, "ca": 237700000, "cl": 200500000, "equity": 399400000, "cash": 28500000, "debt": 79400000, "intang_in_capex": true, "src": 2},
+  {"end": "2023-12-31", "filed": "2025-04-18", "rev": 577500000, "op": 42100000, "pretax": 111300000, "tax": 8500000, "ni": 102000000, "eps": 6.79, "dsh": 15023967, "shares": 14879498, "int": 4800000, "dep": 15400000, "ocf": 35700000, "capex": 4700000, "sbc": 2700000, "lease": 10600000, "div": 14800000, "assets": 826300000, "ca": 242200000, "cl": 206400000, "equity": 479800000, "cash": 36400000, "debt": 88600000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-04-10", "rev": 611300000, "op": 24300000, "pretax": 12100000, "tax": 4600000, "ni": 8300000, "eps": 0.54, "dsh": 15348869, "shares": 14468098, "int": 5200000, "dep": 15900000, "ocf": 39200000, "capex": 4600000, "sbc": 15000000, "lease": 11800000, "div": 185600000, "buy": 21200000, "assets": 648500000, "ca": 257100000, "cl": 223200000, "equity": 298900000, "cash": 31200000, "debt": 80500000, "intang_in_capex": true, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-04-10", "rev": 656600000, "op": 5400000, "pretax": 5700000, "tax": -800000, "ni": 7400000, "eps": 0.5, "dsh": 14856129, "shares": 14838927, "int": 5400000, "dep": 15000000, "ocf": 46200000, "capex": 4000000, "sbc": 20000000, "lease": 11400000, "div": 14200000, "buy": 11200000, "assets": 629500000, "ca": 230400000, "cl": 214600000, "equity": 286300000, "cash": 20400000, "debt": 80100000, "intang_in_capex": true, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-10-28", "rev": 328500000, "op": 17600000, "pretax": -5400000, "tax": 1200000, "ni": -6200000, "eps": -0.41, "dsh": 15301243, "ocf": -13000000, "capex": 1300000, "sbc": 2200000, "lease": 5600000, "div": 0, "intang_in_capex": true, "src": 4}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-10-28", "rev": 326400000, "op": -900000, "pretax": 3300000, "tax": -1000000, "ni": 4700000, "eps": 0.32, "dsh": 14857793, "ocf": -5200000, "capex": 2000000, "sbc": 15500000, "lease": 5800000, "div": 0, "src": 4}},
+ "balance": {"end": "2026-06-30", "filed": "2026-10-28", "shares": 14836185, "assets": 650000000, "ca": 267600000, "cl": 229500000, "equity": 268200000, "cash": 24000000, "debt": 105500000, "src": 4},
+ "sources": [
+  {"title": "Assystem 2025 Universal Registration Document", "url": "https://www.assystem.com/wp-content/uploads/2026/04/ASS2025URDENMEL260410.pdf", "published": "2026-04-10"},
+  {"title": "Assystem 2024 Universal Registration Document", "url": "https://www.assystem.com/wp-content/uploads/2025/04/ASS2024URDENMEL250418.pdf", "published": "2025-04-18"},
+  {"title": "Assystem 2023 Universal Registration Document", "url": "https://www.assystem.com/wp-content/uploads/2024/04/ASSURD2023ENMEL240411.pdf", "published": "2024-04-11"},
+  {"title": "Assystem 2022 Universal Registration Document", "url": "https://www.assystem.com/wp-content/uploads/2023/05/ASS_URD2022_MEL_23_05_02.pdf", "published": "2023-05-02"},
+  {"title": "Assystem rapport financier semestriel 30 juin 2026 (AMF/DILA copy)", "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/222/2026/10/FC222652328_20261028.pdf", "published": "2026-10-28"}
+ ],
+ "notes": [
+  "No gross profit line and no inventory line.",
+  "op = reported operating profit (not EBIT-A). 2025 op 5.4 is after 27.7m share-based payment expense incl. social charges; 2025 pretax includes +7.7m Expleo convertible bond income.",
+  "2023 ni includes a 70.9m Framatome fair-value gain. 2022 ni includes 13.8m discontinued operations (pretax is continuing only, so pretax - tax differs from ni). 2021 restated for discontinued operations (2022 report); 2021 ocf 11.9 is total.",
+  "capex = acquisitions of PPE and intangibles, net of disposals (one line).",
+  "lease = repayment of lease liabilities INCLUDING interest. intfin omitted: only net financial expense paid is shown.",
+  "int = interest expense on debt + on lease liabilities. sbc = equity statement (excludes employer social charges). dep = D&A incl. right-of-use (excl. provisions); 2024 column from the 2025 report, 2023 from the 2024 report.",
+  "2021 dep omitted: split of D&A from provisions not retrieved.",
+  "debt = borrowings and financial liabilities excluding lease liabilities.",
+  "Half year: figures from the French report; dep and int omitted (not split); loss period diluted EPS as reported uses dilutive shares.",
+  "2025 dividends paid 14.2; 2024 185.6 included a special dividend."
+ ]
+}

@@ -55,6 +55,9 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 - **Series breaks**: a yearly sales change under −30% or over +70% in the last 5 years prints a gap (sale, merger or restatement).
 - **Range shown only when it counts**: for "none", "unsafe" and "weak" the price calculation is folded, marked "not used for this result".
 - **Home listings of SEC filers** (Novartis, GSK, Enbridge…): SEC accounts of the same company, converted at one dated rate.
+- **Company reports read by hand** (`data/reports/`, 22/12/2026): for stocks no free data source covers. Order: SEC, SEC of the same company, then the newer of the
+  report file and the ESEF copy. Last 12 months = year + current period − the same period a year earlier, only when they line up; intangibles, lease repayments and
+  interest that a short report leaves out are taken from the last full year, with a note. Accounts in another currency: one dated rate (also for ESEF copies).
 - **Late filings**: a notice of late filing fails the filing test even when the report arrived a few days later; the reason names it.
 - **Quality low** = return on capital known and under 6%, or at most a third of the facts met and the return fact not met.
   **High** = return fact met and at most one fact missed.
@@ -64,7 +67,7 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   which can be luck. The forward test (`docs/forward-test.md`) follows it from 22/12/2026, with looks after 104 and 156 weeks.
 - 8–10%, 5%, 2%, every threshold, the four scenarios and the fade rates are choices, not findings. The first four can be changed on the page
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
-- European accounts: annual reports only (ESEF), so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
+- European accounts: annual reports only (ESEF) unless a file in `data/reports/` exists, so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
 
 ## Point-in-time archive
 `data/runs/` (weekly states), `data/sec/`, `data/edgar/`, `data/esef/` and `data/bars/` are committed by the jobs: git history is the archive of what was

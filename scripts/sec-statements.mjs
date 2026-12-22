@@ -24,7 +24,7 @@ const YEARS = 10, QUARTERS = 12;
 export const SEC_ALIAS = {
   "AZN.ST": "AZN", "SAN.PA": "SNY", "TTE.PA": "TTE", "ABI.BR": "BUD", "EQNR.OL": "EQNR", "RACE.MI": "RACE", "ENI.MI": "E",
   "SAN.MC": "SAN", "NOVN.SW": "NVS", "GSK.L": "GSK", "ABX.TO": "B", "RY.TO": "RY", "ENB.TO": "ENB", "SHOP.TO": "SHOP",
-  "CP.TO": "CP", "BN.TO": "BN",
+  "CP.TO": "CP", "BN.TO": "BN", "LOGN.SW": "LOGI",
 };
 // watchlist symbol → SEC ticker to try (null = not an SEC filer: suffix without alias, index, crypto)
 export const secTicker = s => SEC_ALIAS[s] ?? (/^[A-Z][A-Z0-9-]*$/.test(s) && !/-USD$/.test(s) ? s : null);

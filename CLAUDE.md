@@ -80,6 +80,11 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   and `data/edgar/sub/CIK##########.json` (watchlist filing lists, data.sec.gov submissions, 3 years). Files are rewritten only when their content changes.
   The page (`siteJSON` in index.html: `cikOf`, `secTask`, `filingTask`) reads these first, SEC live only as a fallback. `sec-statements.mjs` reads the same
   extracted files (`SEC_FACTS_DIR`) and skips a rewrite when only `updated` would change. The job alerts only when `data/edgar/index.json` facts are > 7 days old.
+- Company reports read by hand (22 Dec 2026): `data/reports/<SYMBOL>.json` for stocks with no free data source: `annual`, `half` {cur, prev} (year to date), `balance`, `sources`
+  (title, https address, date), `src` = the row's document, `notes`, `read`, `warning` (auditors refused to certify: fails the filing test). Full units, accounts' currency, costs positive, consolidated; a figure not seen in an official
+  document stays out. No job refreshes them: after each new annual or half-year report a session reads it (accounts over 200 days old lead back to "Cannot conclude").
+  Page: `reportTask` → `reportAccounts` (with the ESEF copy, newer period wins) → `S.rep`, read by the decision file only, never by the older scores.
+  Skill: `report_statements.py`, same arithmetic. Test: run.mjs "Figures read from company reports".
 - ESEF statements (11 Dec 2026): `scripts/esef-statements.mjs` (weekly `esef-statements.yml`) → `data/esef/<SYMBOL>.json` for European watchlist symbols
   (suffix → country, `COUNTRY`; Switzerland has no ESEF): filings.xbrl.org JSON:API (`filter[country]`, `include=entity`, 4 pages of 1000), symbol matched to an
   entity by name tokens (watchlist comment, `data/universe/eu.txt` name, ticker root; `data/esef/lei-manual.json` overrides), xBRL-JSON of the last 5 annual

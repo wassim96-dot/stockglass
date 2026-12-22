@@ -1,0 +1,34 @@
+{
+ "symbol": "ESSITY-B.ST",
+ "name": "Essity AB",
+ "currency": "SEK",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2024-02-28", "rev": 101466000000, "gross": 29144000000, "op": 10979000000, "pretax": 10412000000, "tax": 2398000000, "ni": 7695000000, "eps": 10.96, "dsh": 702300000, "shares": 702300000, "int": 645000000, "dep": 6122000000, "ocf": 14667000000, "capex": 5202000000, "sbc": 0, "div": 4741000000, "buy": 0, "assets": 175050000000, "ca": 51003000000, "cl": 46895000000, "inv": 19339000000, "equity": 59874000000, "cash": 5054000000, "debt": 54418000000, "intang_in_capex": true, "src": 1},
+  {"end": "2022-12-31", "filed": "2024-02-28", "rev": 131320000000, "gross": 32026000000, "op": 8491000000, "pretax": 7171000000, "tax": 2006000000, "ni": 5110000000, "eps": 7.28, "dsh": 702300000, "shares": 702300000, "int": 1380000000, "dep": 9012000000, "ocf": 12874000000, "capex": 5416000000, "sbc": 0, "div": 4916000000, "buy": 0, "assets": 210600000000, "ca": 71020000000, "cl": 62718000000, "inv": 28888000000, "equity": 67346000000, "cash": 9229000000, "debt": 67234000000, "intang_in_capex": true, "src": 1},
+  {"end": "2023-12-31", "filed": "2026-03-02", "rev": 147147000000, "gross": 43171000000, "op": 15148000000, "pretax": 12792000000, "tax": 3275000000, "ni": 9440000000, "eps": 13.44, "dsh": 702300000, "shares": 702300000, "int": 2617000000, "dep": 7998000000, "ocf": 21568000000, "capex": 6850000000, "sbc": 0, "lease": 998000000, "div": 5092000000, "buy": 0, "assets": 202993000000, "ca": 54564000000, "cl": 53483000000, "inv": 17546000000, "equity": 70846000000, "cash": 10418000000, "debt": 56846000000, "intang_in_capex": true, "src": 0},
+  {"end": "2024-12-31", "filed": "2026-03-02", "rev": 145546000000, "gross": 47134000000, "op": 18295000000, "pretax": 16364000000, "tax": 4331000000, "ni": 11969000000, "eps": 17.09, "dsh": 700300000, "shares": 694900000, "int": 2270000000, "dep": 7505000000, "ocf": 16801000000, "capex": 7396000000, "sbc": 0, "lease": 1069000000, "div": 5443000000, "buy": 2224000000, "assets": 185284000000, "ca": 64909000000, "cl": 45290000000, "inv": 18914000000, "equity": 88314000000, "cash": 16304000000, "debt": 42771000000, "intang_in_capex": true, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-03-02", "rev": 138494000000, "gross": 46122000000, "op": 18531000000, "pretax": 17161000000, "tax": 4443000000, "ni": 12656000000, "eps": 18.37, "dsh": 689000000, "shares": 683000000, "int": 1582000000, "dep": 7157000000, "ocf": 15459000000, "capex": 7090000000, "sbc": 0, "lease": 1090000000, "div": 5711000000, "buy": 3160000000, "assets": 167116000000, "ca": 54278000000, "cl": 40796000000, "inv": 18153000000, "equity": 85625000000, "cash": 9753000000, "debt": 34674000000, "intang_in_capex": true, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-10-22", "rev": 104298000000, "gross": 33389000000, "op": 11411000000, "pretax": 10613000000, "tax": 2673000000, "ni": 7914000000, "eps": 11.65, "dsh": 680000000, "dep": 5924000000, "ocf": 13167000000, "capex": 4313000000, "sbc": 0, "lease": 820000000, "div": 5956000000, "buy": 2283000000, "intang_in_capex": true, "src": 3}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-10-22", "rev": 103799000000, "gross": 34451000000, "op": 13777000000, "pretax": 12711000000, "tax": 3217000000, "ni": 9448000000, "eps": 13.68, "dsh": 691000000, "dep": 5296000000, "ocf": 9917000000, "capex": 4630000000, "sbc": 0, "lease": 816000000, "div": 5711000000, "buy": 2605000000, "intang_in_capex": true, "src": 3}},
+ "balance": {"end": "2026-09-30", "filed": "2026-10-22", "shares": 674486296, "assets": 185001000000, "ca": 58152000000, "cl": 51516000000, "inv": 20642000000, "equity": 97201000000, "cash": 6558000000, "debt": 39236000000, "src": 3},
+ "sources": [
+  {"title": "Essity Annual Report 2025", "url": "https://assets.www.essity.com/essity/Annual-Report-2025-digital-pdf-.pdf", "published": "2026-03-02"},
+  {"title": "Essity Annual Report 2023", "url": "https://assets.www.essity.com/essity/Essity_AR_ENG_2023.pdf", "published": "2024-02-28"},
+  {"title": "Essity financial data (multi-year statements, company website)", "url": "https://www.essity.com/investors/invest-in-essity/financial-data", "published": "2026-06-25"},
+  {"title": "Essity Interim Report Q3 2026", "url": "https://assets.www.essity.com/essity/Q32026_Report_ENG.pdf", "published": "2026-10-22"}
+ ],
+ "notes": [
+  "Vinda sold in 2024: income lines (rev to eps) are continuing operations for 2021-2025; ni and eps are continuing, attributable to owners. Totals incl. discontinued (owners): 2021 8,620, 2022 5,567, 2023 9,554, 2024 20,888.",
+  "ocf is total operations (incl. discontinued): continuing-only was 2021 11,557, 2022 9,998, 2023 19,077, 2024 17,169. capex, dep, lease, int are continuing.",
+  "2023 balance sheet: total assets 202,993 includes 32,327 held for sale (Vinda); ca, cl, inv, cash, debt exclude held-for-sale. 2021-2022 balances include Vinda.",
+  "2021-2022 balance and income lines cross-read from the company's multi-year statements (source 2); 2021-2022 cash flow from source 1.",
+  "capex = intangible assets and PPE in one line (excl. capitalised interest and disposals). dep excludes capitalised selling expenses.",
+  "int = interest expense on borrowings, derivatives and lease liabilities.",
+  "cash = cash + current financial assets.",
+  "Annual debt = financial liabilities less lease liabilities. 30/09/2026 debt INCLUDES lease liabilities (not shown apart in the interim).",
+  "lease omitted 2021-2022: repayment not separate in the cash flow statement. intfin omitted: interest paid is operating. sbc = 0: no share-based payment under IFRS 2; the long-term incentive is paid in cash and already in operating cash flow (Annual Report 2025, note C2).",
+  "Half = nine months Jan-Sep (Q3 report, unreviewed); int not split. 2021-2023 shares = 702.3m (rounded)."
+ ]
+}

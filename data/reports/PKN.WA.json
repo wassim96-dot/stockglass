@@ -1,0 +1,38 @@
+{
+ "symbol": "PKN.WA",
+ "name": "ORLEN S.A.",
+ "currency": "PLN",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-04-27", "rev": 131341000000, "gross": 20552000000, "op": 13870000000, "pretax": 13683000000, "tax": 2495000000, "ni": 11122000000, "eps": 26.0, "dsh": 427709061, "shares": 427709061, "int": 489000000, "dep": 5523000000, "ocf": 13295000000, "capex": 11225000000, "lease": 701000000, "intfin": 469000000, "div": 1497000000, "assets": 106754000000, "ca": 38048000000, "cl": 30293000000, "inv": 18410000000, "equity": 51707000000, "cash": 2896000000, "debt": 15171000000, "intang_in_capex": true, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-04-25", "rev": 282415000000, "gross": 57653000000, "op": 48350000000, "pretax": 47831000000, "tax": 8012000000, "ni": 39677000000, "eps": 34.18, "shares": 1160942049, "int": 975000000, "dep": 13768000000, "ocf": 32638000000, "capex": 20236000000, "lease": 893000000, "intfin": 864000000, "div": 1497000000, "assets": 313177000000, "ca": 126584000000, "cl": 122810000000, "inv": 32091000000, "equity": 142070000000, "cash": 21046000000, "debt": 19225000000, "intang_in_capex": true, "src": 2},
+  {"end": "2023-12-31", "filed": "2025-02-26", "rev": 372767000000, "gross": 61013000000, "op": 31321000000, "pretax": 30563000000, "tax": 9594000000, "ni": 20922000000, "eps": 18.02, "dsh": 1160942049, "shares": 1160942049, "int": 889000000, "dep": 30406000000, "ocf": 41914000000, "capex": 36187000000, "lease": 1451000000, "intfin": 1048000000, "div": 6385000000, "assets": 264082000000, "ca": 82801000000, "cl": 70566000000, "inv": 22917000000, "equity": 151036000000, "cash": 13282000000, "debt": 15167000000, "intang_in_capex": true, "src": 3},
+  {"end": "2024-12-31", "filed": "2026-04-28", "rev": 294886000000, "gross": 42488000000, "op": 9707000000, "pretax": 9303000000, "tax": 6556000000, "ni": 2826000000, "eps": 2.43, "dsh": 1160942049, "shares": 1160942049, "int": 816000000, "dep": 27529000000, "ocf": 36634000000, "capex": 28590000000, "lease": 1607000000, "intfin": 950000000, "div": 4818000000, "assets": 255395000000, "ca": 68543000000, "cl": 60321000000, "inv": 21739000000, "equity": 145771000000, "cash": 11130000000, "debt": 18146000000, "intang_in_capex": true, "src": 4},
+  {"end": "2025-12-31", "filed": "2026-04-28", "rev": 267827000000, "gross": 47622000000, "op": 9957000000, "pretax": 9013000000, "tax": 6365000000, "ni": 2531000000, "eps": 2.18, "dsh": 1160942049, "shares": 1160942049, "int": 1414000000, "dep": 30520000000, "ocf": 47220000000, "capex": 26684000000, "lease": 1650000000, "intfin": 1264000000, "div": 6966000000, "assets": 265048000000, "ca": 80341000000, "cl": 60172000000, "inv": 19126000000, "equity": 143617000000, "cash": 26583000000, "debt": 25164000000, "intang_in_capex": true, "src": 4}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-11-05", "rev": 232380000000, "gross": 57224000000, "op": 32047000000, "pretax": 30867000000, "tax": 9392000000, "ni": 21340000000, "eps": 18.38, "dsh": 1160942049, "int": 1009000000, "dep": 14918000000, "ocf": 36370000000, "capex": 21253000000, "lease": 1368000000, "intfin": 1321000000, "div": 9288000000, "intang_in_capex": true, "src": 5}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-11-05", "rev": 195571000000, "gross": 33517000000, "op": 13617000000, "pretax": 12817000000, "tax": 4978000000, "ni": 7726000000, "eps": 6.65, "dsh": 1160942049, "int": 947000000, "dep": 14983000000, "ocf": 34061000000, "capex": 20030000000, "lease": 1281000000, "intfin": 982000000, "div": 6966000000, "intang_in_capex": true, "src": 5}},
+ "balance": {"end": "2026-09-30", "filed": "2026-11-05", "shares": 1160942049, "assets": 299754000000, "ca": 103963000000, "cl": 78560000000, "inv": 26403000000, "equity": 148088000000, "cash": 34632000000, "debt": 30462000000, "src": 5},
+ "sources": [
+  {"title": "ORLEN 2021 Integrated Report, consolidated financial statements", "url": "https://raportzintegrowany2021.orlen.pl/en/financial-results/consolidated-financial-statements", "published": "2022-04-27"},
+  {"title": "ORLEN consolidated quarterly report Q4 2021 (finance cost and impairment notes)", "url": "https://www.orlen.pl/content/dam/internet/orlen/pl/en/investor-relations/reports-and-publications/financial-results/2021/4q2021/PKN_ORLEN_220127_2021q4%20-%20RAPORT%20IVQ2021_ENG.pdf.coredownload.pdf", "published": "2022-01-27"},
+  {"title": "ORLEN 2023 Integrated Report, consolidated financial statements (2022 restated)", "url": "https://raportzintegrowany2023.orlen.pl/en/financial-results/consolidated-statement-of-profit-or-loss-and-other-comprehensive-income", "published": "2024-04-25"},
+  {"title": "ORLEN consolidated quarterly report Q4 2024 (2023 restated, 01/01/2023 balance)", "url": "https://www.orlen.pl/content/dam/internet/orlen/pl/en/investor-relations/reports-and-publications/financial-results/2024/4q2024/orlen_250227_%202024kw4-RAPORT%20IVQ2024_ENG.pdf.coredownload.pdf", "published": "2025-02-26"},
+  {"title": "ORLEN Group consolidated financial statements 2025 (2024 restated)", "url": "https://www.orlen.pl/content/dam/internet/orlen/pl/en/investor-relations/investors/debt/gmtn-programme-2025/dokumenty/4_CONSOLIDATED_FINANCIAL%20STATEMENTS%20OF%20ORLEN%20GROUP.pdf.coredownload.pdf", "published": "2026-04-28"},
+  {"title": "ORLEN consolidated quarterly report Q3 2026 (Polish)", "url": "https://www.orlen.pl/content/dam/internet/orlen/pl/pl/relacje-inwestorskie/raporty-i-publikacje/sprawozdania/2026/3q2026/ORLEN_Sprawozdanie_3q2026.zip.coredownload.zip", "published": "2026-11-05"}
+ ],
+ "notes": [
+  "LOTOS (August 2022) and PGNiG (November 2022) mergers: the 2021 to 2022 to 2023 jumps in sales, assets and share count are real. 2022 includes a PLN 15,187m bargain-purchase gain.",
+  "Half = nine months to 30/09/2026 and 30/09/2025 (restated) from the Q3 report.",
+  "Restatements: 2022 from the 2023 report (balance from the 01/01/2023 column of the Q4 2024 report: obligatory stocks moved to non-current); 2023 income and cash flow from the Q4 2024 report (published unaudited), 31/12/2023 balance from the 01/01/2024 column of the 2025 statements; 2024 from the 2025 statements (sales 294,886m against 296,947m first reported).",
+  "op is 'profit from operations': 2021 and 2022 include the share of equity-accounted profit (613m, 284m); from the 2023 restatement on it is below operating profit.",
+  "dep = D&A plus net impairments of non-current assets including goodwill (net of reversals). 2021 impairment (182m net) and interest (330m+159m) from the Q4 2021 report.",
+  "int = interest on financial liabilities plus interest on leases; for 2024, 2025 and 2026 the line 'other interest (including leases)' is taken whole. Currency and derivative losses excluded.",
+  "capex = one cash-flow line for property, plant and equipment, intangibles and right-of-use assets; emission-right purchases (energy rights) are not included.",
+  "No share-based payment expense found: sbc omitted. No buybacks: buy omitted.",
+  "dsh 2022 not stated in the statements read: omitted (diluted EPS 34.18 is as reported). dsh 2021 = shares outstanding 427,709,061 (no issue that year; from the 2023 report).",
+  "cash = cash plus bank deposits over 3 months and securities (current) where the note was read (2024, 2025, 09/2026); 2021-2023 cash only. debt = loans, borrowings and bonds, leases excluded.",
+  "Large year-on-year moves (2022 sales, assets, equity, cash flow, operating profit; 2024 operating profit down) are as reported: mergers in 2022; lower margins and large impairments in 2024.",
+  "ni, pretax - tax differ by noncontrolling interests."
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "symbol": "UCB.BR",
+ "name": "UCB SA",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-02-23", "rev": 5777000000, "gross": 4339000000, "op": 1284000000, "pretax": 1226000000, "tax": 170000000, "ni": 1058000000, "eps": 5.45, "dsh": 194177000, "int": 45000000, "dep": 329000000, "ocf": 1553000000, "capex": 282000000, "intang": 211000000, "sbc": 75000000, "lease": 40000000, "intfin": 63000000, "div": 240000000, "buy": 60000000, "assets": 14210000000, "ca": 3710000000, "cl": 2824000000, "inv": 878000000, "equity": 8386000000, "cash": 1263000000, "debt": 1988000000, "src": 4},
+  {"end": "2022-12-31", "filed": "2024-02-28", "rev": 5517000000, "gross": 3843000000, "op": 585000000, "pretax": 511000000, "tax": 91000000, "ni": 418000000, "eps": 2.14, "dsh": 194834000, "int": 71000000, "dep": 593000000, "ocf": 1119000000, "capex": 252000000, "intang": 119000000, "sbc": 70000000, "lease": 46000000, "intfin": 74000000, "div": 247000000, "buy": 42000000, "assets": 15868000000, "ca": 3304000000, "cl": 3112000000, "inv": 907000000, "equity": 9064000000, "cash": 899000000, "debt": 2759000000, "src": 2},
+  {"end": "2023-12-31", "filed": "2024-02-28", "rev": 5252000000, "gross": 3545000000, "op": 604000000, "pretax": 441000000, "tax": 98000000, "ni": 343000000, "eps": 1.76, "dsh": 195190000, "shares": 189776569, "int": 144000000, "dep": 697000000, "ocf": 761000000, "capex": 238000000, "intang": 78000000, "sbc": 85000000, "lease": 45000000, "intfin": 144000000, "div": 252000000, "buy": 40000000, "assets": 15539000000, "ca": 3444000000, "cl": 2616000000, "inv": 1031000000, "equity": 8975000000, "cash": 861000000, "debt": 2878000000, "src": 2},
+  {"end": "2024-12-31", "filed": "2026-02-25", "rev": 6152000000, "gross": 4400000000, "op": 1324000000, "pretax": 1163000000, "tax": 98000000, "ni": 1065000000, "eps": 5.48, "dsh": 194547000, "shares": 190042407, "int": 159000000, "dep": 714000000, "ocf": 1242000000, "capex": 234000000, "intang": 88000000, "sbc": 104000000, "lease": 53000000, "intfin": 160000000, "div": 259000000, "buy": 162000000, "assets": 17347000000, "ca": 4788000000, "cl": 3529000000, "inv": 1309000000, "equity": 10029000000, "cash": 1573000000, "debt": 2820000000, "src": 1},
+  {"end": "2025-12-31", "filed": "2026-02-25", "rev": 7741000000, "gross": 5751000000, "op": 1948000000, "pretax": 1822000000, "tax": 264000000, "ni": 1558000000, "eps": 8.03, "dsh": 194183000, "shares": 190361362, "int": 128000000, "dep": 627000000, "ocf": 2291000000, "capex": 281000000, "intang": 168000000, "sbc": 118000000, "lease": 60000000, "intfin": 128000000, "div": 264000000, "buy": 121000000, "assets": 18158000000, "ca": 6054000000, "cl": 4401000000, "inv": 1496000000, "equity": 10867000000, "cash": 2251000000, "debt": 2063000000, "src": 1}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-30", "rev": 4270000000, "gross": 3312000000, "op": 1373000000, "pretax": 1305000000, "tax": 193000000, "ni": 1111000000, "eps": 5.73, "dsh": 193954539, "dep": 323000000, "ocf": 369000000, "capex": 238000000, "intang": 208000000, "sbc": 65000000, "lease": 31000000, "intfin": 48000000, "div": 276000000, "buy": 127000000, "src": 0}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-30", "rev": 3487000000, "gross": 2565000000, "op": 671000000, "pretax": 593000000, "tax": 118000000, "ni": 475000000, "eps": 2.44, "dsh": 194252663, "dep": 313000000, "ocf": 711000000, "capex": 118000000, "intang": 113000000, "sbc": 59000000, "lease": 29000000, "intfin": 72000000, "div": 264000000, "buy": 121000000, "src": 0}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-30", "shares": 190662572, "assets": 20633000000, "ca": 5460000000, "cl": 4537000000, "inv": 1740000000, "equity": 11654000000, "cash": 766000000, "debt": 3379000000, "src": 0},
+ "sources": [
+  {"title": "UCB Half-Year Financial Report 2026", "url": "https://ucb.com/sites/default/files/2026-07/260729_HY%20Management%20Report_2026-EN.pdf", "published": "2026-07-30"},
+  {"title": "UCB Integrated Annual Report 2025, consolidated financial statements", "url": "https://reports.ucb.com/IAR_2025_Financial_Statements.pdf", "published": "2026-02-25"},
+  {"title": "UCB 2023 full-year management report and statements", "url": "https://ucb.com/sites/default/files/2024-02/2023_full-year_management_report-eng.pdf", "published": "2024-02-28"},
+  {"title": "UCB Integrated Annual Report 2023", "url": "https://ucb.com/sites/default/files/2024-02/2023_Full-Year_Integrated_Annual_Report-ENG.pdf", "published": "2024-02-28"},
+  {"title": "UCB FY2021 business performance review and statements", "url": "https://www.ucb.com/sites/default/files/2022-02/FY2021_UCB-BPR_EN.pdf", "published": "2022-02-23"},
+  {"title": "UCB Integrated Annual Report 2021", "url": "https://www.ucb.com/sites/default/files/2022-02/2021_UCB-Integrated-Annual-Report_ENG.pdf", "published": "2022-02-23"}
+ ],
+ "notes": [
+  "Annual 2023/2022 interest, leases, D&A, diluted shares and treasury notes also from source 3; 2021 notes from source 5.",
+  "Annual int = interest expense on bonds, other borrowings and leases (2025/2024 include interest-rate derivatives: 10m, 11m).",
+  "Annual dep = depreciation, amortisation and impairments. Annual sbc = 'share-based payments' in statement of changes in equity.",
+  "Annual debt = borrowings + bonds less lease liabilities included in borrowings.",
+  "shares omitted for 2021 and 2022: treasury shares at year-end not seen directly.",
+  "2021 as first published (not checked against later restatements).",
+  "rev = 'Revenue' (net sales + royalties + other revenue), consistent with gross profit. Net sales alone: H1 2026 4,088m, H1 2025 3,321m.",
+  "Half-year int omitted: the report gives only net interest (-25m H1 2026, -43m H1 2025), not interest expense.",
+  "Half-year sbc = 'share-based payments' in the statement of changes in equity.",
+  "debt = bank borrowings + debentures + bonds; lease liabilities excluded (209m at 30/06/2026).",
+  "intfin = interest paid, booked in financing."
+ ]
+}

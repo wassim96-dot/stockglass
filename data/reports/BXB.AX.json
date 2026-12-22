@@ -1,0 +1,30 @@
+{
+ "symbol": "BXB.AX",
+ "name": "Brambles Limited",
+ "currency": "USD",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2022-06-30", "filed": "2023-08-30", "rev": 5519800000, "op": 930000000, "pretax": 821700000, "tax": 247900000, "ni": 573800000, "eps": 0.404, "dsh": 1421200000, "shares": 1386155249, "int": 80800000, "dep": 923900000, "ocf": 1585800000, "capex": 1652300000, "intang": 19800000, "sbc": 28300000, "lease": 132600000, "div": 304800000, "buy": 443900000, "assets": 7931700000, "ca": 1321600000, "cl": 2237000000, "inv": 94500000, "equity": 2451100000, "cash": 158200000, "debt": 2162100000, "src": 0},
+  {"end": "2023-06-30", "filed": "2024-08-21", "rev": 6076800000, "op": 1067000000, "pretax": 944100000, "tax": 287100000, "ni": 657000000, "eps": 0.471, "dsh": 1394200000, "shares": 1389304056, "int": 102400000, "dep": 1040100000, "ocf": 1991100000, "capex": 1668300000, "intang": 16200000, "sbc": 27500000, "lease": 125400000, "div": 318600000, "buy": 0, "assets": 8718500000, "ca": 1444900000, "cl": 2988400000, "inv": 83900000, "equity": 2870000000, "cash": 160700000, "debt": 2154900000, "src": 1},
+  {"end": "2024-06-30", "filed": "2025-08-21", "rev": 6520600000, "op": 1258000000, "pretax": 1120500000, "tax": 346400000, "ni": 774100000, "eps": 0.554, "dsh": 1398200000, "shares": 1392666186, "int": 116700000, "dep": 987500000, "ocf": 1804400000, "capex": 1136000000, "intang": 13100000, "sbc": 31200000, "lease": 125400000, "div": 406000000, "buy": 0, "assets": 8731100000, "ca": 1379900000, "cl": 2265000000, "inv": 77700000, "equity": 3227100000, "cash": 112900000, "debt": 1771500000, "src": 2},
+  {"end": "2025-06-30", "filed": "2026-08-20", "rev": 6669700000, "op": 1371800000, "pretax": 1234100000, "tax": 369900000, "ni": 864200000, "eps": 0.622, "dsh": 1390000000, "shares": 1366994040, "int": 121000000, "dep": 918200000, "ocf": 1833000000, "capex": 932100000, "intang": 25100000, "sbc": 31300000, "lease": 138800000, "div": 531500000, "buy": 384200000, "assets": 9569000000, "ca": 1894000000, "cl": 2845700000, "inv": 62600000, "equity": 3350200000, "cash": 608900000, "debt": 2292400000, "src": 3},
+  {"end": "2026-06-30", "filed": "2026-08-20", "rev": 7042900000, "op": 1494400000, "pretax": 1350800000, "tax": 402300000, "ni": 948500000, "eps": 0.695, "dsh": 1364000000, "shares": 1335699622, "int": 128100000, "dep": 1010400000, "ocf": 1983300000, "capex": 1096700000, "intang": 41100000, "sbc": 32700000, "lease": 154900000, "div": 606100000, "buy": 528700000, "assets": 9338300000, "ca": 1425300000, "cl": 2362000000, "inv": 70500000, "equity": 3232200000, "cash": 76800000, "debt": 1980700000, "src": 3}
+ ],
+ "balance": {"end": "2026-06-30", "filed": "2026-08-20", "shares": 1335699622, "assets": 9338300000, "ca": 1425300000, "cl": 2362000000, "inv": 70500000, "equity": 3232200000, "cash": 76800000, "debt": 1980700000, "src": 3},
+ "sources": [
+  {"title": "Full-year statutory accounts FY23", "url": "https://www.brambles.com/Content/cms/FY23-Results/pdf/Brambles_2023_Full-Year_Statutory_Accounts.pdf", "published": "2023-08-30"},
+  {"title": "Full-year statutory accounts FY24", "url": "https://www.brambles.com/Content/cms/FY24-Results/pdf/Brambles_2024_Full-Year_Statutory_Accounts.pdf", "published": "2024-08-21"},
+  {"title": "FY25 annual report (ASX lodgement)", "url": "https://announcements.asx.com.au/asxpdf/20250821/pdf/06n3xhjxmdj57x.pdf", "published": "2025-08-21"},
+  {"title": "FY26 annual report (ASX lodgement)", "url": "https://announcements.asx.com.au/asxpdf/20260820/pdf/072ysgzxmtcb38.pdf", "published": "2026-08-20"}
+ ],
+ "notes": [
+  "2022 is from the FY23 accounts (CHEP China restated as discontinued); 2023 from the FY24 accounts (hyperinflation restatement); 2024 from the FY25 report (CHEP India restated as discontinued); 2025 and 2026 from the FY26 report.",
+  "ni, eps and income lines are continuing operations (total profit attributable: 2022 593.3m, 2023 713.2m, 2024 779.9m, 2025 896.0m, 2026 954.0m). Cash flows are totals including discontinued operations, as reported.",
+  "2023 eps and diluted shares are from the FY24 accounts, before the India reclassification shown for 2024 onwards (India stays in continuing operations for 2022-2023).",
+  "dep = depreciation and amortisation + IPEP (irrecoverable pooling equipment provision) expense + 2023 PPE impairment 16.6m.",
+  "int = interest on bank loans and borrowings + lease interest; derivative and other finance costs excluded.",
+  "Interest paid is in operating activities. capex is gross of proceeds from sale of PPE (includes compensation for lost equipment).",
+  "cash = cash and cash equivalents. debt = borrowings; lease liabilities excluded. Gross profit is not shown by Brambles."
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "symbol": "VOS.DE",
+ "name": "Vossloh AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-03-21", "rev": 942800000, "op": 72300000, "pretax": 64800000, "tax": 28600000, "ni": 23100000, "eps": 1.31, "dsh": 17564180, "shares": 17564180, "int": 12700000, "dep": 51600000, "ocf": 81300000, "capex": 51700000, "lease": 11300000, "intfin": 11900000, "div": 17800000, "assets": 1289400000, "ca": 546600000, "cl": 412000000, "inv": 195000000, "equity": 559300000, "cash": 76000000, "debt": 250000000, "intang_in_capex": true, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-21", "rev": 1046100000, "op": 78100000, "pretax": 67500000, "tax": 12500000, "ni": 41700000, "eps": 2.38, "dsh": 17564180, "shares": 17564180, "int": 18100000, "dep": 53100000, "ocf": 71600000, "capex": 44900000, "lease": 12400000, "intfin": 16700000, "div": 17600000, "assets": 1368800000, "ca": 598300000, "cl": 405600000, "inv": 236500000, "equity": 597900000, "cash": 79100000, "debt": 276700000, "intang_in_capex": true, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-21", "rev": 1214300000, "op": 98500000, "pretax": 82500000, "tax": 28200000, "ni": 38700000, "eps": 2.21, "dsh": 17564180, "shares": 17564180, "int": 20700000, "dep": 59000000, "ocf": 137300000, "capex": 67400000, "lease": 12200000, "intfin": 17200000, "div": 17600000, "assets": 1392700000, "ca": 616000000, "cl": 572100000, "inv": 262900000, "equity": 610400000, "cash": 100500000, "debt": 283400000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-19", "rev": 1209600000, "op": 105200000, "pretax": 90600000, "tax": 14100000, "ni": 63200000, "eps": 3.56, "dsh": 17770535, "shares": 19320597, "int": 19400000, "dep": 55200000, "ocf": 136400000, "capex": 55700000, "lease": 11800000, "intfin": 17400000, "div": 18400000, "assets": 1490800000, "ca": 666900000, "cl": 513500000, "inv": 246900000, "equity": 726100000, "cash": 95000000, "debt": 183800000, "intang_in_capex": true, "src": 2},
+  {"end": "2025-12-31", "filed": "2026-03-19", "rev": 1343200000, "op": 111900000, "pretax": 88500000, "tax": 8600000, "ni": 62700000, "eps": 3.24, "dsh": 19320597, "shares": 19320597, "int": 29300000, "dep": 69100000, "ocf": 167200000, "capex": 73900000, "lease": 17900000, "intfin": 25300000, "div": 21300000, "assets": 2126800000, "ca": 750200000, "cl": 684700000, "inv": 251500000, "equity": 759500000, "cash": 149000000, "debt": 640500000, "intang_in_capex": true, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-10-22", "rev": 1086800000, "op": 56600000, "pretax": 31700000, "tax": 9800000, "ni": 6800000, "eps": 0.35, "dsh": 19320597, "int": 27300000, "dep": 71900000, "ocf": -25300000, "capex": 53500000, "intang_in_capex": true, "src": 3}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-10-22", "rev": 908500000, "op": 76200000, "pretax": 63100000, "tax": 11400000, "ni": 41000000, "eps": 2.12, "dsh": 19320597, "int": 16600000, "dep": 45500000, "ocf": 42800000, "capex": 45500000, "intang_in_capex": true, "src": 3}},
+ "balance": {"end": "2026-09-30", "filed": "2026-10-22", "shares": 19320597, "assets": 2262300000, "ca": 830500000, "cl": 574000000, "inv": 312000000, "equity": 853200000, "cash": 125000000, "debt": 732800000, "src": 3},
+ "sources": [
+  {"title": "Vossloh AG Annual Report 2021", "url": "https://www.eqs-news.com/media/document/3a124445-657b-41fd-a967-ae7c465c733d/assets/DE0007667107-JA-2021-EQ-E-00.pdf", "published": "2022-03-21"},
+  {"title": "Vossloh AG Annual Report 2023", "url": "https://www.eqs-news.com/media/document/df550b59-e116-4806-8c2c-efbfac286284/assets/DE0007667107-JA-2023-EQ-E-00.pdf", "published": "2024-03-21"},
+  {"title": "Vossloh AG Annual Report 2025", "url": "https://www.vossloh.com/media-cdn/v3/assets/bltac4b5fd7f72a536f/bltd6a0c75297ef7909/69bad4b2fc5d06793448308e/Vossloh_Annual_Report_en_2025.pdf", "published": "2026-03-19"},
+  {"title": "Vossloh Quarterly Statement Q3/2026", "url": "https://www.vossloh.com/media-cdn/v3/assets/bltac4b5fd7f72a536f/bltf24286f0429dc0c7/6ad8c1dd5a6b2dca39e312fb/Vossloh_Praesentation_Q3_2026_EN.pdf", "published": "2026-10-22"}
+ ],
+ "notes": [
+  "Figures published in EUR million with one decimal; converted to full units.",
+  "Interim period is nine months to 30/09/2026 (Q3 quarterly statement, newer than the half-year report). It shows no dividends, lease repayment, interest paid or share-based payments.",
+  "int = 'interest and similar expense' line (includes leasing interest, guarantee commissions, other interest expense).",
+  "capex = 'investments in intangible assets and property, plant and equipment' (one line).",
+  "debt = financial liabilities minus lease liabilities (company definition; includes bank overdrafts and interest payable). 30/09/2026: derived as net financial debt excl. leases 607.9 + cash and short-term securities 125.0.",
+  "cash = cash and cash equivalents + short-term securities.",
+  "equity = 'equity excluding noncontrolling interests', which includes hybrid capital (148.3m at 2021-2025 year-ends, 250.0m at 30/09/2026). ni excludes the hybrid investors' share.",
+  "int and ni: pretax - tax differs from ni by hybrid investors, noncontrolling interests and discontinued operations. ocf and capex are totals incl. discontinued operations.",
+  "div = dividends to Vossloh shareholders from the statement of changes in equity (cash flow line also includes minorities).",
+  "2020 column of the 2021 report not used. Gross profit not shown (omitted). No group-wide share-based payment expense found (only board remuneration): sbc omitted.",
+  "Interim dsh: shares outstanding (19,320,597), consistent with reported EPS; no weighted figure printed in the quarterly statement. Sateba consolidated from late 2025 (assets and debt jump)."
+ ]
+}

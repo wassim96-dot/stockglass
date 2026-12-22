@@ -1028,6 +1028,31 @@ section("whole page (22 Dec 2026, clean-up audit): 8 saved symbols through the r
   ok(!missed.length, `${BREAK.length} deliberate mistakes are all noticed${missed.length ? "; missed: " + missed.join(", ") : ""}`);
 }
 
+section("Figures read from company reports (22 Dec 2026)");
+{
+  const dir = P("data/reports"), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith(".json")) : [], bad = [], N = v => typeof v === "number" && isFinite(v), D = s => Date.parse(s + "T00:00:00Z") / 864e5;
+  for (const f of files) { const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), no = m => bad.push(`${f}: ${m}`), rows = [...j.annual, ...(j.half ? [j.half.cur, j.half.prev] : []), ...(j.balance ? [j.balance] : [])];
+    if (j.symbol + ".json" !== f || !/^[A-Z]{3}$/.test(j.currency) || !["IFRS", "US GAAP", "Swiss GAAP FER", "French GAAP"].includes(j.standard) || !(D(j.read) > 0)) no("symbol, currency, standard or read date");
+    if (!j.sources.length || j.sources.some(s => !/^https:\/\//.test(s.url) || !s.title || !(D(s.published) > 0))) no("a source without address, title or date");
+    for (const r of rows) { if (!(D(r.end) > 0) || !j.sources[r.src]) no(`${r.end}: no date or no source`); for (const [k, v] of Object.entries(r)) if (!["end", "start", "filed", "src", "intang_in_capex"].includes(k) && !N(v)) no(`${r.end} ${k} is not a number`);
+      for (const k of ["capex", "intang", "sbc", "lease", "intfin", "int", "dep", "debt", "cash", "div", "buy"]) if (r[k] < 0) no(`${r.end} ${k} is negative`); if (N(r.rev) && N(r.op) && r.op > .85 * r.rev) no(`${r.end}: operating profit near sales`);
+      if (N(r.eps) && N(r.ni) && r.dsh > 0 && r.ni && Math.abs(r.eps * r.dsh / r.ni - 1) > .05 && !(j.notes || []).some(n => /eps|per share/i.test(n))) no(`${r.end}: profit per share × shares is not the net income, and no note says why`); }
+    j.annual.forEach((r, i) => { const p = j.annual[i - 1]; if (p && !(D(r.end) - D(p.end) >= 350 && D(r.end) - D(p.end) <= 380)) no(`${p.end} → ${r.end} is not a year`); }); }
+  ok(files.length > 0 && !bad.length, `${files.length} report files: every row has its document and date, no negative cost, years follow each other${bad.length ? "; " + bad.slice(0, 6).join("; ") : ""}`);
+  const { runPage, fixture } = await import("./page.mjs"), F = fixture(), IX = fs.readFileSync(P("index.html"), "utf8"), go = async (rep, esef) => { const A = structuredClone(F.answers), e = A["data/esef/AIR.PA.json"]; if (esef === null) delete A["data/esef/AIR.PA.json"]; else if (esef) Object.assign(e, esef); if (rep) A["data/reports/AIR.PA.json"] = rep(structuredClone(e.annual)); return (await runPage({ html: IX, symbols: ["AIR.PA"], answers: A, now: F.now })).batch.results[0].decision; };
+  // hand-made accounts: the year 1000, first half 520 against 480 a year earlier → 12 months 1040; the half-year report leaves out intangibles and lease repayments
+  const Y = (y, rev) => ({ end: `${y}-12-31`, filed: `${y + 1}-03-01`, rev: rev * 1e8, op: rev * 2e7, ni: rev * 1.4e7, dsh: 79e7, ocf: rev * 2e7, capex: rev * 3e6, intang: y < 2025 ? 1e8 : 1e9, sbc: 5e8, lease: 4e8, tax: 6e9, pretax: rev * 2e7, int: 1e8, dep: 2e9, assets: 9e10, equity: 3e10, cash: 1e10, debt: 8e9, src: 0 }), H = (y, rev) => ({ start: `${y}-01-01`, end: `${y}-06-30`, filed: `${y}-07-30`, rev: rev * 1e8, op: rev * 2e7, ni: rev * 1.4e7, dsh: 78e7, ocf: rev * 2e7, capex: rev * 3e6, sbc: 25e7, src: 1 });
+  const rep = (cur, k = 1) => () => ({ symbol: "AIR.PA", currency: cur, standard: "IFRS", read: "2026-12-22", annual: [700, 780, 850, 930, 1000].map((v, i) => Y(2021 + i, v * k)), half: { cur: H(2026, 520 * k), prev: H(2025, 480 * k) }, balance: { end: "2026-06-30", assets: 9e10, equity: 3e10, cash: 1e10, debt: 8e9, src: 1 }, sources: [{ title: "Annual Report 2025", url: "https://x", published: "2026-03-01" }, { title: "Half-year report 2026", url: "https://x", published: "2026-07-30" }], notes: [] });
+  const a = await go(rep("EUR")), t = (a.notes || []).join(" ");
+  ok(a.base && a.base.end === "2026-06-30" && Math.abs(a.base.rev / 104e9 - 1) < 1e-6 && Math.abs(a.base.oe / (104e9 * .17 - 1e9 - 4e8 - 5e8) - 1) < 1e-4, `last 12 months = year + this half − last year's half (sales 104.0 bn), costs the half-year report leaves out taken from the year (owner earnings ${a.base && (a.base.oe / 1e9).toFixed(2)} bn)`);
+  ok(/read on 22\/12\/2026 in the company’s own Annual Report 2025 and Half-year report 2026/.test(t) && /taken from the last full year: software and other intangibles, lease repayments/.test(t), "the decision names the documents, the day they were read, and the costs carried over");
+  const b = await go(rep("USD")); ok(b.base && /USD converted to EUR at/.test((b.notes || []).join(" ")) && b.base.rev < 104e9 && b.base.rev > 70e9, "accounts in another currency are converted at a dated rate");
+  const wn = await go(() => ({ ...rep("EUR")(), warning: "auditors did not certify the accounts" })); ok(wn.state === "unsafe" && /certify/.test(JSON.stringify(wn.reasons)), "accounts the auditors refused to certify fail the filing test");
+  const old = await go(x => ({ ...rep("EUR")(), annual: [Y(2022, 700), Y(2023, 800)], half: undefined, balance: undefined })), none = await go(null); ok(old.base && none.base && old.base.end === none.base.end && old.base.rev === none.base.rev && !/own Annual/.test((old.notes || []).join(" ")), "a report file older than the ESEF copy is not used");
+  const mix = await go(x => ({ ...rep("EUR")(), annual: [], half: undefined, balance: { end: "2026-06-30", debt: 8e9, cash: 1e10, equity: 3e10, src: 0 } })); ok(mix.base && mix.base.end === none.base.end && /years from its ESEF annual report/.test((mix.notes || []).join(" ")), "a report file without years takes them from the ESEF copy");
+  const usd = await go(null, { currency: "USD", annual: [700, 780, 850, 930, 1000].map((v, i) => Y(2021 + i, v)) }); ok(usd.base && /ESEF annual report/.test((usd.notes || []).join(" ")) && /USD converted/.test((usd.notes || []).join(" ")), "an ESEF report in another currency than the quote is converted for the decision (Aker BP)");
+}
+
 section("SEC job (22 Dec 2026, clean-up audit)");
 {
   const { toStatements, decisionRows, lostSecurities } = await import(P("scripts/sec-statements.mjs")), { gapsOf } = await import(P("scripts/sec-bulk.mjs"));

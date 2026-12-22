@@ -561,7 +561,7 @@ const STD_NS=new Set(["us-gaap","ifrs-full","dei","srt","invest"]),OWN_REV=/^(To
 const ownRev=F=>Object.keys(F).filter(t=>!STD_NS.has(t)).flatMap(t=>Object.keys(F[t]||{}).filter(c=>OWN_REV.test(c)).sort((a,b)=>a.length-b.length).map(c=>F[t][c]));
 /* (22 Dec 2026) home listings of companies that also file with the SEC (same list as scripts/sec-statements.mjs, checked by the tests): the decision
    file reads their SEC accounts, converted at a dated rate; the older scores keep their own sources. Yahoo gives no sales figure for these. */
-const SEC_ALIAS={"AZN.ST":"AZN","SAN.PA":"SNY","TTE.PA":"TTE","ABI.BR":"BUD","EQNR.OL":"EQNR","RACE.MI":"RACE","ENI.MI":"E","SAN.MC":"SAN","NOVN.SW":"NVS","GSK.L":"GSK","ABX.TO":"B","RY.TO":"RY","ENB.TO":"ENB","SHOP.TO":"SHOP","CP.TO":"CP","BN.TO":"BN"};
+const SEC_ALIAS={"AZN.ST":"AZN","SAN.PA":"SNY","TTE.PA":"TTE","ABI.BR":"BUD","EQNR.OL":"EQNR","RACE.MI":"RACE","ENI.MI":"E","SAN.MC":"SAN","NOVN.SW":"NVS","GSK.L":"GSK","ABX.TO":"B","RY.TO":"RY","ENB.TO":"ENB","SHOP.TO":"SHOP","CP.TO":"CP","BN.TO":"BN","LOGN.SW":"LOGI"};
 async function secTask(sym,g){
  if(SEC_ALIAS[sym]){try{const cik=await cikOf(SEC_ALIAS[sym]),{j}=await siteJSON(`data/edgar/facts/CIK${cik}.json`,j=>j&&j.sg_d);if(g===S.gen){S.secA={d:j.sg_d,alias:SEC_ALIAS[sym]};stat("sec").className="st ok"}}catch(e){if(g===S.gen)stat("sec").className="st nf"}return}
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
@@ -601,6 +601,29 @@ async function esefTask(sym,g){
   if(!j||!Array.isArray(j.annual)||!j.annual.length)throw Error("empty");
   if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity,saved:await savedAt("data/esef/index.json")};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
  catch(e){if(g===S.gen&&stat("esef"))stat("esef").className="st nf"}soon()}
+/* ---------- figures read by hand from the companies' own reports (22 Dec 2026): data/reports/<SYMBOL>.json, for stocks no free data source covers
+   (Switzerland, Germany, Poland…). Full units, currency of the accounts, every row with its document. Only the decision file reads them. ---------- */
+async function reportTask(sym,g){
+ if(!/\.[A-Z]{1,2}$/.test(sym)||SEC_ALIAS[sym])return;
+ try{const r=await fetch(`data/reports/${encodeURIComponent(sym)}.json`,{cache:"no-cache"});if(!r.ok)return;const j=await r.json();if(g===S.gen&&j&&Array.isArray(j.annual)&&j.currency)S.repF=j}catch(e){}}
+/* accounts for the decision file from the saved reports and the ESEF copy. The one with the newer period wins, the reports on a tie (they also hold the
+   half-year). A report file without years takes them from an ESEF copy in the same currency (Aker BP). An ESEF copy alone is used only when its currency is not the quote's
+   (merge() already reads the others). Last 12 months = year + current period − the same period a year earlier, only when the three line up. */
+function reportAccounts(R,E,qc){
+ const flat=r=>{const{src,filed,start,intang_in_capex,...o}=r;return o},eA=E&&E.annual&&E.annual.length?E.annual:null,end=a=>a&&a.length?last(a).end:"";
+ let A=R?R.annual.map(flat):null,src="reports";const H=R&&R.half,B=R&&R.balance;
+ if(R&&!A.length){if(!eA||E.cur!==R.currency)return null;A=eA;src="both"}
+ const newest=R?[end(A),H&&H.cur&&H.cur.end||"",B&&B.end||""].sort().pop():"";
+ if(eA&&(!R||end(eA)>newest))return E.cur===qc?null:{d:{currency:E.cur,ifrs:true,annual:eA,ttm:null,balance:null},src:"ESEF",notes:[]};
+ if(!R)return null;
+ let ttm=null;const notes=[],L=last(A),c=H&&H.cur,p=H&&H.prev,dd=(a,b)=>(new Date(a)-new Date(b))/864e5;
+ if(c&&p&&c.end>L.end&&Math.abs(dd(c.start,L.end)-1)<=3&&Math.abs(dd(c.end,p.end)-365)<=8&&Math.abs(dd(c.start,p.start)-365)<=8&&dd(c.end,c.start)<360){ttm={end:c.end};const kept=[];
+  for(const f of["rev","gross","op","ni","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","div","buy"]){
+   if(L[f]!=null&&c[f]!=null&&p[f]!=null)ttm[f]=L[f]+c[f]-p[f];
+   else if(L[f]!=null&&["intang","lease","intfin","int"].includes(f)){ttm[f]=L[f];kept.push({intang:"software and other intangibles",lease:"lease repayments",intfin:"interest paid",int:"interest"}[f])}}   /* a cost the short report leaves out is not zero: the last full year stands in */
+  if(kept.length)notes.push(`Not in the ${DMY(c.end)} report, taken from the last full year: ${kept.join(", ")}`);
+  if(c.dsh!=null)ttm.dsh=c.dsh;if(ttm.ni!=null&&ttm.dsh>0)ttm.eps=ttm.ni/ttm.dsh}
+ return{d:{currency:R.currency,ifrs:R.standard==="IFRS",annual:A,ttm,balance:B?flat(B):null},src,notes}}
 
 /* ---------- SEC filing check (context, not scored): were the last three reports filed on time? ---------- */
 /* Deadlines after period end: 10-Q 40 d (45 small filers), 10-K 60/75/90 d, 20-F/40-F 120 d; a weekend deadline moves to Monday. */
@@ -661,7 +684,7 @@ async function fundTask(sym,g){
   if(g!==S.gen)return;S.yfT=Date.now();const o={},cc={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate){m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw};if(x.currencyCode&&!NOFX.has(t.replace(/^(annual|quarterly)/,"")))cc[x.currencyCode]=(cc[x.currencyCode]||0)+1}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});
   S.yf=o;S.yfCur=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||null}catch(e){}soon()}   /* (C04) statement currency = the code on Yahoo's money figures */
 /* exchange rate for statements reported in another currency than the quote (C04): Yahoo's XXXYYY=X daily close, dated */
-async function fxTask(g){const qc=pence(S.cur)?"GBP":S.cur,fc=S.yfCur&&S.yfCur!==qc?S.yfCur:S.secA?S.secA.d.currency:null;if(!fc||fc===qc)return;   /* one dated rate per page: Yahoo's statement currency, else that of the SEC accounts */
+async function fxTask(g){const qc=pence(S.cur)?"GBP":S.cur;if(!(S.sec&&S.sec.d)&&!S.secA)S.rep=reportAccounts(S.repF,S.esef,qc);const fc=S.yfCur&&S.yfCur!==qc?S.yfCur:S.secA?S.secA.d.currency:S.rep?S.rep.d.currency:null;if(!fc||fc===qc)return;   /* one dated rate per page: Yahoo's statement currency, else that of the SEC accounts or the company reports */
  try{const pair=fc+qc+"=X",{j}=await cached("fx_"+pair,6*36e5,()=>race(yCh(pair,"5d","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta));
   if(g!==S.gen)return;const r=j.chart.result[0],c=(r.indicators.quote[0].close||[]),ts=r.timestamp||[];let i=c.length-1;while(i>=0&&!isN(c[i]))i--;
   const v=i>=0?c[i]:r.meta.regularMarketPrice;if(isN(v)&&v>0)S.fx={from:fc,to:qc,rate:v,date:new Date((ts[i]||r.meta.regularMarketTime)*1e3).toISOString().slice(0,10)}}catch(e){}}
@@ -1247,7 +1270,7 @@ function calc(){
  if(lt&&(!S.kind||S.kind==="equity")){const [ti,why]=ltTierPick(S.score,S.gate.level,S.groups.value.s,LT_T.map(x=>x[0]));if(why){S.ltCap=why;lt=[...LT_T[ti]];lt[2]=lt[2]+" (Held below \u201cStrong\u201d: "+why+".)"}}
  S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;   /* (22 Dec 2026) decision file v5; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
  /* (22 Dec 2026, item 13) debt and interest come from the vendor first here and from the filing in the decision: a gap above 10% is said on the row */
- {const sf=((S.dec||{}).safety||[]),dc=S.sec&&S.sec.d||S.secA&&S.secA.d;for(const[k,j,n]of[["intCov","cover","interest cover"],["ndEbitda","debt","net debt / EBITDA"]]){const a=V[k],b=(sf.find(x=>x.k===j)||{}).value;
+ {const sf=((S.dec||{}).safety||[]),dc=S.sec&&S.sec.d||S.secA&&S.secA.d||S.rep&&S.rep.d;for(const[k,j,n]of[["intCov","cover","interest cover"],["ndEbitda","debt","net debt / EBITDA"]]){const a=V[k],b=(sf.find(x=>x.k===j)||{}).value;
   if(dc&&a&&isN(a.v)&&isN(b)&&Math.abs(a.v-b)>.1*Math.max(Math.abs(a.v),Math.abs(b))){a.alt=`The decision file reads ${xf(b)}`;a.src=[a.src,`the decision file reads ${n} ${xf(b)}: it takes debt and interest from the filing first, this older ratio from the vendor first`].filter(Boolean).join("; ")}}}
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
 }
@@ -1448,18 +1471,20 @@ function vendorFill(rows,vend){const used={capex:[],pretax:[]},near=(a,b)=>a!=nu
   const q=(vend||[]).find(x=>x&&x.end&&Math.abs((new Date(x.end)-new Date(r.end))/864e5)<=7);if(!q)return r;const o={...r};
   if(r.capex==null&&q.capex!=null&&near(q.ocf,r.ocf)){o.capex=Math.abs(q.capex);used.capex.push(r.end.slice(0,4))}
   if(r.op==null&&r.pretax==null&&q.pretax!=null&&near(q.ni,r.ni)){o.pretax=q.pretax;used.pretax.push(r.end.slice(0,4))}return o});return{rows:out,used}}
+const repSrc=rp=>{if(rp.src==="ESEF")return"Statements: ESEF annual report"+(S.esef.saved?` (copy saved ${DMY(S.esef.saved)})`:"");const R=S.repF,U=[...new Set([...R.annual.slice(-1),R.half&&R.half.cur,R.balance].filter(Boolean).map(r=>r.src))].map(i=>R.sources[i]).filter(Boolean);
+ return`Statements: read on ${DMY(R.read)} in the company’s own ${U.map(x=>x.title).join(" and ")}`+(rp.src==="both"?", years from its ESEF annual report":"")};
 function decInput(){
- const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,D_=S.sec&&S.sec.d||S.secA&&S.secA.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
+ const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,rp=!(S.sec&&S.sec.d)&&!S.secA&&S.rep||null,D_=S.sec&&S.sec.d||S.secA&&S.secA.d||rp&&rp.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
  const MONEY=["rev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","div","buy","due12","due24"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
  const by=F.B&&F.B.end&&F.B.debt!=null?{...F.B}:null,bs=D_&&k!=null?cv(D_.balance):null,bal=bs&&by?(by.end>bs.end?by:bs):bs||by;   /* the newer balance sheet that has the debt */
- const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
+ const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!rp&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
  const cxA=sec?vendorFill(D_.annual.map(cv),F.A):null,cxT=sec&&D_.ttm?vendorFill([cv(D_.ttm)],F.T&&F.T.end?[F.T]:[]):null,vN=(g,u)=>[...new Set(F.A.filter(r=>r.end&&u.includes(r.end.slice(0,4))).map(r=>r._src&&r._src[g]).filter(Boolean))].join(", ")||"the vendor",yrs=u=>{const y=u.filter(x=>/^\d/.test(x)&&x.length===4),t=u.includes("12 months");return[y.length?y[0]+(y.length>1?"–"+last(y):""):null,t?"last 12 months":null].filter(Boolean).join(", ")},
   cxU=cxA?{capex:cxA.used.capex.concat(cxT&&cxT.used.capex.length?["12 months"]:[]),pretax:cxA.used.pretax.concat(cxT&&cxT.used.pretax.length?["12 months"]:[])}:null,
   cxN=cxU?[cxU.capex.length?`investment ${yrs(cxU.capex)} (${vN("cash flow",cxU.capex)})`:null,cxU.pretax.length?`pre-tax profit ${yrs(cxU.pretax)} (${vN("income",cxU.pretax)})`:null].filter(Boolean):[];
  return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
   annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
-  currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
-  notes:[sec?"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:"")+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
+  currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
+  notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
 function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};return r}
 const DEC_COL=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[,c]])=>[k,`var(--${c})`])),DEC_CHIP=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[t]])=>[k,t]));
 /* a limit changed on the page: kept in this browser, the decision is computed again */
@@ -1606,12 +1631,12 @@ function note(pass,tot){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
+ Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
   tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");S.loading=true;S.name="Loading "+sym;compose();S.name="";
- await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
+ await Promise.allSettled([secTask(sym,g),esefTask(sym,g),reportTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
  await fxTask(g);   // (C04) after the quote currency and Yahoo's statement currency are known
  await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}

@@ -1,0 +1,33 @@
+{
+ "symbol": "ABBN.SW",
+ "name": "ABB Ltd",
+ "currency": "USD",
+ "standard": "US GAAP",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2024-02-22", "rev": 28945000000, "gross": 9467000000, "op": 5718000000, "pretax": 5787000000, "tax": 1057000000, "ni": 4546000000, "eps": 2.25, "dsh": 2019000000, "int": 148000000, "dep": 893000000, "ocf": 3330000000, "capex": 820000000, "sbc": 59000000, "div": 1726000000, "buy": 3708000000, "intang_in_capex": true, "src": 1},
+  {"end": "2022-12-31", "filed": "2024-02-22", "rev": 29446000000, "gross": 9710000000, "op": 3337000000, "pretax": 3394000000, "tax": 757000000, "ni": 2475000000, "eps": 1.3, "dsh": 1910000000, "shares": 1865000000, "int": 130000000, "dep": 814000000, "ocf": 1287000000, "capex": 762000000, "sbc": 42000000, "div": 1698000000, "buy": 3553000000, "assets": 39148000000, "ca": 19570000000, "cl": 16529000000, "inv": 6028000000, "equity": 12777000000, "cash": 4881000000, "debt": 7476000000, "intang_in_capex": true, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-02-22", "rev": 32235000000, "gross": 11214000000, "op": 4871000000, "pretax": 4778000000, "tax": 930000000, "ni": 3745000000, "eps": 2.01, "dsh": 1867000000, "shares": 1842000000, "int": 275000000, "dep": 780000000, "ocf": 4290000000, "capex": 770000000, "sbc": 103000000, "div": 1713000000, "buy": 1258000000, "assets": 40940000000, "ca": 21277000000, "cl": 18004000000, "inv": 6149000000, "equity": 13410000000, "cash": 5819000000, "debt": 7636000000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-02-18", "rev": 30583000000, "gross": 12001000000, "op": 4735000000, "pretax": 4923000000, "tax": 1197000000, "ni": 3935000000, "eps": 2.13, "dsh": 1851000000, "shares": 1839000000, "int": 74000000, "dep": 761000000, "ocf": 4675000000, "capex": 799000000, "sbc": 99000000, "div": 1769000000, "buy": 1247000000, "assets": 40288000000, "ca": 20759000000, "cl": 14654000000, "inv": 5420000000, "equity": 14419000000, "cash": 5660000000, "debt": 6751000000, "intang_in_capex": true, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-18", "rev": 33220000000, "gross": 13640000000, "op": 6047000000, "pretax": 6219000000, "tax": 1570000000, "ni": 4734000000, "eps": 2.59, "dsh": 1831000000, "shares": 1818000000, "int": 86000000, "dep": 813000000, "ocf": 5469000000, "capex": 1001000000, "sbc": 91000000, "div": 1907000000, "buy": 1499000000, "assets": 44885000000, "ca": 25578000000, "cl": 16421000000, "inv": 5862000000, "equity": 16087000000, "cash": 6621000000, "debt": 8129000000, "intang_in_capex": true, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-10-20", "rev": 27910000000, "gross": 11172000000, "op": 5211000000, "pretax": 5136000000, "tax": 1309000000, "ni": 3736000000, "eps": 2.06, "dsh": 1818000000, "int": 206000000, "dep": 659000000, "ocf": 4041000000, "capex": 668000000, "div": 2161000000, "buy": 1046000000, "intang_in_capex": true, "src": 2}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-10-20", "rev": 24168000000, "gross": 9982000000, "op": 4542000000, "pretax": 4653000000, "tax": 1278000000, "ni": 3461000000, "eps": 1.89, "dsh": 1833000000, "int": 73000000, "dep": 592000000, "ocf": 3520000000, "capex": 592000000, "div": 1907000000, "buy": 1149000000, "intang_in_capex": true, "src": 2}},
+ "balance": {"end": "2026-09-30", "filed": "2026-10-20", "shares": 1808000000, "assets": 47440000000, "ca": 27686000000, "cl": 19399000000, "inv": 7024000000, "equity": 16588000000, "cash": 6288000000, "debt": 7447000000, "src": 2},
+ "sources": [
+  {"title": "ABB Financial Report 2025", "url": "https://library.e.abb.com/public/b32991481e8b4418a5c5261c5ff25440/ABB%20Financial%20Report%202025.pdf", "published": "2026-02-18"},
+  {"title": "ABB Ltd Annual Report 2023 on Form 20-F", "url": "https://library.e.abb.com/public/a557457bd916436c8c25c16042b4bb07/ABB%20Ltd%202023%20Form%2020-F.pdf?x-sign=N078phWGXxiUcP2DAJPD7P4HocdOgpnKSRQs3fyfoW8IBItR1V8AePYseI4FPj2D", "published": "2024-02-22"},
+  {"title": "ABB Q3 2026 Financial Information", "url": "https://library.e.abb.com/public/add34d4881164f39abfd190711d92bea/ABB-Q3-2026-Financial-Information.pdf?x-sign=7m9FUt2anFqJpXAG23Il1Q%2FEYlvbgN7xbMqWS6yFbA1592GWk3UJfGWQSSIKAWIV", "published": "2026-10-20"}
+ ],
+ "notes": [
+  "Amounts in US dollars (US GAAP); the share trades in CHF.",
+  "half = nine months to 30/09/2026 and 30/09/2025 (quarterly reporter).",
+  "2024 and 2025 and both nine-month columns present Robotics as discontinued; 2021-2023 are as published in the 2023 Form 20-F with Robotics still in continuing operations (not restated), so 2023->2024 is not like for like. Income lines, dep and capex are continuing operations; ocf is total including discontinued.",
+  "capex = 'Purchases of property, plant and equipment and intangible assets' (one line, intang_in_capex).",
+  "int = 'Interest and other finance expense', which also holds FX and securities gains/losses on financial items; interest alone is not on the income statement.",
+  "debt = short- plus long-term debt excluding finance lease obligations (fair value note). Operating leases are separate and excluded. Lease principal is not disclosed as a financing line.",
+  "sbc = compensation cost of equity-settled awards (share-based payment note); not available for the nine months.",
+  "cash = cash and equivalents + marketable securities and short-term investments (restricted cash excluded).",
+  "ocf 2022 (1287) is as reported: the 2023 Form 20-F attributes it to inventory build-up and about USD 315m of Kusile penalty payments; it recovered in 2023.",
+  "2021 balance sheet is not in the reports used. The 2023 Form 20-F date is the day of its signature (22/02/2024)."
+ ]
+}

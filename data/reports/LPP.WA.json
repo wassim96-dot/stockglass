@@ -1,0 +1,38 @@
+{
+ "symbol": "LPP.WA",
+ "name": "LPP SA",
+ "currency": "PLN",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2022-01-31", "filed": "2023-04-26", "rev": 11338788000, "gross": 6490843000, "op": 1128097000, "pretax": 937773000, "tax": 212425000, "ni": 953522000, "eps": 518.25, "dsh": 1839884, "shares": 1852423, "int": 112825000, "dep": 943427000, "ocf": 3003748000, "capex": 959716000, "sbc": 23200000, "lease": 516289000, "intfin": 104715000, "div": 833590000, "assets": 14743600000, "ca": 7225300000, "cl": 6879900000, "inv": 3981900000, "equity": 3880500000, "cash": 2657600000, "debt": 973900000, "intang_in_capex": true, "src": 0},
+  {"end": "2023-01-31", "filed": "2024-03-26", "rev": 15926500000, "gross": 8013100000, "op": 1184400000, "pretax": 1087500000, "tax": 218500000, "ni": 486700000, "eps": 262.36, "dsh": 1855052, "shares": 1854241, "int": 215900000, "dep": 1129200000, "ocf": 747600000, "capex": 1156900000, "sbc": 4900000, "lease": 731700000, "intfin": 176200000, "div": 648300000, "assets": 12921000000, "ca": 5569200000, "cl": 5213900000, "inv": 3353400000, "equity": 3986000000, "cash": 1021800000, "debt": 1651100000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-01-31", "filed": "2024-03-26", "rev": 17406200000, "gross": 8966500000, "op": 2283500000, "pretax": 2047200000, "tax": 435200000, "ni": 1607100000, "eps": 865.68, "dsh": 1856450, "shares": 1855190, "int": 207200000, "dep": 1382500000, "ocf": 4343300000, "capex": 1089800000, "sbc": 9400000, "lease": 926300000, "intfin": 220100000, "div": 797700000, "assets": 13802100000, "ca": 5828700000, "cl": 5653800000, "inv": 3040300000, "equity": 4713700000, "cash": 1637300000, "debt": 538700000, "intang_in_capex": true, "src": 1},
+  {"end": "2025-01-31", "filed": "2026-03-25", "rev": 20194000000, "gross": 10719000000, "op": 2415000000, "pretax": 2251000000, "tax": 504000000, "ni": 1747000000, "eps": 941.46, "dsh": 1855624, "shares": 1855890, "int": 213000000, "dep": 1689000000, "ocf": 4021000000, "capex": 1818000000, "sbc": 3000000, "lease": 1089000000, "intfin": 220000000, "div": 1132000000, "assets": 17501000000, "ca": 7629000000, "cl": 8453000000, "inv": 4669000000, "equity": 5299000000, "cash": 1711000000, "debt": 999000000, "intang_in_capex": true, "src": 2},
+  {"end": "2026-01-31", "filed": "2026-03-25", "rev": 23109000000, "gross": 12842000000, "op": 2493000000, "pretax": 2068000000, "tax": 571000000, "ni": 1500000000, "eps": 807.01, "dsh": 1858708, "shares": 1855890, "int": 376000000, "dep": 2075000000, "ocf": 4675000000, "capex": 3171000000, "sbc": 48000000, "lease": 1245000000, "intfin": 375000000, "div": 1225000000, "assets": 19183000000, "ca": 6576000000, "cl": 7943000000, "inv": 4587000000, "equity": 5609000000, "cash": 1261000000, "debt": 1852000000, "intang_in_capex": true, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-10-31", "start": "2026-02-01", "filed": "2026-12-03", "rev": 19470000000, "gross": 11543000000, "op": 3424000000, "pretax": 3130000000, "tax": 682000000, "ni": 2448000000, "eps": 1317.56, "dsh": 1857979, "int": 307000000, "dep": 1861000000, "ocf": 5512000000, "capex": 1536000000, "sbc": 43000000, "lease": 1063000000, "intfin": 304000000, "div": 1673000000, "intang_in_capex": true, "src": 3}, "prev": {"end": "2025-10-31", "start": "2025-02-01", "filed": "2026-12-03", "rev": 16649000000, "gross": 9212000000, "op": 1541000000, "pretax": 1208000000, "tax": 425000000, "ni": 786000000, "eps": 423.17, "dsh": 1857390, "int": 276000000, "dep": 1509000000, "ocf": 3221000000, "capex": 2186000000, "sbc": 17000000, "lease": 858000000, "intfin": 274000000, "div": 1225000000, "intang_in_capex": true, "src": 3}},
+ "balance": {"end": "2026-10-31", "filed": "2026-12-03", "shares": 1858708, "assets": 22227000000, "ca": 8347000000, "cl": 9302000000, "inv": 5122000000, "equity": 6454000000, "cash": 2162000000, "debt": 1721000000, "src": 3},
+ "sources": [
+  {"title": "LPP SA Group consolidated annual report 2022/23", "url": "https://www.lpp.com/wp-content/uploads/2023/07/Consolidated-annual-report-of-LPP-SA-Group-for-2022-23.pdf", "published": "2023-04-26"},
+  {"title": "LPP SA Group consolidated annual report 2023", "url": "https://www.lpp.com/wp-content/uploads/2024/03/Consolidated-annual-report-of-LPP-SA-Group-for-2023-2.pdf", "published": "2024-03-26"},
+  {"title": "LPP SA Group consolidated annual report 2025", "url": "https://www.lpp.com/wp-content/uploads/2026/03/Consolidated-annual-report-of-LPP-SA-Group-for-2025-1.pdf", "published": "2026-03-25"},
+  {"title": "LPP SA Group consolidated interim report 3Q 2026", "url": "https://www.lpp.com/wp-content/uploads/2026/12/Consolidated-Interim-Report-for-3Q-2026.pdf", "published": "2026-12-03"},
+  {"title": "LPP SA Group consolidated annual report 2024 (cross-check of 2024/25 lease interest)", "url": "https://www.lpp.com/wp-content/uploads/2025/04/Consolidated-annual-report-of-LPP-SA-Group-for-2024-1.pdf", "published": "2025-04-03"}
+ ],
+ "notes": [
+  "Fiscal year ends 31 January. Half = nine months 01/02-31/10 (3Q interim report), against the same nine months of 2025.",
+  "No share split seen in the reports read: about 1.86m shares throughout, nominal value PLN 2.",
+  "FY to 31/01/2022 is the restated version (Russian business shown as discontinued), from the 2022/23 report (PLN thousands). Income lines and capex are continuing operations; ni is total parent profit.",
+  "ocf is total including discontinued operations: FY2021/22 2,214,466k continuing + 789,282k discontinued; FY2022/23 622.3m + 125.2m.",
+  "FY2022/23 and FY2023/24 come from the 2023 annual report (PLN millions, one decimal). FY2024/25 and FY2025/26 come from the 2025 annual report (whole PLN millions).",
+  "FY2024/25 lease interest 150m: the text extraction of the 2025 report showed 15; 150 confirmed with the 2024 annual report (total 306m).",
+  "int = interest on loans, bonds and leases only. sbc FY2021/22 is 'remuneration paid in shares' from the equity statement.",
+  "capex and intang: one cash-flow line covers tangible and intangible assets (all in capex).",
+  "cash = cash and cash equivalents + short-term securities; other financial assets (483m at 31/10/2026) excluded. debt = bank loans and bonds, leases excluded.",
+  "Year-end balance items are in each annual row; those for 31/01/2022 are the restated comparatives in the 2023 annual report (source 1; equity 3,880.5m against 3,272.1m first reported). Those for 31/01/2025 and 31/01/2026 come from the 2025 report.",
+  "pretax - tax differs from ni in FY2021/22 and FY2022/23 because ni includes the loss/result of discontinued operations.",
+  "ocf swings (3.0bn, 0.75bn, 4.3bn) are as reported, driven by working capital; not a unit error.",
+  "Balance shares 1,858,708 from the 3Q 2026 share capital description; FY shares from the share capital notes."
+ ]
+}

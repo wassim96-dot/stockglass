@@ -1,0 +1,35 @@
+{
+ "symbol": "LISP.SW",
+ "name": "Chocoladefabriken Lindt & Sprüngli AG",
+ "currency": "CHF",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-03-17", "rev": 4585500000, "op": 644900000, "pretax": 621700000, "tax": 131200000, "ni": 490500000, "eps": 201.94, "dsh": 2428940, "shares": 2377844, "int": 25400000, "dep": 276600000, "ocf": 826800000, "capex": 217100000, "intang": 23500000, "sbc": 14800000, "lease": 73000000, "div": 264100000, "buy": 433300000, "assets": 8956100000, "ca": 3024800000, "cl": 1485700000, "inv": 761600000, "equity": 5223600000, "cash": 1187500000, "debt": 1013200000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-03-04", "rev": 4970200000, "op": 744600000, "pretax": 721500000, "tax": 151800000, "ni": 569700000, "eps": 238.71, "dsh": 2386570, "shares": 2338592, "int": 29700000, "dep": 273100000, "ocf": 756000000, "capex": 205300000, "intang": 24400000, "sbc": 16000000, "lease": 75400000, "div": 284100000, "buy": 551400000, "assets": 7945100000, "ca": 2889800000, "cl": 1577300000, "inv": 875600000, "equity": 4400600000, "cash": 864900000, "debt": 1006100000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-04", "rev": 5201200000, "op": 813100000, "pretax": 787500000, "tax": 116100000, "ni": 671400000, "eps": 285.91, "dsh": 2348290, "shares": 2300302, "int": 33600000, "dep": 280800000, "ocf": 778600000, "capex": 280500000, "intang": 21300000, "sbc": 19300000, "lease": 74200000, "div": 303600000, "buy": 593900000, "assets": 7860000000, "ca": 2609000000, "cl": 1843000000, "inv": 921500000, "equity": 4257600000, "cash": 462500000, "debt": 1011500000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-09", "rev": 5468500000, "op": 884200000, "pretax": 851300000, "tax": 179000000, "ni": 672300000, "eps": 289.77, "dsh": 2320090, "shares": 2300849, "int": 46100000, "dep": 297300000, "ocf": 1182000000, "capex": 269000000, "intang": 44500000, "sbc": 21600000, "lease": 77000000, "div": 321700000, "buy": 304900000, "assets": 9156900000, "ca": 3560300000, "cl": 2011500000, "inv": 941300000, "equity": 4839600000, "cash": 1015200000, "debt": 1194300000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-03-09", "rev": 5915800000, "op": 971000000, "pretax": 923500000, "tax": 196800000, "ni": 727200000, "eps": 313.68, "dsh": 2318290, "shares": 2299558, "int": 52100000, "dep": 299800000, "ocf": 520400000, "capex": 271500000, "intang": 57300000, "sbc": 24100000, "lease": 80800000, "div": 344800000, "buy": 332900000, "assets": 9098700000, "ca": 3227700000, "cl": 1759900000, "inv": 1190100000, "equity": 4956200000, "cash": 668800000, "debt": 1239200000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-20", "rev": 2332100000, "op": 260200000, "pretax": 239100000, "tax": 47400000, "ni": 192200000, "eps": 83.98, "int": 28600000, "dep": 155600000, "ocf": 367800000, "capex": 132700000, "intang": 20400000, "sbc": 13800000, "lease": 44700000, "div": 413900000, "buy": 100100000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-20", "rev": 2352600000, "op": 259200000, "pretax": 242800000, "tax": 53900000, "ni": 188900000, "eps": 80.65, "int": 20000000, "dep": 142600000, "ocf": -150500000, "capex": 143700000, "intang": 26100000, "sbc": 13100000, "lease": 40500000, "div": 344800000, "buy": 263200000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-20", "shares": 2292312, "assets": 8178400000, "ca": 2650000000, "cl": 1488500000, "inv": 1480100000, "equity": 4393200000, "cash": 410700000, "debt": 1301100000, "src": 3},
+ "sources": [
+  {"title": "Lindt & Sprüngli Integrated Annual Report 2025", "url": "https://www.lindt-spruengli.com/media/mqkl4ssn/integrated-annual-report-2025.pdf", "published": "2026-03-09"},
+  {"title": "Lindt & Sprüngli Annual Report 2023", "url": "https://www.lindt-spruengli.com/media/t2tb0xrx/annual-report-2023_.pdf", "published": "2024-03-04"},
+  {"title": "Lindt & Sprüngli Annual Report 2022", "url": "https://www.lindt-spruengli.com/media/dgjf4d30/annual-report-2022-en.pdf", "published": "2023-03-17"},
+  {"title": "Lindt & Sprüngli Half-Year Report January-June 2026", "url": "https://www.lindt-spruengli.com/media/qgadvhmc/half-year-report-2026.pdf", "published": "2026-07-20"}
+ ],
+ "notes": [
+  "LISP is the participation certificate (PC). 1 registered share = 10 PC and both have the same ownership rights, so eps, dsh and shares are per PC equivalent (all classes together).",
+  "eps = reported diluted EPS 'per 10 PC' divided by 10. dsh = reported diluted weighted 'registered shares / 10 PC and options on 10 PC' x 10.",
+  "shares = (registered shares issued - own registered shares) x 10 + (PC issued - own PC), from the share capital and treasury stock notes.",
+  "Half-year report gives no weighted share count, so half dsh is omitted.",
+  "rev = 'Sales' (excluding other income). No gross profit line (nature-of-expense income statement).",
+  "int = 'Interest expenses' add-back in the cash flow statement (includes lease interest); interest paid is in operating cash flow.",
+  "dep = depreciation, amortisation and impairment. sbc = recorded option expense (share-based payments note).",
+  "ocf 2025 (520.4 against 1182.0) is as reported; the report links the lower year-end cash mainly to commodity-futures variation margin, and inventories rose.",
+  "capex = property, plant and equipment only; intang separate; small payments for right-of-use assets excluded.",
+  "cash = cash and cash equivalents + marketable securities and current financial assets. debt = bonds + bank and other borrowings, lease liabilities excluded.",
+  "H1 is seasonally weak: under 40% of annual sales; operating cash flow swings between half-years."
+ ]
+}

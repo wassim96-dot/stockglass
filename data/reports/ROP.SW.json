@@ -1,0 +1,35 @@
+{
+ "symbol": "ROP.SW",
+ "name": "Roche Holding AG",
+ "currency": "CHF",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-02-02", "rev": 62801000000, "op": 18155000000, "pretax": 17398000000, "tax": 2463000000, "ni": 13930000000, "eps": 16.2, "dsh": 860000000, "shares": 800403291, "int": 333000000, "dep": 5096000000, "ocf": 20976000000, "capex": 3693000000, "intang": 856000000, "sbc": 663000000, "lease": 382000000, "intfin": 405000000, "div": 7773000000, "buy": 18991000000, "assets": 92317000000, "ca": 35627000000, "cl": 38416000000, "inv": 7715000000, "equity": 24489000000, "cash": 13031000000, "debt": 31198000000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-02-01", "rev": 63281000000, "op": 17476000000, "pretax": 16327000000, "tax": 2796000000, "ni": 12421000000, "eps": 15.37, "dsh": 808000000, "shares": 799180671, "int": 604000000, "dep": 6809000000, "ocf": 17803000000, "capex": 3449000000, "intang": 1103000000, "sbc": 738000000, "lease": 405000000, "intfin": 557000000, "div": 7446000000, "assets": 88151000000, "ca": 33816000000, "cl": 27239000000, "inv": 8605000000, "equity": 27992000000, "cash": 9767000000, "debt": 25351000000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-02-01", "rev": 58716000000, "op": 15395000000, "pretax": 14079000000, "tax": 1721000000, "ni": 11498000000, "eps": 14.31, "dsh": 804000000, "shares": 797241945, "int": 820000000, "dep": 5332000000, "ocf": 16095000000, "capex": 3742000000, "intang": 907000000, "sbc": 830000000, "lease": 339000000, "intfin": 770000000, "div": 7590000000, "assets": 90468000000, "ca": 33446000000, "cl": 24824000000, "inv": 7749000000, "equity": 29315000000, "cash": 10510000000, "debt": 29209000000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-01-29", "rev": 60495000000, "op": 13417000000, "pretax": 11793000000, "tax": 2606000000, "ni": 8277000000, "eps": 10.31, "dsh": 802000000, "shares": 795400695, "int": 1239000000, "dep": 8840000000, "ocf": 20094000000, "capex": 3529000000, "intang": 1480000000, "sbc": 855000000, "lease": 350000000, "intfin": 1145000000, "div": 7650000000, "assets": 101801000000, "ca": 40036000000, "cl": 27023000000, "inv": 7606000000, "equity": 31767000000, "cash": 17317000000, "debt": 34654000000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-01-29", "rev": 61516000000, "op": 18476000000, "pretax": 16973000000, "tax": 3174000000, "ni": 12880000000, "eps": 16.04, "dsh": 803000000, "shares": 795617637, "int": 1179000000, "dep": 4101000000, "ocf": 18852000000, "capex": 3748000000, "intang": 2031000000, "sbc": 857000000, "lease": 364000000, "intfin": 1189000000, "div": 7731000000, "assets": 100703000000, "ca": 38729000000, "cl": 28001000000, "inv": 7479000000, "equity": 33802000000, "cash": 15476000000, "debt": 31636000000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-23", "rev": 30364000000, "op": 9671000000, "pretax": 8973000000, "tax": 1648000000, "ni": 6871000000, "eps": 8.52, "dsh": 807000000, "int": 560000000, "dep": 2774000000, "ocf": 7635000000, "capex": 1570000000, "intang": 1301000000, "sbc": 401000000, "lease": 169000000, "intfin": 538000000, "div": 7802000000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-23", "rev": 30944000000, "op": 10330000000, "pretax": 9588000000, "tax": 1756000000, "ni": 7410000000, "eps": 9.23, "dsh": 803000000, "int": 604000000, "dep": 1982000000, "ocf": 7100000000, "capex": 1680000000, "intang": 1476000000, "sbc": 392000000, "lease": 199000000, "intfin": 588000000, "div": 7731000000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-23", "shares": 796765913, "assets": 98201000000, "ca": 35437000000, "cl": 28847000000, "inv": 8094000000, "equity": 32693000000, "cash": 9734000000, "debt": 31805000000, "src": 3},
+ "sources": [
+  {"title": "Roche Finance Report 2025", "url": "https://assets.roche.com/f/176343/x/fca190f63e/fb25e.pdf", "published": "2026-01-29"},
+  {"title": "Roche Finance Report 2023", "url": "https://assets.roche.com/f/176343/x/3b1fb647e2/fb23e.pdf", "published": "2024-02-01"},
+  {"title": "Roche Finance Report 2022", "url": "https://assets.roche.com/f/176343/x/537a274a55/fb22e.pdf", "published": "2023-02-02"},
+  {"title": "Roche Half-Year Report 2026", "url": "https://assets.roche.com/f/176343/x/8a0b362d66/hy26e.pdf", "published": "2026-07-23"}
+ ],
+ "notes": [
+  "rev = 'Sales' (excluding other revenue). No gross profit line shown.",
+  "Per-share data cover shares plus non-voting equity securities (Genussscheine; participation certificates in 2026). eps/dsh diluted; shares = 'total outstanding' (Roche Securities table).",
+  "ni is to Roche shareholders; pretax - tax includes non-controlling interests (mainly Chugai).",
+  "int = interest expense + interest expense on lease liabilities (note 4).",
+  "dep = depreciation + amortisation + impairment of goodwill, intangibles, PPE and right-of-use assets (statement of cash flows note). 2024 includes CHF 3209m goodwill impairment.",
+  "sbc = 'operating expense for equity-settled equity compensation plans'.",
+  "2022 taken as restated in the 2023 report (operating cash flow 17803 vs 18415 originally: presentation change). 2021 is as originally published in the 2022 report, so its ocf (20976) includes product disposal proceeds.",
+  "div = dividends to Roche shareholders only.",
+  "buy: only 2021 shown (CHF 18991m repurchase of shares from Novartis). Other years report only net transactions in own equity for compensation plans (purchases net of sales), so omitted.",
+  "cash = cash and cash equivalents + marketable securities. debt = long-term + short-term debt, lease liabilities excluded.",
+  "Capex/intang exclude asset acquisitions (e.g. CHF 6220m in 2023, mainly Telavant)."
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "symbol": "BEAN.SW",
+ "name": "BELIMO Holding AG",
+ "currency": "CHF",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-03-27", "rev": 765343000, "op": 145363000, "pretax": 143380000, "tax": 27876000, "ni": 115671000, "eps": 9.41, "dsh": 12298556, "shares": 12298872, "int": 979000, "dep": 33032000, "ocf": 153049000, "capex": 38935000, "intang": 7790000, "sbc": 3894000, "lease": 4218000, "intfin": 854000, "div": 92243000, "buy": 5178000, "assets": 642671000, "ca": 408265000, "cl": 114456000, "inv": 126382000, "equity": 511299000, "cash": 169408000, "debt": 1227000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-03-04", "rev": 846900000, "op": 152363000, "pretax": 147509000, "tax": 24811000, "ni": 122797000, "eps": 9.99, "dsh": 12297527, "shares": 12298743, "int": 604000, "dep": 36670000, "ocf": 112861000, "capex": 42689000, "intang": 12008000, "sbc": 3246000, "lease": 3840000, "intfin": 527000, "div": 104531000, "buy": 4072000, "assets": 671983000, "ca": 414048000, "cl": 133637000, "inv": 176098000, "equity": 521828000, "cash": 111780000, "debt": 1797000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-04", "rev": 858785000, "op": 152466000, "pretax": 142413000, "tax": 5568000, "ni": 136963000, "eps": 11.14, "dsh": 12298145, "shares": 12298908, "int": 1693000, "dep": 35846000, "ocf": 156966000, "capex": 38343000, "intang": 8700000, "sbc": 3285000, "lease": 3824000, "intfin": 1265000, "div": 104539000, "buy": 3582000, "assets": 661989000, "ca": 389806000, "cl": 113306000, "inv": 152517000, "equity": 530631000, "cash": 110833000, "debt": 4104000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-02-23", "rev": 943860000, "op": 181126000, "pretax": 176151000, "tax": 29429000, "ni": 146782000, "eps": 11.94, "dsh": 12298408, "shares": 12299880, "int": 1024000, "dep": 36457000, "ocf": 194780000, "capex": 58690000, "intang": 4364000, "sbc": 3981000, "lease": 3955000, "intfin": 1498000, "div": 104541000, "buy": 3994000, "assets": 763685000, "ca": 444949000, "cl": 155324000, "inv": 163043000, "equity": 580736000, "cash": 137166000, "debt": 10507000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-23", "rev": 1120813000, "op": 232851000, "pretax": 223194000, "tax": 41568000, "ni": 181625000, "eps": 14.77, "dsh": 12299876, "shares": 12299969, "int": 816000, "dep": 38364000, "ocf": 184857000, "capex": 79424000, "intang": 7412000, "sbc": 2210000, "lease": 4312000, "intfin": 880000, "div": 116849000, "buy": 430000, "assets": 878803000, "ca": 499182000, "cl": 203498000, "inv": 207008000, "equity": 621825000, "cash": 115640000, "debt": 15291000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-20", "rev": 676400000, "op": 152500000, "pretax": 152700000, "tax": 27800000, "ni": 124900000, "eps": 10.15, "dep": 22100000, "ocf": 83800000, "capex": 40900000, "intang": 4500000, "sbc": 2200000, "lease": 3100000, "intfin": 1000000, "div": 123000000, "buy": 6600000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-20", "rev": 561500000, "op": 128100000, "pretax": 122100000, "tax": 20800000, "ni": 101300000, "eps": 8.23, "dep": 19000000, "ocf": 93500000, "capex": 35900000, "intang": 5000000, "sbc": 0, "lease": 2000000, "intfin": 400000, "div": 116800000, "buy": 0, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-20", "assets": 1019200000, "ca": 609000000, "cl": 336200000, "inv": 231300000, "equity": 624100000, "cash": 103100000, "debt": 94900000, "src": 3},
+ "sources": [
+  {"title": "Belimo Annual Report 2025", "url": "https://report.belimo.com/ar25/app/uploads/Annual-Report-2025.pdf", "published": "2026-02-23"},
+  {"title": "Belimo Annual Report 2023 (online statements and notes)", "url": "https://report.belimo.com/ar23/en/consolidated-income-statement", "published": "2024-03-04"},
+  {"title": "Belimo Annual Report 2022 (online statements and notes)", "url": "https://report.belimo.com/ar22/en/consolidated-income-statement/", "published": "2023-03-27"},
+  {"title": "Belimo Semiannual Report 2026", "url": "https://report.belimo.com/HY26/app/uploads/Semiannual-Report-2026.pdf", "published": "2026-07-20"}
+ ],
+ "notes": [
+  "Publication dates come from the financial agenda printed in the previous year's report; the 2022 report's date is NOT confirmed (27/03/2023 is the AGM date, an upper bound).",
+  "dsh = average outstanding shares (five-year summary); no dilutive instruments. shares = 12,300,000 registered less treasury shares at year end.",
+  "No gross profit line (nature-of-expense income statement).",
+  "sbc = 'Expenses for share-based payments' + 'Deferred compensation share-based payments' (2021-2024).",
+  "2023 tax is low because of a one-time CHF 17.1m tax effect stated in the 2023 shareholder letter.",
+  "cash = cash and cash equivalents + term deposits (derivatives in current financial assets excluded): deposits 60000, 25000, 0, 40000, 15000 (CHF thousand) for 2021-2025; none at 30/06/2026.",
+  "debt = bank loans + other financial liabilities, lease liabilities and derivatives excluded (note 3.3; 30/06/2026: loans 94.5 + other 0.4, note 6).",
+  "Half year: diluted/weighted share count, shares outstanding at 30/06/2026 and interest expense are not disclosed."
+ ]
+}
