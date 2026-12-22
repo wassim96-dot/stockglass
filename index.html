@@ -540,9 +540,9 @@ const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","cor","pret
 /* cover-page share count brought to today's basis: a split after its date (SanDisk 10:1) is applied, else price × shares is ten times too small (22 Dec 2026) */
 /* no cover-page total (several share classes: Mastercard): the diluted shares of the latest quarter, else of the latest year */
 /* (22 Dec 2026, item 8) one share class counted instead of all (Heico: 55 of 141 million): the diluted count of the newest accounts is used when the count
-   is under 85% of it, the dated splits are known and no independent market value exists. Same limits as step 1 of decision.js. */
+   is under 65% of it (a smaller gap can be buybacks), the dated splits are known and no independent market value exists. decision.js has its own, wider rule. */
 const classShares=(sh,q,splits,ref)=>{const n0=q&&q.dsh>0?q.dsh:null;if(!(sh>0)||!n0||ref>0||!Array.isArray(splits))return{sh,raw:sh,one:false};
- const n1=splits.filter(x=>x.date>q.end).reduce((a,x)=>a*x.ratio,n0),near=x=>sh>=.85*x&&sh<=1.45*x;return!near(n0)&&!near(n1)&&sh<n1?{sh:n1,raw:sh,one:true}:{sh,raw:sh,one:false}};
+ const n1=splits.filter(x=>x.date>q.end).reduce((a,x)=>a*x.ratio,n0),near=x=>sh>=.65*x&&sh<=1.45*x;return!near(n0)&&!near(n1)&&sh<n1?{sh:n1,raw:sh,one:true}:{sh,raw:sh,one:false}};
 const secRow=()=>{const d=S.sec&&S.sec.d;return d&&d.currency==="USD"?d.ttm&&d.ttm.dsh>0?d.ttm:last(d.annual||[]):null};   // the filing row as published (no split adjustment)
 const secShares=()=>{const s=S.sec;if(!s)return null;const q=secRow(),v=s.shares>0?s.shares:q&&q.dsh>0?q.dsh:null,e=s.shares>0?s.sharesEnd:q&&q.end;if(!v)return null;return(S.splits||[]).filter(x=>e&&x.date>e).reduce((a,x)=>a*x.ratio,v)};
 const dx=()=>typeof SGDecision!=="undefined"?SGDecision:null;   /* decision.js (22 Dec 2026) */
@@ -1065,10 +1065,10 @@ function calc(){
     ADRs (shares per ordinary share) and when it is more than 10% higher (share classes the statements do not count); a 2–10% gap is listed. */
  if(sh&&px&&!S.adrK){const r=nd.mcap?sh*px/nd.mcap:1;if(r>.9){mcap=sh*px;S.mcapSrc="shares × price";if(nd.mcap&&Math.abs(r-1)>.02)S.qWarn.push(`Market value = shares × price ${(sh*px/1e9).toFixed(2)} bn; Nasdaq shows ${(nd.mcap/1e9).toFixed(2)} bn (${((r-1)*100).toFixed(1)}%), other date or share count`)}
   else S.qWarn.push(`Nasdaq market value ${(nd.mcap/1e9).toFixed(2)} bn kept: shares × price ${(sh*px/1e9).toFixed(2)} bn is ${((1-r)*100).toFixed(0)}% lower (other share classes)`)}
- S.mcapD=mcap!=null&&cs.one&&px?cs.raw*px:mcap;   /* the decision file (frozen engine) gets the count as published and applies its own rule, as before */
  if(cs.one)S.qWarn.push(`Market value = ${(sh/1e6).toFixed(0)} million diluted shares of the accounts × price: the cover-page count (${(cs.raw/1e6).toFixed(0)} million) is one share class only`);
  /* share-class mismatch (e.g. Berkshire B quoted, figures per A share): a trailing P/E below 1 means price and per-share data are not the same class, so a market cap from shares × price is wrong */
  if(!nd.mcap&&eps>0&&px&&px/eps<1){mcap=null;S.clsWarn="Share-class mismatch: the quoted price and the per-share figures are for different share classes; market-cap ratios left out"}
+ S.mcapD=mcap!=null&&cs.one?cs.raw*px:mcap;   /* the decision file (frozen engine) gets the count as published and applies its own rule, as before */
  /* (18 Dec 2026, audit P01/P03, same rule as the skill) point-in-time ratios (net debt, EV, debt/equity, current and quick ratios, P/B) take the
     newest balance sheet when it is newer than the fiscal year and has every part of the ratio; otherwise every part from the fiscal year.
     Returns on capital (ROE, ROIC, gross profit/assets) keep fiscal-year capital: never one field from each date. */
@@ -1248,7 +1248,7 @@ function calc(){
  S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;   /* (22 Dec 2026) decision file v5; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
  /* (22 Dec 2026, item 13) debt and interest come from the vendor first here and from the filing in the decision: a gap above 10% is said on the row */
  {const sf=((S.dec||{}).safety||[]),dc=S.sec&&S.sec.d||S.secA&&S.secA.d;for(const[k,j,n]of[["intCov","cover","interest cover"],["ndEbitda","debt","net debt / EBITDA"]]){const a=V[k],b=(sf.find(x=>x.k===j)||{}).value;
-  if(dc&&a&&isN(a.v)&&isN(b)&&Math.abs(a.v-b)>.1*Math.max(Math.abs(a.v),Math.abs(b))){const w=L._src&&L._src["debt & cash"]||"Vendor";a.alt=`${w} figure; decision (SEC) ${xf(b)}`;a.src=[a.src,`${w} figure; the decision uses the SEC filing: ${n} ${xf(b)}`].filter(Boolean).join("; ")}}}
+  if(dc&&a&&isN(a.v)&&isN(b)&&Math.abs(a.v-b)>.1*Math.max(Math.abs(a.v),Math.abs(b))){a.alt=`The decision file reads ${xf(b)}`;a.src=[a.src,`the decision file reads ${n} ${xf(b)}: it takes debt and interest from the filing first, this older ratio from the vendor first`].filter(Boolean).join("; ")}}}
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
 }
 
@@ -1608,7 +1608,7 @@ async function load(sym,fresh){
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
  Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
-  tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null});
+  tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");S.loading=true;S.name="Loading "+sym;compose();S.name="";
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);

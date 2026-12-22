@@ -181,12 +181,12 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   DBnomics (BEA PCE), FRED last. The FRED ICE series now only keep 3 years.
 - **Rules the audits of 10–18 Dec 2026 left behind** (same in the skill; full text, reasons and tests in `docs/changes.md`, read it before touching one of these):
   - A missing input stays missing: never 0, an older year, a default or a model. Negative equity, EBITDA or earnings → "n/m"; no debt → interest cover "na".
-  - Statements (`stmtMerge`): one source supplies a whole statement of a year; another fills a gap only when the anchors agree within 2%. A gap above 5% is a conflict: the
+  - Statements (`stmtMerge`): one source supplies a whole statement of a year; another fills a gap only when the anchors agree within 2% (share counts fill freely). A gap above 5% is a conflict: the
     filing (SEC, ESEF) wins, between two vendors the field stays empty (`S.conflicts`). Other currency → converted at a dated close (`fxTask`), else left out.
   - SEC concepts: per period the first concept of the list that has it (`ser()`), and the company's own revenue concept (`OWN_REV`).
   - EPS: reported diluted, else net income ÷ diluted weighted shares (`epsC` 1), else ÷ average or year-end shares (`epsC` 2); growth compares one basis only. ADR: EPS rescaled by `S.adrK`.
   - Trailing 12 months: four consecutive quarters, or year + half − same half a year earlier; never older than the latest fiscal year. One newest balance sheet for a whole ratio (`bal()`);
-    returns on capital use average capital (`avgCap`). One price: market value = shares × our quote.
+    returns on capital use average capital (`avgCap`). One price: market value = shares × our quote; Nasdaq's value stays for ADRs and when it is over 10% higher (other share classes).
   - Growth from fiscal year-end dates (`spanCagr`, `yoyGrowth`); Piotroski only with all nine tests; implied growth uses the cost of equity.
   - Coverage gate (`gateCore`): full score from 70% of the data, provisional from 40%, else "Insufficient data"; banks, insurers, REITs and lenders are "Not scored (sector model)".
   - One earnings multiple counts (forward P/E, else trailing); valuation stress off; market group and fear are context. Cyclicals get a peak-cycle note, no other score.
