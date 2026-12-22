@@ -928,7 +928,7 @@ section("Page design A 22 Dec 2026");
   ok(fo(calm, "trend").c === "s" && calm.c !== "d" && fo(bear, "trend").c === "d" && bear.chip === "Danger" && bear.c === "d" && fo(inv, "fear").rows.filter(r => r.c === "d").length === 2, "market card: S&P 500 15% under its high, VIX at 30 and VIX above its 3-month level are purple; any of them makes the chip Danger");
   const ccc = v => fo(mk({ cc: { date: "2026-12-21", spreads: { ccc: { value: v, date: "2026-12-18", chg_1w: 0, chg_4w: 0, pct_3y: 50 } } } }), "credit");
   ok(ccc(12).c === "d" && ccc(12).s === "Weak tail" && ccc(11.9).c === "a", "market card: CCC spread purple from 12%, and alone it reads Weak tail, not a general stress");
-  const rec = (a, b, c) => fo(mk({ RG: { updated: "2026-12-22", recession: { t10y3m: { value: a, date: "2026-12-21" }, sahm: { value: b, date: "2026-11-01", month: "Nov 2026" }, prob: { value: c, date: "2026-10-01", month: "Oct 2026" } } } }), "recession");
+  const rec = (a, b, c) => fo(mk({ RG: { updated: "2026-12-22T10:00:00Z", recession: { t10y3m: { value: a, date: "2026-12-21" }, sahm: { value: b, date: "2026-11-01", month: "Nov 2026" }, prob: { value: c, date: "2026-10-01", month: "Oct 2026" } } } }), "recession");
   ok(rec(.57, -.03, 1.2).s === "No signal" && rec(.57, -.03, 1.2).c === "s" && rec(-.1, .5, 55).s === "3 signals" && rec(-.1, .5, 55).c === "d" && rec(-.1, .5, 55).op === 1 && rec(.5, .3, 1).c === "w", "recession watch: inverted 10-year minus 3-month, Sahm rule from 0.50 and probability from 50% are purple, and the fold opens by itself");
   // bitcoin
   const bt = (st, dd) => V.bitcoin({ B: { state: st, price: 50000, date: "2026-12-21", note: "", n: { ath: 1e5, dd, ma200: 6e4, ret30: -.1, mom90: -1, vol: 50, volP: .5, mvrv: .9, mvrvP: .05, funding: 4, fng: 20 } } });
@@ -954,8 +954,9 @@ section("Page design A 22 Dec 2026");
   ok(/data-o="\$\{on\}"/.test(VS) && /const on = "card\." \+ c\.id|on = "card\." \+ c\.id/.test(VS) && /localStorage/.test(VS) && /id="folds"/.test(IX), "every card has its +/− button, remembered in the browser; Close all / Open all in the top bar");
   // Sahm rule from the BLS unemployment rate when FRED refuses
   const { sahmFrom, lastPoint } = await import("../scripts/lib/recession.mjs"), ur = a => new Map(a.map((v, i) => [`${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}-01`, v]));
-  const flat = Array(15).fill(4), up = [...Array(12).fill(4), 4.3, 4.6, 4.9];
-  ok([...sahmFrom(ur(flat)).values()][0] === 0 && Math.abs([...sahmFrom(ur(up)).values()][0] - .6) < 1e-9 && sahmFrom(ur(flat.slice(1))) === null && (() => { const m = ur([...flat, 4]); m.delete("2025-09-01"); return sahmFrom(m) === null; })() && lastPoint(ur(up), "x", true).month === "Mar 2026", "Sahm rule: 3-month average minus its 12-month low; none with a missing month");
+  const flat = Array(15).fill(4), up = [...Array(12).fill(4), 4.3, 4.6, 4.9], val = a => { const x = sahmFrom(a); return x && [...x.values()][0]; }, gap = n => { const m = ur([4.1, 4.3, 4.3, 4.4, 4.4, 4.5, 4.4, 4.3, 4.4, 4.3, 4.3, 4.3, 4.2, 4.1, 4.1, 4.2, 4.1, 4]); m.delete(n); return m; };
+  ok(val(ur(flat)) === 0 && val(ur(up)) === .6 && val(ur(flat.slice(0, 9))) === null && val(gap("2025-05-01")) === -.03 && val(gap("2026-05-01")) === null && lastPoint(ur(up), "x", true).month === "Mar 2026",
+    "Sahm rule: 3-month mean minus its 12-month low; one month never collected is tolerated in the past (UNRATE to Nov 2026 gives FRED's own −0.03), not in the latest three months");
 }
 
 section("Audit 20 Dec 2026");

@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fredSeries } from "./market-fear.mjs";
-import { sahmFrom, lastPoint } from "./lib/recession.mjs";
+import { sahmFrom, lastPoint, FIRST_PROB } from "./lib/recession.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36";
@@ -151,7 +151,7 @@ const pr = prev.recession || {}, since = d => new Date(Date.now() - d * 864e5).t
   recession.t10y3m = keep(lastPoint(m, src), pr.t10y3m); }
 { let m = await fredSeries("SAHMREALTIME", since(500)), src = "FRED SAHMREALTIME"; if (!m) { m = sahmFrom(await blsSeries("LNS14000000")); src = "computed from the BLS unemployment rate (LNS14000000)"; }
   recession.sahm = keep(lastPoint(m, src, true), pr.sahm); }
-recession.prob = keep(lastPoint(await fredSeries("RECPROUSM156N", since(500)), "FRED RECPROUSM156N (Chauvet and Piger)", true), pr.prob);
+recession.prob = keep(lastPoint(await fredSeries("RECPROUSM156N", since(500)), "FRED RECPROUSM156N (Chauvet and Piger)", true), pr.prob || FIRST_PROB);
 
 const out = { updated: new Date().toISOString(), rates, inflation, eu, stress, recession, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
 if (out.previous) { delete out.previous.rates?.source; }
