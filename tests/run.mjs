@@ -679,6 +679,14 @@ section("Consensus in the weekly run");
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
 section("own relay");
 {
+  // the relay passes a refusal on: one request, one name (22 Dec 2026); an expired crumb is renewed once
+  { const W = (await import(P("relay/worker.js"))).default, f0 = globalThis.fetch, seen = []; let code = 429, crumbs = 0;
+    globalThis.fetch = async (u, o = {}) => { const x = String(u); if (x.includes("fc.yahoo.com")) return new Response("", { headers: { "set-cookie": "A=1; path=/" } }); if (x.includes("getcrumb")) { crumbs++; return new Response("abc"); }
+      seen.push(o.headers["user-agent"]); return new Response("{}", { status: code }); };
+    const ask = u => W.fetch(new Request("https://relay.test/?url=" + encodeURIComponent(u)));
+    try { const a = await ask("https://query1.finance.yahoo.com/v8/finance/chart/AAPL"), n = seen.length; code = 401; await ask("https://query1.finance.yahoo.com/v10/finance/quoteSummary/AAPL"); const n2 = seen.length - n, st = await ask("https://stooq.com/q/d/l/?s=aapl.us");
+      ok(a.status === 429 && n === 1 && n2 === 2 && crumbs === 2 && new Set(seen).size === 1 && st.status === 403, "relay: a refusal by Yahoo (429) is passed on after one request under one name, an expired crumb is renewed once, Stooq is refused"); }
+    finally { globalThis.fetch = f0; } }
   const IX = fs.readFileSync(P("index.html"), "utf8");
   ok(/^const MY_PROXY="(https:\/\/[a-z0-9.-]+\.workers\.dev\/\?url=)?";$/m.test(IX), "index.html MY_PROXY is empty or a workers.dev address ending in ?url=");
   ok(/function race\(url,ok,o=\{\}\)\{[^\n]*\n if\(!MY_PROXY\)return raceAll/.test(IX), "index.html race(): own relay first, public relays only as a backup");
@@ -1026,9 +1034,15 @@ section("whole page (22 Dec 2026, clean-up audit): 8 saved symbols through the r
   const S = s => r.batch.results.find(x => x.sym === s);
   ok(r && /investment 2021–2025 \(Yahoo\); pre-tax profit 2023–2025 \(Yahoo\)/.test((S("TTE.PA").decision.notes || []).join(" ")), "figures taken from the vendor because the filing tags none are named in the decision's notes");
   ok(r && S("MEUD.PA").metrics.age.d === "≥ 2.8 y", "a fund older than Yahoo's launch date shows \"≥\" and the age of its first price");
+  const left = s => { const x = S(s); return x.timing.minervini_check == null && x.aurelion == null && x.timing.technicals != null && x.timing.technicals === x.timing.score; };
+  ok(r && left("MEUD.PA") && left("BTC-USD") && r.batch.results.filter(x => x.kind === "equity").every(x => !x.crypto), "a fund or a coin keeps nothing from the stock loaded before it (Minervini, Aurelion, technicals), nor a stock from a coin");
+  // one share class counted instead of all (Heico): Apple with a cover-page count cut to 40% must be valued on the diluted count of its accounts
+  { const A2 = structuredClone(F.answers), k = "data/edgar/facts/CIK0000320193.json", an = A2[k].sg_d.annual.at(-1), px = S("AAPL").price; A2[k].facts.dei.EntityCommonStockSharesOutstanding.units.shares.forEach(x => { x.val = Math.round(.4 * x.val); });
+    const h = (await runPage({ html: IX, symbols: ["AAPL"], answers: A2, now: F.now })).batch.results[0], m = h.metrics, near = (a, b) => Math.abs(a / b - 1) < .006;
+    ok(near(m.ps.v, px * an.dsh / an.rev) && near(m.evEbitda.v, (px * an.dsh + an.debt - an.cash) / (an.op + an.dep)) && h.decision.state === S("AAPL").decision.state && /one share class only/.test((h.decision.gaps || []).join(" ")), `one share class on the cover page: price/sales and EV/EBITDA use the diluted count (${m.ps.d}, ${m.evEbitda.d}), the decision keeps its own rule`); }
   // the test is tested: one deliberate mistake at a time in a copy of the page must be noticed
-  const BREAK = [["EBITDA doubled", "T.ebitda=T.op+Math.abs(d)", "T.ebitda=2*(T.op+Math.abs(d))"], ["old-year EBITDA", "ebitda=T.ebitda!=null?T.ebitda:", "ebitda=false?0:"], ["weekly \"1 month\" of 5 days", "chg_1m:ret(YB().m)", "chg_1m:ret(5)"], ["\"1 year\" of 100 days", "chg_1y:ret(YB().y)", "chg_1y:ret(100)"],
-    ["\"1M\" tile of 90 days", '"1M":30', '"1M":90'], ["coins on a 252-day year", "{y:365,m:30,w:7}", "{y:252,m:21,w:5}"], ["fund age in the wrong unit", "const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5", "const a=isN(Q.inc)?(Date.now()-Q.inc)/365e5:null,h=W.length?(Date.now()-W[0].t)/365e5"],
+  const BREAK = [["EBITDA doubled", "T.ebitda=T.op+Math.abs(d)", "T.ebitda=2*(T.op+Math.abs(d))"], ["old-year EBITDA", "ebitda=T.ebitda!=null?T.ebitda:", "ebitda=false?0:"], ["weekly \"1 month\" of 7 days", 'chg_1m:ret("1M")', 'chg_1m:ret("1W")'], ["weekly \"1 year\" of 6 months", 'chg_1y:ret("1Y")', 'chg_1y:ret("6M")'],
+    ["\"1M\" tile of 90 days", '"1M":30', '"1M":90'], ["coins on a 252-day year", "{y:365,m:30}", "{y:252,m:21}"], ["fund age in the wrong unit", "const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5", "const a=isN(Q.inc)?(Date.now()-Q.inc)/365e5:null,h=W.length?(Date.now()-W[0].t)/365e5"],
     ["investment set to 0", "o.capex=Math.abs(q.capex)", "o.capex=0"], ["capital of another date", '"equity","assets","ca","cl","inv"])if(b2', '"equity"])if(b2']];
   const missed = []; for (const [name, a, b] of BREAK) { if (!IX.includes(a)) { missed.push(name + " (text not found)"); continue; } let q = null; try { q = await go(IX.replace(a, b)); } catch (x) { missed.push(`${name} (crashed: ${x.message})`); continue; } if (q.errors.length || !wrong(q.batch).length) missed.push(name + (q.errors.length ? " (crashed)" : "")); }
   ok(!missed.length, `${BREAK.length} deliberate mistakes are all noticed${missed.length ? "; missed: " + missed.join(", ") : ""}`);
@@ -1064,7 +1078,7 @@ section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
   const T = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "sg-al-")), m0 = J("data/market.json"); fs.mkdirSync(path.join(T, "scripts")); fs.mkdirSync(path.join(T, "data")); fs.copyFileSync(P("scripts/phase-alert.mjs"), path.join(T, "scripts/phase-alert.mjs"));
   const text = p => { fs.writeFileSync(path.join(T, "data/market.json"), JSON.stringify({ ...m0, phase: p, phase_label: p })); fs.writeFileSync(path.join(T, "data/alert-state.json"), JSON.stringify({ fear: { phase: "x", label: "x" } })); execFileSync("node", [path.join(T, "scripts/phase-alert.mjs"), "fear"], { stdio: "pipe" }); const D = path.join(T, "alerts"); return fs.readdirSync(D).map(f => fs.readFileSync(path.join(D, f), "utf8")).join("\n"); };
   let t = {}; try { t = { fading: text("fading"), early: text("early"), fading_unconfirmed: text("fading_unconfirmed") }; } catch (x) { t.e = x.message; } fs.rmSync(T, { recursive: true, force: true });
-  ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading), "fear alert: green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
+  ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading) && !/\b(wait for|partial entries|before entering|entry|buying|building)\b/i.test(Object.values(t).join(" ")), "fear alert: history only, no instruction; green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
 }
 
 section("copies of shared rules");

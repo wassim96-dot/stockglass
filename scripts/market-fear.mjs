@@ -136,7 +136,7 @@ export function reading(S) {
     risk_flag: last.phase === "early", fading_checks: last.phase.startsWith("fading") ? { credit_easing: last.credit_easing, new_low_5d: last.new_low5, bear_state: last.bear } : null,
     premium_score: +prem.toFixed(1), phase_score: ph, score, label, note,
     market: { index: "S&P 500", above_200d: last.spx > ma200, ret_24m: ago24 ? +((last.spx / ago24 - 1) * 100).toFixed(1) : null, bear_state: last.bear },
-    weights: { premium: 0.3, phase: 0.7, timing_share: 0.10, beta_scaled: "5 + (score − 5) × clip(beta, 0.5, 1.5)" }
+    weights: { premium: 0.3, phase: 0.7, beta_scaled: "5 + (score − 5) × clip(beta, 0.5, 1.5)" }
   };
 }
 

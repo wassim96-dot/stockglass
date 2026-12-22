@@ -1,5 +1,5 @@
 // Daily Minervini check (light, context only, never a score): for every stock in watchlist.txt, fetches about two years
-// of daily prices (one Yahoo request per ticker, Stooq as a fallback) and runs the SAME trend-template code as the
+// of daily prices (one Yahoo request per ticker; no fallback: a stock Yahoo does not answer for is left out that day) and runs the SAME trend-template code as the
 // StockGlass page (the block between @tt-begin and @tt-end in index.html), with the market-stress check from
 // data/market.json. Writes data/daily/<market date>.json, keeps the 5 newest files, updates data/daily/index.json and
 // writes alerts/*.title|md when a stock newly meets or loses the template (the workflow turns them into a GitHub issue,
@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { yahooChart, yahooStats, fetchText, sleep } from "./lib/net.mjs";
+import { yahooChart, yahooStats, sleep } from "./lib/net.mjs";
 import { priceJump } from "./lib/sane.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -51,22 +51,6 @@ async function yahoo(sym) {
   }
   return null;
 }
-// Stooq fallback (daily CSV, no key) for the markets it covers; symbols translated from Yahoo's
-const STQ = [[/^[A-Z.\-]+$/, s => s.replace("-", ".").toLowerCase() + ".us"], [/\.DE$/, s => s.replace(/\.DE$/, ".de").toLowerCase()],
-  [/\.L$/, s => s.replace(/\.L$/, ".uk").toLowerCase()], [/\.WA$/, s => s.replace(/\.WA$/, "").toLowerCase()],
-  [/\.HK$/, s => s.replace(/\.HK$/, ".hk").toLowerCase()], [/\.T$/, s => s.replace(/\.T$/, ".jp").toLowerCase()]];
-async function stooq(sym) {
-  const m = STQ.find(([rx]) => rx.test(sym)); if (!m || sym.includes("^")) return null;
-  try {
-    const r = await fetchText(`https://stooq.com/q/d/l/?s=${encodeURIComponent(m[1](sym))}&i=d`, { timeout: 15000 });
-    const t = r.ok ? r.text : "";
-    if (!/^Date,Open,High,Low,Close/i.test(t)) return null;
-    const rows = t.trim().split("\n").slice(1).map(l => l.split(",")).filter(x => x.length >= 5 && +x[4] > 0).slice(-520);
-    if (rows.length < 200) return null;
-    return { res: trim({ meta: { currency: null, instrumentType: "EQUITY" }, timestamp: rows.map(x => Date.parse(x[0] + "T21:00:00Z") / 1e3),
-      indicators: { quote: [{ open: rows.map(x => +x[1]), high: rows.map(x => +x[2]), low: rows.map(x => +x[3]), close: rows.map(x => +x[4]), volume: rows.map(x => x[5] ? +x[5] : null) }] } }), via: "Stooq" };
-  } catch { return null; }
-}
 const bars = res => { const q = (res.indicators.quote || [{}])[0], out = [];
   (res.timestamp || []).forEach((t, i) => { if (q.close && q.close[i] != null) out.push({ t: t * 1e3, c: q.close[i], h: q.high?.[i] ?? q.close[i], l: q.low?.[i] ?? q.close[i], v: q.volume ? q.volume[i] : null }); });
   return out; };
@@ -94,7 +78,7 @@ const CA_RX = /\.(TO|V)$/i;
 const IDX = { us: ["SPY", "S&P 500 (SPY)"], ca: ["^GSPTSE", "S&P/TSX Composite"], eu: ["^STOXX", "STOXX Europe 600"] };
 const MK = {};
 for (const [k, [sym, name]] of Object.entries(IDX)) {
-  let y = await yahoo(sym); if (!y && sym === "SPY") y = await stooq("SPY"); await sleep(400);
+  const y = await yahoo(sym); await sleep(400);
   if (!y) { MK[k] = null; console.error(`index ${sym}: no data`); continue; }
   const c0 = y.res.indicators.quote[0].close || [], map = new Map();
   (y.res.timestamp || []).forEach((t, i) => { if (c0[i] != null) map.set(new Date(t * 1e3).toISOString().slice(0, 10), c0[i]); });
@@ -117,7 +101,7 @@ const items = [], skipped = [], failed = [];
 const late = [];
 for (const sym of tickers) {
   if (Date.now() > DEADLINE) { late.push(sym); continue; }
-  let y = await yahoo(sym); if (!y) y = await stooq(sym);
+  const y = await yahoo(sym);
   await sleep(350);
   if (!y) { failed.push(sym); continue; }
   const meta = y.res.meta || {}, kind = kindOf(sym, meta);

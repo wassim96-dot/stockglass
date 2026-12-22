@@ -1,16 +1,15 @@
-// StockGlass relay v2 (Cloudflare Worker, free plan). Paste this whole file in the Worker's editor and deploy.
+// StockGlass relay v3 (Cloudflare Worker, free plan). Paste this whole file in the Worker's editor and deploy.
 // It fetches only the sites StockGlass uses, so nobody can use it as an open proxy. Its address goes in
 // MY_PROXY (index.html) and OWN_RELAY (scripts/lib/net.mjs), as "https://<name>.<account>.workers.dev/?url=".
 // v2 (10 Dec 2026):
 //  - Yahoo quoteSummary / quote calls get Yahoo's cookie + crumb (fc.yahoo.com → /v1/test/getcrumb), kept ~1 hour; a 401 renews them once.
-//  - A browser User-Agent for Yahoo, switched once on a 429 (Yahoo refuses some User-Agents outright).
 //  - A small in-memory cache of good answers only (status 200), so repeated page loads and jobs make fewer upstream calls.
 //    Errors (429, 401, 5xx) are never cached. The cache lives per Worker instance and resets when Cloudflare recycles it.
+// v3 (22 Dec 2026, owner's rule: never work around a refusal): one fixed User-Agent for Yahoo; a 429 is passed on as it is, no second try under
+//    another name. Stooq is off the list of sites (it refuses automated reading).
 const ALLOWED = ["query1.finance.yahoo.com", "query2.finance.yahoo.com", "finance.yahoo.com", "fc.yahoo.com",
-  "api.nasdaq.com", "www.sec.gov", "data.sec.gov", "efts.sec.gov", "fred.stlouisfed.org", "stooq.com"];
-const UAS = ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
-  "Mozilla/5.0"];
+  "api.nasdaq.com", "www.sec.gov", "data.sec.gov", "efts.sec.gov", "fred.stlouisfed.org"];
+const YAHOO_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const OWN_UA = "Mozilla/5.0 StockGlass personal (contact via GitHub wassim96-dot)";
 // SEC fair-access rules want "name + e-mail" (a browser-like User-Agent gets 403): same as scripts/sec-statements.mjs,
 // GitHub no-reply address, never a real one.
@@ -19,11 +18,11 @@ const SEC_UA = "StockGlass personal research wassim96-dot@users.noreply.github.c
 const ttlFor = u => /quoteSummary|fundamentals-timeseries/.test(u.pathname) ? 3600 : u.hostname.endsWith("yahoo.com") ? 120
   : u.hostname === "api.nasdaq.com" ? 900 : /sec\.gov$/.test(u.hostname) ? 3600 : 300;
 const CACHE = new Map(), MAX_ITEMS = 300, MAX_BYTES = 1_500_000;
-let yAuth = null, uaIdx = 0;   // {cookie, crumb, t}
+let yAuth = null;   // {cookie, crumb, t}
 
 async function yahooAuth(force) {
   if (!force && yAuth && Date.now() - yAuth.t < 3500e3) return yAuth;
-  const ua = UAS[uaIdx % UAS.length];
+  const ua = YAHOO_UA;
   const c = await fetch("https://fc.yahoo.com/", { headers: { "user-agent": ua }, redirect: "manual" });
   const raw = typeof c.headers.getSetCookie === "function" ? c.headers.getSetCookie() : (c.headers.get("set-cookie") || "").split(/,(?=\s*[A-Za-z0-9_]+=)/);
   const cookie = raw.map(x => x.split(";")[0].trim()).filter(Boolean).join("; ");
@@ -38,13 +37,12 @@ const needsCrumb = u => u.hostname.endsWith("finance.yahoo.com") && /\/v10\/fina
 
 async function upstream(target) {
   const yahoo = target.hostname.endsWith("yahoo.com");
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const u = new URL(target), headers = { "accept": "application/json,text/plain,*/*" };
-    headers["user-agent"] = yahoo ? UAS[uaIdx % UAS.length] : /(^|\.)sec\.gov$/.test(u.hostname) ? SEC_UA : OWN_UA;
+    headers["user-agent"] = yahoo ? YAHOO_UA : /(^|\.)sec\.gov$/.test(u.hostname) ? SEC_UA : OWN_UA;
     if (needsCrumb(u)) { const a = await yahooAuth(attempt > 0); u.searchParams.set("crumb", a.crumb); headers.cookie = a.cookie; }
     const r = await fetch(u, { headers, cf: { cacheTtlByStatus: { "200-299": ttlFor(u), "300-599": 0 } } });
-    if (yahoo && r.status === 429 && attempt < 2) { uaIdx++; yAuth = null; continue; }           // another User-Agent
-    if (yahoo && r.status === 401 && needsCrumb(u) && attempt < 2) { yAuth = null; continue; }   // crumb expired
+    if (yahoo && r.status === 401 && needsCrumb(u) && attempt < 1) { yAuth = null; continue; }   // crumb expired
     return r;
   }
 }
