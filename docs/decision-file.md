@@ -57,7 +57,7 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 - **Home listings of SEC filers** (Novartis, GSK, Enbridge…): SEC accounts of the same company, converted at one dated rate.
 - **Company reports read by hand** (`data/reports/`, 22/12/2026): for stocks no free data source covers. Order: SEC, SEC of the same company, then the newer of the
   report file and the ESEF copy. Last 12 months = year + current period − the same period a year earlier, only when they line up; intangibles, lease repayments and
-  interest that a short report leaves out are taken from the last full year, with a note. Accounts in another currency: one dated rate (also for ESEF copies).
+  interest that a short report leaves out are taken from the last full year, with a note; when only the newest report shows such a cost (Aker BP), that part is counted, with a note. Accounts in another currency: one dated rate (also for ESEF copies).
 - **Late filings**: a notice of late filing fails the filing test even when the report arrived a few days later; the reason names it.
 - **Quality low** = return on capital known and under 6%, or at most a third of the facts met and the return fact not met.
   **High** = return fact met and at most one fact missed.

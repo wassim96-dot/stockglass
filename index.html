@@ -617,10 +617,12 @@ function reportAccounts(R,E,qc){
  if(eA&&(!R||end(eA)>newest))return E.cur===qc?null:{d:{currency:E.cur,ifrs:true,annual:eA,ttm:null,balance:null},src:"ESEF",notes:[]};
  if(!R)return null;
  let ttm=null;const notes=[],L=last(A),c=H&&H.cur,p=H&&H.prev,dd=(a,b)=>(new Date(a)-new Date(b))/864e5;
- if(c&&p&&c.end>L.end&&Math.abs(dd(c.start,L.end)-1)<=3&&Math.abs(dd(c.end,p.end)-365)<=8&&Math.abs(dd(c.start,p.start)-365)<=8&&dd(c.end,c.start)<360){ttm={end:c.end};const kept=[];
+ if(c&&p&&c.end>L.end&&Math.abs(dd(c.start,L.end)-1)<=3&&Math.abs(dd(c.end,p.end)-365)<=8&&Math.abs(dd(c.start,p.start)-365)<=8&&dd(c.end,c.start)<360){ttm={end:c.end};const kept=[],part=[];
   for(const f of["rev","gross","op","ni","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","div","buy"]){
    if(L[f]!=null&&c[f]!=null&&p[f]!=null)ttm[f]=L[f]+c[f]-p[f];
-   else if(L[f]!=null&&["intang","lease","intfin","int"].includes(f)){ttm[f]=L[f];kept.push({intang:"software and other intangibles",lease:"lease repayments",intfin:"interest paid",int:"interest"}[f])}}   /* a cost the short report leaves out is not zero: the last full year stands in */
+   else if(L[f]!=null&&["intang","lease","intfin","int"].includes(f)){ttm[f]=L[f];kept.push({intang:"software and other intangibles",lease:"lease repayments",intfin:"interest paid",int:"interest"}[f])}
+   else if(L[f]==null&&c[f]!=null&&["intang","lease","intfin","sbc"].includes(f)){ttm[f]=c[f];part.push({intang:"software and other intangibles",lease:"lease repayments",intfin:"interest paid",sbc:"pay in shares"}[f])}}   /* a cost the short report leaves out is not zero: the last full year stands in */
+  if(part.length)notes.push(`Only the part since ${DMY(c.start)} is known, not the full 12 months: ${part.join(", ")}`);
   if(kept.length)notes.push(`Not in the ${DMY(c.end)} report, taken from the last full year: ${kept.join(", ")}`);
   if(c.dsh!=null)ttm.dsh=c.dsh;if(ttm.ni!=null&&ttm.dsh>0)ttm.eps=ttm.ni/ttm.dsh}
  return{d:{currency:R.currency,ifrs:R.standard==="IFRS",annual:A,ttm,balance:B?flat(B):null},src,notes}}
