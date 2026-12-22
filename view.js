@@ -1,0 +1,317 @@
+/* StockGlass page view, design A "Night ledger" (22 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
+   by the stock-verdict skill (assets/view.js + view.css, inlined in its page). The caller gives data, this file makes the cards:
+     SGView.identity(x)        name, price, five changes, one-year bar, 200-week average
+     SGView.decision(d, o)     decision file (decide() of decision.js / decision.py) with its folds
+     SGView.nextReport(x)      next results date and what analysts expect
+     SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
+     SGView.bitcoin(x)         bitcoin cycle and on-chain data
+     SGView.scores(x)          score tiles; a tap opens the group's indicators
+     SGView.create(root, o)    draws sections, keeps what is open (localStorage), opens explanations
+   Colours are a reading, never advice: s strong, a average, w weak, d danger (purple), n no reading.
+   Danger rules (owner's OK, 22 Dec 2026): a failed safety test, the severe scenario when it loses money, Altman Z under 1.8, Beneish M above −1.78,
+   net debt over 4 years of profit, interest covered less than 1.5 times, a fall of 50% or more; S&P 500 15% or more under its one-year high or in a
+   bear state, VIX above its 3-month level or at 30, CCC spread at 12% or high yield at 8%, 10-year under 3-month rates, Sahm rule at 0.50,
+   recession probability at 50%, financial stress in the top tenth; bitcoin 40% or more under its record, in stress, capitulation or euphoria. */
+(function (W) {
+  "use strict";
+  const isN = v => typeof v === "number" && isFinite(v);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DMY = x => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x || "")); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(x || ""); };
+  const num = (v, d = 1) => !isN(v) ? "∅" : (v < 0 && +Math.abs(v).toFixed(d) > 0 ? "−" : "") + Math.abs(v).toFixed(d);
+  const sgn = (v, d = 1) => !isN(v) ? "∅" : (+Math.abs(v).toFixed(d) === 0 ? "" : v > 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+  const pct = (v, s, d = 1) => isN(v) ? (s ? sgn(v * 100, d) : num(v * 100, d)) + "%" : "∅";
+  const CUR = { USD: "$", EUR: "€", GBP: "£", JPY: "¥", CHF: "CHF ", CAD: "C$", AUD: "A$", HKD: "HK$", INR: "₹", KRW: "₩", SEK: "kr ", NOK: "kr ", DKK: "kr ", PLN: "zł " };
+  const money = (v, c, d) => { if (!isN(v)) return "∅"; if (c === "GBp" || c === "GBX") return v.toFixed(2) + "p"; const a = Math.abs(v), n = d ?? (a > 0 && a < 1 ? 4 : 2);
+    return (v < 0 ? "−" : "") + (CUR[c] || (c ? esc(c) + " " : "")) + a.toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n }); };
+  const price = (v, c) => money(v, c, isN(v) && Math.abs(v) >= 100 ? 0 : undefined);
+  const big = (v, c) => { if (!isN(v)) return "∅"; const a = Math.abs(v), t = a >= 1e12 ? (a / 1e12).toFixed(2) + " tn" : a >= 1e9 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : 1) + " bn" : (a / 1e6).toFixed(0) + " m"; return (v < 0 ? "−" : "") + (c ? CUR[c] || esc(c) + " " : "") + t; };
+  const band = s => !isN(s) ? "n" : s >= 7 ? "s" : s >= 4 ? "a" : "w";
+  const MARK = { s: "▲", a: "●", w: "▼", d: "◆" }, HOLLOW = { s: "△", a: "○", w: "▽", d: "◇" }, SAY = { s: "strong", a: "average", w: "weak", d: "danger" };
+  const KIND = { pos: "s", neg: "w", neu: "a", mix: "a" };
+  /* row: n name · t one plain line · v value · c colour · d date · k glossary key · x own explanation (text or list) · h shown, not counted · u link */
+  const row = (n, t, v, c, d, k, x, o) => ({ n, t, v, c: c || "n", d: d || "", k, x, ...(o || {}) });
+  const worst = rows => ["d", "w", "a", "s"].find(c => rows.some(r => r.c === c)) || "n";
+
+  /* ---------- names: [short name, one plain line] for every indicator of the page and of the skill ---------- */
+  const NAMES = {
+    revCagr5: ["Revenue, 5 years", "Average sales growth a year"], revCagr3: ["Revenue, 3 years", "Same, more recent view"], epsCagr5: ["Profit per share, 5 years", "Average EPS growth a year"],
+    fcfCagr5: ["Free cash flow, 5 years", "Growth of cash left after investing"], revYoY: ["Revenue, 1 year", "Sales growth in one year"], epsYoY: ["Profit per share, 1 year", "EPS change in one year"],
+    gross: ["Gross margin", "Left after making the product"], op: ["Operating margin", "Core profit per 100 of sales"], net: ["Net margin", "Final profit per 100 of sales"], fcfM: ["Free cash flow margin", "Cash kept per 100 of sales"],
+    roe: ["ROE", "Profit on shareholders’ money"], roe5: ["ROE, 5-year average", "Same, averaged over 5 years"], roic: ["ROIC", "Profit on all money invested"], gpa: ["Gross profit / assets", "How hard the assets work"],
+    ndEbitda: ["Net debt / EBITDA", "Years of profit to repay debt"], intCov: ["Interest cover", "Profit divided by interest"], de: ["Debt / equity", "Debt against owners’ money"], current: ["Current ratio", "Can it pay this year’s bills?"], quick: ["Quick ratio", "Same, without inventory"],
+    pe: ["P/E", "Years of profit you pay"], peFwd: ["Forward P/E", "Same, with next year’s profit"], peg: ["PEG", "P/E divided by growth"], ps: ["Price / sales", "Market value over yearly sales"], pfcf: ["Price / free cash flow", "Years of cash you pay"],
+    evEbitda: ["EV / EBITDA", "Whole business over core profit"], fcfY: ["Free cash flow yield", "Cash return for the price"], impG: ["Growth it assumes", "Cash growth needed, forever"], shY: ["Net payout yield", "Dividends and net buybacks"], pb: ["Price / book", "Price over accounting value"],
+    piotroski: ["Piotroski F", "Health checks passed, out of 9"], beneish: ["Beneish M", "Risk of dressed-up accounts"], altman: ["Altman Z", "Bankruptcy risk"], conv: ["Cash / net income", "Does profit turn into cash?"], gmStab: ["Gross margin swings", "Movement over 5 years"],
+    assetG: ["Asset growth", "How fast the company expands"], capexAb: ["Unusual investment", "Spending against its own habit"], spread: ["ROIC minus WACC", "Return above the cost of money"], dilut: ["Share count, a year", "Falling is good for owners"],
+    divY: ["Dividend yield", "Yearly dividend over price"], payout: ["Payout ratio", "Share of profit paid out"], divCagr: ["Dividend growth, 5 years", "Average rise a year"], streak: ["Years of raises", "Raises in a row"],
+    rsi: ["RSI 14", "Speed of recent moves, 0–100"], macd: ["MACD", "Short trend against long trend"], adx: ["Trend strength", "ADX: under 20, no clear trend"], boll: ["Position in its band", "Bollinger: 0 is low, 1 is high"],
+    e200: ["Against 200-day average", "Distance from the long trend"], w200: ["Against 200-week average", "The very long trend, 4 years"], stack: ["Trend checks", "Price and averages in order"], mom: ["Momentum, 12 months", "Return for the risk taken"],
+    vol: ["Volatility", "Size of price swings a year"], hi52: ["Against 52-week high", "Distance from the year’s top"], rev1m: ["Last month", "A fall often bounces"], ext50: ["Stretch from 50-day", "In days of normal movement"], rvol: ["Trading volume", "Last month against before"], rs: ["Relative strength, 1 year", "Return against its market"],
+    vol3y: ["Swings, 3 years", "Size of price swings a year"], vol1y: ["Swings, 1 year", "Same, last 52 weeks only"], dvol3y: ["Bad swings, 3 years", "Only the falling weeks count"], mdd3y: ["Worst fall, 3 years", "From a top to the next low"],
+    upside: ["Analysts’ target", "Average target over the price"], beta: ["Beta", "Moves with the market, 1 is equal"], surprise: ["Last two results", "Against analysts’ forecasts"], revision: ["Forecast change, 90 days", "Analysts’ profit per share"],
+    ter: ["Yearly fee (TER)", "Taken from the fund each year"], turn: ["Turnover", "Share of the fund traded a year"], td: ["Tracking difference", "Fund return minus index return"], te: ["Tracking error", "How closely it follows its index"], bas: ["Bid-ask spread", "Cost of buying and selling"],
+    aum: ["Fund size", "Small funds close more often"], age: ["Fund age", "Length of the real record"], adv: ["Traded a day", "Average value, last 3 months"], prem: ["Price against assets", "Gap to the net asset value"], nhold: ["Number of holdings", "More is more spread out"], repl: ["Replication", "How the fund copies its index"],
+    top10: ["Top 10 holdings", "Share of the 10 largest"], maxsect: ["Largest sector", "Share of the biggest sector"], ipe: ["P/E of holdings", "Years of profit you pay"], ifpe: ["Forward P/E of index", "Same, with next year’s profit"], pedev: ["P/E against its past", "Versus its 10-year average"], eyg: ["Profit yield minus bonds", "Extra return over bonds"],
+    ipb: ["P/B of holdings", "Price over accounting value"], idy: ["Dividend yield", "Paid over the last 12 months"], mdd: ["Worst fall, 3 years", "From a top to the next low"], sharpe: ["Sharpe, 3 years", "Return for each unit of risk"], cagr3: ["Return, 3 years", "Average a year"], cagr5: ["Return, 5 years", "Average a year"], vol3: ["Swings, 3 years", "Size of price swings a year"], beta3: ["Beta, 3 years", "Moves with its benchmark"],
+    cyc: ["Cycle, 1 year", "Where the coin stands"], cycT: ["Cycle, 3 months", "Same, for the short term"], mvrv: ["Price ÷ holders’ cost", "Under 1, holders lose on average"], mvrvP: ["Same, against 4 years", "Rank: 0 is low, 100 is high"], adg: ["Active addresses, 1 year", "Use of the network"], fund: ["Cost of leverage", "What bettors on a rise pay"], cfng: ["Crypto Fear and Greed", "0 is extreme fear"]
+  };
+  NAMES.s200 = NAMES.e200;
+  const SHORT = { "Financial health": "Health", "Long-term volatility": "Volatility", "Market & sentiment": "Market", "Size & liquidity": "Size", "Valuation (holdings)": "Valuation", "Risk & return": "Risk", "Cycle & on-chain": "Cycle", "Diversification": "Spread", "Structure": "Structure" };
+  /* the value alone goes on the card; what follows it ("(4y)", "· avg ↑6.1%", "gross") goes into the explanation */
+  function splitValue(d) {
+    d = String(d ?? "∅").trim(); if (d === "∅" || d === "") return ["No data", ""];
+    const m = /^(?:(bear|bull)\s+)?([+\-−≥≤~≈]?\s?[$€£]?\d[\d,]*(?:\.\d+)?(?:\s?(?:%\/yr|%|×|pt|bn|tn|M|y|th pct|\/\d+))?)(?![\w.])(.*)$/.exec(d);
+    if (!m) { const i = d.search(/\s*[(·]/); return i > 0 ? [d.slice(0, i), d.slice(i).trim()] : [d.length > 14 ? d.slice(0, 13) + "…" : d, d.length > 14 ? d : ""]; }
+    return [m[2].replace(/^-/, "−").replace("th pct", "%"), [m[1], m[3].replace(/^[\s·]+/, "").trim()].filter(Boolean).join(" ")];
+  }
+  /* an indicator that crosses a danger limit turns purple, whatever its score */
+  const DANGER = { altman: v => v < 1.8, beneish: v => v > -1.78, ndEbitda: v => v > 4, intCov: v => v < 1.5, mdd3y: v => v <= -50, mdd: v => v <= -50 };
+  /* m: {k, d display text, v raw value, sc score or null, ctx shown only, na, when, own definition, extra [lines]} */
+  function indicator(m) {
+    const N = NAMES[m.k] || [m.label || m.k, ""], [v, rest] = m.na ? ["n/a", ""] : splitValue(m.d), none = m.na || v === "No data";
+    const c = none ? "n" : isN(m.v) && DANGER[m.k] && DANGER[m.k](m.v) ? "d" : band(m.sc);
+    return row(N[0], N[1], v, c, m.when, m.k, [m.own, rest ? "Detail: " + rest.replace(/^\(|\)$/g, "") + "." : "", ...(m.extra || [])].filter(Boolean), { h: !!m.ctx && !none, w: m.w });
+  }
+
+  /* ---------- identity band ---------- */
+  function identity(x) {
+    const c = x.cur, tone = v => !isN(v) ? "n" : Math.abs(v) < .5 ? "a" : v > 0 ? "s" : "w";
+    const pf = (x.perf || []).map(([n, v]) => `<div class="t${tone(v)}">${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b></div>`).join("");
+    let bars = "";
+    if (isN(x.lo) && isN(x.hi) && x.hi > x.lo && isN(x.price)) {
+      const p = Math.min(100, Math.max(0, (x.price - x.lo) / (x.hi - x.lo) * 100)).toFixed(1);
+      bars += `<div class="v-bar"><div class="l"><span>1-year low ${price(x.lo, c)}</span><span>high ${price(x.hi, c)}</span></div><div class="t" role="img" aria-label="The price is ${Math.round(p)}% of the way from its one-year low to its one-year high"><i class="b${p >= 60 ? "s" : p >= 30 ? "a" : "w"}" style="left:0;width:${p}%"></i><u style="left:${p}%"></u></div></div>`;
+    }
+    const w = x.w200;
+    if (w && isN(w.dist)) {
+      /* the average sits in the middle of the bar; each half covers 60%, so a longer distance stops at the edge */
+      const s = Math.max(-1, Math.min(1, w.dist / 60)) * 50, k = w.dist > 0 && w.slope > 0 ? "s" : w.dist < 0 && (w.slope == null || w.slope < 0) ? "w" : w.slope == null && w.dist > 0 ? "s" : "a";
+      bars += `<div class="v-bar"><div class="l"><span>200-week average ${price(w.sma, c)}</span><b class="c${k}">${sgn(w.dist)}%</b></div><div class="t" role="img" aria-label="The price is ${num(Math.abs(w.dist))}% ${w.dist >= 0 ? "above" : "below"} its 200-week average"><i class="b${k}" style="left:${Math.min(50, 50 + s).toFixed(1)}%;width:${Math.abs(s).toFixed(1)}%"></i><em style="left:50%"></em><u style="left:${(50 + s).toFixed(1)}%"></u></div><div class="f"><span>Price is ${w.dist >= 0 ? "above" : "below"} it${isN(w.slope) ? `. Average ${w.slope >= 0 ? "up" : "down"} ${num(Math.abs(w.slope))}% in 13 weeks` : ""}</span></div></div>`;
+    } else if (x.w200none) bars += `<div class="v-bar"><div class="l"><span>200-week average</span><span>${esc(x.w200none)}</span></div></div>`;
+    return `<div class="v-l1"><div class="v-nm"><div><h1>${esc(x.name)}</h1><small>${esc(x.sub || "")}</small></div><div><div class="px">${isN(x.price) ? money(x.price, c) : "∅"}</div><small>${esc(x.when || "")}</small></div></div>${x.chips ? `<div class="v-chips">${x.chips}</div>` : ""}</div>${pf ? `<div class="v-pf">${pf}</div>` : ""}<div class="v-l2">${bars}</div>`;
+  }
+
+  /* ---------- decision file ---------- */
+  const CHIP = { below: ["Below range", "s"], in_range: ["In range", "a"], price_high: ["Above range", "w"], weak: ["Low quality", "w"], unsafe: ["Not safe", "d"], none: ["No conclusion", "n"] };
+  const SAFE = { oe: ["Earns cash", () => "Over 3 years, after stock pay"], cover: ["Can pay its interest", c => `At least ${num(c.cover_min, 0)}×, or more cash than debt`], debt: ["Debt is small", c => `At most ${num(c.debt_max, 0)} years of profit`],
+    due: ["Near debt is covered", () => "Cash against debt due in 24 months"], dilution: ["No dilution", c => `Shares may grow at most ${num(c.dilution_max * 100, 0)}% a year`], filings: ["Clean filings", () => "No late report or warning"] };
+  const QUAL = { roic: ["Return on capital", "At least 10%, middle of 5 years"], steady: ["Steady margin", "Worst year at least 60% of average"], cash: ["Cash every year", "Years with positive owner earnings"], conversion: ["Profit becomes cash", "At least 80% over 3 years"], growth: ["Sales growth", "More than 2.5% a year"], shares: ["Share count", "At most +0.5% a year"] };
+  const TEST = { growth: ["Sales growth", t => `Review below ${pct(t.limit)} a year`, t => pct(t.now, 1), t => t.now >= t.limit], margin: ["Cash kept from sales", t => `Review below ${pct(t.limit)}`, t => pct(t.now), t => t.now >= t.limit],
+    debt: ["Net debt", t => `Review above ${num(t.limit)} years of profit`, t => num(t.now) + "×", t => t.now <= t.limit], cover: ["Interest cover", t => `Review below ${num(t.limit)} times`, t => num(t.now) + "×", t => t.now >= t.limit], dilution: ["Share count", t => `Review above ${pct(t.limit)} a year`, t => pct(t.now, 1), t => t.now <= t.limit] };
+  const factValue = (x, cur) => !isN(x.value) ? null : x.unit === "×" ? num(x.value) + "×" : x.unit === "money" ? big(x.value, cur) : /^%/.test(x.unit || "") ? pct(x.value, x.unit === "%/yr", Math.abs(x.value) >= .5 ? 0 : 1) : x.unit === "ratio" ? pct(x.value, 0, 0) : /^of /.test(x.unit || "") ? `${x.value} ${x.unit}` : String(x.value);
+  /* o: {cur, price_date, filed, edit: can change the limits, editing: [labels]} */
+  function decision(d, o) {
+    if (!d) return null; o = o || {};
+    const c = o.cur || (d.when && d.when.cur), P = d.price, b = d.base, z = d.size, T = d.settings || {}, use = ["below", "in_range", "price_high"].includes(d.state), pd = o.price_date || "", ad = b ? DMY(b.end) : "";
+    const [chip, cc] = CHIP[d.state] || CHIP.none, sc = n => (d.scenarios || []).find(s => s.name === n) || {};
+    const ret = v => !isN(v) ? "n" : v >= T.req_high ? "s" : v >= T.req_low ? "a" : "w", g = P && (P.growth_3y ?? P.growth_5y), rows = [];
+    if (P && use) {
+      rows.push(row("Expected return", "A year, base case over 5 years", pct(P.expected, 1), ret(P.expected), pd, "dec_scen"));
+      rows.push(row("Growth the price needs", `A year for 10 years${isN(g) ? `; sales grew ${pct(g)}` : ""}`, pct(P.implied), !isN(g) || !isN(P.implied) ? "n" : P.implied <= g ? "s" : P.implied <= g + .02 ? "a" : "w", pd, "dec_implied", P.rare ? "Only about 1 firm in 10 has kept such growth for 10 years." : ""));
+      const ex = sc("base").exit_multiple; rows.push(row("Price ÷ owner earnings", isN(ex) ? `Base case sells at ${num(ex)}× in 5 years` : "Years of real profit you pay", num(P.multiple) + "×", !isN(ex) ? "n" : P.multiple <= ex * 1.02 ? "s" : P.multiple <= ex * 1.1 ? "a" : "w", pd, "dec_oe", `Green when the base case does not need a lower multiple at the sale. Owner-earnings yield ${pct(P.oe_yield)}.`));
+    }
+    if (b && isN(b.oe_used)) { const every = ((d.quality || {}).facts || []).find(f => f.k === "cash");
+      rows.push(row("Owner earnings", `Cash for owners: ${big(b.oe_used, c)} a year`, pct(b.margin), b.oe_used <= 0 ? "w" : every && every.pass ? "s" : "a", ad, "dec_oe", `${pct(b.margin)} of sales (${b.basis}). Green when positive every year.${b.sbc_known === false ? " Pay in shares is an estimate." : ""}`)); }
+    if (z && use) { const q = z.max_weight / T.cap; rows.push(row("Largest position", `Of your portfolio; your cap is ${pct(T.cap, 0, 0)}`, pct(z.max_weight), q >= .8 ? "s" : q >= .4 ? "a" : "w", pd, "dec_size", `The severe case takes ${pct(Math.abs(z.stress_loss))} off the price; the position is sized so this costs at most ${pct(T.loss_budget)} of the portfolio.`)); }
+    const folds = [];
+    if ((d.safety || []).length) {
+      const r = d.safety.map(x => { const S = SAFE[x.k] || [x.label, () => ""], v = factValue(x, c);
+        return row(S[0], S[1](T), x.pass == null ? "Unknown" : v != null && x.k !== "filings" ? v : x.pass ? (x.k === "filings" ? "Clean" : "Met") : x.k === "filings" ? "Warning" : "Not met", x.pass ? "s" : x.pass === false ? "d" : "a", x.k === "filings" ? o.filed || ad : ad, null, [`Test: ${x.label}.`, x.note ? x.note.charAt(0).toUpperCase() + x.note.slice(1) + "." : "", x.critical ? "Critical test: a failure ends the file." : ""]); });
+      const bad = d.safety.filter(x => x.pass === false), un = d.safety.filter(x => x.pass == null).length;
+      folds.push({ id: "safety", n: "Safety checks", s: `${d.safety.length - bad.length - un} of ${d.safety.length}`, c: bad.length ? "d" : un ? "a" : "s", t: bad.length ? `${bad.length} failed: ${(SAFE[bad[0].k] || [""])[0].toLowerCase()}` : un ? `${un} unknown, none failed` : "No direct cause of a permanent loss", rows: r, op: 1 });
+    }
+    const Q = d.quality;
+    if (Q) folds.push({ id: "quality", n: "Business quality", s: `${Q.passed} of ${Q.known}`, c: Q.level === "high" ? "s" : Q.level === "low" ? "w" : "a", t: Q.level ? `${Q.level.charAt(0).toUpperCase() + Q.level.slice(1)}, by six fixed rules` : "Not enough facts",
+      rows: (Q.facts || []).map(x => row((QUAL[x.k] || [x.label])[0], (QUAL[x.k] || ["", ""])[1], x.pass == null ? "Unknown" : factValue(x, c) ?? (x.pass ? "Met" : "Not met"), x.pass ? "s" : x.pass === false ? "w" : "n", ad, null, [`Rule: ${x.label}.`])), note: d.route && d.route.look ? "Read the business yourself. Look at: " + d.route.look : "" });
+    if ((d.scenarios || []).length && use) folds.push({ id: "scen", n: "Four scenarios", s: "5 years", c: ret(sc("base").ann), t: "Return a year from today’s price",
+      rows: ["bull", "base", "bear", "severe"].map(sc).filter(s => s.name).map(s => row({ bull: "Bull", base: "Base", bear: "Bear", severe: "Severe" }[s.name], `Sales ${pct(s.growth[0], 1)}, sold at ${num(s.exit_multiple)}×`, pct(s.ann, 1), s.name === "severe" && s.ann < 0 ? "d" : ret(s.ann), pd, "dec_scen", `Sales ${pct(s.growth[0], 1)} in year 1 and ${pct(s.growth[4], 1)} in year 5; ${pct(s.margin_end)} of sales kept; sold after 5 years at ${num(s.exit_multiple)} times owner earnings. An assumption, not a forecast.`)) });
+    if ((d.tests || []).length && use) { const r = d.tests.map(t => { const X = TEST[t.k]; return row(X[0], X[1](t), isN(t.now) ? X[2](t) : "Unknown", !isN(t.now) ? "n" : X[3](t) ? "s" : "w", ad, "dec_tests"); }), out = r.filter(x => x.c === "w").length;
+      folds.push({ id: "tests", n: "What would change it", s: `${r.length} limits`, c: out ? "w" : "s", t: out ? `${out} already past the limit` : "All inside their limits", rows: r }); }
+    if (P && !use) folds.push({ id: "calc", n: "Price calculation", s: "Not used", c: "n", t: "Shown only for information", rows: [row("Range", `For ${pct(T.req_low, 0, 0)} to ${pct(T.req_high, 0, 0)} a year`, `${price(P.low, c)} – ${price(P.high, c)}`, "n", pd, "dec_range"), row("Base case return", "A year over 5 years", pct(P.expected, 1), "n", pd, "dec_scen")] });
+    const nt = [...(d.gaps || []).map(x => "Gap: " + x), ...(d.notes || []), ...(o.notes || [])];
+    if (nt.length) folds.push({ id: "notes", n: "Gaps and notes", s: String(nt.length), c: "n", t: "Where the figures come from", html: `<ul>${nt.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` });
+    const lim = `Limits: ${pct(T.req_low, 0, 0).replace("%", "")}–${pct(T.req_high, 0, 0)} a year, ${pct(T.cap, 0, 0)} a stock, ${pct(T.loss_budget, 0, 0)} loss`;
+    let head = isN(T.req_low) ? (o.edit ? `<button class="v-lm" data-f="limits" aria-expanded="{limits}"><span>${lim}</span><b>{limword}</b></button><div class="v-ls" data-b="limits" {limhid}>${[["req_low", "Lowest return you accept", "% a year, sets the top of the range", T.req_low], ["req_high", "Return you aim for", "% a year, sets the bottom", T.req_high], ["cap", "Most in one stock", "% of your portfolio", T.cap], ["loss_budget", "Loss you accept, severe case", "% of your portfolio", T.loss_budget]].map(([k, n, t, v]) => `<label><span><b>${n}</b>${t}</span><input data-k="${k}" inputmode="decimal" value="${+(v * 100).toFixed(2)}"></label>`).join("")}<p>They change the range and the size, never the safety and quality checks. Saved in this browser only; the weekly run uses 8–10%, 5% and 2%.</p></div>` : `<div class="v-lm"><span>${lim}</span></div>`) : "";
+    head += `<p class="v-st">${esc(d.label)}</p>`;
+    if ((d.reasons || []).length) head += `<p class="v-why">${esc(d.reasons.map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(". "))}.</p>`;
+    if (P && use) {
+      const lo = Math.min(P.low, P.price) * .85, hi = Math.max(P.high, P.price) * 1.12, x = v => (v - lo) / (hi - lo) * 100, a = x(P.low), e = x(P.high), p = x(P.price), m = (a + e) / 2, k = cc, lab = v => Math.min(76, Math.max(24, v));
+      head += `<div class="v-ru" role="img" aria-label="Range ${price(P.low, c)} to ${price(P.high, c)}. Price ${money(P.price, c)}, ${{ below: "below", in_range: "inside", price_high: "above" }[d.state]} the range."><b class="c${k}" style="left:${lab(p).toFixed(1)}%">${money(P.price, c)} today</b><u style="left:${p.toFixed(1)}%"></u><div><i style="width:${a.toFixed(1)}%"></i><i style="width:${Math.max(1.5, e - a).toFixed(1)}%"></i><i></i></div>${m > 32 ? `<span class="cs" style="left:0">below</span>` : ""}<em class="ca" style="left:${lab(m).toFixed(1)}%">${price(P.low, c)} – ${price(P.high, c)}</em>${m < 68 ? `<span class="cw" style="right:0">above</span>` : ""}</div>`;
+    }
+    return { id: "dec", t: "Decision", s: d.route ? d.route.name : "", chip, c: cc, head, rows, folds, note: "Not proven to predict returns. Rule-based screen, not investment advice." };
+  }
+
+  /* ---------- next report ---------- */
+  /* x: {date ISO, confirmed, today ISO, seen dd/mm/yyyy, eps:{v,n,cur}, rev:{fy,pct}, target:{v,pct,n}, surprise, outlook:{url,date}, backlog:{v,cur,date}, extra:[rows], folds:[]} */
+  function nextReport(x) {
+    const r = [], days = x.date && x.today ? Math.round((Date.parse(x.date.slice(0, 10)) - Date.parse(x.today.slice(0, 10))) / 864e5) : null, D = x.seen || "";
+    if (days != null && days >= 0) r.push(row("Date", `In ${days} day${days === 1 ? "" : "s"}${x.confirmed ? ", confirmed" : ", not confirmed yet"}`, DMY(x.date), days <= 84 ? "a" : "n", D, "w_earn", days <= 84 ? "Amber: the report falls inside the next 12 weeks and can move the price a lot, either way." : ""));
+    if (x.eps && isN(x.eps.v)) r.push(row("Profit forecast, this quarter", `Per share${x.eps.n ? `, ${x.eps.n} analysts` : ""}`, money(x.eps.v, x.eps.cur), "n", D, "fw_est"));
+    if (x.rev && isN(x.rev.pct)) r.push(row("Forecast change, 90 days", `Analysts’ profit per share${x.rev.fy ? ` for ${x.rev.fy}` : ""}`, sgn(x.rev.pct) + "%", x.rev.pct >= 1 ? "s" : x.rev.pct > -1 ? "a" : "w", D, "revision", "Green from +1%, red from −1%."));
+    if (x.target && isN(x.target.pct)) r.push(row("Analysts’ target", `${isN(x.target.v) ? `Average ${price(x.target.v, x.target.cur)} against the price` : "Average target against the price"}`, sgn(x.target.pct) + "%", x.target.pct >= 15 ? "s" : x.target.pct >= 0 ? "a" : "w", D, "upside", "Targets follow the price more than they lead it: context only."));
+    if (isN(x.surprise)) r.push(row("Last two results", "Against analysts’ forecasts", sgn(x.surprise) + "%", x.surprise >= 3 ? "s" : x.surprise > -1 ? "a" : "w", D, "surprise"));
+    if (x.backlog && isN(x.backlog.v)) r.push(row("Sales already signed", "Contracts not delivered yet", big(x.backlog.v, x.backlog.cur), "n", DMY(x.backlog.date), "fw_backlog"));
+    if (x.outlook && x.outlook.url) r.push(row("Company outlook", `Results release of ${DMY(x.outlook.date)}`, "Open", "l", DMY(x.outlook.date), "fw_guid", "", { u: x.outlook.url }));
+    r.push(...(x.extra || [])); if (!r.length && !(x.folds || []).length) return null;
+    return { id: "next", t: "Next report", s: "Date and what analysts expect", chip: days != null && days >= 0 ? `${days} day${days === 1 ? "" : "s"}` : "", c: days != null && days <= 84 ? "a" : "n", rows: r, folds: x.folds || [] };
+  }
+
+  /* ---------- market backdrop ---------- */
+  const tone = (c1, c4, t1, t4) => { const f = (c, t) => c == null ? "neu" : c >= t ? "neg" : c <= -t ? "pos" : "neu", w = f(c4, t4), s = f(c1, t1); return w === "neu" ? s : s !== "neu" && s !== w ? "mix" : w; };
+  /* x: {F fear reading, cc credit check, RG data/regime.json, rates [[name,text,kind]], infl [[…]] (regime.js ratesRead / inflationRead), live: {hy, sp, t}, spx: {dist200, from_high, last, date}, local: {name, dist, up, label, date}} */
+  function market(x) {
+    const F = x.F, cc = x.cc || {}, RG = x.RG || {}, sp = cc.spreads || {}, folds = [], fd = F ? (F.live && x.when ? x.when : DMY(F.date)) : "", M = F && F.market, U = x.spx || {};
+    const wk = v => isN(v) ? `${sgn(v, 2)} point over 4 weeks` : "";
+    if (F && isN(F.score)) {
+      const r = [];
+      if (isN(F.vix)) r.push(row("VIX", isN(F.vix_pct) ? `Above ${F.vix_pct}% of days in 10 years` : "Expected swings", num(F.vix), F.vix >= 30 ? "d" : F.vix_pct >= 80 ? "w" : "a", fd, "vix"));
+      if (isN(F.vix_vix3m)) r.push(row("VIX against 3 months", "Above 1 means stress right now", num(F.vix_vix3m, 2), F.vix_vix3m > 1 ? "d" : F.vix_vix3m > .95 ? "a" : "s", fd, "vix3m"));
+      if (isN(F.premium_score)) r.push(row("Reward for risk", "Variance risk premium, out of 10", num(F.premium_score), F.premium_score >= 6 ? "s" : F.premium_score > 4 ? "a" : "w", fd, "vrp"));
+      const G = F.cnn_fear_greed; if (G && isN(G.score)) r.push(row("Fear and Greed", "CNN index, 0 fear to 100 greed", num(G.score, 0), G.score < 25 ? "w" : "a", DMY(G.date) || fd, null, "CNN Fear and Greed index. Extremes in either direction are a warning, so it is never green."));
+      const k = F.fading_checks; if (k) r.push(row("Is fear really fading?", "Credit, new lows and trend agree", k.bear_state ? "No" : k.credit_easing && !k.new_low_5d ? "Yes" : "Not yet", k.bear_state ? "w" : k.credit_easing && !k.new_low_5d ? "s" : "a", fd, "fade_checks"));
+      if (F.week && isN(F.week.score)) r.push(row("A week ago", String(F.week.phase_label || ""), num(F.week.score), F.week.score >= 6.5 ? "s" : F.week.score >= 4 ? "a" : "w", DMY(F.week.date), "fear_compare"));
+      const T = { calm: "No market stress", early: "Fear has just begun", peak: "Fear is at a peak", fading: "Fear is fading, confirmed", fading_unconfirmed: "Fear is easing, not confirmed", after: "Calming after a stress episode" };
+      folds.push({ id: "fear", n: "Fear", s: `${num(F.score)} / 10`, c: r.some(z => z.c === "d") || F.phase === "peak" ? "d" : F.phase === "early" ? "w" : F.score >= 6.5 ? "s" : F.score >= 4 ? "a" : "w", t: T[F.phase] || F.phase_label || "", rows: r, k: "w_fear", note: F.zone_txt || "" });
+    }
+    { const r = [], S = (k, n, key, t1, t4, lim) => { const s = sp[k]; if (!s || !isN(s.value)) return; const kd = tone(s.chg_1w, s.chg_4w, t1, t4), c = s.value >= lim ? "d" : kd === "neg" ? "w" : kd === "pos" && !(s.pct_3y >= 80) ? "s" : "a";
+        r.push(row(n, k === "ccc" ? "Above 12% is serious stress" : isN(s.pct_3y) ? `Above ${s.pct_3y}% of the last 3 years` : "Extra interest over Treasuries", num(s.value, 2) + "%", c, s.est ? "live estimate" : DMY(s.date), key, [wk(s.chg_4w) ? `Change: ${sgn(s.chg_1w, 2)} point in a week, ${wk(s.chg_4w)}.` : "", s.est && s.base ? `Estimate: FRED’s ${num(s.base.value, 2)}% of ${DMY(s.base.date)}, moved by the bond funds since.` : "", s.stale ? "Last published value." : "", s.age >= 3 ? `${s.age} days old.` : ""])); };
+      S("ccc", "Weakest borrowers (CCC)", "ccc", .5, 1, 12); S("hy", "High-yield spread", "hy", .2, .4, 8); S("ig", "Solid companies’ spread", "ig", .05, .1, 4);
+      const A = cc.hy_adj; if (A && isN(A.chg_4w)) { const kd = tone(-A.chg_1w, -A.chg_4w, .5, 1); r.push(row("Risky bonds, 4 weeks", "Against Treasuries", sgn(A.chg_4w) + "%", kd === "neg" ? "w" : kd === "pos" ? "s" : "a", DMY(cc.date), "fund_adj", `${sgn(A.chg_1w, 2)}% over the last week.`)); }
+      const L = x.live; if (L && isN(L.hy)) r.push(row("Risky bonds, today", L.stale ? "Last session, against Treasuries" : "Live, against Treasuries", sgn(L.hy, 2) + "%", L.hy <= -.3 ? "w" : L.hy >= .3 ? "s" : "a", L.t || "", "live_cr"));
+      const s1 = cc.spx && cc.spx.chg_1w, h1 = sp.hy && sp.hy.chg_1w; if (isN(s1) && isN(h1)) { const bad = s1 >= 1 && h1 >= .1; r.push(row("Stocks and credit", "Do they tell the same story?", bad ? "Conflict" : "Agree", bad ? "w" : "s", DMY(cc.date), "stk_cr", `S&P 500 ${sgn(s1)}% and high-yield spread ${sgn(h1, 2)} point over a week.`)); }
+      if (r.length) { const w = r.filter(z => z.c === "w").length, d = r.filter(z => z.c === "d"), only = d.length === 1 && d[0].n.startsWith("Weakest") && !w;
+        folds.push({ id: "credit", n: "Credit", s: d.length ? only ? "Weak tail" : "Stress" : w ? "Worsening" : r.filter(z => z.c === "s").length > r.length / 2 ? "Healthy" : "Stable", c: d.length ? "d" : w ? "w" : r.filter(z => z.c === "s").length > r.length / 2 ? "s" : "a", t: only ? "Calm for most, stress for the weakest" : d.length ? "Lenders are worried" : w ? "Lenders ask for more" : "Lenders are calm", rows: r, k: "w_credit" }); }
+      else if (cc.hidden) folds.push({ id: "credit", n: "Credit", s: "Too old", c: "n", t: "Last values are over 7 days old", rows: [], html: `<p>Hidden: ${esc(cc.hidden.join(", "))}.</p>` }); }
+    { const r = [], ud = DMY(U.date) || fd, bear = M && M.bear_state;
+      if (isN(U.dist200)) r.push(row("Against 200-day average", isN(U.last) ? `S&P 500 at ${Math.round(U.last).toLocaleString("en-US")}` : "S&P 500", sgn(U.dist200) + "%", U.dist200 < 0 ? "w" : U.dist200 < 3 ? "a" : "s", ud, "ma200"));
+      else if (M) r.push(row("Against 200-day average", "S&P 500", M.above_200d ? "Above" : "Below", M.above_200d ? "s" : "w", ud, "ma200"));
+      if (isN(U.from_high)) r.push(row("Below the 1-year high", "−15% near bear market, −20% bear", sgn(U.from_high) + "%", U.from_high <= -15 || bear ? "d" : U.from_high <= -10 ? "w" : U.from_high <= -5 ? "a" : "s", ud, null, "Distance of the S&P 500 from its highest close of the last year. A fall of 20% is the usual definition of a bear market; this turns purple from 15%."));
+      if (M && isN(M.ret_24m)) r.push(row("Over 2 years", "S&P 500", sgn(M.ret_24m) + "%", M.ret_24m < 0 ? bear ? "d" : "w" : M.ret_24m < 5 ? "a" : "s", ud, "w_regime"));
+      const Z = x.local; if (Z && isN(Z.dist)) r.push(row("Its own market", Z.name, sgn(Z.dist) + "%", Z.dist < 0 ? "w" : Z.dist < 3 ? "a" : "s", Z.date || ud, "w_regime", "Distance of this index from its 200-day average."));
+      if (r.length) { const c = worst(r.slice(0, 2)), up = isN(U.dist200) ? U.dist200 >= 0 : M && M.above_200d;
+        folds.push({ id: "trend", n: "Trend", s: c === "d" ? bear || U.from_high <= -20 ? "Bear market" : "Near bear" : up ? "Uptrend" : "Below average", c: c === "d" ? "d" : up ? "s" : "w", t: up ? "S&P 500 above its 200-day average" : "S&P 500 under its 200-day average", rows: r, k: "w_regime" }); } }
+    { const R = RG.rates || {}, kd = n => { const l = (x.rates || []).find(z => z[0].startsWith(n)); return l ? KIND[l[2]] || "a" : "a"; }, r = [], ch = v => isN(v.chg_1w) ? `${sgn(v.chg_1w, 2)} point in a week` : "";
+      if (R.y10) { const v = R.y10, k = isN(v.chg_1w) && v.chg_1w >= .15 || isN(v.chg_4w) && v.chg_4w >= .25 ? "w" : isN(v.chg_4w) && v.chg_4w <= -.25 ? "s" : "a"; r.push(row("US 10-year", ch(v), num(isN(x.y10live) ? x.y10live : v.value, 2) + "%", k, isN(x.y10live) ? "live" : DMY(v.date), "ust10")); }
+      if (R.y2) r.push(row("US 2-year", ch(R.y2), num(R.y2.value, 2) + "%", kd("2-year"), DMY(R.y2.date), "us2y"));
+      if (R.real10) r.push(row("US 10-year after inflation", "Above 2% is a brake for stocks", num(R.real10.value, 2) + "%", kd("10-year real"), DMY(R.real10.date), "real10"));
+      if (r.length) { const c = worst(r), hi = R.real10 && R.real10.value >= 2, up = r[0].c === "w"; folds.push({ id: "rates", n: "Interest rates", s: hi && up ? "High, rising" : hi ? "High" : c === "w" ? "Rising" : c === "s" ? "Falling" : "Steady", c, t: c === "w" ? "They weigh on what stocks are worth" : "No strong pressure on stocks", rows: r }); } }
+    { const I = RG.inflation || {}, r = [["cpce", "Core PCE", "The one the Fed follows"], ["pce", "PCE", "All prices"], ["ccpi", "Core CPI", "Without food and energy"], ["cpi", "CPI", "All consumer prices"], ["ppi", "Producer prices", "What companies charge each other"]].filter(z => I[z[0]]).map(([k, n, t]) => { const v = I[k], hot = k === "ppi" ? 4 : 3.5, cool = k === "ppi" ? 2 : 2.5, p = v.ann3m;
+        return row(n, `${t}, ${String(v.month || "").split(" ")[0]}`, isN(v.yoy) ? num(v.yoy) + "%" : "No data", !isN(p) ? "n" : p >= hot ? "w" : p <= cool ? "s" : "a", x.regime_date || "", k, `Change over a year. The colour follows the last 3 months at a yearly pace: ${isN(p) ? sgn(p) + "%" : "unknown"} (red from ${hot}%, green under ${cool}%).`); });
+      if (r.length) { const w = r.filter(z => z.c === "w").length, s = r.filter(z => z.c === "s").length; folds.push({ id: "infl", n: "Inflation", s: w >= 3 ? "Running hot" : s >= 3 ? "Cooling" : "Mixed", c: w >= 3 ? "w" : s >= 3 ? "s" : "a", t: `${w} of ${r.length} US measures run hot`, rows: r, k: "inf_trend" }); } }
+    { const C = RG.recession || {}, R = RG.rates || {}, X = (RG.stress || {}).us, r = [];
+      if (C.t10y3m && isN(C.t10y3m.value)) r.push(row("10-year minus 3-month", "Below 0 has come before recessions", sgn(C.t10y3m.value, 2), C.t10y3m.value < 0 ? "d" : C.t10y3m.value < .25 ? "a" : "s", DMY(C.t10y3m.date), "t10y3m"));
+      else if (R.y10 && R.y2) { const s = R.y10.value - R.y2.value; r.push(row("10-year minus 2-year", "Below 0 has come before recessions", sgn(s, 2), s < 0 ? "d" : s < .25 ? "a" : "s", DMY(R.y10.date), "curve")); }
+      if (C.sahm && isN(C.sahm.value)) r.push(row("Sahm rule", `${C.sahm.month ? C.sahm.month.split(" ")[0] + "; " : ""}0.50 signals a recession`, num(C.sahm.value, 2), C.sahm.value >= .5 ? "d" : C.sahm.value >= .3 ? "w" : C.sahm.value >= .2 ? "a" : "s", x.regime_date || DMY(C.sahm.date), "sahm"));
+      if (C.prob && isN(C.prob.value)) r.push(row("Recession probability", `${C.prob.month ? C.prob.month.split(" ")[0] + "; " : ""}jobs, income, output, sales`, num(C.prob.value) + "%", C.prob.value >= 50 ? "d" : C.prob.value >= 20 ? "w" : C.prob.value >= 10 ? "a" : "s", x.regime_date || DMY(C.prob.date), "recprob"));
+      if (X && isN(X.value)) r.push(row("Financial stress", "US index, 0 is normal", num(X.value, 2), X.pct >= 90 ? "d" : X.pct >= 80 ? "w" : X.pct >= 60 ? "a" : "s", DMY(X.date), "stlfsi", isN(X.pct) ? `Higher than ${X.pct}% of readings since ${String(X.since || "").slice(0, 4)}.` : ""));
+      if (r.length) { const c = worst(r), n = r.filter(z => z.c === "d").length; folds.push({ id: "recession", n: "Recession watch", s: n ? `${n} signal${n > 1 ? "s" : ""}` : c === "w" ? "Getting closer" : c === "a" ? "Watch" : "No signal", c, t: `${r.length} warning signs in one place`, rows: r }); } }
+    { const E = RG.eu || {}, er = E.rates || {}, ei = E.inflation || {}, X = (RG.stress || {}).ea, r = [], mo = v => String(v.month || "").split(" ")[0];
+      if (ei.hicp && isN(ei.hicp.yoy)) r.push(row(`Inflation, ${mo(ei.hicp)}`, "Above 3% is pressure on the ECB", num(ei.hicp.yoy) + "%", ei.hicp.yoy >= 3 ? "w" : ei.hicp.yoy <= 2.2 ? "s" : "a", x.regime_date || "", "hicp"));
+      if (ei.chicp && isN(ei.chicp.yoy)) r.push(row(`Core inflation, ${mo(ei.chicp)}`, isN(ei.chicp.prev_yoy) ? `${num(ei.chicp.prev_yoy)}% the month before` : "Without food and energy", num(ei.chicp.yoy) + "%", ei.chicp.yoy >= 3 ? "w" : ei.chicp.yoy <= 2.2 ? "s" : "a", x.regime_date || "", "chicp"));
+      if (er.dfr) r.push(row("ECB deposit rate", !er.dfr.chg_4w ? "Unchanged over 4 weeks" : wk(er.dfr.chg_4w), num(er.dfr.value, 2) + "%", er.dfr.chg_4w > 0 ? "w" : er.dfr.chg_4w < 0 ? "s" : "a", DMY(er.dfr.date), "eu_dfr"));
+      if (er.y10) r.push(row("10-year yield", wk(er.y10.chg_4w), num(er.y10.value, 2) + "%", er.y10.chg_4w >= .25 ? "w" : er.y10.chg_4w <= -.25 ? "s" : "a", DMY(er.y10.date), "eu10"));
+      if (X && isN(X.value)) r.push(row("Financial stress", "ECB index, 0 to 1", num(X.value, 2), X.pct >= 90 ? "d" : X.pct >= 80 ? "w" : X.pct >= 60 ? "a" : "s", DMY(X.date), "ciss"));
+      if (r.length) { const c = worst(r); folds.push({ id: "euro", n: "Euro area", s: c === "d" ? "Stress" : r[0].c === "w" ? "Prices high" : c === "w" ? "Under pressure" : c === "s" ? "Calm" : "Mixed", c, t: er.dfr && !er.dfr.chg_4w ? "ECB rate unchanged over 4 weeks" : "Rates, prices and stress", rows: r, k: "eu_area" }); } }
+    if (!folds.length) return null;
+    /* one word for the whole market: danger first, then the same rule as before (fear, credit, trend) */
+    const by = i => folds.find(f => f.id === i) || {}, bad = F && F.score <= 4.5 || by("credit").c === "w" || by("trend").c === "w", good = F && F.score >= 6.5 && by("credit").c !== "a" && by("trend").c === "s";
+    const danger = ["fear", "trend", "recession"].some(i => by(i).c === "d") || by("credit").s === "Stress";
+    folds.forEach(f => { if (f.rows.some(r => r.c === "d")) f.op = 1; });
+    return { id: "market", t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
+  }
+
+  /* ---------- bitcoin ---------- */
+  /* x: {B: btcCycle(), flows: onchainFlows(btc), eflows: onchainFlows(eth), eth: btcCycle(eth), fng_date, funding_date, when: live time} */
+  const BC = { "Euphoria warning": "d", "Capitulation": "d", "Stress": "d", "Defensive (downtrend)": "w", "Early high-risk setup": "a", "Confirmed recovery": "s", "Bull expansion": "s", "Neutral": "a" };
+  function bitcoin(x) {
+    const B = x.B, n = B && B.n; if (!n) return null; const D = x.when || DMY(B.date), rows = [], more = [];
+    rows.push(row("Below its record high", `Record ${price(n.ath, "USD")}`, sgn(n.dd) + "%", n.dd <= -40 ? "d" : n.dd <= -20 ? "w" : n.dd <= -10 ? "a" : "s", D, "ddath"));
+    rows.push(row("Against 200-day average", `Average ${price(n.ma200, "USD")}`, sgn((B.price / n.ma200 - 1) * 100) + "%", B.price >= n.ma200 ? "s" : "w", D, "ma200"));
+    rows.push(row("Last 30 days", n.mom90 > 0 ? "90-day momentum is up" : "90-day momentum is down", sgn(n.ret30 * 100) + "%", n.mom90 > 0 ? "s" : "w", D, "mom90"));
+    if (isN(n.mvrv)) rows.push(row("Price ÷ holders’ cost", "Under 1, holders lose on average", num(n.mvrv, 2), n.mvrv < 1 || n.mvrvP <= .1 ? "s" : n.mvrvP >= .9 ? "d" : "a", D, "mvrv", `Average cost of all coins ${price(B.price / n.mvrv, "USD")}. Higher than ${Math.round(n.mvrvP * 100)}% of history. Past bottoms came under 1, but often weeks or months after it was first reached.`));
+    more.push(row("Swings, 30 days", `Higher than ${Math.round(n.volP * 100)}% of the last year`, num(n.vol, 0) + "%", n.volP >= .8 ? "w" : "a", D, "vol30"));
+    if (isN(n.fng)) more.push(row("Crypto Fear and Greed", "0 is extreme fear", num(n.fng, 0), n.fng >= 80 ? "w" : "a", DMY(x.fng_date) || D, "cfng"));
+    if (isN(n.funding)) more.push(row("Cost of leverage", n.funding > 30 ? "Crowded bets on a rise" : n.funding < 0 ? "Bettors on a fall pay" : "A year: no excess", sgn(n.funding) + "%", n.funding > 30 ? "w" : n.funding < 0 ? "s" : "a", DMY(x.funding_date) || D, "btc_ffng"));
+    const f = x.flows && x.flows.n, fd = x.flows ? DMY(x.flows.date) : "";
+    if (f && isN(f.net_pct)) more.push(row(f.net_pct < 0 ? "Coins leaving, 7 days" : "Coins arriving, 7 days", f.net_pct < 0 ? "Left exchanges: less to sell" : "On exchanges: more to sell", sgn(f.net_pct) + "%", f.net_rank >= .9 ? "w" : f.net_rank <= .1 ? "s" : "a", fd, "oc_exflow", "Share of the coins held on exchanges. Colour only when unusual against the last 3 years."));
+    if (f && isN(f.bal30)) more.push(row("On exchanges, 30 days", f.bal30 < 0 ? "Falling: less supply to sell" : "Rising: more supply to sell", sgn(f.bal30) + "%", f.bal30 <= -2 ? "s" : f.bal30 >= 2 ? "w" : "a", fd, "oc_exbal"));
+    if (f && isN(f.stable30)) more.push(row("Stablecoins, 30 days", "Money waiting in crypto", sgn(f.stable30) + "%", f.stable30 <= -2 ? "w" : "a", DMY(x.flows.stables_date) || fd, "oc_stable"));
+    if (x.eth) more.push(row("Ether", "Cycle state", x.eth.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), BC[x.eth.state] || "a", DMY(x.eth.date), "btc_state"));
+    return { id: "btc", t: "Bitcoin cycle", s: `${price(B.price, "USD")}, ${D}`, chip: B.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), c: BC[B.state] || "a", rows, k: "p_btc",
+      folds: [{ id: "more", n: "More bitcoin data", s: `${more.length} lines`, c: "n", t: "Swings, mood, coins, ether", rows: more, note: B.note }, ...(x.folds || [])] };
+  }
+
+  /* ---------- scores ---------- */
+  /* x: {groups: [{k, n, s score, sub, rows, note}], title, s} : tiles, then the opened groups */
+  const scores = x => ({ id: "scores", t: x.title || "Scores out of 10", s: x.s || "", tiles: x.groups, rows: [], folds: [] });
+
+  /* ---------- drawing ---------- */
+  const INFO = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="7.3"/><path d="M8.5 7.6v4.2M8.5 5v.3" stroke-linecap="round"/></svg>';
+  const PM = open => `<svg class="v-pm" viewBox="0 0 22 22" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5" stroke-width="1.4"/><path d="${open ? "M6.5 11h9" : "M11 6.5v9M6.5 11h9"}"/></svg>`;
+  function create(root, o) {
+    o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument; let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
+    try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window: not remembered */ } };
+    root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"></div>';
+    const [top, left, right] = root.children, isOpen = (id, def) => id in st ? !!st[id] : def;
+    const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+      return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
+    const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
+      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${(r.h ? HOLLOW : MARK)[r.c] || ""}</span><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
+    const drawRows = (rows, id) => (rows || []).map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("");
+    const drawFold = (f, id) => { const k = id + "." + f.id, open = isOpen(k, !!f.op);
+      return `<div><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
+    const groupOpen = (c, g) => { if ("scores." + g.k in st) return !!st["scores." + g.k]; if (c.openFirst === false) return false; const w = c.tiles.filter(t => isN(t.s) && t.rows.length).sort((a, b) => a.s - b.s)[0]; return !!w && w.k === g.k; };   // the weakest group starts open
+    function draw(c) {
+      const open = isOpen("card." + c.id, !c.shut), on = "card." + c.id;
+      let h = `<button class="v-h" data-o="${on}" data-def="${c.shut ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
+      if (!open) return h;
+      if (c.head) { const l = !!st["limits"]; h += `<div class="v-dc">${c.head.replace("{limits}", l).replace("{limword}", l ? "Close" : "Change").replace("{limhid}", l ? "" : "hidden")}</div>`; }
+      h += drawRows(c.rows, c.id);
+      if (c.tiles) {
+        const T = c.tiles, all = T.every(t => groupOpen(c, t));
+        h += `<div class="v-tl"><button class="v-all" data-all="${all ? 0 : 1}">${all ? "Close all groups" : "Open all groups"}</button><div class="v-tg">${T.map(t => { const b = t.c || band(t.s); return `<button data-g="${esc(t.k)}" aria-pressed="${groupOpen(c, t)}"><span class="a"><span>${esc(SHORT[t.n] || t.n)}</span><b class="c${b}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</b></span><span class="u"><i class="b${b}" style="width:${isN(t.s) ? Math.max(2, t.s * 10) : 0}%"></i></span></button>`; }).join("")}</div><div class="v-lg"><span><span class="cs">▲</span> strong</span><span><span class="ca">●</span> average</span><span><span class="cw">▼</span> weak</span><span><span class="cd">◆</span> danger</span><span>△ ○ ▽ hollow: shown, not in the score</span></div></div>`;
+        h += T.filter(t => groupOpen(c, t)).map(t => `<div id="v-g-${esc(t.k)}"><button class="v-f" data-g="${esc(t.k)}" aria-expanded="true"><span class="a"><b>${esc(t.n)}</b><span class="s c${t.c || band(t.s)}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</span>${PM(true)}</span>${t.sub ? `<span class="t"><span>${esc(t.sub)}</span></span>` : ""}</button>${drawRows(t.rows, "scores." + t.k)}${t.note ? `<p class="v-p">${esc(t.note)}</p>` : ""}</div>`).join("");
+      }
+      h += (c.folds || []).map(f => drawFold(f, c.id)).join("");
+      if (c.html) h += `<div class="v-t">${c.html}</div>`;
+      if (c.note) h += `<p class="v-p">${esc(c.note)}</p>`;
+      return h;
+    }
+    const put = (el, html) => { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } };
+    function paint(only) {
+      order.forEach(([id, side], i) => { if (only && id !== only) return; const c = cards[id]; let el = root.querySelector(`section[data-c="${id}"]`);
+        if (!c) { if (el) el.remove(); return; }
+        if (!el) { el = D.createElement("section"); el.dataset.c = id; }
+        const host = c.identity != null ? top : side === "r" ? right : left;
+        const next = order.slice(i + 1).map(([k]) => host.querySelector(`section[data-c="${k}"]`)).find(Boolean) || null; if (el.parentElement !== host) host.insertBefore(el, next);
+        el.style.order = i; if (c.identity != null) el.className = "v-id";
+        if (el.contains(D.activeElement) && D.activeElement.tagName === "INPUT") return;   // never redraw a card while a limit is being typed
+        const f = el.contains(D.activeElement) ? D.activeElement : null, sel = f && ["data-i", "data-o", "data-g", "data-f", "data-all"].map(a => f.getAttribute(a) != null ? `[${a}="${a === "data-all" ? "" : CSS.escape(f.getAttribute(a))}"]` : null).find(Boolean);
+        put(el, c.identity != null ? c.identity : draw(c)); if (sel) { const b = el.querySelector(sel.replace('[data-all=""]', "[data-all]")); if (b) b.focus({ preventScroll: true }); } });
+    }
+    root.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b || !root.contains(b)) return; const id = (b.closest("section") || {}).dataset?.c, d = b.dataset;
+      if (d.i != null) info = info === d.i ? null : d.i;
+      else if (d.f === "limits") { st.limits = !st.limits; save(); }
+      else if (d.o != null) { st[d.o] = !(d.o in st ? st[d.o] : d.def === "1"); save(); }
+      else if (d.g != null) { const c = cards[id], g = c.tiles.find(t => t.k === d.g), was = groupOpen(c, g), tile = !!b.closest(".v-tg"); c.tiles.forEach(t => { st["scores." + t.k] = groupOpen(c, t); }); st["scores." + d.g] = !was; save(); paint(id);
+        if (tile && !was) { const e = D.getElementById("v-g-" + d.g); if (e) e.scrollIntoView({ block: "nearest", behavior: W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } return; }
+      else if (d.all != null) { cards[id].tiles.forEach(t => { st["scores." + t.k] = d.all === "1"; }); save(); }
+      else return;
+      paint(id);
+    });
+    if (o.onLimit) root.addEventListener("change", ev => { const i = ev.target.closest("input[data-k]"); if (!i) return; i.blur(); o.onLimit(i.dataset.k, parseFloat(String(i.value).replace(",", "."))); });
+    return {
+      /* list: [[id, side "l" | "r", card or {identity: html} or null], …] in reading order; cards left out are removed */
+      set(list) { const ids = new Set(list.map(l => l[0])); root.querySelectorAll("section[data-c]").forEach(e => { if (!ids.has(e.dataset.c)) e.remove(); }); order = list.map(l => [l[0], l[1]]); cards = Object.fromEntries(list.map(l => [l[0], l[2]])); paint(); },
+      update(id, card) { cards[id] = card; paint(id); },
+      gloss(g) { G = g || {}; paint(); },
+      /* fold or open every card (the button in the page's top bar) */
+      toggleAll() { const ids = order.map(x => x[0]).filter(i => cards[i] && cards[i].identity == null), any = ids.some(i => isOpen("card." + i, !cards[i].shut)); ids.forEach(i => { st["card." + i] = !any; }); save(); paint(); return !any; },
+      anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && isOpen("card." + i, !cards[i].shut)), cards: () => cards
+    };
+  }
+  W.SGView = { create, identity, decision, nextReport, market, bitcoin, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  if (typeof module !== "undefined") module.exports = W.SGView;
+})(typeof window !== "undefined" ? window : globalThis);

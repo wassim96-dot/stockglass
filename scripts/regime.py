@@ -236,13 +236,15 @@ def btc_cycle(A, funding=None, fng=None):
     return {"date": R[n][0], "price": px, "state": S[0], "col": S[1], "type": S[2],
             "note": S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", "lines": L,
             "flags": {"valuation_zone": valZ, "stress": stress, "capitulation": capit, "early_setup": early, "confirmed_recovery": recov,
-                      "defensive": defen, "expansion": expan, "euphoria": euph}}
+                      "defensive": defen, "expansion": expan, "euphoria": euph},
+            "n": {"ath": ath, "dd": dd, "ma200": m200, "ma50": m50, "ret30": mom30, "mom90": mom90, "vol": vol, "volP": volp, "mvrv": mv, "mvrvP": mvp,
+                  "funding": fa, "fng": fng}}   # the same figures as numbers (22 Dec 2026, for view.js)
 
 # ---------- on-chain flows (29 Nov 2026, context only, same rules as regime.js onchainFlows) ----------
 def _sg(x): return ("+" if x >= 0 else "−")
 def _js_round(x): return int(math.floor(x + 0.5))   # = JS Math.round
 def onchain_flows(A, stables=None, unit=None):
-    L = []; date = None; unit = unit or "coins"
+    L = []; N = {"net_pct": None, "net_rank": None, "bal30": None, "stable30": None}; date = None; unit = unit or "coins"
     if A and A.get("rows") and "FlowInExNtv" in A["columns"]:
         c = {k: i for i, k in enumerate(A["columns"])}
         R = [r for r in A["rows"] if r[c["FlowInExNtv"]] is not None and r[c["FlowOutExNtv"]] is not None and (r[c["SplyExNtv"]] or 0) > 0]
@@ -253,6 +255,7 @@ def onchain_flows(A, stables=None, unit=None):
             xn = x(n); h = [x(j) for j in range(max(6, n - 1094), n + 1)]
             p = sum(1 for v in h if v < xn) / len(h); nv = net(n); ex = R[n][c["SplyExNtv"]]; sp = R[n][c["SplyCur"]] if "SplyCur" in c else None
             ch = (ex / R[n - 30][c["SplyExNtv"]] - 1) * 100 if n >= 30 else None; date = R[n][0]
+            N.update(net_pct=xn, net_rank=p, bal30=ch)
             L.append(("Exchange net flow (7 days)", f"{_sg(nv)}{_js_round(abs(nv)):,} {unit} ({_sg(xn)}{abs(xn):.2f}% of exchange balances) · higher than {_js_round(p * 100)}% of the last 3 years",
                       "neg" if p >= .9 else "pos" if p <= .1 else "neu",
                       "unusually large inflows: more coins ready to be sold" if p >= .9 else "unusually large outflows: coins moving to long-term storage" if p <= .1 else "normal range"))
@@ -261,9 +264,18 @@ def onchain_flows(A, stables=None, unit=None):
                           "pos" if ch <= -2 else "neg" if ch >= 2 else "neu",
                           "exchange balances falling: less supply ready to sell" if ch <= -2 else "exchange balances rising: more supply ready to sell" if ch >= 2 else "stable"))
     if stables and len(stables) > 91:
-        m = len(stables) - 1; v = stables[m][1]; c30 = (v / stables[m - 30][1] - 1) * 100; c90 = (v / stables[m - 90][1] - 1) * 100
+        m = len(stables) - 1; v = stables[m][1]; c30 = (v / stables[m - 30][1] - 1) * 100; c90 = (v / stables[m - 90][1] - 1) * 100; N["stable30"] = c30
         L.append(("Stablecoin supply", f"{v / 1000:.0f} bn $ · {_sg(c30)}{abs(c30):.1f}% over 30 days, {_sg(c90)}{abs(c90):.1f}% over 90 days",
                   "mix" if c30 <= -2 else "neu",
                   "money leaving crypto; supply follows demand rather than leading prices" if c30 <= -2 else "more cash parked in crypto; on its own this has not predicted prices" if c30 >= 2 else "flat"))
         if not date: date = stables[m][0]
-    return {"date": date, "stables_date": stables[-1][0] if stables else None, "lines": L} if L else None
+    return {"date": date, "stables_date": stables[-1][0] if stables else None, "lines": L, "n": N} if L else None
+
+# ---------- S&P 500 trend in numbers (22 Dec 2026, context only, same rules as regime.js spxStats) ----------
+def spx_stats(hist, live=None):
+    R = [(r["date"], r["spx"]) for r in rows_of(hist) if isn(r.get("spx")) and r["spx"] > 0]
+    if live and isn(live.get("spx")) and live["spx"] > 0 and live.get("date"):
+        R = [r for r in R if r[0] < live["date"]] + [(live["date"], live["spx"])]
+    if len(R) < 252: return None
+    d, v = R[-1]; m = sum(x for _, x in R[-200:]) / 200; h = max(x for _, x in R[-252:])
+    return {"date": d, "last": v, "dist200": (v / m - 1) * 100, "from_high": (v / h - 1) * 100}

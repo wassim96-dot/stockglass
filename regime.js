@@ -224,7 +224,8 @@
       ["30-day volatility", `${vol.toFixed(0)}%/yr · higher than ${Math.round(volp * 100)}% of the last year`, volp >= .8 ? "mix" : "neu", volp >= .8 ? "volatility spike" : "normal"],
       ["Funding & sentiment", `${isN(fa) ? `funding ${fa >= 0 ? "+" : ""}${fa.toFixed(1)}%/yr` : "funding ∅"}${fng ? ` · Fear & Greed ${fng}` : ""}`, isN(fa) && fa > 30 ? "neg" : isN(fa) && fa < 0 ? "pos" : "neu", isN(fa) && fa > 30 ? "crowded leveraged longs" : isN(fa) && fa < 0 ? "shorts pay longs: pessimism" : "no leverage excess"]];
     return { date: R[n][0], price: px, state: S[0], col: S[1], type: S[2], note: S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", lines: L,
-      flags: { valuation_zone: valZ, stress, capitulation: capit, early_setup: early, confirmed_recovery: recov, defensive: defen, expansion: expan, euphoria: euph } };
+      flags: { valuation_zone: valZ, stress, capitulation: capit, early_setup: early, confirmed_recovery: recov, defensive: defen, expansion: expan, euphoria: euph },
+      n: { ath, dd, ma200: m200, ma50: m50, ret30: mom30, mom90, vol, volP: volp, mvrv: mv, mvrvP: mvp, funding: fa, fng: fng ?? null } };   /* the same figures as numbers (22 Dec 2026, for view.js) */
   }
 
   /* ---------- on-chain flows (29 Nov 2026, context only, same rules as scripts/regime.py onchain_flows) ----------
@@ -232,7 +233,7 @@
      total stablecoin supply (DefiLlama). Evidence: exchange inflows came with weaker returns over the next days
      (Hoang & Baur 2021; Chi, Chu & Hao 2024); stablecoin issuance did not predict prices (Lyons & Viswanath-Natraj 2019). */
   function onchainFlows(A, stables, unit) {
-    const L = []; let date = null;
+    const L = [], N = { net_pct: null, net_rank: null, bal30: null, stable30: null }; let date = null;
     if (A && A.rows && A.columns.indexOf("FlowInExNtv") >= 0) {
       const c = {}; A.columns.forEach((k, i) => c[k] = i);
       const R = A.rows.filter(r => r[c.FlowInExNtv] != null && r[c.FlowOutExNtv] != null && r[c.SplyExNtv] > 0);
@@ -241,6 +242,7 @@
         const x = j => net(j) / R[j][c.SplyExNtv] * 100, xn = x(n), h = []; for (let j = Math.max(6, n - 1094); j <= n; j++) h.push(x(j));
         const p = h.filter(v => v < xn).length / h.length, nv = net(n), ex = R[n][c.SplyExNtv], sp = c.SplyCur != null ? R[n][c.SplyCur] : null;
         const ch = R[n - 30] ? (ex / R[n - 30][c.SplyExNtv] - 1) * 100 : null; date = R[n][0];
+        N.net_pct = xn; N.net_rank = p; N.bal30 = ch;
         L.push(["Exchange net flow (7 days)", `${nv >= 0 ? "+" : "−"}${Math.round(Math.abs(nv)).toLocaleString("en-US")} ${unit || "coins"} (${xn >= 0 ? "+" : "−"}${Math.abs(xn).toFixed(2)}% of exchange balances) · higher than ${Math.round(p * 100)}% of the last 3 years`,
           p >= .9 ? "neg" : p <= .1 ? "pos" : "neu", p >= .9 ? "unusually large inflows: more coins ready to be sold" : p <= .1 ? "unusually large outflows: coins moving to long-term storage" : "normal range"]);
         if (ch != null) L.push(["Coins on exchanges", `${Math.round(ex).toLocaleString("en-US")} ${unit || "coins"}${sp ? ` · ${(ex / sp * 100).toFixed(1)}% of supply` : ""} · ${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(1)}% over 30 days`,
@@ -248,12 +250,22 @@
       }
     }
     if (stables && stables.length > 91) {
-      const m = stables.length - 1, v = stables[m][1], c30 = (v / stables[m - 30][1] - 1) * 100, c90 = (v / stables[m - 90][1] - 1) * 100;
+      const m = stables.length - 1, v = stables[m][1], c30 = (v / stables[m - 30][1] - 1) * 100, c90 = (v / stables[m - 90][1] - 1) * 100; N.stable30 = c30;
       L.push(["Stablecoin supply", `${(v / 1000).toFixed(0)} bn $ · ${c30 >= 0 ? "+" : "−"}${Math.abs(c30).toFixed(1)}% over 30 days, ${c90 >= 0 ? "+" : "−"}${Math.abs(c90).toFixed(1)}% over 90 days`,
         c30 <= -2 ? "mix" : "neu", c30 <= -2 ? "money leaving crypto; supply follows demand rather than leading prices" : c30 >= 2 ? "more cash parked in crypto; on its own this has not predicted prices" : "flat"]);
       if (!date) date = stables[m][0];
     }
-    return L.length ? { date, stables_date: stables && stables.length ? stables[stables.length - 1][0] : null, lines: L } : null;
+    return L.length ? { date, stables_date: stables && stables.length ? stables[stables.length - 1][0] : null, lines: L, n: N } : null;
+  }
+
+  /* ---------- S&P 500 trend in numbers (22 Dec 2026, context only, same rules as scripts/regime.py spx_stats) ----------
+     Distance to the mean of the last 200 closes and to the highest close of the last 252, on the saved history plus today's quote. */
+  function spxStats(hist, live) {
+    let R = rowsOf(hist).filter(r => r.vrp != null && isN(r.spx) && r.spx > 0).map(r => ({ d: r.date, v: r.spx }));
+    if (live && isN(live.spx) && live.spx > 0 && live.date) { R = R.filter(r => r.d < live.date); R.push({ d: live.date, v: live.spx }); }
+    if (R.length < 252) return null;
+    const L = R[R.length - 1], m = R.slice(-200).reduce((a, r) => a + r.v, 0) / 200, h = Math.max(...R.slice(-252).map(r => r.v));
+    return { date: L.d, last: L.v, dist200: (L.v / m - 1) * 100, from_high: (L.v / h - 1) * 100 };
   }
 
   /* ---------- tap-to-explain glossary ---------- */
@@ -337,6 +349,6 @@
     mark(); new MutationObserver(() => { clearTimeout(W.__gm); W.__gm = setTimeout(mark, 120); }).observe(document.body, { childList: true, subtree: true });
   }
 
-  W.SGRegime = { liveFear, fearAt, fearZone, creditZone, creditLive, foldInit, ratesRead, inflationRead, btcCycle, onchainFlows, glossInit, PH };
+  W.SGRegime = { liveFear, fearAt, fearZone, creditZone, creditLive, foldInit, ratesRead, inflationRead, btcCycle, onchainFlows, spxStats, glossInit, PH };
   if (typeof module !== "undefined") module.exports = W.SGRegime;
 })(typeof window !== "undefined" ? window : globalThis);

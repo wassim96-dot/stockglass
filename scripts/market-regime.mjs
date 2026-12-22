@@ -10,25 +10,29 @@
 //             of them since April 2026): St. Louis Fed Financial Stress Index (FRED STLFSI4, weekly since 1993, the Fed's own
 //             series) and the ECB's Composite Indicator of Systemic Stress for the euro area (CISS, daily since 1999). Saved as
 //             summaries only (latest value, 4-week change, rank against the whole history), no raw series.
+//   recession 10-year minus 3-month Treasury yield (same Treasury file; fallback FRED T10Y3M), Sahm rule (FRED SAHMREALTIME, fallback
+//             computed from the BLS unemployment rate) and the smoothed US recession probability (FRED RECPROUSM156N) (22 Dec 2026).
 // A series that cannot be fetched keeps its last good value (with "stale": true), so the page always shows something dated.
 // Usage: node scripts/market-regime.mjs   (Node 18+, no dependencies)
 import fs from "node:fs";
 import path from "node:path";
 import { fredSeries } from "./market-fear.mjs";
+import { sahmFrom, lastPoint } from "./lib/recession.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36";
 const OUT = path.join(ROOT, "data", "regime.json");
 let prev = {}; try { prev = JSON.parse(fs.readFileSync(OUT, "utf8")); } catch {}
 
+const TRE = new Map();   // one download per file: several maturities come from the same one
 async function treasury(type, col) {   // returns Map(date -> value) over the last 3 calendar years
   const m = new Map(), y = new Date().getUTCFullYear();
   for (const yr of [y - 3, y - 2, y - 1, y]) {
     const u = `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${yr}/all?type=${type}&field_tdr_date_value=${yr}&page&_format=csv`;
     try {
-      const r = await fetch(u, { headers: { "user-agent": UA, accept: "text/csv" }, signal: AbortSignal.timeout(30000) });
-      if (!r.ok) throw Error("HTTP " + r.status);
-      const lines = (await r.text()).trim().split(/\r?\n/), head = lines[0].split(",").map(s => s.replace(/"/g, "").trim().toLowerCase());
+      if (!TRE.has(u)) { const r = await fetch(u, { headers: { "user-agent": UA, accept: "text/csv" }, signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw Error("HTTP " + r.status); TRE.set(u, await r.text()); }
+      const lines = TRE.get(u).trim().split(/\r?\n/), head = lines[0].split(",").map(s => s.replace(/"/g, "").trim().toLowerCase());
       const ci = head.indexOf(col.toLowerCase()); if (ci < 0) throw Error("no column " + col);
       for (const l of lines.slice(1)) { const x = l.split(",").map(s => s.replace(/"/g, "").trim()), d = x[0].match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
         if (d && x[ci] !== "" && !isNaN(+x[ci])) m.set(`${d[3]}-${d[1]}-${d[2]}`, +x[ci]); }
@@ -139,10 +143,21 @@ const stress = {
   ea: keep(stressPoint(await ecb("CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX", "1999-01-01"), "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"), prev.stress && prev.stress.ea),
 };
 
-const out = { updated: new Date().toISOString(), rates, inflation, eu, stress, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
+// Recession watch (22 Dec 2026, context only): scripts/lib/recession.mjs
+const pr = prev.recession || {}, since = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), recession = {};
+{ const a = await treasury("daily_treasury_yield_curve", "10 Yr"), b = a && await treasury("daily_treasury_yield_curve", "3 Mo"); let m = null, src = "US Treasury, 10-year minus 3-month";
+  if (a && b) { m = new Map(); for (const [d, v] of a) if (b.has(d)) m.set(d, v - b.get(d)); }
+  if (!m || !m.size) { m = await fredSeries("T10Y3M", since(120)); src = "FRED T10Y3M"; }
+  recession.t10y3m = keep(lastPoint(m, src), pr.t10y3m); }
+{ let m = await fredSeries("SAHMREALTIME", since(500)), src = "FRED SAHMREALTIME"; if (!m) { m = sahmFrom(await blsSeries("LNS14000000")); src = "computed from the BLS unemployment rate (LNS14000000)"; }
+  recession.sahm = keep(lastPoint(m, src, true), pr.sahm); }
+recession.prob = keep(lastPoint(await fredSeries("RECPROUSM156N", since(500)), "FRED RECPROUSM156N (Chauvet and Piger)", true), pr.prob);
+
+const out = { updated: new Date().toISOString(), rates, inflation, eu, stress, recession, previous: prev.updated ? { updated: prev.updated, rates: prev.rates, inflation: prev.inflation } : null };
 if (out.previous) { delete out.previous.rates?.source; }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 console.log(`euro area: deposit ${eu.rates.dfr?.value ?? "∅"}%, 2y ${eu.rates.y2?.value ?? "∅"}, 10y ${eu.rates.y10?.value ?? "∅"}; HICP ${eu.inflation.hicp?.month ?? "∅"} ${eu.inflation.hicp?.yoy ?? "∅"}%, core ${eu.inflation.chicp?.yoy ?? "∅"}%`);
 console.log(`stress: US ${stress.us?.value ?? "∅"} (rank ${stress.us?.pct ?? "∅"}%), euro area CISS ${stress.ea?.value ?? "∅"} (rank ${stress.ea?.pct ?? "∅"}%)`);
+console.log(`recession watch: 10y-3m ${recession.t10y3m?.value ?? "∅"}, Sahm ${recession.sahm?.month ?? "∅"} ${recession.sahm?.value ?? "∅"}, probability ${recession.prob?.month ?? "∅"} ${recession.prob?.value ?? "∅"}%`);
 console.log(`rates: 2y ${rates.y2?.value ?? "∅"}, 10y ${rates.y10?.value ?? "∅"}, real 10y ${rates.real10?.value ?? "∅"}; core PCE ${inflation.cpce?.month ?? "∅"} ${inflation.cpce?.yoy ?? "∅"}% y/y`);
