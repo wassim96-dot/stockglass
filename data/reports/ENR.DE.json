@@ -1,0 +1,32 @@
+{
+ "symbol": "ENR.DE",
+ "name": "Siemens Energy AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2022-09-30", "filed": "2022-12-12", "rev": 28997000000, "gross": 3425000000, "op": -489000000, "pretax": -518000000, "tax": 128000000, "ni": -404000000, "eps": -0.56, "dsh": 720827000, "shares": 719526196, "int": 147000000, "dep": 1633000000, "ocf": 2218000000, "capex": 1157000000, "sbc": 105000000, "lease": 300000000, "intfin": 109000000, "div": 72000000, "buy": 0, "assets": 51173000000, "ca": 28665000000, "cl": 27941000000, "inv": 7983000000, "equity": 17189000000, "cash": 5959000000, "debt": 1808000000, "intang_in_capex": true, "src": 2},
+  {"end": "2023-09-30", "filed": "2024-12-12", "rev": 31119000000, "gross": 753000000, "op": -3257000000, "pretax": -3387000000, "tax": 1202000000, "ni": -4532000000, "eps": -5.47, "dsh": 828902000, "shares": 792135551, "int": 289000000, "dep": 1515000000, "ocf": 1622000000, "capex": 1228000000, "sbc": 128000000, "lease": 304000000, "intfin": 192000000, "buy": 130000000, "assets": 47907000000, "ca": 26567000000, "cl": 31599000000, "inv": 8961000000, "equity": 8503000000, "cash": 4588000000, "debt": 3191000000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-09-30", "filed": "2024-12-12", "rev": 34465000000, "gross": 4503000000, "op": 2125000000, "pretax": 1822000000, "tax": 487000000, "ni": 1184000000, "eps": 1.35, "dsh": 874685000, "shares": 790195238, "int": 332000000, "dep": 1511000000, "ocf": 2889000000, "capex": 1514000000, "sbc": 107000000, "lease": 338000000, "intfin": 332000000, "buy": 130000000, "assets": 50874000000, "ca": 30079000000, "cl": 33471000000, "inv": 9792000000, "equity": 9075000000, "cash": 6363000000, "debt": 2009000000, "intang_in_capex": true, "src": 1},
+  {"end": "2025-09-30", "filed": "2026-12-10", "rev": 39077000000, "gross": 6579000000, "op": 2149000000, "pretax": 2213000000, "tax": 527000000, "ni": 1414000000, "eps": 1.6, "dsh": 883225000, "shares": 855344213, "int": 293000000, "dep": 1781000000, "ocf": 5821000000, "capex": 1724000000, "sbc": 110000000, "lease": 392000000, "intfin": 221000000, "buy": 170000000, "assets": 56637000000, "ca": 34453000000, "cl": 38491000000, "inv": 10377000000, "equity": 10301000000, "cash": 9162000000, "debt": 1880000000, "intang_in_capex": true, "src": 0},
+  {"end": "2026-09-30", "filed": "2026-12-10", "rev": 44243000000, "gross": 9848000000, "op": 5211000000, "pretax": 5447000000, "tax": 1318000000, "ni": 3783000000, "eps": 4.37, "dsh": 865275000, "shares": 840133470, "int": 191000000, "dep": 1377000000, "ocf": 9958000000, "capex": 1970000000, "sbc": 136000000, "lease": 461000000, "intfin": 167000000, "div": 601000000, "buy": 3043000000, "assets": 65626000000, "ca": 41192000000, "cl": 46058000000, "inv": 12076000000, "equity": 11206000000, "cash": 11156000000, "debt": 781000000, "intang_in_capex": true, "src": 0}
+ ],
+ "balance": {"end": "2026-09-30", "filed": "2026-12-10", "shares": 840133470, "assets": 65626000000, "ca": 41192000000, "cl": 46058000000, "inv": 12076000000, "equity": 11206000000, "cash": 11156000000, "debt": 781000000, "src": 0},
+ "sources": [
+  {"title": "Siemens Energy Annual Report 2026", "url": "https://assets.omterra.com/dam/291c5ae6-7070-4bb0-ae3b-b51c008ba5dc/2026-12-10_Siemens-Energy-Annual-Report-2026_EN-pdf_Original%20file.pdf", "published": "2026-12-10"},
+  {"title": "Siemens Energy Annual Report 2024", "url": "https://assets.siemens-energy.com/dam/6974f976-432a-4ed9-ba61-b24301167dc8/A-Siemens-Energy-Annual-Report-2024-pdf_Original%20file.pdf", "published": "2024-12-12"},
+  {"title": "Siemens Energy Annual Report 2022", "url": "https://assets.siemens-energy.com/dam/a53b116d-b976-47cb-b9c5-b037009bb85c/2022-12-12-Siemens-Energy-AG-Annual-Report-2022-pdf_Original%20file.pdf", "published": "2022-12-12"}
+ ],
+ "notes": [
+  "FY2026 report is served from assets.omterra.com, the host the siemens-energy.com publications page links to for the 2026 report.",
+  "op = 'Operating income (loss)' as shown in the income statement (includes equity-method result: FY2024 2,210m).",
+  "capex = purchase/additions of intangible assets and property, plant and equipment (one line).",
+  "debt = current + non-current debt excluding lease liabilities (lease liabilities: 2,195m FY2026, 2,085m FY2025, 1,757m FY2024, 1,590m FY2023, 1,415m FY2022). cash = cash and cash equivalents only; securities are not shown separately on the balance sheet.",
+  "sbc = total pretax expense for Siemens Energy share-based payment plans (notes).",
+  "lease: FY2022-24 cash outflows are inside 'change in debt and other financing activities', taken from the footnote / lease note.",
+  "shares = issued shares less treasury shares (equity note).",
+  "div omitted for FY2023-2025: no dividend line to Siemens Energy shareholders in the cash-flow statement.",
+  "Large moves are as reported: equity FY2023 (loss of 4.5bn and buyout of Siemens Gamesa minorities), ocf FY2025, operating income FY2026; FY2025 op - interest differs from pretax because of interest income 265m and other financial result 92m.",
+  "FY2023 comes from the FY2024 report; the FY2025 report (FY2024 comparative) was not read."
+ ]
+}

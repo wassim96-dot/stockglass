@@ -1,0 +1,32 @@
+{
+ "symbol": "ALTAI.PA",
+ "name": "LightOn SA",
+ "currency": "EUR",
+ "standard": "French GAAP",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2026-04-27", "rev": 388972, "tax": -196218, "ni": -399805, "div": 0, "src": 0},
+  {"end": "2022-12-31", "filed": "2026-04-27", "rev": 1846008, "tax": -195933, "ni": 171155, "div": 0, "src": 0},
+  {"end": "2023-12-31", "filed": "2025-04-15", "rev": 7966000, "op": 3677000, "tax": -195000, "ni": 3368000, "eps": 0.64, "dsh": 5278860, "shares": 4856966, "int": 36000, "dep": 620000, "ocf": 3971000, "capex": 28000, "div": 0, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-04-27", "rev": 1129000, "op": -5062000, "tax": -436000, "ni": -4813000, "eps": -0.96, "dsh": 4995168, "shares": 6153037, "int": 235000, "dep": 721000, "ocf": -2798000, "capex": 61000, "div": 0, "equity": 11467000, "cash": 11925000, "debt": 184000, "intang_in_capex": true, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-04-27", "rev": 1740000, "op": -7655000, "pretax": -7554000, "tax": -163000, "ni": -7391000, "eps": -1.15, "dsh": 6410229, "shares": 6419607, "int": 0, "dep": 978000, "ocf": -7914000, "capex": 59000, "div": 0, "equity": 4079000, "cash": 3850000, "debt": 69000, "intang_in_capex": true, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-10-07", "rev": 1070000, "op": -3862000, "pretax": -4069000, "tax": -108000, "ni": -3960000, "eps": -0.61, "dsh": 6494108, "int": 233000, "dep": 761000, "ocf": -5080000, "capex": 8000, "intang_in_capex": true, "src": 2}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-10-07", "rev": 709000, "op": -3855000, "pretax": -3750000, "tax": -72000, "ni": -3678000, "eps": -0.58, "dsh": 6387719, "int": 0, "dep": 365000, "ocf": -2993000, "capex": 44000, "intang_in_capex": true, "src": 2}},
+ "balance": {"end": "2026-06-30", "filed": "2026-10-07", "shares": 7274776, "assets": 8174000, "ca": 3796000, "equity": 2891000, "cash": 2616000, "debt": 1170000, "src": 2},
+ "sources": [
+  {"title": "LightOn Rapport annuel 2025", "url": "https://www.lighton.ai/investors/documents/2026-04-27-rapport-annuel-2025.pdf", "published": "2026-04-27"},
+  {"title": "LightOn Rapport annuel 2024", "url": "https://www.lighton.ai/investors/documents/2025-04-15-rapport-annuel-2024.pdf", "published": "2025-04-15"},
+  {"title": "LightOn Half-year financial report June 2026", "url": "https://www.lighton.ai/investors/documents/2026-10-07-half-year-financial-report-30-june-2026.pdf", "published": "2026-10-07"}
+ ],
+ "notes": [
+  "French GAAP company (non-consolidated) accounts, not IFRS. Listed on Euronext Growth in November 2024.",
+  "2021 and 2022 come only from the 5-year results table in the 2025 annual report (sales, net result, tax credit, no dividend); full statements for those years were not retrieved.",
+  "2023 is as shown in the 2024 report's statutory accounts (net result 3,368k). The same report's note 5.7 restates it to 3,736k for error corrections (prospectus accounts).",
+  "2023 eps and dsh are diluted; 2024-2025 and half-years are basic (diluted not disclosed).",
+  "Negative tax = income (research and innovation tax credits).",
+  "pretax: 2025 and half-years use 'result before (non-recurring items and) income tax' with no non-recurring items; omitted for 2023-2024, which had exceptional items (-470k, -66k) and print no pretax line.",
+  "ocf already deducts capitalised development costs (2025: 2,466k; H1 2026: 1,616k), so capex is only the other asset purchases.",
+  "Balance cash is cash at bank (2,616k); the balance-sheet cash line (2,707k) also holds 91k of own shares. debt 1,170k includes 1,081k convertible bonds; H1 2026 int is the convertible bond charge (repayment premium). No lease lines, sbc, gross profit or current-liabilities split.",
+  "Shares = issued less treasury (liquidity contract; 2023 pre-listing). Half-year accounts had a limited review only."
+ ]
+}

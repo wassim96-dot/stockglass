@@ -1,0 +1,40 @@
+{
+ "symbol": "ALE.WA",
+ "name": "Allegro.eu S.A.",
+ "currency": "PLN",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-02-23", "rev": 5352870000, "op": 1472945000, "pretax": 1358121000, "tax": 268503000, "ni": 1089618000, "eps": 1.06, "dsh": 1023815070, "int": 161693000, "dep": 520795000, "ocf": 1406597000, "capex": 407071000, "sbc": 19707000, "lease": 31062000, "intfin": 129547000, "assets": 16869877000, "ca": 3260948000, "cl": 1228178000, "inv": 43995000, "equity": 9454065000, "cash": 1957241000, "debt": 5366298000, "intang_in_capex": true, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-12", "rev": 9004916000, "op": -1182127000, "pretax": -1639454000, "tax": 277342000, "ni": -1916796000, "eps": -1.82, "dsh": 1051061575, "int": 551377000, "dep": 3182663000, "ocf": 1854680000, "capex": 722262000, "sbc": 51294000, "lease": 82130000, "intfin": 517234000, "assets": 19205795000, "ca": 3178887000, "cl": 2312601000, "inv": 496620000, "equity": 8981259000, "cash": 877559000, "debt": 6453527000, "intang_in_capex": true, "src": 1},
+  {"end": "2023-12-31", "filed": "2025-03-12", "rev": 10185317000, "op": 790121000, "pretax": 500169000, "tax": 216111000, "ni": 284058000, "eps": 0.27, "dsh": 1059432267, "shares": 1054662587, "int": 573815000, "dep": 1623976000, "ocf": 2540857000, "capex": 470465000, "sbc": 74477000, "lease": 137135000, "intfin": 605798000, "buy": 87626000, "assets": 18538803000, "ca": 4013966000, "cl": 2268089000, "inv": 300154000, "equity": 9043326000, "cash": 2049122000, "debt": 6067487000, "intang_in_capex": true, "src": 2},
+  {"end": "2024-12-31", "filed": "2026-03-12", "rev": 10367200000, "op": 1960100000, "pretax": 1616400000, "tax": 427800000, "ni": 1034600000, "eps": 0.97, "dsh": 1062081324, "shares": 1053300613, "int": 531300000, "dep": 1044000000, "ocf": 3623200000, "capex": 618700000, "sbc": 99300000, "lease": 158200000, "intfin": 500600000, "buy": 103900000, "assets": 19517300000, "ca": 5252700000, "cl": 2610400000, "inv": 174600000, "equity": 10087200000, "cash": 4088600000, "debt": 5788200000, "intang_in_capex": true, "src": 3},
+  {"end": "2025-12-31", "filed": "2026-03-12", "rev": 11458100000, "op": 2330300000, "pretax": 1859600000, "tax": 165600000, "ni": 1517100000, "eps": 1.45, "dsh": 1047518488, "shares": 1013217622, "int": 469900000, "dep": 1132700000, "ocf": 2869700000, "capex": 942400000, "sbc": 131800000, "lease": 176700000, "intfin": 425600000, "buy": 1548600000, "assets": 19721200000, "ca": 5316600000, "cl": 3592400000, "inv": 102600000, "equity": 10144300000, "cash": 2840700000, "debt": 4979600000, "intang_in_capex": true, "src": 3}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-11-12", "rev": 9506800000, "op": 2137800000, "pretax": 1941800000, "tax": 392500000, "ni": 1445200000, "dep": 842500000, "ocf": 2223000000, "capex": 769100000, "sbc": 90300000, "lease": 150600000, "intfin": 204900000, "buy": 917900000, "intang_in_capex": true, "src": 4}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-11-12", "rev": 8104000000, "op": 1718400000, "pretax": 1445700000, "tax": 325900000, "ni": 1078500000, "dep": 721400000, "ocf": 1380900000, "capex": 647100000, "sbc": 104000000, "lease": 131000000, "intfin": 313400000, "buy": 1400000000, "intang_in_capex": true, "src": 4}},
+ "balance": {"end": "2026-09-30", "filed": "2026-11-12", "assets": 20570000000, "ca": 5702300000, "cl": 3467100000, "inv": 196900000, "equity": 10873500000, "cash": 2918400000, "debt": 4988700000, "src": 5},
+ "sources": [
+  {"title": "Allegro.eu Annual Report 2021 (consolidated financial statements)", "url": "https://about.allegro.eu/wp-content/uploads/2026/01/Consolidated-Annual-Report-Q4-2021.pdf", "published": "2022-02-23"},
+  {"title": "Allegro.eu Annual Report 2023", "url": "https://about.allegro.eu/wp-content/uploads/2026/01/Consolidated-Annual-Report-2023.pdf", "published": "2024-03-12"},
+  {"title": "Allegro.eu Annual Report 2024", "url": "https://about.allegro.eu/wp-content/uploads/2026/01/Consolidated-Annual-Report.pdf", "published": "2025-03-12"},
+  {"title": "Allegro.eu Annual Consolidated Report 2025", "url": "https://about.allegro.eu/wp-content/uploads/2026/03/ALLEGRO-Annual-Consolidated-Report-2025.pdf", "published": "2026-03-12"},
+  {"title": "Attachment to current report 60/2026, 9M 2026 (unaudited)", "url": "https://about.allegro.eu/wp-content/uploads/2026/11/Q3_2026_MAR_CR_attachment.pdf", "published": "2026-11-12"},
+  {"title": "Allegro.eu Financial data Q3 2026 (company spreadsheet)", "url": "https://about.allegro.eu/wp-content/uploads/2026/11/Financial-data-Q3-2026.xlsx", "published": "2026-11-12"}
+ ],
+ "notes": [
+  "Sales = 'Revenue' line, excluding 'other operating income'. No gross profit line is shown.",
+  "2025 and 2024 come from the 2025 report: Mall South Segment is discontinued and 2024 is re-presented (2024 sales were 10,821.2m as first reported). 2021-2023 are not re-presented and include Mall Group/WE|DO from 1 April 2022, so sales are not like for like.",
+  "2025/2024/9M: ni, cash flows (dep, ocf, capex) include discontinued operations; rev, op, pretax, tax are continuing, so pretax - tax differs from ni.",
+  "2023 row is the comparative in the 2024 report. 2022 row is from the 2023 report, whose 31.12.2022 balance sheet is restated (correction of the Mall purchase price allocation).",
+  "2022 loss includes PLN 2,310.7m impairment. 2022 dsh is the basic count (no dilution in a loss year).",
+  "int = 'interest paid and payable for financial liabilities' plus interest on leases; hedge results, fees and FX excluded.",
+  "lease = cash 'lease payments' less interest on leases; intfin = cash 'interest paid' plus that lease interest.",
+  "capex: one cash-flow line for property, plant, equipment and intangibles. 9M: capitalised development costs plus other capital expenditure.",
+  "debt = borrowings and bonds; lease liabilities excluded.",
+  "cash: cash and cash equivalents only for 2021-2023 and 2025. 2024 adds current 'other financial assets' 29.7m (includes mutual fund units bought for 25.0m); 30.09.2026 adds 159.6m of current other financial assets (mainly mutual fund units).",
+  "shares = issued shares less treasury shares (2023-2025). Omitted for 2021, 2022 and 30.09.2026: year-end treasury count not stated in the pages read. 38,942,976 shares were cancelled in H1 2026.",
+  "No dividends. buy omitted for 2021 and 2022 (no share purchase line in cash flow).",
+  "9M: int, eps and dsh are not published in the 9M document. 9M sbc and lease interest are sums of the quarterly columns in the company spreadsheet (src 5).",
+  "Checker: 2024 op is 2.48x 2023 as reported (2023 had PLN 649.9m impairment); 2023 op less interest differs from pretax because of hedge gains, deposit income and FX."
+ ]
+}

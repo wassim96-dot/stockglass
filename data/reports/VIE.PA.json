@@ -1,0 +1,43 @@
+{
+ "symbol": "VIE.PA",
+ "name": "Veolia Environnement SA",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-03-17", "rev": 28508100000, "op": 1317500000, "pretax": 900700000, "tax": 345800000, "ni": 404300000, "eps": 0.65, "dsh": 618000000, "shares": 687328394, "int": 317400000, "dep": 2117200000, "ocf": 3147200000, "capex": 1728800000, "sbc": 49700000, "lease": 455200000, "intfin": 462100000, "div": 397000000, "assets": 53077300000, "ca": 23443900000, "cl": 23816500000, "inv": 816300000, "equity": 11518000000, "cash": 11490400000, "debt": 19328700000, "intang_in_capex": true, "src": 3},
+  {"end": "2022-12-31", "filed": "2024-02-29", "rev": 42885000000, "op": 2333000000, "pretax": 1496000000, "tax": 420000000, "ni": 716000000, "eps": 1.0, "dsh": 714000000, "shares": 701955197, "int": 541000000, "dep": 3179000000, "ocf": 4148000000, "capex": 2784000000, "sbc": 54000000, "lease": 553000000, "intfin": 770000000, "div": 688000000, "buy": 5000000, "assets": 73304000000, "ca": 28714000000, "cl": 29204000000, "inv": 1486000000, "equity": 12255000000, "cash": 10689000000, "debt": 26427000000, "intang_in_capex": true, "src": 2},
+  {"end": "2023-12-31", "filed": "2025-02-26", "rev": 45351000000, "op": 2847000000, "pretax": 1869000000, "tax": 511000000, "ni": 937000000, "eps": 1.19, "dsh": 731000000, "shares": 715049398, "int": 685000000, "dep": 3044000000, "ocf": 5005000000, "capex": 3140000000, "sbc": 56000000, "lease": 535000000, "intfin": 681000000, "div": 787000000, "assets": 72566000000, "ca": 27897000000, "cl": 30014000000, "inv": 1550000000, "equity": 12311000000, "cash": 10588000000, "debt": 26351000000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-02-25", "rev": 44692000000, "op": 3012000000, "pretax": 2114000000, "tax": 566000000, "ni": 1098000000, "eps": 1.4, "dsh": 741000000, "shares": 730001228, "int": 769000000, "dep": 3071000000, "ocf": 5038000000, "capex": 2965000000, "sbc": 57000000, "lease": 541000000, "intfin": 737000000, "div": 895000000, "buy": 8000000, "assets": 72959000000, "ca": 27809000000, "cl": 30670000000, "inv": 1497000000, "equity": 12915000000, "cash": 11619000000, "debt": 27297000000, "intang_in_capex": true, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-25", "rev": 44396000000, "op": 3299000000, "pretax": 2324000000, "tax": 587000000, "ni": 1217000000, "eps": 1.54, "dsh": 732000000, "shares": 731284707, "int": 746000000, "dep": 3022000000, "ocf": 5153000000, "capex": 3056000000, "sbc": 49000000, "lease": 506000000, "intfin": 764000000, "div": 1023000000, "buy": 402000000, "assets": 70671000000, "ca": 25864000000, "cl": 30039000000, "inv": 1465000000, "equity": 10855000000, "cash": 9973000000, "debt": 27534000000, "intang_in_capex": true, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-30", "rev": 22193000000, "op": 1732000000, "pretax": 1235000000, "tax": 319000000, "ni": 682000000, "eps": 0.84, "dsh": 734555986, "int": 428000000, "dep": 1463000000, "ocf": 1414000000, "capex": 1247000000, "sbc": 25000000, "lease": 269000000, "intfin": 413000000, "div": 1099000000, "intang_in_capex": true, "src": 4}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-30", "rev": 22048000000, "op": 1667000000, "pretax": 1199000000, "tax": 307000000, "ni": 657000000, "eps": 0.8, "dsh": 734019839, "int": 373000000, "dep": 1430000000, "ocf": 1382000000, "capex": 1293000000, "sbc": 21000000, "lease": 258000000, "intfin": 387000000, "div": 1023000000, "intang_in_capex": true, "src": 4}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-30", "shares": 732349085, "assets": 74642000000, "ca": 26021000000, "cl": 31801000000, "inv": 1566000000, "equity": 10874000000, "cash": 9332000000, "debt": 31603000000, "src": 4},
+ "sources": [
+  {"title": "Consolidated financial statements 2025", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2026/02/Finance_Veolia_Consolidated_financial_statements_31-12-25.pdf", "published": "2026-02-25"},
+  {"title": "Consolidated financial statements 2024", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2025/02/Finance_consolidated_financial_statement_2024.pdf", "published": "2025-02-26"},
+  {"title": "Consolidated financial statements 2023", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2024/02/Finance_Consolidated_financial_statements_2023.pdf", "published": "2024-02-29"},
+  {"title": "Consolidated financial statements 2021", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2022/03/Finance_Veolia%20Consolidated%20financial%20statements%20on%20december%2031st%202021_0.pdf", "published": "2022-03-17"},
+  {"title": "Amendment to 2025 URD - half-year financial report 30/06/2026", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2026/07/Veolia_Finance_Amendment_URD_2025.pdf", "published": "2026-07-30"},
+  {"title": "Half-year financial report 30/06/2025", "url": "https://www.veolia.com/sites/g/files/dvc4206/files/document/2025/07/Finance_Veolia_URD_amendment_07-31-2025.pdf", "published": "2025-07-30"}
+ ],
+ "notes": [
+  "No gross profit line in the income statement, so gross is omitted.",
+  "op = operating income after share of net income of equity-accounted entities.",
+  "capex = 'industrial investments, net of grants' (PPE and intangibles together).",
+  "dep = cash-flow line 'operating depreciation, amortization, provisions and impairment losses': it also contains provisions.",
+  "int = 'expenses on gross debt' (financial result note) + IFRS 16 lease interest.",
+  "intfin = interest paid + IFRIC 12 interest + IFRS 16 lease interest, all in financing.",
+  "div = parent company dividend distribution (cash-flow 'dividends paid' also includes minorities).",
+  "eps and ni include both continuing and discontinued operations; diluted EPS is after hybrid coupons, so eps x shares differs from ni.",
+  "equity includes deeply subordinated perpetual securities (EUR 3,831m at end 2025; 3,744m at 30/06/2026).",
+  "cash = cash and equivalents + liquid assets and financing financial assets. debt = non-current + current financial liabilities + bank overdrafts, without IFRS 16 lease debt.",
+  "buy 2025 = share capital reduction line (EUR 402m, cancellation of repurchased shares); cash-flow treasury line was a net inflow of 7m.",
+  "sbc = IFRS 2 expense excluding social charges from the operating income note (2022 -54, 2023 -56, 2024 -57, 2025 -49); 2021 = equity-settled amount in statement of changes in equity (49.7).",
+  "2023 taken from the 2024 report (diluted EPS restated 1.28 -> 1.19, diluted shares 731m). 2022 from the 2023 report.",
+  "2021 is as first published in the 2021 report; restated comparatives in the 2022 report were not checked.",
+  "H1 2025 diluted share count (734,019,839) is from the H1 2025 report (source 5).",
+  "H1 2026 includes Clean Earth, acquired 01/06/2026.",
+  "Check output: pretax - tax differs from ni because of non-controlling interests (and discontinued operations)."
+ ]
+}

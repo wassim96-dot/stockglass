@@ -69,3 +69,6 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
   - v4 comparison scores: a company whose filing cover counts one share class only is valued on the diluted share count of its accounts (Heico, the only case found on
     22/12/2026: price/sales 3.4× → 9.2×). The decision file already did this by its own rule and gets the same inputs as before.
   - The 1-month and 1-year price changes shown next to a run are calendar days now. They are display figures: no score and no signal of this test reads them.
+- 22/12/2026, accounts added (no rule, limit or weight changed; no matured return). Stocks that ended in "Cannot conclude" for want of accounts get them from the
+  companies' own reports (`data/reports/`), from SEC accounts of the same company (Logitech) or from an ESEF copy in another currency (Aker BP). They enter the test
+  from the first weekly run after the merge. The v4 comparison scores do not read these figures.

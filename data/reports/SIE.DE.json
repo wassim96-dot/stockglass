@@ -1,0 +1,33 @@
+{
+ "symbol": "SIE.DE",
+ "name": "Siemens AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2022-09-30", "filed": "2023-12-04", "rev": 71977000000, "gross": 25847000000, "pretax": 7154000000, "tax": 2741000000, "ni": 3723000000, "eps": 4.59, "dsh": 809680000, "shares": 792545829, "int": 689000000, "dep": 3561000000, "ocf": 10241000000, "capex": 2084000000, "sbc": 377000000, "lease": 604000000, "intfin": 824000000, "div": 3215000000, "buy": 1565000000, "assets": 151502000000, "ca": 58829000000, "cl": 42686000000, "inv": 10626000000, "equity": 48895000000, "cash": 11704000000, "debt": 47634000000, "intang_in_capex": true, "src": 3},
+  {"end": "2023-09-30", "filed": "2024-12-02", "rev": 74882000000, "gross": 29117000000, "pretax": 11126000000, "tax": 2600000000, "ni": 7949000000, "eps": 9.91, "dsh": 801342000, "shares": 789920082, "int": 1369000000, "dep": 3544000000, "ocf": 12239000000, "capex": 2218000000, "sbc": 438000000, "lease": 771000000, "intfin": 1208000000, "div": 3362000000, "buy": 884000000, "assets": 145071000000, "ca": 60639000000, "cl": 44913000000, "inv": 11548000000, "equity": 47782000000, "cash": 11131000000, "debt": 43671000000, "intang_in_capex": true, "src": 2},
+  {"end": "2024-09-30", "filed": "2025-12-01", "rev": 75930000000, "gross": 29823000000, "pretax": 11227000000, "tax": 2320000000, "ni": 8301000000, "eps": 10.38, "dsh": 798915000, "shares": 784869164, "int": 1785000000, "dep": 3158000000, "ocf": 11665000000, "capex": 2172000000, "sbc": 524000000, "lease": 793000000, "intfin": 1462000000, "div": 3709000000, "buy": 1625000000, "assets": 147812000000, "ca": 61353000000, "cl": 43913000000, "inv": 10923000000, "equity": 51264000000, "cash": 10216000000, "debt": 44856000000, "intang_in_capex": true, "src": 1},
+  {"end": "2025-09-30", "filed": "2026-11-30", "rev": 78914000000, "gross": 30399000000, "pretax": 10830000000, "tax": 2501000000, "ni": 9620000000, "eps": 12.11, "dsh": 793781000, "shares": 780264198, "int": 1640000000, "dep": 3389000000, "ocf": 13257000000, "capex": 2445000000, "sbc": 535000000, "lease": 699000000, "intfin": 1733000000, "div": 4093000000, "buy": 2269000000, "assets": 166202000000, "ca": 64711000000, "cl": 47261000000, "inv": 10582000000, "equity": 62244000000, "cash": 15519000000, "debt": 52766000000, "intang_in_capex": true, "src": 0},
+  {"end": "2026-09-30", "filed": "2026-11-30", "rev": 83372000000, "gross": 32988000000, "pretax": 12497000000, "tax": 3098000000, "ni": 8488000000, "eps": 10.82, "dsh": 783528000, "shares": 769257683, "int": 1592000000, "dep": 3509000000, "ocf": 14666000000, "capex": 2570000000, "sbc": 540000000, "lease": 830000000, "intfin": 1536000000, "div": 4165000000, "buy": 3751000000, "assets": 169866000000, "ca": 68864000000, "cl": 47561000000, "inv": 11687000000, "equity": 69240000000, "cash": 13936000000, "debt": 43876000000, "intang_in_capex": true, "src": 0}
+ ],
+ "balance": {"end": "2026-09-30", "filed": "2026-11-30", "shares": 769257683, "assets": 169866000000, "ca": 68864000000, "cl": 47561000000, "inv": 11687000000, "equity": 69240000000, "cash": 13936000000, "debt": 43876000000, "src": 0},
+ "sources": [
+  {"title": "Siemens Report for fiscal 2026", "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:d1612b6e-ad6f-4d5c-b047-0799da13cd05/siemens-annual-report-2026.pdf", "published": "2026-11-30"},
+  {"title": "Siemens Report for fiscal 2025", "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:428ea18a-e7ab-4f93-a160-33908f1c3540/Siemens-Annual-Report-2025.pdf", "published": "2025-12-01"},
+  {"title": "Siemens Report for fiscal 2024", "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:344347ec-a1bd-44cb-aaaa-711d1b3ec1b8/Siemens-Annual-Report-2024.pdf", "published": "2024-12-02"},
+  {"title": "Siemens Annual Financial Report for fiscal 2023", "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:bb51b804-05aa-4590-84e3-0cad12783255/Annual-Financial-Report-FY2023.pdf", "published": "2023-12-04"}
+ ],
+ "notes": [
+  "'filed'/'published' = date the report's accounts were authorised for issue by the Managing Board.",
+  "op omitted: Siemens' income statement shows no operating profit or EBIT line.",
+  "FY2023 is restated in the FY2024 report (Innomotics discontinued). FY2022 comes from the FY2023 report and is not restated for Innomotics (five-year summary restates FY2022 revenue to 69,519m).",
+  "capex = 'Additions to intangible assets and property, plant and equipment' (one line).",
+  "sbc = expense of equity-settled awards, continuing operations (Note 26); cash-settled awards not shown in the newer reports (FY2023 +18m, FY2022 -12m).",
+  "debt = short- plus long-term debt excluding lease liabilities (Note 16). cash = cash and equivalents plus current tradable interest-bearing debt securities (capital-structure note).",
+  "shares = issued shares (850m in FY2022, 800m, 782m) less treasury shares (Note 19).",
+  "int includes all 'interest expenses' of the income statement (Siemens does not split out lease/debt only).",
+  "Income from discontinued operations is in ni and EPS (FY2025 2,059m), so pretax - tax differs from ni; minorities also.",
+  "capex FY2023 and FY2024 include discontinued operations, like ocf (Siemens Report 2024, section 6.2 Cash flows: 2,218 and 2,172 million)."
+ ]
+}

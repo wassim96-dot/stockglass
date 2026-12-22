@@ -1,0 +1,33 @@
+{
+ "symbol": "CTEC.L",
+ "name": "Convatec Group PLC",
+ "currency": "USD",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-03-08", "rev": 2038300000, "gross": 1123100000, "op": 203600000, "pretax": 151300000, "tax": 33700000, "ni": 117600000, "eps": 0.058, "dsh": 2026340345, "dep": 216500000, "ocf": 305900000, "capex": 94100000, "sbc": 16400000, "lease": 22000000, "div": 85800000, "assets": 3674000000, "ca": 1110800000, "cl": 569200000, "inv": 308800000, "equity": 1694800000, "cash": 463400000, "debt": 1344600000, "intang_in_capex": true, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-05", "rev": 2072500000, "gross": 1103900000, "op": 207300000, "pretax": 81900000, "tax": 19000000, "ni": 62900000, "eps": 0.031, "dsh": 2040247468, "int": 51100000, "dep": 224700000, "ocf": 281700000, "capex": 144200000, "sbc": 16700000, "lease": 20700000, "div": 88100000, "assets": 3592000000, "ca": 889300000, "cl": 533100000, "inv": 336900000, "equity": 1609700000, "cash": 143800000, "debt": 1211900000, "intang_in_capex": true, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-05", "rev": 2142400000, "gross": 1200600000, "op": 262700000, "pretax": 167400000, "tax": 37100000, "ni": 130300000, "eps": 0.063, "dsh": 2052589260, "int": 78700000, "dep": 219400000, "ocf": 367400000, "capex": 129200000, "sbc": 14600000, "lease": 22700000, "div": 110700000, "assets": 3713700000, "ca": 870000000, "cl": 536400000, "inv": 396100000, "equity": 1692700000, "cash": 97600000, "debt": 1226900000, "intang_in_capex": true, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-02-24", "rev": 2289000000, "gross": 1284000000, "op": 325000000, "pretax": 246000000, "tax": 55000000, "ni": 191000000, "eps": 0.093, "dsh": 2056797417, "int": 80000000, "dep": 229000000, "ocf": 397000000, "capex": 92000000, "intang": 30000000, "sbc": 20000000, "lease": 25000000, "div": 130000000, "buy": 11000000, "assets": 3515000000, "ca": 793000000, "cl": 511000000, "inv": 349000000, "equity": 1689000000, "cash": 65000000, "debt": 1123000000, "src": 2},
+  {"end": "2025-12-31", "filed": "2026-02-24", "rev": 2439000000, "gross": 1371000000, "op": 316000000, "pretax": 230000000, "tax": 55000000, "ni": 175000000, "eps": 0.086, "dsh": 2034286390, "int": 72000000, "dep": 296000000, "ocf": 470000000, "capex": 135000000, "intang": 50000000, "sbc": 28000000, "lease": 27000000, "div": 140000000, "buy": 326000000, "assets": 3781000000, "ca": 940000000, "cl": 616000000, "inv": 416000000, "equity": 1518000000, "cash": 68000000, "debt": 1398000000, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-08-04", "rev": 1232000000, "gross": 679000000, "op": 115000000, "pretax": 67000000, "tax": 13000000, "ni": 54000000, "eps": 0.027, "dsh": 1960354993, "int": 41000000, "dep": 163000000, "ocf": 73000000, "capex": 94000000, "intang": 34000000, "sbc": 11000000, "lease": 16000000, "div": 104000000, "buy": 22000000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-08-04", "rev": 1180000000, "gross": 656000000, "op": 179000000, "pretax": 137000000, "tax": 32000000, "ni": 105000000, "eps": 0.051, "dsh": 2052101321, "int": 33000000, "dep": 110000000, "ocf": 155000000, "capex": 57000000, "intang": 12000000, "sbc": 11000000, "lease": 12000000, "div": 101000000, "buy": 22000000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-08-04", "assets": 3786000000, "ca": 995000000, "cl": 515000000, "inv": 435000000, "equity": 1429000000, "cash": 92000000, "debt": 1626000000, "src": 3},
+ "sources": [
+  {"title": "Annual results 2021 release (Convatec)", "url": "https://www.convatecgroup.com/globalassets/global-assets/pdf/convatec-fy21-results-rns-final-version-for-distribution.pdf", "published": "2022-03-08"},
+  {"title": "Annual results 2023 release (Convatec)", "url": "https://www.convatecgroup.com/globalassets/global-assets/pdf/convatec-fy23-rns-combined-final.pdf", "published": "2024-03-05"},
+  {"title": "FY25 results release (Convatec)", "url": "https://www.convatecgroup.com/siteassets/investors/convatec-fy25-results-press-release.pdf", "published": "2026-02-24"},
+  {"title": "H1 2026 interim results (Convatec)", "url": "https://www.convatecgroup.com/globalassets/convatec-h1-26-results--final-final.pdf", "published": "2026-08-04"}
+ ],
+ "notes": [
+  "2021 from the FY21 release; 2022 (re-presented) and 2023 from the FY23 release; 2024 and 2025 from the FY25 release. FY22 and FY24 releases not read, so a later restatement of 2021 or 2023 is not checked.",
+  "2021-2023: one cash-flow line for property and intangibles, all in capex. 2024 comparative re-presented in the FY25 release.",
+  "int = interest on borrowings, interest-rate derivatives and lease liabilities, gross of capitalised interest; other financing fees excluded. 2021 omitted: the FY21 release does not split finance expense.",
+  "Interest paid is in operating activities.",
+  "dep = depreciation (PPE, right-of-use) + amortisation + impairments from the cash-flow statement.",
+  "cash excludes restricted cash. debt = borrowings, lease liabilities excluded.",
+  "Own shares purchases 2021-2023: no line in 2022-2023 cash flow, so buy omitted for 2021-2023 (2021 line shows nil).",
+  "H1 2026 includes a non-cash InnovaMatrix impairment; dep includes it (48 intangibles + 3 PPE).",
+  "2022 pretax is far below operating profit less interest: contingent-consideration fair value loss 45.1m, non-operating loss 28.2m and other financing items, as shown."
+ ]
+}

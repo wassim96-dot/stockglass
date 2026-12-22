@@ -1,0 +1,31 @@
+{
+ "symbol": "AL2SI.PA",
+ "name": "2CRSi S.A.",
+ "currency": "EUR",
+ "standard": "French GAAP",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2024-06-30", "filed": "2025-10-30", "rev": 167583000, "op": 4291000, "tax": 161000, "ni": 2412000, "int": 473000, "dep": 2160000, "src": 1},
+  {"end": "2025-06-30", "filed": "2026-10-31", "rev": 220702000, "op": 1595000, "tax": 583000, "ni": 2128000, "eps": 0.0954, "shares": 22313845, "int": 441000, "dep": 3564000, "ocf": 2368000, "capex": 2037000, "buy": 0, "intang_in_capex": true, "src": 0},
+  {"end": "2026-06-30", "filed": "2026-10-31", "rev": 386501000, "op": 18660000, "tax": 1606000, "ni": 17010000, "eps": 0.75, "shares": 22593710, "int": 313000, "dep": 5254000, "ocf": 7884000, "capex": 969000, "lease": 1936000, "buy": 393000, "intang_in_capex": true, "src": 0}
+ ],
+ "warning": "auditors did not certify the accounts to 30/06/2026 (disclaimer of opinion)",
+ "balance": {"end": "2026-06-30", "filed": "2026-10-31", "shares": 22593710, "assets": 126756000, "ca": 99822000, "inv": 22822000, "equity": 46492000, "cash": 14225000, "debt": 3461000, "src": 0},
+ "sources": [
+  {"title": "2CRSi Rapport financier annuel 2025-2026 and results release", "url": "https://investors.2crsi.com/blog/communiques-de-presse-3/resultats-annuels-2025-2026-184", "published": "2026-10-31"},
+  {"title": "2CRSi Rapport financier annuel 2024-2025", "url": "https://investors.2crsi.com/wp-content/uploads/2025/12/2CRSI-AG-2025-RFA-24-25.pdf", "published": "2025-10-30"}
+ ],
+ "notes": [
+  "Accounting standard is French GAAP (ANC 2020-01), not IFRS; the standard field says French GAAP.",
+  "Fiscal year ends 30 June since 2024 (previously end of February). FY to 30/06/2026 is closed, so no half block.",
+  "Auditor (EY) issued a disclaimer of opinion (impossibility to certify) on the FY2025-26 annual and consolidated accounts: internal control over hardware resale transactions, related-party revenue of EUR 15.3m, and US proceedings (press release of 30/10/2026). The grounds on hardware resales also cover the year to 30/06/2025. Read in the Annual Financial Report 2025-26, printed pages 120-121.",
+  "Row 2024-06-30 is the voluntary 12-month (01/07/2023-30/06/2024) consolidated income statement, excluding Boston and Green Data. Statutory period was 16 months (revenue 178,876k, op -1,529k, ni -6,516k, ocf -2,932k, capex 2,430k). No 12-month cash-flow statement, so ocf/capex/div/buy are omitted for that row.",
+  "No pretax line in the French GAAP income statement, so pretax is omitted; net result = operating result + financial + exceptional - tax.",
+  "Gross profit, sbc, interest paid in financing and separate intangible capex are not shown. No diluted EPS or weighted share count found: eps is the basic weighted figure where stated (2025, 2026); dsh omitted.",
+  "Capex is the single line 'acquisition d'immobilisations'. dep = cash-flow line 'amortisations and provisions (excluding depreciation of current assets)' for 2023, 2025, 2026; for 2024 it is P&L amortisation only (note 3.3.3.7 of the 2024-25 report).",
+  "debt at 30/06/2026 = borrowings 8,444k less 'location' (lease-type) 4,983k per note 3.6.10.1; lease = repayment of that 'location' line 1,936k (note 3.6.10.2), 2026 only. cl omitted: balance sheet has no current split.",
+  "shares = issued shares less treasury shares (share capital table). filed for the 2023-24 report is the board approval date stated in it (31/10/2024).",
+  "Balance-sheet equity reclassifies 606k of own shares in 'Autres'.",
+  "The FY2025-26 report cancels EUR 32.5m of US revenue (and EUR 30.5m of costs) after a legal opinion; comparable 2024-25 transactions (about EUR 180m of revenue) were not reassessed."
+ ]
+}

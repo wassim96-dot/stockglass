@@ -1,0 +1,31 @@
+{
+ "symbol": "IFX.DE",
+ "name": "Infineon Technologies AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2022-09-30", "filed": "2022-11-25", "rev": 14218000000, "gross": 6131000000, "op": 2845000000, "pretax": 2723000000, "tax": 537000000, "ni": 2140000000, "eps": 1.65, "dsh": 1303600000, "shares": 1302231236, "int": 142000000, "dep": 1688000000, "ocf": 3980000000, "capex": 2053000000, "intang": 257000000, "sbc": 62000000, "lease": 84000000, "div": 351000000, "assets": 26912000000, "ca": 9453000000, "cl": 5588000000, "inv": 3081000000, "equity": 13741000000, "cash": 3717000000, "debt": 5662000000, "src": 2},
+  {"end": "2023-09-30", "filed": "2024-11-25", "rev": 16309000000, "gross": 7413000000, "op": 3948000000, "pretax": 3921000000, "tax": 782000000, "ni": 3098000000, "eps": 2.38, "dsh": 1305800000, "shares": 1303750111, "int": 158000000, "dep": 1772000000, "ocf": 3960000000, "capex": 2739000000, "intang": 255000000, "sbc": 92000000, "lease": 86000000, "div": 417000000, "buy": 0, "assets": 28439000000, "ca": 10692000000, "cl": 5669000000, "inv": 3974000000, "equity": 15841000000, "cash": 3590000000, "debt": 4733000000, "src": 1},
+  {"end": "2024-09-30", "filed": "2024-11-25", "rev": 14955000000, "gross": 6245000000, "op": 2190000000, "pretax": 2158000000, "tax": 378000000, "ni": 1262000000, "eps": 0.97, "dsh": 1305100000, "shares": 1299163212, "int": 157000000, "dep": 1988000000, "ocf": 2780000000, "capex": 2432000000, "intang": 287000000, "sbc": 130000000, "lease": 74000000, "div": 456000000, "buy": 233000000, "assets": 28639000000, "ca": 9793000000, "cl": 5146000000, "inv": 3990000000, "equity": 16016000000, "cash": 2201000000, "debt": 4811000000, "src": 1},
+  {"end": "2025-09-30", "filed": "2026-11-26", "rev": 14662000000, "gross": 5753000000, "op": 1515000000, "pretax": 1375000000, "tax": 370000000, "ni": 987000000, "eps": 0.76, "dsh": 1307400000, "shares": 1302139747, "int": 221000000, "dep": 2189000000, "ocf": 3217000000, "capex": 1800000000, "intang": 294000000, "sbc": 188000000, "lease": 85000000, "div": 455000000, "buy": 8000000, "assets": 30470000000, "ca": 9823000000, "cl": 5784000000, "inv": 4141000000, "equity": 16449000000, "cash": 2102000000, "debt": 6829000000, "src": 0},
+  {"end": "2026-09-30", "filed": "2026-11-26", "rev": 16353000000, "gross": 6609000000, "op": 2214000000, "pretax": 1960000000, "tax": 449000000, "ni": 1490000000, "eps": 1.14, "dsh": 1315200000, "shares": 1300655393, "int": 296000000, "dep": 1928000000, "ocf": 4160000000, "capex": 2184000000, "intang": 383000000, "sbc": 396000000, "lease": 89000000, "div": 456000000, "buy": 370000000, "assets": 33453000000, "ca": 11249000000, "cl": 6948000000, "inv": 4149000000, "equity": 17973000000, "cash": 2137000000, "debt": 6850000000, "src": 0}
+ ],
+ "balance": {"end": "2026-09-30", "filed": "2026-11-26", "shares": 1300655393, "assets": 33453000000, "ca": 11249000000, "cl": 6948000000, "inv": 4149000000, "equity": 17973000000, "cash": 2137000000, "debt": 6850000000, "src": 0},
+ "sources": [
+  {"title": "Infineon Annual Report 2026", "url": "https://www.infineon.com/assets/row/public/documents/corporate/investors/annual-reports/2026/2026-annual-report-v01-00-en.pdf", "published": "2026-11-26"},
+  {"title": "Infineon Annual Report 2024", "url": "https://www.infineon.com/assets/row/public/documents/corporate/investors/annual-reports/2024/2024-infineon-annual-report-01-00-en.pdf", "published": "2024-11-25"},
+  {"title": "Infineon Annual Report 2022", "url": "https://www.infineon.com/assets/row/public/documents/corporate/investors/annual-reports/2022/infineon-annual-report-report-v12-00-en.pdf", "published": "2022-11-25"}
+ ],
+ "notes": [
+  "ni, equity = attributable to shareholders of Infineon AG, excluding hybrid capital investors (ni from the statement of changes in equity; the P&L shows profit including hybrid investors).",
+  "ni and eps include discontinued operations (FY2024 -479m), so pretax - tax (continuing) differs from ni.",
+  "dep = depreciation and amortization plus the cash-flow line 'impairments (reversals of impairments)'.",
+  "intang FY2022 line reads 'other intangible assets and other assets'. Interest paid is in operating cash flow, so intfin omitted.",
+  "debt = short- and long-term financial debt, lease liabilities excluded. cash = cash and cash equivalents plus financial investments.",
+  "int = 'interest expenses' of the financial result note.",
+  "buy omitted for FY2022 (no purchase line in cash flow); FY2023 shows a dash (0).",
+  "filed/published = the reports' copy deadline date.",
+  "FY2022 comes from the FY2022 report, FY2023-24 from the FY2024 report; Financial Data 2022-2026 shows the same headline figures."
+ ]
+}

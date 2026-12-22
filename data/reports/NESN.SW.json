@@ -1,0 +1,34 @@
+{
+ "symbol": "NESN.SW",
+ "name": "Nestlé S.A.",
+ "currency": "CHF",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-02-15", "rev": 87088000000, "op": 11679000000, "pretax": 10806000000, "tax": 2261000000, "ni": 16905000000, "eps": 6.06, "dsh": 2791000000, "shares": 2759600000, "int": 815000000, "dep": 6054000000, "ocf": 13864000000, "capex": 4880000000, "intang": 461000000, "sbc": 130000000, "div": 7681000000, "buy": 6548000000, "assets": 139142000000, "ca": 39257000000, "cl": 40020000000, "inv": 11982000000, "equity": 53140000000, "cash": 13995000000, "debt": 43644000000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-02-21", "rev": 94424000000, "op": 12326000000, "pretax": 11286000000, "tax": 2730000000, "ni": 9270000000, "eps": 3.42, "dsh": 2709000000, "shares": 2668100000, "int": 1124000000, "dep": 6267000000, "ocf": 11907000000, "capex": 5095000000, "intang": 266000000, "sbc": 128000000, "div": 7618000000, "buy": 10679000000, "assets": 135182000000, "ca": 35062000000, "cl": 39976000000, "inv": 15019000000, "equity": 41982000000, "cash": 6687000000, "debt": 51320000000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-02-21", "rev": 92998000000, "op": 14063000000, "pretax": 12703000000, "tax": 2314000000, "ni": 11209000000, "eps": 4.23, "dsh": 2648000000, "shares": 2621300000, "int": 1500000000, "dep": 4105000000, "ocf": 15941000000, "capex": 5714000000, "intang": 489000000, "sbc": 142000000, "div": 7829000000, "buy": 5234000000, "assets": 126550000000, "ca": 30857000000, "cl": 37084000000, "inv": 11896000000, "equity": 35742000000, "cash": 5851000000, "debt": 52332000000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-02-19", "rev": 91354000000, "op": 14724000000, "pretax": 13239000000, "tax": 3314000000, "ni": 10884000000, "eps": 4.19, "dsh": 2599000000, "shares": 2572700000, "int": 1700000000, "dep": 4162000000, "ocf": 16675000000, "capex": 5638000000, "intang": 325000000, "sbc": 116000000, "div": 7816000000, "buy": 4678000000, "assets": 139264000000, "ca": 35188000000, "cl": 42863000000, "inv": 13260000000, "equity": 35917000000, "cash": 7871000000, "debt": 60598000000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-19", "rev": 89490000000, "op": 12277000000, "pretax": 10751000000, "tax": 2640000000, "ni": 9033000000, "eps": 3.51, "dsh": 2576000000, "shares": 2572200000, "int": 1683000000, "dep": 4556000000, "ocf": 15904000000, "capex": 4527000000, "intang": 384000000, "sbc": 134000000, "div": 7849000000, "buy": 213000000, "assets": 127151000000, "ca": 31969000000, "cl": 40694000000, "inv": 12813000000, "equity": 32810000000, "cash": 6230000000, "debt": 55249000000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-23", "rev": 43109000000, "op": 5019000000, "pretax": 4331000000, "tax": 1242000000, "ni": 3472000000, "eps": 1.35, "dsh": 2573000000, "dep": 1947000000, "ocf": 5341000000, "capex": 1769000000, "intang": 160000000, "sbc": 70000000, "div": 7976000000, "buy": 49000000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-23", "rev": 44228000000, "op": 6824000000, "pretax": 6065000000, "tax": 1602000000, "ni": 5065000000, "eps": 1.97, "dsh": 2573000000, "dep": 1887000000, "ocf": 4872000000, "capex": 2441000000, "intang": 166000000, "sbc": 66000000, "div": 7849000000, "buy": 135000000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-23", "assets": 128384000000, "ca": 37577000000, "cl": 45290000000, "inv": 13261000000, "equity": 29230000000, "cash": 6134000000, "debt": 62845000000, "src": 3},
+ "sources": [
+  {"title": "Consolidated Financial Statements of the Nestlé Group 2025", "url": "https://www.nestle.com/sites/default/files/2026-02/financial-statements-2025-en.pdf", "published": "2026-02-19"},
+  {"title": "Consolidated Financial Statements of the Nestlé Group 2023", "url": "https://www.nestle.com/sites/default/files/2024-02/2023-financial-statements-en.pdf", "published": "2024-02-21"},
+  {"title": "Consolidated Financial Statements of the Nestlé Group 2022", "url": "https://www.nestle.com/sites/default/files/2023-02/2022-financial-statements-en.pdf", "published": "2023-02-15"},
+  {"title": "Nestlé Half-Year Report January–June 2026", "url": "https://www.nestle.com/sites/default/files/2026-07/half-year-report-2026-en.pdf", "published": "2026-07-23"}
+ ],
+ "notes": [
+  "Dates for the 2023 and 2022 statements are the signature dates printed in the documents (21/02/2024, 15/02/2023), not confirmed release dates.",
+  "rev = 'Sales', excluding 'Other revenue'. No gross profit line on the income statement, so gross is omitted.",
+  "ni includes income from associates and joint ventures (after tax), which pretax excludes, and excludes minorities. 2021 includes CHF 8651m of associate income.",
+  "dep = depreciation and amortisation + impairment (includes goodwill impairment in 2021 and 2022).",
+  "int = interest expense of net financial debt (note 5), pension interest excluded; interest paid is in operating cash flow.",
+  "sbc = 'Equity compensation plans' non-cash add-back in note 16.2.",
+  "lease omitted: lease principal repaid is shown only inside 'Outflows from bonds, lease liabilities and other long-term financial debt'.",
+  "cash = cash and cash equivalents + short-term investments.",
+  "Annual debt = current + non-current financial debt less the carrying amount of lease liabilities (note 12 maturity table: 2930, 2992, 2909, 2962, 2603 CHFm for 2021-2025). Balance 30/06/2026 debt 62845 INCLUDES lease liabilities (not shown apart).",
+  "Half year: int not shown apart from total financial expense; dsh = basic weighted average (2573m, key figures), diluted not given; shares outstanding at 30/06/2026 not shown."
+ ]
+}

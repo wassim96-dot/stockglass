@@ -1,0 +1,39 @@
+{
+ "symbol": "EDV.TO",
+ "name": "Endeavour Mining plc",
+ "currency": "USD",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-03-16", "rev": 2642100000, "gross": 897500000, "op": 485600000, "pretax": 447900000, "tax": 143300000, "ni": 245000000, "eps": 1.01, "dsh": 242015569, "shares": 248038422, "int": 44800000, "dep": 847500000, "ocf": 1156300000, "capex": 517100000, "sbc": 32500000, "lease": 29900000, "intfin": 51000000, "div": 129900000, "buy": 133800000, "assets": 6770900000, "ca": 1366000000, "cl": 567100000, "inv": 311300000, "equity": 3921500000, "cash": 906200000, "debt": 841900000, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-27", "rev": 2069000000, "gross": 748500000, "op": 587300000, "pretax": 507100000, "tax": 250300000, "ni": 193700000, "eps": 0.78, "dsh": 248661565, "shares": 246215903, "int": 51100000, "dep": 478800000, "ocf": 1017100000, "capex": 426100000, "sbc": 32800000, "lease": 13700000, "intfin": 45600000, "div": 166600000, "buy": 98700000, "assets": 6414700000, "ca": 1446400000, "cl": 1045600000, "inv": 320700000, "equity": 3660900000, "cash": 951100000, "debt": 824700000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-27", "rev": 2114600000, "gross": 745300000, "op": 442700000, "pretax": 253500000, "tax": 210800000, "ni": -23200000, "eps": -0.09, "dsh": 246859569, "shares": 245229422, "int": 67400000, "dep": 571000000, "ocf": 646500000, "capex": 762600000, "sbc": 28700000, "lease": 20500000, "intfin": 68600000, "div": 200400000, "buy": 61500000, "assets": 5858500000, "ca": 1120200000, "cl": 613400000, "inv": 224900000, "equity": 3225500000, "cash": 517200000, "debt": 1068400000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-05", "rev": 2675900000, "gross": 868700000, "op": 367800000, "pretax": 113900000, "tax": 348500000, "ni": -293900000, "eps": -1.2, "dsh": 244800000, "shares": 244100000, "int": 92400000, "dep": 808800000, "ocf": 943300000, "capex": 685700000, "sbc": 21400000, "lease": 23300000, "intfin": 101400000, "div": 200000000, "buy": 39200000, "assets": 5513400000, "ca": 964800000, "cl": 821700000, "inv": 339200000, "equity": 2705500000, "cash": 397300000, "debt": 1124300000, "src": 2},
+  {"end": "2025-12-31", "filed": "2026-03-05", "rev": 4233900000, "gross": 2093500000, "op": 1638500000, "pretax": 1343300000, "tax": 454200000, "ni": 679200000, "eps": 2.74, "dsh": 247500000, "shares": 241300000, "int": 78900000, "dep": 827300000, "ocf": 1663700000, "capex": 530400000, "sbc": 64700000, "lease": 32600000, "intfin": 90300000, "div": 288200000, "buy": 87400000, "assets": 5606800000, "ca": 1157200000, "cl": 1042900000, "inv": 430600000, "equity": 3034800000, "cash": 453300000, "debt": 596900000, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-11-12", "rev": 3677800000, "gross": 1893700000, "op": 1736700000, "pretax": 1649300000, "tax": 635000000, "ni": 816800000, "eps": 3.32, "dsh": 246200000, "int": 46700000, "dep": 459600000, "ocf": 1461400000, "capex": 412400000, "sbc": 35200000, "lease": 24000000, "intfin": 34500000, "div": 200400000, "buy": 71500000, "src": 3}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-11-12", "rev": 2960000000, "gross": 1438100000, "op": 1279600000, "pretax": 1069800000, "tax": 303200000, "ni": 611300000, "eps": 2.47, "dsh": 247700000, "int": 63000000, "dep": 459700000, "ocf": 1054700000, "capex": 403000000, "sbc": 36300000, "lease": 24800000, "intfin": 65100000, "div": 139300000, "buy": 84100000, "src": 3}},
+ "balance": {"end": "2026-09-30", "filed": "2026-11-12", "shares": 241600000, "assets": 6136900000, "ca": 1626400000, "cl": 1043900000, "inv": 458900000, "equity": 3596000000, "cash": 849100000, "debt": 584500000, "src": 3},
+ "sources": [
+  {"title": "Consolidated financial statements 2022 and 2021", "url": "https://edv-14806-s3.s3.eu-west-2.amazonaws.com/files/1817/1948/4327/Endeavour_Mining_Q4_and_FY-22_Financial_Statements_0.pdf", "published": "2023-03-16"},
+  {"title": "Consolidated financial statements 2023 and 2022", "url": "https://www.endeavourmining.com/download_file/view/fbd3e9a5-8fdb-410b-8a1a-611ac904ef9f", "published": "2024-03-27"},
+  {"title": "Consolidated financial statements 2025 and 2024", "url": "https://edv-14806-s3.s3.eu-west-2.amazonaws.com/files/6717/7265/6044/EDV_Q4_and_FY-2025_Financial_Statements.pdf", "published": "2026-03-05"},
+  {"title": "Q3 2026 condensed interim financial statements", "url": "https://ml-eu.globenewswire.com/Resource/Download/42f73a13-34e7-4500-816f-0caf39412f02", "published": "2026-11-12"}
+ ],
+ "notes": [
+  "'half' is the nine months to 30/09/2026 and 30/09/2025 (newest interim).",
+  "2021 (from the 2022 statements) includes the Boungou and Wahgnion mines, which the 2023 statements moved to discontinued operations: 2021 is not on the same basis as 2022-2025.",
+  "2022 is the restated figure from the 2023 statements.",
+  "Income lines are continuing operations; ni = continuing operations attributable to Endeavour shareholders (2024 total incl. discontinued was -300.2m). ocf is total including discontinued, as reported.",
+  "gross = 'Earnings from mine operations'. op = 'Earnings from operations'.",
+  "capex = expenditures on mining interests, continuing operations.",
+  "intfin = 'Payment of financing fees and other' (financing activities): mostly interest paid but includes fees; not split.",
+  "int = interest expense in the finance-cost note; 2021 is shown net of interest income ('Interest expense, net').",
+  "dep = depreciation and depletion + impairment of mining interests and goodwill (nine months: depreciation only, no impairment line). Credit losses on financial assets excluded.",
+  "sbc = share-based compensation expense (equity and cash settled).",
+  "debt = current and non-current debt (2024 includes 13.1m overdraft); lease liabilities excluded.",
+  "cash = cash and cash equivalents only; 'other financial assets' (marketable securities) excluded. inv = current inventories only (non-current stockpiles excluded).",
+  "div = dividends to shareholders of the parent; minority dividends excluded.",
+  "Check flags are as reported: pretax less tax includes non-controlling interests; 2023-2024 op less interest differs from pretax mainly through losses on financial instruments; 2023 EPS rounded to cents; 2025 op jump is as reported.",
+  "lease = total lease payments in financing, interest included (principal alone 26.9 million in 2025, 20.1 in 2024); intfin does not hold that interest, so nothing is counted twice."
+ ]
+}

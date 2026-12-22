@@ -1,0 +1,36 @@
+{
+ "symbol": "JEN.DE",
+ "name": "Jenoptik AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2022-03-16", "rev": 750717000, "gross": 256903000, "op": 108148000, "pretax": 102548000, "tax": 9689000, "ni": 81998000, "eps": 1.43, "dsh": 57238115, "shares": 57238115, "int": 5204000, "dep": 76536000, "ocf": 98034000, "capex": 30229000, "intang": 15934000, "sbc": 1447000, "lease": 13732000, "intfin": 7420000, "div": 14310000, "assets": 1757041000, "ca": 646271000, "cl": 473279000, "inv": 200213000, "equity": 767810000, "cash": 56372000, "debt": 558793000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-03-25", "rev": 980684000, "gross": 345702000, "op": 101909000, "pretax": 95954000, "tax": 32103000, "ni": 55100000, "eps": 0.96, "dsh": 57238115, "shares": 57238115, "int": 8018000, "dep": 82159000, "ocf": 142707000, "capex": 64466000, "intang": 14784000, "sbc": 240000, "lease": 14639000, "intfin": 10544000, "div": 14310000, "assets": 1671765000, "ca": 543309000, "cl": 309499000, "inv": 255950000, "equity": 831951000, "cash": 57806000, "debt": 482505000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-25", "rev": 1066048000, "gross": 370521000, "op": 126328000, "pretax": 111375000, "tax": 37563000, "ni": 72466000, "eps": 1.27, "dsh": 57238115, "shares": 57238115, "int": 13881000, "dep": 83264000, "ocf": 166991000, "capex": 78636000, "intang": 9044000, "sbc": 1822000, "lease": 14242000, "intfin": 15697000, "div": 17171000, "assets": 1666912000, "ca": 567087000, "cl": 273402000, "inv": 269261000, "equity": 896593000, "cash": 67690000, "debt": 426001000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-18", "rev": 1115787000, "gross": 373148000, "op": 146574000, "pretax": 130395000, "tax": 37798000, "ni": 92646000, "eps": 1.62, "dsh": 57238115, "shares": 57238115, "int": 15383000, "dep": 74965000, "ocf": 167120000, "capex": 83235000, "intang": 9878000, "sbc": 209000, "lease": 15254000, "intfin": 16447000, "div": 20033000, "assets": 1740009000, "ca": 588719000, "cl": 260817000, "inv": 267009000, "equity": 960337000, "cash": 84897000, "debt": 420019000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-03-18", "rev": 1045973000, "gross": 336268000, "op": 114528000, "pretax": 99916000, "tax": 28773000, "ni": 72002000, "eps": 1.26, "dsh": 57238115, "shares": 57238115, "int": 13418000, "dep": 77936000, "ocf": 196038000, "capex": 64380000, "intang": 8227000, "lease": 16151000, "intfin": 14002000, "div": 21750000, "assets": 1676540000, "ca": 553920000, "cl": 346217000, "inv": 236607000, "equity": 1002922000, "cash": 83797000, "debt": 335862000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-11-10", "rev": 803774000, "gross": 298612000, "op": 115762000, "pretax": 106144000, "tax": 31108000, "ni": 73389000, "eps": 1.28, "dep": 62400000, "ocf": 127496000, "capex": 27923000, "intang": 5035000, "lease": 12083000, "intfin": 11857000, "div": 22895000, "src": 3}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-11-10", "rev": 753202000, "gross": 240258000, "op": 72943000, "pretax": 61902000, "tax": 17503000, "ni": 45510000, "eps": 0.8, "dep": 58860000, "ocf": 116959000, "capex": 49634000, "intang": 6127000, "lease": 12060000, "intfin": 12897000, "div": 21750000, "src": 3}},
+ "balance": {"end": "2026-09-30", "filed": "2026-11-10", "assets": 1788684000, "ca": 703384000, "cl": 276929000, "inv": 293596000, "equity": 1051782000, "cash": 167938000, "debt": 429936000, "src": 3},
+ "sources": [
+  {"title": "Jenoptik Annual Report 2025", "url": "https://www.jenoptik.com/-/media/websitedocuments/ir/berichte-und-tabellen/2025/online/en/jenoptik-annual-report-2025.pdf", "published": "2026-03-25"},
+  {"title": "Jenoptik Annual Report 2023", "url": "https://www.jenoptik.com/-/media/websitedocuments/ir/berichte-und-tabellen/2023/online-gb/jenoptik-annual-report-2023.pdf", "published": "2024-03-26"},
+  {"title": "Jenoptik Consolidated Financial Statements 2021", "url": "https://www.jenoptik.com/-/media/websitedocuments/ir/berichte-und-tabellen/2021/online-gb/jenoptik-consolidated-financial-statements-2021.pdf", "published": "2022-03-28"},
+  {"title": "Jenoptik Quarterly Statement January to September 2026", "url": "https://www.jenoptik.com/-/media/websitedocuments/ir/berichte-und-tabellen/2026/jenoptik-quarterly-statement-3-2026.pdf", "published": "2026-11-10"}
+ ],
+ "notes": [
+  "'half' is the unaudited nine-month period to 30/09/2026 (newest quarterly statement).",
+  "'filed' for annual rows = signing date in the report used (2021: 16/03/2022; 2023 report: 25/03/2024; 2025 report: 18/03/2026).",
+  "2022 figures are the comparatives in the AR 2023; 2024 figures the comparatives in the AR 2025. 2021 as first reported (VINCORION discontinued).",
+  "Annual debt = current + non-current financial debt less lease liabilities. The 30/09/2026 balance debt INCLUDES lease liabilities (not shown apart).",
+  "int = financing costs for loans/debentures plus lease interest (2021-2023); 'financing costs and other financial expenses' plus lease interest (2024-2025), so the two groups are not fully like for like. Not given for 9M.",
+  "sbc = expense of cash-settled virtual shares.",
+  "dep includes impairments and reversals on non-current assets (2021 includes IFRS 5 remeasurement, discontinued operation).",
+  "ni and EPS include the discontinued operation; pretax and tax are continuing only. ocf, capex, dep include discontinued operations where applicable.",
+  "shares = 57,238,115 issued; no treasury shares stated at 31/12/2021, 2023, 2025; 2022 and 2024 rest on the unchanged weighted average. Diluted share count and share number are not given in the 9M statement.",
+  "No share buybacks in the cash-flow statements, so buy omitted.",
+  "Checker: PPE capex 30.2m (2021) to 64.5m (2022) is as printed in the cash-flow statements.",
+  "2025 sbc is left out: the report shows a net income of 0.1 million from share-based payments, not a cost. 2025 cash includes current cash investments of 2.081 million."
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "symbol": "AKRBP.OL",
+ "name": "Aker BP ASA",
+ "currency": "USD",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-10-28", "rev": 10580400000, "op": 8636200000, "pretax": 8578600000, "tax": 6313400000, "ni": 2265200000, "eps": 3.59, "dsh": 631573548, "int": 57400000, "dep": 779000000, "ocf": 7568400000, "capex": 5298400000, "intang": 142300000, "sbc": 1000000, "lease": 295800000, "intfin": 311200000, "div": 1254200000, "buy": 37100000, "src": 0}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-10-28", "rev": 8383400000, "op": 4311300000, "pretax": 4213400000, "tax": 3935800000, "ni": 277600000, "eps": 0.44, "dsh": 631290842, "int": 46200000, "dep": 2974900000, "ocf": 5372100000, "capex": 4868400000, "intang": 260100000, "sbc": 1000000, "lease": 197900000, "intfin": 285700000, "div": 1194500000, "buy": 36800000, "src": 0}},
+ "balance": {"end": "2026-09-30", "filed": "2026-10-28", "assets": 50284400000, "ca": 5806000000, "cl": 4985000000, "inv": 736200000, "equity": 12201100000, "cash": 2607000000, "debt": 8443700000, "src": 0},
+ "sources": [
+  {"title": "Aker BP Quarterly Report Q3 2026", "url": "https://akerbp.com/wp-content/uploads/2026/10/aker-bp-2026-q3-report.pdf", "published": "2026-10-28"}
+ ],
+ "notes": [
+  "'half' holds the nine months to 30/09 (newest interim); unaudited, reviewed.",
+  "rev = Total income (petroleum revenues 10365.3 / 8212.1 plus other income). Gross profit not shown.",
+  "int = income-statement 'Interest expenses', net of capitalised borrowing costs (includes amortised loan costs). Note 4 gross interest incl. lease interest: 331.1 (9M 2026), 302.1 (9M 2025) USD m.",
+  "dep = depreciation 1545.9 / 1897.1 plus net impairment -766.9 (a net reversal) / 1077.8 (goodwill).",
+  "capex = investments in fixed assets excluding capitalised interest; intang = capitalised exploration expenditures.",
+  "sbc = 'Share-based payments' in the statement of changes in equity (0.7 first half + 0.3 Q3, each year).",
+  "lease = both 'payments on lease debt' lines. intfin includes the interest element of leases. buy = net purchase/sale of treasury shares.",
+  "cash = cash and cash equivalents 2307.0 + current financial investments 300.0. debt = long-term 8318.4 + short-term 125.3 bonds (the latter equals accrued bond interest); lease debt 1230.1 shown apart and excluded.",
+  "shares at period end omitted: the report gives only weighted averages.",
+  "Checker flags kept as reported: operating profit above 60% of sales (8636.2 of 10580.4, incl. net impairment reversal) and capex above half of sales (field development). 'annual' empty on purpose, so check.py stops at its annual-year comparison."
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "symbol": "DTE.DE",
+ "name": "Deutsche Telekom AG",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-02-14", "rev": 107610000000, "op": 12580000000, "pretax": 7628000000, "tax": 1732000000, "ni": 4176000000, "eps": 0.87, "dsh": 4813000000, "int": 5027000000, "dep": 27482000000, "ocf": 32171000000, "capex": 13616000000, "intang": 12749000000, "sbc": 540000000, "lease": 6458000000, "div": 2846000000, "assets": 281627000000, "ca": 38799000000, "cl": 38803000000, "inv": 2855000000, "equity": 42679000000, "cash": 7617000000, "debt": 111466000000, "src": 2},
+  {"end": "2022-12-31", "filed": "2024-02-13", "rev": 114197000000, "op": 15414000000, "pretax": 10977000000, "tax": 1937000000, "ni": 8001000000, "eps": 1.61, "dsh": 4972000000, "shares": 4972701341, "int": 5679000000, "dep": 27827000000, "ocf": 35819000000, "capex": 16563000000, "intang": 7551000000, "sbc": 655000000, "lease": 4951000000, "div": 3182000000, "assets": 298590000000, "ca": 39144000000, "cl": 45389000000, "inv": 2639000000, "equity": 48558000000, "cash": 5767000000, "debt": 113030000000, "src": 1},
+  {"end": "2023-12-31", "filed": "2026-02-17", "rev": 111970000000, "op": 20798000000, "pretax": 11968000000, "tax": 3672000000, "ni": 17788000000, "eps": 3.57, "dsh": 4976000000, "shares": 4978615483, "int": 6588000000, "dep": 23975000000, "ocf": 37298000000, "capex": 12306000000, "intang": 5560000000, "sbc": 674000000, "lease": 5904000000, "div": 3483000000, "assets": 290305000000, "ca": 36363000000, "cl": 36065000000, "inv": 2419000000, "equity": 56925000000, "cash": 7274000000, "debt": 104523000000, "src": 0},
+  {"end": "2024-12-31", "filed": "2026-02-17", "rev": 115769000000, "op": 26277000000, "pretax": 22958000000, "tax": 5301000000, "ni": 11209000000, "eps": 2.27, "dsh": 4938000000, "shares": 4900429250, "int": 6613000000, "dep": 24027000000, "ocf": 39874000000, "capex": 11198000000, "intang": 7973000000, "sbc": 701000000, "lease": 6209000000, "div": 3817000000, "buy": 1974000000, "assets": 304934000000, "ca": 37161000000, "cl": 35182000000, "inv": 2451000000, "equity": 63296000000, "cash": 8472000000, "debt": 112191000000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-17", "rev": 119081000000, "op": 24822000000, "pretax": 19499000000, "tax": 4573000000, "ni": 9609000000, "eps": 1.97, "dsh": 4871000000, "shares": 4838022420, "int": 6522000000, "dep": 24009000000, "ocf": 40627000000, "capex": 12314000000, "intang": 6942000000, "sbc": 926000000, "lease": 5633000000, "div": 4398000000, "buy": 2000000000, "assets": 289769000000, "ca": 41177000000, "cl": 36848000000, "inv": 2866000000, "equity": 62171000000, "cash": 7818000000, "debt": 110339000000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-09-30", "start": "2026-01-01", "filed": "2026-11-05", "rev": 90906000000, "op": 20088000000, "pretax": 15249000000, "tax": 4012000000, "ni": 7255000000, "eps": 1.51, "dsh": 4812000000, "int": 4892000000, "dep": 18374000000, "ocf": 32027000000, "capex": 8113000000, "intang": 4531000000, "lease": 4825000000, "div": 4822000000, "buy": 1724000000, "src": 3}, "prev": {"end": "2025-09-30", "start": "2025-01-01", "filed": "2026-11-05", "rev": 87361000000, "op": 19435000000, "pretax": 15799000000, "tax": 3692000000, "ni": 7886000000, "eps": 1.62, "dsh": 4879000000, "int": 4894000000, "dep": 17694000000, "ocf": 31666000000, "capex": 8832000000, "intang": 5754000000, "lease": 4370000000, "div": 4398000000, "buy": 1476000000, "src": 3}},
+ "balance": {"end": "2026-09-30", "filed": "2026-11-05", "assets": 293468000000, "ca": 38772000000, "cl": 39065000000, "inv": 3637000000, "equity": 62466000000, "cash": 8220000000, "debt": 113363000000, "src": 3},
+ "sources": [
+  {"title": "Deutsche Telekom Annual Report 2025", "url": "https://report.telekom.com/annual-report-2025/_assets/downloads/entire-dtag-ar25.pdf", "published": "2026-02-17"},
+  {"title": "Deutsche Telekom Annual Report 2023", "url": "https://report.telekom.com/annual-report-2023/_assets/downloads/entire-dtag-ar23.pdf", "published": "2024-02-13"},
+  {"title": "Deutsche Telekom Annual Report 2022", "url": "https://report.telekom.com/annual-report-2022/_assets/downloads/entire-dtag-ar22.pdf", "published": "2023-02-14"},
+  {"title": "Deutsche Telekom Interim Group Report January 1 to September 30, 2026", "url": "https://report.telekom.com/interim-report-q3-2026/_assets/downloads/entire-dtag-ir326.pdf", "published": "2026-11-05"}
+ ],
+ "notes": [
+  "'half' is the nine-month period to 30/09/2026 (newest interim report).",
+  "'filed' for annual rows = date the statements were released for publication by the Board of Management.",
+  "2021 income statement and cash flow equal the comparatives in the AR 2023; 2021 balance sheet from AR 2022. 2023 income/cash flow from AR 2025, 2023 balance sheet from AR 2023.",
+  "Gross profit not shown (nature-of-expense income statement). int = 'Interest expense' line.",
+  "GD Towers was discontinued (sold 02/2023): ni and EPS include it (2023: 13,696m), pretax and tax are continuing only; ni also excludes large minorities (T-Mobile US, OTE).",
+  "sbc = T-Mobile US stock-based compensation expense only (notes); no group-wide total found. Not given for the interim periods.",
+  "Interest paid is in operating cash flow, so intfin omitted. dep, ocf, capex include discontinued operations in 2021-2023.",
+  "div = dividends to Deutsche Telekom AG shareholders (statement of changes in equity), not the cash-flow line that includes minorities.",
+  "debt = current + non-current 'financial liabilities' (lease liabilities shown apart); cash = cash and cash equivalents only.",
+  "shares = registered shares less treasury shares. Omitted for 2021 and 30/09/2026: exact treasury share count not found.",
+  "buy omitted where the cash-flow statement shows no share buy-back line."
+ ]
+}

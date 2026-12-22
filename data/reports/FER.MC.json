@@ -1,0 +1,43 @@
+{
+ "symbol": "FER.MC",
+ "name": "Ferrovial N.V.",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2024-02-27", "rev": 6911000000, "op": 1479000000, "pretax": 966000000, "tax": -9000000, "ni": 1198000000, "eps": 1.63, "dsh": 731772000, "shares": 728530463, "int": 271000000, "dep": 270000000, "ocf": 810000000, "capex": 124000000, "intang": 285000000, "lease": 131000000, "intfin": 295000000, "div": 31000000, "buy": 432000000, "assets": 24882000000, "ca": 9030000000, "cl": 6543000000, "inv": 404000000, "equity": 4039000000, "cash": 5547000000, "debt": 10609000000, "src": 2},
+  {"end": "2022-12-31", "filed": "2025-02-27", "rev": 7553000000, "op": 423000000, "pretax": 268000000, "tax": 30000000, "ni": 185000000, "eps": 0.24, "dsh": 723477000, "shares": 726274971, "int": 354000000, "dep": 299000000, "ocf": 1002000000, "capex": 95000000, "intang": 809000000, "sbc": 8000000, "lease": 72000000, "intfin": 329000000, "div": 132000000, "buy": 446000000, "assets": 26344000000, "ca": 7419000000, "cl": 5379000000, "inv": 476000000, "equity": 4113000000, "cash": 5130000000, "debt": 11653000000, "src": 1},
+  {"end": "2023-12-31", "filed": "2026-02-25", "rev": 8515000000, "op": 625000000, "pretax": 656000000, "tax": 42000000, "ni": 460000000, "eps": 0.62, "dsh": 728255000, "shares": 735929055, "int": 467000000, "dep": 401000000, "ocf": 1263000000, "capex": 86000000, "intang": 319000000, "sbc": 11000000, "lease": 87000000, "intfin": 432000000, "div": 136000000, "buy": 114000000, "assets": 26318000000, "ca": 6990000000, "cl": 5775000000, "inv": 458000000, "equity": 3766000000, "cash": 4789000000, "debt": 11365000000, "src": 0},
+  {"end": "2024-12-31", "filed": "2026-02-25", "rev": 9148000000, "op": 3109000000, "pretax": 3621000000, "tax": 145000000, "ni": 3239000000, "eps": 4.47, "dsh": 724191000, "shares": 721806552, "int": 477000000, "dep": 441000000, "ocf": 1293000000, "capex": 226000000, "intang": 186000000, "sbc": 13000000, "lease": 104000000, "intfin": 464000000, "div": 130000000, "buy": 973000000, "assets": 28999000000, "ca": 7672000000, "cl": 6301000000, "inv": 492000000, "equity": 6075000000, "cash": 4828000000, "debt": 11288000000, "src": 0},
+  {"end": "2025-12-31", "filed": "2026-02-25", "rev": 9627000000, "op": 1177000000, "pretax": 1070000000, "tax": -60000000, "ni": 888000000, "eps": 1.24, "dsh": 718716000, "shares": 720626181, "int": 438000000, "dep": 490000000, "ocf": 1926000000, "capex": 187000000, "intang": 466000000, "sbc": 14000000, "lease": 121000000, "intfin": 455000000, "div": 156000000, "buy": 501000000, "assets": 27420000000, "ca": 7310000000, "cl": 6464000000, "inv": 540000000, "equity": 5908000000, "cash": 4271000000, "debt": 10427000000, "src": 0}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-07-28", "rev": 4701000000, "op": 519000000, "pretax": 440000000, "tax": 47000000, "ni": 258000000, "eps": 0.36, "int": 208000000, "dep": 255000000, "ocf": 932000000, "capex": 53000000, "intang": 173000000, "lease": 64000000, "intfin": 215000000, "div": 98000000, "buy": 300000000, "src": 4}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-07-28", "rev": 4469000000, "op": 706000000, "pretax": 664000000, "tax": 15000000, "ni": 540000000, "eps": 0.75, "int": 222000000, "dep": 224000000, "ocf": 370000000, "capex": 102000000, "intang": 169000000, "lease": 56000000, "intfin": 244000000, "div": 40000000, "buy": 294000000, "src": 4}},
+ "balance": {"end": "2026-06-30", "filed": "2026-07-28", "shares": 721132155, "assets": 27219000000, "ca": 6810000000, "cl": 5686000000, "inv": 595000000, "equity": 5723000000, "cash": 3876000000, "debt": 10324000000, "src": 4},
+ "sources": [
+  {"title": "Ferrovial Integrated Annual Report 2025 - Consolidated Financial Statements", "url": "https://static-iai.ferrovial.com/wp-content/uploads/sites/14/2026/02/25230329/iai-2025-ferrovial-consolidated-financial-statements.pdf", "published": "2026-02-25"},
+  {"title": "Ferrovial Integrated Annual Report 2024 - Consolidated Financial Statements", "url": "https://static-iai.ferrovial.com/wp-content/uploads/sites/13/2025/02/28004913/ferrovial-integrated-annual-report-2024-consolidated-financial-statements-2.pdf", "published": "2025-02-27"},
+  {"title": "Ferrovial Integrated Annual Report 2023 - Consolidated Financial Statements", "url": "https://static-iai.ferrovial.com/wp-content/uploads/sites/12/2024/02/27191151/ferrovial-integrated-annual-report-2023-consolidated-financial-statements.pdf", "published": "2024-02-27"},
+  {"title": "Ferrovial Integrated Annual Report 2022 - Consolidated Financial Statements", "url": "https://informeanualintegrado2022.ferrovial.com/wp-content/uploads/sites/8/2023/02/ferrovial-integrated-annual-report-2022-consolidated-financial-statements.pdf", "published": "2023-02-28"},
+  {"title": "Ferrovial N.V. 6-K exhibit 99.1: interim management report and condensed consolidated financial statements, six months to 30/06/2026", "url": "https://www.sec.gov/Archives/edgar/data/1468522/000162828026050224/interimmanagementreportu.htm", "published": "2026-07-28"}
+ ],
+ "notes": [
+  "capex = 'Investments in property, plant and equipment/intangible assets' (one line: PPE plus non-infrastructure intangibles). intang = 'Investments in infrastructure projects' (mainly concession intangible assets). Both are cash outflows in investing; acquisitions of associates and companies are excluded.",
+  "Interest paid (intfin) and lease payments are both in FINANCING activities, so ocf is before interest paid. Interest received is in investing.",
+  "rev = 'Revenues and other operating income' (2021-2023) / 'Revenues' (2024-2026); it includes other operating income of 1-2 million.",
+  "int = financial expense from financing of infrastructure plus ex-infrastructure companies (net financial result note), net of capitalised interest; includes lease interest; excludes derivatives and other financial results.",
+  "dep = 'Fixed asset / non-current asset depreciation'. 'Impairment and disposal' nets capital gains (large in 2021 AGS/Services-era, 2024 Heathrow 2,208) with minor impairments; not added. op includes these gains.",
+  "debt = borrowings of infrastructure and ex-infrastructure companies, current and non-current; lease liabilities are shown apart and excluded. cash = cash and cash equivalents (includes short-term restricted cash); long-term restricted cash excluded; 2021 adds 11 million of other short-term financial assets.",
+  "lease = 'Lease payments' in financing; the lease liability note shows payments with interest accrued separately, so the line likely includes the interest portion.",
+  "2023 flows from the 2025 report; 2023 balance sheet and shares from the 2024 report (source 1).",
+  "2022 flows from the 2024 report; 2022 balance sheet and shares from the 2023 report (source 2), restated (total assets 26,344 vs 26,284 first reported).",
+  "2021 flows from the 2023 report; 2021 balance sheet and shares from the 2022 report (source 3), restated in that report.",
+  "sbc = share-based payments in the personnel expenses note; 2021 is a net credit of 9 million (negative as reported). Not disclosed for the half-years.",
+  "dsh: weighted average ordinary shares (diluted = basic). Not disclosed in the 2026 interim report, so omitted for half-years.",
+  "2022 EPS 0.24 (and 2023 0.62) is after the cost of the subordinated perpetual bond (2022 earnings for EPS 177 million vs ni 185 million).",
+  "div = cash dividends to parent shareholders (cash part of scrip dividends). buy = treasury share purchases; 2024 = 701 plus 'Other treasury shares repurchase' 272.",
+  "shares = issued less treasury shares. 30/06/2026 derived: 733,755,372 issued at 31/12/2025 less 4,200,000 cancelled in March 2026 = 729,555,372, less 8,423,217 treasury shares.",
+  "tax is the income tax expense; negative = tax income (2021: 9, 2025: 60). ni includes discontinued operations (2021: 361, 2022: 64).",
+  "Checker flags: op swings come from capital gains/losses in op; pretax - tax differs from ni by minorities and discontinued operations (reconciles each period); op - interest differs from pretax by equity-accounted profits (a 178 loss in 2021), derivatives and financial income; 2024 capex rise is as reported.",
+  "gross profit is not shown. Ferrovial SE became Ferrovial N.V. on 30/04/2026."
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "symbol": "ROR.L",
+ "name": "Rotork plc",
+ "currency": "GBP",
+ "standard": "IFRS",
+ "read": "2026-12-22",
+ "annual": [
+  {"end": "2021-12-31", "filed": "2023-02-28", "rev": 569160000, "gross": 262766000, "op": 105710000, "pretax": 105931000, "tax": 25686000, "ni": 80245000, "eps": 0.092, "dsh": 870539000, "shares": 858776000, "int": 1222000, "dep": 26331000, "ocf": 85442000, "capex": 13170000, "intang": 6980000, "sbc": 3333000, "lease": 4904000, "intfin": 881000, "div": 75515000, "buy": 58133000, "assets": 666753000, "ca": 336272000, "cl": 112628000, "inv": 68447000, "equity": 534080000, "cash": 123474000, "debt": 9336000, "src": 0},
+  {"end": "2022-12-31", "filed": "2024-03-05", "rev": 641812000, "gross": 291733000, "op": 123607000, "pretax": 124102000, "tax": 30901000, "ni": 93243000, "eps": 0.108, "dsh": 860630000, "shares": 858940000, "int": 1150000, "dep": 23420000, "ocf": 59512000, "capex": 8291000, "intang": 4607000, "sbc": 4601000, "lease": 3966000, "intfin": 817000, "div": 55384000, "buy": 3475000, "assets": 731966000, "ca": 388617000, "cl": 119017000, "inv": 92306000, "equity": 588483000, "cash": 114770000, "debt": 8836000, "src": 1},
+  {"end": "2023-12-31", "filed": "2024-03-05", "rev": 719150000, "gross": 339096000, "op": 148767000, "pretax": 150638000, "tax": 37150000, "ni": 113135000, "eps": 0.132, "dsh": 862388000, "shares": 859635000, "int": 1302000, "dep": 17995000, "ocf": 124894000, "capex": 7306000, "intang": 4500000, "sbc": 5670000, "lease": 3699000, "intfin": 936000, "div": 58820000, "buy": 2444000, "assets": 773782000, "ca": 411738000, "cl": 133206000, "inv": 83963000, "equity": 620588000, "cash": 146372000, "debt": 11957000, "src": 1},
+  {"end": "2024-12-31", "filed": "2026-03-27", "rev": 754400000, "gross": 371900000, "op": 135900000, "pretax": 140500000, "tax": 35700000, "ni": 103600000, "eps": 0.121, "dsh": 857000000, "shares": 842678000, "int": 2200000, "dep": 20500000, "ocf": 148800000, "capex": 14000000, "intang": 5900000, "sbc": 6700000, "lease": 4200000, "intfin": 2000000, "div": 63300000, "buy": 60600000, "assets": 780500000, "ca": 411800000, "cl": 148400000, "inv": 83400000, "equity": 595800000, "cash": 150000000, "debt": 0, "src": 2},
+  {"end": "2025-12-31", "filed": "2026-03-27", "rev": 777300000, "gross": 388800000, "op": 157100000, "pretax": 157900000, "tax": 41000000, "ni": 115400000, "eps": 0.137, "dsh": 839500000, "shares": 825165000, "int": 2100000, "dep": 21400000, "ocf": 125800000, "capex": 9400000, "intang": 5000000, "sbc": 7800000, "lease": 3900000, "intfin": 1800000, "div": 66600000, "buy": 62600000, "assets": 813800000, "ca": 424600000, "cl": 170000000, "inv": 89600000, "equity": 581600000, "cash": 110000000, "debt": 22000000, "src": 2}
+ ],
+ "half": {"cur": {"end": "2026-06-30", "start": "2026-01-01", "filed": "2026-08-04", "rev": 367200000, "gross": 185800000, "op": 72000000, "pretax": 71400000, "tax": 16400000, "ni": 54700000, "eps": 0.067, "dsh": 822000000, "int": 1400000, "dep": 10500000, "ocf": 32200000, "capex": 3800000, "intang": 2200000, "sbc": 4400000, "lease": 2400000, "intfin": 1200000, "div": 43700000, "buy": 41000000, "src": 3}, "prev": {"end": "2025-06-30", "start": "2025-01-01", "filed": "2026-08-04", "rev": 367300000, "gross": 182200000, "op": 64700000, "pretax": 65100000, "tax": 16500000, "ni": 47700000, "eps": 0.056, "dsh": 845800000, "int": 600000, "dep": 9700000, "ocf": 39300000, "capex": 5500000, "intang": 2600000, "sbc": 4400000, "lease": 2100000, "intfin": 700000, "div": 42100000, "buy": 22000000, "src": 3}},
+ "balance": {"end": "2026-06-30", "filed": "2026-08-04", "shares": 814400000, "assets": 766200000, "ca": 384200000, "cl": 151100000, "inv": 105500000, "equity": 558100000, "cash": 70000000, "debt": 22000000, "src": 3},
+ "sources": [
+  {"title": "Full Year Results Press Release 2022 (Rotork)", "url": "https://rcl-p-001.sitecorecontenthub.cloud/api/public/content/pub082-222-00-0223-pdf-rtkimportasset24232e.pdf", "published": "2023-02-28"},
+  {"title": "Full Year Results Press Release 2023 (Rotork)", "url": "https://rcl-p-001.sitecorecontenthub.cloud/api/public/content/pub082-238-00-0324-pdf-a2pwieqcszeyr0dlsrgojw.pdf", "published": "2024-03-05"},
+  {"title": "Audited accounts 2025 (Rotork Annual Report 2025)", "url": "https://media.rotork.com/api/public/content/b.auditedaccountsofrotorkplcfortheyearended31december2025-pdf-qm6lwe5qqiua2n6nata4.pdf", "published": "2026-03-27"},
+  {"title": "Half Year Results 2026 (Rotork)", "url": "https://media.rotork.com/api/public/content/pub082-420-halfyearresultspressrelease2026-pdf-yuq9oivmtso6wjckhxrt.pdf", "published": "2026-08-04"}
+ ],
+ "notes": [
+  "2021 from the 2022 results release, 2022-2023 from the 2023 release, 2024-2025 from the 2025 audited accounts.",
+  "int = interest expense on borrowings plus lease interest; pension interest and FX excluded.",
+  "debt 2021-2023: 'interest bearing loans and borrowings' as shown, lease liabilities not separated in those releases. 2024, 2025, 2026: lease liabilities excluded (2024 bank debt nil; 2025 and June 2026 bank loans 22.0m).",
+  "shares = ordinary shares in issue less shares held by the Employee Benefit Trust (no treasury shares).",
+  "dep = depreciation + development/software amortisation and impairment + acquired-intangible amortisation; impairments inside 'other adjustments' are not split out and not included.",
+  "intang = purchases of intangibles + capitalised development. buy = share buyback + own shares bought for the trust.",
+  "H1 2026 includes a 6.9m gain on disposal of two subsidiaries in operating profit.",
+  "Operating cash flow 2022 to 2023 doubles (59.5m to 124.9m) as reported: 2022 had a large working-capital build.",
+  "H1 2026 release: on 16/07/2026 the boards of ABB and Rotork announced agreement on a recommended cash acquisition of Rotork by ABB."
+ ]
+}

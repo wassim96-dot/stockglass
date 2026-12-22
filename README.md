@@ -31,6 +31,7 @@ This is a personal, non-commercial project. The data in `data/` is fetched from 
 - **Coin Metrics Community**: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), credited on the page.
 - **DefiLlama** (stablecoin supply), **OKX** (funding rates), **alternative.me** (Crypto Fear & Greed, credited next to the data): under each site's terms.
 - **US Treasury, BLS, BEA, SEC EDGAR** (company statements in `data/sec/` and `data/edgar/`): US government data (public domain).
+- **Companies’ own reports**, for listings without a free data source: figures read by hand into `data/reports/`, each with its document and date.
 - **ESEF annual reports** via [filings.xbrl.org](https://filings.xbrl.org/) (XBRL International; "at present no restrictions on the ways that the data can be used"), in `data/esef/`.
 - **ECB Data Portal** (euro area rates, inflation, CISS stress index): source: ECB statistics.
 - **Cboe** (VIX and VIX3M daily history): Cboe Global Markets' published index files, under Cboe's terms.
