@@ -38,8 +38,11 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   or if the kinder one already says the price is above the range. The figures shown use the average.
 - **Pay in shares unknown**: tried at 0 and at the route's allowance (near the 90th percentile of its US sector); concludes only if both agree.
   Known in some years only: the highest known share of sales.
-- **Interest unknown**: passes only if it would pass at 10% interest on all debt. **Cash unknown**: counted as 0. **No debt**: only when no
+- **Interest** is interest expense, else interest on borrowings, else interest paid; never the gross "finance costs" of IFRS accounts, which hold currency
+  and derivative losses (22/12/2026). For IFRS filers, interest under 1% of the year-end debt (debt raised late in the year, Genmab 2025) counts as unknown. **Interest unknown**: passes only if it would pass at 10% interest on all debt. **Cash unknown**: counted as 0. **No debt**: only when no
   borrowing concept is tagged in the latest year and interest is at most 0.5% of sales.
+- **Not tagged in the filing** (TotalEnergies: investment, operating and pre-tax profit): the vendor's figure of the same year, only when both sources agree
+  within 5% on operating cash flow (for investment) or net income (for pre-tax profit); named in the notes.
 - **Splits**: every year brought to today's basis (`splitBasis`) with the price source's list, else, only when the source gave no list at all, with usual ratios
   flagged as guessed. With a list, a jump it does not explain is a real share issue.
   A guess in the last 3 years: the share-count test is unknown, never "met". A plain factor is wrong when a year was already restated (Alphabet 2020).

@@ -382,7 +382,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     compare("index.html bollNote ↔ skill score.py boll_note", bn, python(bn.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // bar windows and weekly beta (18 Dec 2026, audit 5/6): index.html barWin / weeklyBeta = skill bar_windows / weekly_beta
     const BWf = vm.runInNewContext(extract(html, "function barWin(") + ";barWin", {});
-    const bw = barFixtures().map((x, i) => [`barWin #${i}`, BWf(x), { fn: "skill_score.bar_windows", args: [x] }]);
+    const bw = barFixtures().flatMap((x, i) => [[`barWin #${i}`, BWf(x), { fn: "skill_score.bar_windows", args: [x] }], [`barWin #${i} (coin year)`, BWf(x, 365, 30), { fn: "skill_score.bar_windows", args: [x, 365, 30] }]]);
     compare("index.html barWin ↔ skill score.py bar_windows", bw, python(bw.map(c => c[2]), ["--score", S("scripts/score.py")]));
     const WBf = vm.runInNewContext(extract(html, "function weeklyBeta(") + ";weeklyBeta", {});
     const wb = betaFixtures().map((x, i) => [`weeklyBeta #${i}`, WBf(x[0], x[1]), { fn: "skill_score.weekly_beta", args: x }]);

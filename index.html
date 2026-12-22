@@ -865,7 +865,10 @@ function merge(){
  /* (18 Dec 2026, audit P01) latest balance sheet = one date: only fields reported on the newest quarter end (B.end) are kept */
  {const bl=[["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].map(([f,n])=>[f,last(yq(n))]).filter(x=>x[1]),be=bl.reduce((m,x)=>x[1].end>m?x[1].end:m,"");
   bl.forEach(([f,z])=>{if(z.end===be)B[f]=z.v});if(be)B.end=be;
-  const b2=S.sec&&S.sec.d&&S.sec.d.currency==="USD"&&qc==="USD"&&S.sec.d.balance;if(b2&&b2.end>(B.end||"")&&(!la||b2.end>la.end)){for(const k in B)delete B[k];for(const f of["end","debt","cash","equity"])if(b2[f]!=null)B[f]=b2[f]}}
+  const b2=S.sec&&S.sec.d&&S.sec.d.currency==="USD"&&qc==="USD"&&S.sec.d.balance;if(b2&&b2.end>(B.end||"")&&(!la||b2.end>la.end)){for(const k in B)delete B[k];for(const f of["end","debt","cash","equity","assets","ca","cl","inv"])if(b2[f]!=null)B[f]=b2[f]}}   /* (22 Dec 2026, clean-up item 3) with assets and current liabilities: 12-month profit was put over the capital of the fiscal year (NVIDIA ROIC 189%) */
+ /* (22 Dec 2026, clean-up item 2) EBITDA of the same 12 months as the other figures: operating profit + depreciation. Before, the last fiscal year's EBITDA stood
+    under a "12 months to …" date (NVIDIA EV/EBITDA 25.5× instead of 14.0×) */
+ if(T.end&&T.op!=null){let d=T.dep;if(d==null&&T.basis==="quarters"&&T.src!=="SEC"){const z=yq("ReconciledDepreciation").slice(-4),o=yq("OperatingIncome").slice(-4);if(z.length===4&&z.map(p=>p.end).join()===o.map(p=>p.end).join()&&last(z).end===T.end)d=sum(z.map(p=>p.v))}if(d!=null)T.ebitda=T.op+Math.abs(d)}
  return{A,T,B}}
 
 /* ---------- statements: one provider per statement and year (11 Dec 2026, audit N05/N06; same rule in the skill's build_input.py) ----------
@@ -977,9 +980,11 @@ function rsiC(c,n=14){if(c.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i
 /* (18 Dec 2026, audit 6) one window definition in both engines (skill score.py bar_windows, copy-checked): 12-1 momentum = close 21 bars ago ÷
    close 252 bars ago, 1-month return = last close ÷ close 21 bars ago, volatility = population sd of the last 252 daily log returns × √252 (> 100 needed).
    The skill used calendar dates (30/365 days): on Visa a one-day shift over the +6% jump of 11/12/2025 gave +23.1% vs +30.6%. */
-function barWin(c){const N=c.length,r=[];for(let i=N-252;i<N;i++)if(i>0)r.push(Math.log(c[i]/c[i-1]));let vol=null;
- if(r.length>100){const m=r.reduce((a,b)=>a+b,0)/r.length;vol=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length)*Math.sqrt(252)*100}
- return{m121:N>253?(c[N-22]/c[N-253]-1)*100:null,r1m:N>22?(c[N-1]/c[N-22]-1)*100:null,vol}}
+/* (22 Dec 2026, clean-up item 5) coins trade every day: their year is 365 bars and their month 30 (YB), not 252 and 21, which made "1 year" 8 months */
+const YB=()=>S.kind==="crypto"?{y:365,m:30,w:7}:{y:252,m:21,w:5};
+function barWin(c,Y=252,M=21){const N=c.length,r=[];for(let i=N-Y;i<N;i++)if(i>0)r.push(Math.log(c[i]/c[i-1]));let vol=null;
+ if(r.length>100){const m=r.reduce((a,b)=>a+b,0)/r.length;vol=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length)*Math.sqrt(Y)*100}
+ return{m121:N>Y+1?(c[N-1-M]/c[N-1-Y]-1)*100:null,r1m:N>M+1?(c[N-1]/c[N-1-M]-1)*100:null,vol}}
 function tech(){const d=S.closes;if(d.length<60)return{};
  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),p=last(c),E=n=>last(ema(c,n));
  const e12=ema(c,12),e26=ema(c,26),line=c.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null),st=line.findIndex(x=>x!=null);let hist=null,hp=null;
@@ -993,8 +998,8 @@ function tech(){const d=S.closes;if(d.length<60)return{};
  const vv=d.map(x=>x.v),s50_=sma(c,50);let rvol=null;
  if(vv.length>=60&&vv.slice(-60).every(x=>x!=null&&x>=0)){const rec=vv.slice(-21),pri=vv.slice(0,-21).slice(-231).filter(x=>x!=null);if(pri.length&&sum(pri)>0)rvol=(sum(rec)/rec.length)/(sum(pri)/pri.length)}
  const ext50=atr&&s50_?(last(c)-s50_)/atr:null;
- const m20=sma(c,20),s20=sd(c.slice(-20)),W=barWin(c);
- const N=c.length;return{p,atr,ext50,rvol,s50:sma(c,50),s200:sma(c,200),m121:W.m121,r1m:W.r1m,r12:N>253?(p/c[N-253]-1)*100:null,e9:E(9),e21:E(21),e50:E(50),e200:E(200),rsi:rsiC(c),hist,hp,adx,pdi,mdi,bu:m20+2*s20,bl:m20-2*s20,vol:W.vol,mom:c.length>252?(p/c[c.length-253]-1)*100:null,hi:Math.max(...c.slice(-252))}}
+ const m20=sma(c,20),s20=sd(c.slice(-20)),Z=YB(),W=barWin(c,Z.y,Z.m);
+ const N=c.length;return{p,atr,ext50,rvol,s50:sma(c,50),s200:sma(c,200),m121:W.m121,r1m:W.r1m,r12:N>Z.y+1?(p/c[N-1-Z.y]-1)*100:null,e9:E(9),e21:E(21),e50:E(50),e200:E(200),rsi:rsiC(c),hist,hp,adx,pdi,mdi,bu:m20+2*s20,bl:m20-2*s20,vol:W.vol,mom:N>Z.y?(p/c[N-1-Z.y]-1)*100:null,hi:Math.max(...c.slice(-Z.y))}}
 
 /* ---------- metric computation ---------- */
 /* ---------- ETF / index / crypto metrics and scores ---------- */
@@ -1002,7 +1007,8 @@ function calcFund(){
  const V={};S.v=V;const t=tech(),Q=S.fq||{},W=S.wk||[],px=S.price,K=S.kind;S.xp=null;S.isFin=false;S.fil=null;S.nextEarn=null;S.WE=WI;
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
  if(K==="fund"){
-  set("ter",Q.ter,{src:Q.src});set("turn",Q.turn);set("aum",isN(Q.aum)?Q.aum/1e6:null,{src:[Q.src,"fund total assets as Yahoo reports them (fund level; currency as reported, usually the fund currency)"].filter(Boolean).join("; ")});   /* (M22) say what the figure is */set("age",isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null);
+  set("ter",Q.ter,{src:Q.src});set("turn",Q.turn);set("aum",isN(Q.aum)?Q.aum/1e6:null,{src:[Q.src,"fund total assets as Yahoo reports them (fund level; currency as reported, usually the fund currency)"].filter(Boolean).join("; ")});   /* (M22) say what the figure is */{const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5:null,old=h!=null&&(a==null?false:h>a+.1);   /* (22 Dec 2026, clean-up item 7) a fund is at least as old as its first price: Yahoo moved the launch date of MEUD.PA to 2026 */
+   set("age",old?h:a,old?{dd:`≥ ${h.toFixed(1)} y`,src:`first price in our data ${DMY(new Date(W[0].t).toISOString().slice(0,10))}; the launch date Yahoo gives (${DMY(new Date(Q.inc).toISOString().slice(0,10))}) is later than that`}:{})}
   const d=(S.closes||[]).slice(-63).filter(x=>x.v!=null&&x.c);set("adv",d.length>=20?sum(d.map(x=>x.v*x.c))/d.length/1e6/(pence(S.cur)?100:1):null,{src:"Yahoo daily volume × price"});
   set("prem",Q.nav>0&&px?(px/Q.nav-1)*100:null);set("top10",Q.top10);set("maxsect",Q.maxsect);const ix=idxFor(S.name),il=ix&&ix.latest||{},idt=d=>d?d.split("-").reverse().join("/"):"";S.ix=ix&&(il.pe||il.fpe||il.cape)?ix:null;
   set("ipe",Q.pe!=null?Q.pe:S.ix&&il.pe?il.pe:null,{src:Q.pe!=null?Q.src:S.ix&&il.pe?`index P/E, ${ix.name}, Siblis Research month-end ${idt(il.pe_date)} (no holdings P/E from Yahoo)`:Q.src});set("ipb",Q.pb);
@@ -1059,7 +1065,7 @@ function calc(){
  /* (M07) growth from the fiscal year-end dates: the span must match its label (± 1 month) with no missing year in between; (M03) one EPS basis */
  const serF=f=>{const s0=A.filter(x=>x[f]!=null),b2=f==="eps"&&s0.length?last(s0).epsC===2:null;return A.map(x=>[x.end,x[f]!=null&&(b2==null||(x.epsC===2)===b2)?x[f]:null])};
  const cgS={},cg=(f,n)=>{const o=spanCagr(serF(f),n);if(!o)return null;cgS[f+n]=o.years;return o.v},cgD=(f,n,v)=>v!=null&&cgS[f+n]<n?{dd:v.toFixed(1)+"% ("+cgS[f+n]+"y)"}:{};
- const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebitda=lat("ebitda");
+ const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebL=[...A].slice(-2).reverse().find(r=>r.ebitda!=null),ebitda=T.ebitda!=null?T.ebitda:ebL?ebL.ebitda:null,ebS=T.end&&T.ebitda==null&&ebL?{src:`EBITDA of the fiscal year to ${DMY(ebL.end)} (no 12-month depreciation)`}:T.ebitda!=null?{src:"EBITDA = operating profit + depreciation, 12 months to "+DMY(T.end)}:{};
  /* ADR ratio (11 Dec 2026): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab: P/E 3.6× instead of ~36×).
     With an independent market value (Nasdaq), market value ÷ net income gives the P/E on the quote's basis; when price ÷ EPS is
     off from it by more than ×1.8 (diluted vs outstanding shares never differ that much), EPS is rescaled to the quoted share. */
@@ -1107,7 +1113,7 @@ function calc(){
  /* 11 Dec 2026 (audit N09): EBITDA <= 0 -> n/m whatever the cash; "net cash" scores only with positive operating profit; no debt -> interest cover n/a.
     (N10) interest cover: operating profit and interest from the same period (trailing 12 months when both exist) */
  const ndOk=debtN!=null&&cashN!=null;
- if(ebitda!=null&&ebitda<=0)set("ndEbitda",null,{dd:"n/m (EBITDA ≤ 0)"});else if(ebitda>0&&ndOk)set("ndEbitda",(debtN-cashN)/ebitda);else if(ndOk&&cashN>debtN&&op>0)set("ndEbitda",null,{dd:"net cash",force:9});else set("ndEbitda",null);
+ if(ebitda!=null&&ebitda<=0)set("ndEbitda",null,{dd:"n/m (EBITDA ≤ 0)"});else if(ebitda>0&&ndOk)set("ndEbitda",(debtN-cashN)/ebitda,ebS);else if(ndOk&&cashN>debtN&&op>0)set("ndEbitda",null,{dd:"net cash",force:9});else set("ndEbitda",null);
  {const[oi,ii]=same("op","int");if(debtN===0)set("intCov",null,{s:"na",src:"no debt: interest cover does not apply"});else if(debtN>0&&ii>0&&oi!=null)set("intCov",oi/ii);else set("intCov",null)}
  set("de",eqE>0&&debtE!=null?debtE/eqE*100:null,eqE<=0&&debtE>0?{dd:"neg. equity",force:0}:{});
  set("current",caN!=null&&clN>0?caN/clN:null);set("quick",caN!=null&&invN!=null&&clN>0?(caN-invN)/clN:null);
@@ -1146,7 +1152,7 @@ function calc(){
  set("pb",mcap>0&&eqN>0?mcap/eqN:null);
  fcf!=null&&fcf<=0?set("pfcf",null,{dd:"n/m",force:.5}):set("pfcf",mcap>0&&fcf>0?mcap/fcf:null);
  const ev=mcap!=null&&debtN!=null&&cashN!=null?mcap+debtN-cashN:null;   /* 11 Dec 2026 (M09): no missing part taken as 0; (P01) latest balance sheet */
- ebitda!=null&&ebitda<=0?set("evEbitda",null,{dd:"n/m (neg. EBITDA)",force:.5}):set("evEbitda",ev>0&&ebitda>0?ev/ebitda:null);set("fcfY",mcap>0&&fcf!=null?fcf/mcap*100:null);
+ ebitda!=null&&ebitda<=0?set("evEbitda",null,{dd:"n/m (neg. EBITDA)",force:.5}):set("evEbitda",ev>0&&ebitda>0?ev/ebitda:null,ebS);set("fcfY",mcap>0&&fcf!=null?fcf/mcap*100:null);
  /* (N11, 12 Dec 2026) cyclicals: the price on 5-year average earnings beside the trailing one, and a peak-cycle flag when the latest year is far
     above that average (TotalEnergies 2026: refining margins lifted by a conflict). Context on the P/E line; scores unchanged. */
  {const sx=[S.industry,S.sector,S.yInd,S.ySec].filter(Boolean).join(" ");if(CYC_RX.test(sx)&&mcap>0){const n5=A.slice(-5).map(x=>x.ni).filter(isN);
@@ -1440,15 +1446,25 @@ function draw(){if(!S.sym)return;setMode(S.kind||"equity");S.F=merge();calc();re
 let ROUTES=null;const routesReady=(async()=>{try{const r=await fetch("data/sector-routes.json",{cache:"no-cache"});if(r.ok)ROUTES=await r.json()}catch(e){}})();
 const DSET=[["req_low","Required return, low (% a year)",100],["req_high","Required return, high (% a year)",100],["cap","Largest position (% of portfolio)",100],["loss_budget","Loss accepted in a severe case (% of portfolio)",100]];
 const decSet=()=>{const o=BATCH?{}:read("sg_dec",{})||{},D=dx()?dx().DEFAULTS:{},r={};for(const[k]of DSET)if(isN(o[k])&&o[k]>0&&o[k]<=1)r[k]=o[k];const lo=r.req_low??D.req_low,hi=r.req_high??D.req_high;if(!(lo<hi)||(lo+hi)/2<=D.g_lt+.005){delete r.req_low;delete r.req_high}return r};
+/* (22 Dec 2026, clean-up item 9) figures a filing does not tag (TotalEnergies: cash investment, operating and pre-tax profit) come from the vendor's row of the
+   same year, only when both sources agree within 5% on the line it belongs to: operating cash flow for investment, net income for pre-tax profit. The file says
+   so. Rows of both sides are in the quote's currency. A figure the filing gives is never replaced. */
+function vendorFill(rows,vend){const used={capex:[],pretax:[]},near=(a,b)=>a!=null&&b!=null&&Math.abs(b)>0&&Math.abs(a/b-1)<=.05;const out=(rows||[]).map(r=>{if(!r)return r;
+  const q=(vend||[]).find(x=>x&&x.end&&Math.abs((new Date(x.end)-new Date(r.end))/864e5)<=7);if(!q)return r;const o={...r};
+  if(r.capex==null&&q.capex!=null&&near(q.ocf,r.ocf)){o.capex=Math.abs(q.capex);used.capex.push(r.end.slice(0,4))}
+  if(r.op==null&&r.pretax==null&&q.pretax!=null&&near(q.ni,r.ni)){o.pretax=q.pretax;used.pretax.push(r.end.slice(0,4))}return o});return{rows:out,used}}
 function decInput(){
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,D_=S.sec&&S.sec.d||S.secA&&S.secA.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
  const MONEY=["rev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","div","buy","due12","due24"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
  const by=F.B&&F.B.end&&F.B.debt!=null?{...F.B}:null,bs=D_&&k!=null?cv(D_.balance):null,bal=bs&&by?(by.end>bs.end?by:bs):bs||by;   /* the newer balance sheet that has the debt */
  const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
+ const cxA=sec?vendorFill(D_.annual.map(cv),F.A):null,cxT=sec&&D_.ttm?vendorFill([cv(D_.ttm)],F.T&&F.T.end?[F.T]:[]):null,vN=(g,u)=>[...new Set(F.A.filter(r=>r.end&&u.includes(r.end.slice(0,4))).map(r=>r._src&&r._src[g]).filter(Boolean))].join(", ")||"the vendor",yrs=u=>{const y=u.filter(x=>/^\d/.test(x)&&x.length===4),t=u.includes("12 months");return[y.length?y[0]+(y.length>1?"–"+last(y):""):null,t?"last 12 months":null].filter(Boolean).join(", ")},
+  cxU=cxA?{capex:cxA.used.capex.concat(cxT&&cxT.used.capex.length?["12 months"]:[]),pretax:cxA.used.pretax.concat(cxT&&cxT.used.pretax.length?["12 months"]:[])}:null,
+  cxN=cxU?[cxU.capex.length?`investment ${yrs(cxU.capex)} (${vN("cash flow",cxU.capex)})`:null,cxU.pretax.length?`pre-tax profit ${yrs(cxU.pretax)} (${vN("income",cxU.pretax)})`:null].filter(Boolean):[];
  return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapV>0&&px?S.mcapV/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
-  annual:sec?D_.annual.map(cv):F.A.map(ty),ttm:sec?cv(D_.ttm):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
+  annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
   currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
-  notes:[sec?"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:"")+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null].filter(Boolean),settings:decSet()}}
+  notes:[sec?"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:"")+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
 function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};return r}
 const DEC_COL=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[,c]])=>[k,`var(--${c})`])),DEC_CHIP=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[t]])=>[k,t]));
 /* a limit changed on the page: kept in this browser, the decision is computed again */
@@ -1507,7 +1523,7 @@ function aboutCard(){const V=S.v,D=S.qt?dOnly(S.qt):"";if(S.kind==="crypto"){con
    return{id:"about",t:"About this coin",s:"No accounts or cash flow to value",chip:"",c:"n",rows:R,folds:ttFolds(S.tt),note:`Long term: cycle ${LW.chain}%, risk ${LW.risk}%, technicals ${LW.tech}%. Setup: technicals ${TIMING.tech}%, cycle ${TIMING.chain}%. On-chain data: Coin Metrics Community (CC BY-NC 4.0).`}}
  if(S.kind!=="fund")return{id:"about",t:"About this index",s:"No fees, holdings or accounts here",chip:"",c:"n",rows:[],folds:ttFolds(S.tt),note:`Scored on long-run return, falls and price trend only: risk ${LW.risk}%, technicals ${LW.tech}%.`};
  const Q=S.fq||{},R=[],x=S.ix,add=(n,t,v,d,k)=>{if(v!=null&&v!==""&&v!=="∅")R.push(row_(n,t,v,"n",d||D,k))};
- add("Launched","First day of the fund",Q.inc?dOnly(Q.inc):null," ","age");add("Fund company",Q.cat||"",Q.fam&&Q.fam.length<=16?Q.fam:null," ");add("Net asset value","Value of one share’s holdings",isN(Q.nav)?money(Q.nav,S.cur):null,"","prem");add("Stocks",isN(Q.bonds)?`Bonds ${Q.bonds.toFixed(1)}%`:"Share of the fund",isN(Q.stocks)?Q.stocks.toFixed(1)+"%":null);
+ add("Launched","First day of the fund",Q.inc&&!(S.v&&S.v.age&&S.v.age.src)?dOnly(Q.inc):null," ","age");add("Fund company",Q.cat||"",Q.fam&&Q.fam.length<=16?Q.fam:null," ");add("Net asset value","Value of one share’s holdings",isN(Q.nav)?money(Q.nav,S.cur):null,"","prem");add("Stocks",isN(Q.bonds)?`Bonds ${Q.bonds.toFixed(1)}%`:"Share of the fund",isN(Q.stocks)?Q.stocks.toFixed(1)+"%":null);
  const F=[];if((Q.hold||[]).length)F.push({id:"hold",n:"Top holdings",s:SGView.num(Q.hold.slice(0,10).reduce((a,h)=>a+h.w,0))+"%",c:"n",t:"The 10 largest",rows:Q.hold.slice(0,10).map(h=>row_(String(h.n||h.s).replace(/^(.{24}).{3,}$/,"$1…"),h.s||"",h.w.toFixed(1)+"%","n",D,"top10"))});
  if((Q.sect||[]).length)F.push({id:"sect",n:"Largest sectors",s:SGView.num(Q.sect[0].w)+"%",c:"n",t:"Share of the fund",rows:Q.sect.slice(0,6).map(s=>row_(String(s.k).replace(/_/g," ").replace(/^./,c=>c.toUpperCase()),"Share of the fund",s.w.toFixed(1)+"%","n",D,"maxsect"))});
  if(x&&x.latest){const l=x.latest,d=DMY(l.pe_date||l.fpe_date||l.cape_date);F.push({id:"ix",n:"Index valuation",s:l.pe?l.pe.toFixed(1)+"×":"",c:"n",t:x.name,rows:[l.pe?row_("P/E","Years of profit you pay",l.pe.toFixed(1)+"×","n",d,"ipe"):0,l.fpe?row_("Forward P/E","With next year’s profit",l.fpe.toFixed(1)+"×","n",d,"ifpe"):0,l.cape?row_("CAPE","Price over 10-year average profit",l.cape.toFixed(1)+"×","n",d,null,"Price divided by the average inflation-adjusted profit of the last 10 years."):0,l.dy?row_("Dividend yield","Paid over the last 12 months",l.dy.toFixed(1)+"%","n",d,"idy"):0].filter(Boolean),note:"Month-end figures, Siblis Research."})}
@@ -1640,7 +1656,7 @@ function snap(){
  const ret=n=>c.length>n&&S.price!=null?r2((S.price/c[c.length-1-n].c-1)*100,1):null,Q=S.fq;
  const crypto=S.cr?{phase:S.cr.ph,phase_label:S.cr.lab,own_data:S.cr.own,mvrv:S.cr.r?S.cr.r.mvrv:null,realized_price:S.cr.r?S.cr.r.realized_price:null,mvrv_pct_4y:S.cr.r?S.cr.r.mvrv_pct_4y:null,date:S.cr.r?S.cr.r.date:null,phase_since:S.cr.age?S.cr.age.since:null,phase_days:S.cr.age?S.cr.age.days:null,change_since_phase_start:S.cr.age?S.cr.age.change_since_start:null,fng:S.cr.fng?S.cr.fng.value:null}:null;
  return{sym:S.sym,kind:S.kind||"equity",name:S.name||S.sym,cur:S.cur,exchange:S.ex,sector:S.sector||null,industry:S.industry||null,fin:S.isFin?1:0,crypto,price:r2(S.price,4),
-  chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
+  chg_1d:ret(1),chg_1w:ret(YB().w),chg_1m:ret(YB().m),chg_1y:ret(YB().y),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
    engine:"2026-12-22 v4 repaired",   /* (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
