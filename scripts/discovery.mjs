@@ -1,5 +1,6 @@
 // Discovery (4 Dec 2026): every day, 5 US + 5 European stocks that are not on watchlist.txt go through StockGlass's own scoring
-// (scripts/run-watchlist.mjs with RUN_FILE); a long-term score ≥ THRESHOLD opens a GitHub issue (phone alert).
+// (scripts/run-watchlist.mjs with RUN_FILE). 22 Dec 2026 (audit): a stock is starred when the decision file finds a sound business priced
+// inside or below the required-return range, no longer for a long-term score ≥ 7.5 (that score did not rank returns).
 //   node scripts/discovery.mjs universe [--force]          refresh data/universe/{us,eu}.txt when older than 28 days
 //   node scripts/discovery.mjs pick --out picks.json       choose today's stocks (smart rotation, seeded by the date)
 //   node scripts/discovery.mjs finish --picks picks.json --run raw.json   history, daily file, alerts
@@ -14,7 +15,9 @@ import { fetchText, yahooChart, sleep } from "./lib/net.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UDIR = path.join(ROOT, "data", "universe"), DDIR = path.join(ROOT, "data", "discovery");
-export const THRESHOLD = +process.env.DISCOVERY_THRESHOLD || 7.5;       // long-term score that opens an issue
+export const HIT = new Set(["below", "in_range"]);                     // decision states that are starred
+export const NEAR = .15;                                                // near miss: sound business, price at most 15% above the range
+export const STATE_TXT = { below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
 export const PER_REGION = +process.env.DISCOVERY_PER_REGION || 5;      // stocks per region per day (3 new + 1 near miss + 1 re-check at 5)
 const SITE = "https://wassim96-dot.github.io/stockglass/", REPO = "wassim96-dot/stockglass";
 const DAY = 864e5, days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
@@ -122,9 +125,9 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
   };
   const nNew = Math.max(0, n - 2);
   for (let i = 0; i < nNew; i++) newPick("new");
-  if (chosen.length < n) {   // near miss: highest earlier long-term score in 6.5–7.49, checked 30+ days ago
-    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30 && H(u.sym).lt >= 6.5 && H(u.sym).lt < 7.5)
-      .sort((a, b) => H(b.sym).lt - H(a.sym).lt || (H(a.sym).checked < H(b.sym).checked ? -1 : 1) || (a.sym < b.sym ? -1 : 1));
+  if (chosen.length < n) {   // near miss: sound business priced at most 15% above its range, checked 30+ days ago, closest first
+    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30 && H(u.sym).state === "price_high" && H(u.sym).over != null && H(u.sym).over <= NEAR)
+      .sort((a, b) => H(a.sym).over - H(b.sym).over || (H(a.sym).checked < H(b.sym).checked ? -1 : 1) || (a.sym < b.sym ? -1 : 1));
     if (nm.length) take(nm[0], "near miss");
   }
   if (chosen.length < n) {   // re-check: oldest check, 60+ days ago
@@ -137,17 +140,17 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
 }
 
 // ---------- results → history and alerts ----------
-// one alert per stock with long-term ≥ thr; not again within 30 days unless the score rose by 0.3 or more
-export function alertsFor(results, history, today, thr = THRESHOLD) {
-  return results.filter(r => r.lt != null && r.lt >= thr && !r.prov).filter(r => {   // 12 Dec 2026: no alert on a provisional score (40-70% data)
+// one star per stock in a HIT state; not again within 30 days unless it moved from "in range" to "below range"
+export function alertsFor(results, history, today) {
+  return results.filter(r => HIT.has(r.state)).filter(r => {
     const a = (history[r.sym] || {}).alerted;
-    return !a || days(a.date, today) >= 30 || r.lt >= a.lt + 0.3 - 1e-9;
+    return !a || days(a.date, today) >= 30 || (r.state === "below" && a.state !== "below");
   });
 }
 export function updateHistory(history, results, today) {
   for (const r of results) {
     const e = history[r.sym] = { ...(history[r.sym] || {}), region: r.region, sector: r.sector || (history[r.sym] || {}).sector || "", name: r.name || (history[r.sym] || {}).name || "", picked: today };
-    if (r.lt != null) { e.checked = today; e.lt = r.lt; e.st = r.st; delete e.fail_until; }
+    if (r.lt != null || (r.state && r.state !== "none")) { e.checked = today; e.lt = r.lt; e.st = r.st; e.state = r.state || null; e.over = r.over ?? null; delete e.fail_until; }
     else { e.fails = (e.fails || 0) + 1; e.fail_until = addDays(today, 90); }
   }
   return history;
@@ -156,28 +159,17 @@ const usSessionOpen = (now = new Date()) => { const ny = new Date(now.toLocaleSt
   return ny.getDay() > 0 && ny.getDay() < 6 && m >= 570 && m < 975; };
 // the owner's @mention is what makes GitHub push a phone notification for an issue opened by github-actions (same as the other alerts)
 const MENTION = "@" + (process.env.ALERT_MENTION || "wassim96-dot");
-export function issueBody(r, intradayAt) {
-  const au = r.aurelion ? (r.aurelion.na ? `Aurelion card: not applicable (${r.aurelion.na}).` : `Aurelion card: ${r.aurelion.met}/${r.aurelion.total} checks met, stage ${String(r.aurelion.stage).replace(/^s/, "")}.`) : "";
-  const wl = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Watchlist: add ${r.sym}`)}&body=${encodeURIComponent(`Tap Submit. The "Watchlist edit" job will add ${r.sym} to watchlist.txt and close this issue.`)}`;
-  return [`**${r.name || r.sym}** (${r.sym}) · ${r.region === "us" ? "United States" : "Europe"} · ${r.sector || "sector ∅"}`, "",
-    `- Long-term (1–3 years): **${r.lt.toFixed(1)}/10**${r.lt_label ? ` · ${r.lt_label}` : ""}`,
-    `- Short-term setup (2–12 weeks): ${r.st != null ? r.st.toFixed(1) + "/10" : "∅"}${r.st_label ? ` · ${r.st_label}` : ""}`,
-    ...(au ? [`- ${au}`] : []), ...(intradayAt ? [`- Scored during the US session (${intradayAt} New York): the price is not a close.`] : []), "",
-    `[Open in StockGlass](${SITE}?s=${encodeURIComponent(r.sym)}) · [+ Watchlist](${wl})`, "",
-    `Picked by the daily Discovery job (${r.slot}). Rule-based screen, not investment advice.`, "", MENTION].join("\n");
-}
-
 // daily summary issue: one table with every stock of the day (hits in bold)
-export function summaryTitle(results, today, thr = THRESHOLD) { const n = results.filter(r => r.lt != null && r.lt >= thr).length; return `Discovery ${today}: ${n} hit${n === 1 ? "" : "s"}`; }
-export function summaryBody(results, today, thr = THRESHOLD) {
-  const f = v => v == null ? "∅" : v.toFixed(1), cell = s => String(s).replace(/\|/g, "/");
-  const rows = results.map(r => { const hit = r.lt != null && r.lt >= thr && !r.prov, b = x => hit ? `**${x}**` : x;
-    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(f(r.lt))}${hit ? " ★" : ""}${r.prov ? " (prov.)" : ""} | ${f(r.st)} |`; });
-  const intra = results.some(r => r.intraday);
-  return [`Today's ${results.length} stocks off the watchlist (${today}). Long-term ${thr} or more in bold (★); "prov." = provisional score on 40–70% of the data, never starred.`, "",
-    "| Region | Stock | Long-term | Short-term |", "|---|---|---|---|", ...rows, "",
-    ...(intra ? ["US stocks were scored during the US session (live price, not a close).", ""] : []),
-    "Rule-based screen, not investment advice.", "", MENTION].join("\n");
+export function summaryTitle(results, today) { const n = results.filter(r => HIT.has(r.state)).length; return `Discovery ${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}: ${n} starred`; }
+export function summaryBody(results, today) {
+  const pc = v => v == null ? "∅" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%", cell = s => String(s).replace(/\|/g, "/");
+  const rows = results.map(r => { const hit = HIT.has(r.state), b = x => hit ? `**${x}**` : x;
+    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(STATE_TXT[r.state] || "∅")}${hit ? " ★" : ""} | ${hit || r.state === "price_high" ? pc(r.exp) : "∅"} |`; });
+  const why = results.filter(r => r.why && !HIT.has(r.state) && r.state !== "price_high").map(r => `- ${cell(r.sym)}: ${cell(r.why)}`);
+  return [`Today's ${results.length} stocks off the watchlist (${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}). ★ = data, safety and quality passed, and the price is inside or below the range for 8 to 10% a year in the base case.`, "",
+    "| Region | Stock | Decision file | Base case, a year |", "|---|---|---|---|", ...rows, "", ...(why.length ? ["Why no price verdict:", ...why, ""] : []),
+    ...(results.some(r => r.intraday) ? ["US stocks were read during the US session (live price, not a close).", ""] : []),
+    "The price state is not proven to predict returns. Rule-based screen, not investment advice.", "", MENTION].join("\n");
 }
 
 // ---------- commands ----------
@@ -209,12 +201,13 @@ async function main() {
     if (!P) throw Error("no picks file");
     const by = new Map((RUN.results || []).map(r => [r.sym.toUpperCase(), r]));
     const open = usSessionOpen(), at = new Date().toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
-    const results = P.picks.map(p => { const r = by.get(p.sym.toUpperCase()) || {}, lt = r.status === "scored" ? r.long_term?.score ?? null : null;
-      return { sym: p.sym, region: p.region, slot: p.slot, sector: r.sector || p.sector, name: r.name || p.name, status: r.status || "not run", lt, st: lt != null ? r.timing?.score ?? null : null,
-        lt_label: r.long_term?.label || null, prov: lt != null && !!r.long_term?.provisional, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && lt != null ? at : null }; });
+    const results = P.picks.map(p => { const r = by.get(p.sym.toUpperCase()) || {}, lt = r.status === "scored" ? r.long_term?.score ?? null : null, dc = r.decision || null, dp = dc?.price;
+      return { sym: p.sym, region: p.region, slot: p.slot, sector: r.sector || p.sector, name: r.name || p.name, status: r.status || "not run", state: dc?.state || null, exp: dp?.expected ?? null, over: dp?.high > 0 ? +(dp.price / dp.high - 1).toFixed(4) : null, why: dc?.reasons?.[0] || null, lt, st: lt != null ? r.timing?.score ?? null : null,
+        lt_label: r.long_term?.label || null, prov: lt != null && !!r.long_term?.provisional, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && (lt != null || dp) ? at : null }; });
     const alerts = alertsFor(results, hist.symbols, today);
     updateHistory(hist.symbols, results, today);
-    const opened = [];   // 10 Dec 2026: no separate issue per hit any more; the daily summary is the only notification
+    for (const a of alerts) hist.symbols[a.sym].alerted = { date: today, state: a.state, lt: a.lt };
+    const opened = alerts.map(a => a.sym);   // 10 Dec 2026: no separate issue per hit any more; the daily summary is the only notification
     // daily summary: a new issue with the table; yesterday's summary issues (opened by the job) are closed
     const sT = summaryTitle(results, today), sB = summaryBody(results, today);
     if (process.env.DISCOVERY_DRY_RUN === "1" || !process.env.GH_TOKEN) console.log(`[summary, not sent] ${sT}\n${sB}`);
@@ -222,16 +215,16 @@ async function main() {
       const repo = process.env.GITHUB_REPOSITORY || REPO;
       try {
         const open = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100`], { encoding: "utf8" }));
-        for (const i of open) if (/^Discovery \d{4}-\d{2}-\d{2}: /.test(i.title) && !i.pull_request) execFileSync("gh", ["api", "-X", "PATCH", `repos/${repo}/issues/${i.number}`, "-f", "state=closed"], { stdio: "ignore" });
+        for (const i of open) if (/^Discovery (\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}): /.test(i.title) && !i.pull_request) execFileSync("gh", ["api", "-X", "PATCH", `repos/${repo}/issues/${i.number}`, "-f", "state=closed"], { stdio: "ignore" });
       } catch (e) { console.log("could not close older summaries:", e.message); }
       for (let k = 0; k < 3; k++) { try { execFileSync("gh", ["issue", "create", "-R", repo, "--title", sT, "--body", sB], { stdio: "inherit" }); break; } catch (e) { await sleep(5000); } }
     }
     fs.mkdirSync(DDIR, { recursive: true });
     hist.updated = new Date().toISOString();
     fs.writeFileSync(path.join(DDIR, "history.json"), JSON.stringify(hist));
-    fs.writeFileSync(path.join(DDIR, `${today}.json`), JSON.stringify({ date: today, run_at: new Date().toISOString(), threshold: THRESHOLD, results, alerts: opened }, null, 1));
-    for (const r of results) console.log(`${r.region} ${r.sym.padEnd(10)} ${r.slot.padEnd(9)} LT ${r.lt ?? "∅"}  ST ${r.st ?? "∅"}  ${r.status}${r.intraday ? " (intraday)" : ""}`);
-    console.log(`Discovery ${today}: ${results.filter(r => r.lt != null).length}/${results.length} scored, ${alerts.length} at or above ${THRESHOLD}, summary issue only`);
+    fs.writeFileSync(path.join(DDIR, `${today}.json`), JSON.stringify({ date: today, run_at: new Date().toISOString(), rule: "decision state below or in_range", results, alerts: opened }, null, 1));
+    for (const r of results) console.log(`${r.region} ${r.sym.padEnd(10)} ${r.slot.padEnd(9)} ${r.state || "∅"}  LT ${r.lt ?? "∅"}  ${r.status}${r.intraday ? " (intraday)" : ""}`);
+    console.log(`Discovery ${today}: ${results.filter(r => r.state && r.state !== "none").length}/${results.length} with a conclusion, ${alerts.length} starred, summary issue only`);
     return;
   }
   console.log("usage: discovery.mjs universe [--force] | pick --out FILE | finish --picks FILE --run FILE");

@@ -19,7 +19,7 @@ import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fetchText, sleep } from "./lib/net.mjs";
-import { secTicker } from "./sec-statements.mjs";
+import { secTicker, toStatements, decisionRows } from "./sec-statements.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "data", "edgar");
@@ -66,7 +66,21 @@ export function trimForPage(j, C, now = new Date()) {
       if (Object.keys(units).length) (facts[ns] = facts[ns] || {})[name] = { units };
     }
   }
-  return { cik: j.cik, entityName: j.entityName, sg_v: 2, facts };   // sg_v 2 (18 Dec 2026): the copy carries the cost-of-revenue concepts (page: noGross)
+  /* sg_v 3 (22 Dec 2026, audit P0-04/06): `sg_d` = annual rows, last 12 months and newest balance sheet for the decision file, with cash, interest,
+     pay in shares, software and debt due; same concepts and same revenue rule as data/sec (the skill) */
+  let sg_d = null; try { sg_d = decisionRows(toStatements(j, "")); if (!sg_d.annual.length) sg_d = null; } catch (e) { console.log(`CIK ${j.cik}: decision rows not built (${e.message})`); }
+  return { cik: j.cik, entityName: j.entityName, sg_v: 3, sg_d, facts };   // sg_v 2 (18 Dec 2026): the copy carries the cost-of-revenue concepts (page: noGross)
+}
+
+// concepts that look like a field the latest rows lack (22 Dec 2026): data/edgar/gaps.json lists them, so a missing tag can be added by hand
+const GAP = { capex: /^PaymentsTo(Acquire|Develop|Explore|Purchase).*(Property|Plant|Equipment|Productive|Oil|RealEstate|Capital|Software|Vessel|Aircraft|Mining|Land|Building)|CapitalExpenditure|PaymentsForCapital|^(Purchase|Acquisition|Addition|Expenditure|CashOutflow|Payments).*(Property|Plant|Intangible|Tangible|Fixed)/, cash: /^Cash|MarketableSecurities.*Current|ShortTermInvestments/,
+  debt: /Debt|Notes|Borrowing|LineOfCredit|Loans.*Payable/, op: /OperatingIncome|OperatingProfit|IncomeLossFrom.*Before/, int: /Interest(Expense|Paid|AndDebt)/, sbc: /ShareBased|StockBased|StockCompensation|EquityCompensation/, ocf: /OperatingActivities/, rev: /Revenue|^Sales/ };
+export function gapsOf(j, d) {
+  const P = d && (d.ttm || d.annual.at(-1)), B = (d && d.balance) || {}, out = {}; if (!P) return null; const since = `${+P.end.slice(0, 4) - 1}`;
+  for (const [f, rx] of Object.entries(GAP)) { if ((f === "cash" || f === "debt" ? B[f] : P[f]) != null) continue; const c = [];
+    for (const [ns, o] of Object.entries(j.facts || {})) if (ns !== "dei") for (const [n, x] of Object.entries(o)) if (rx.test(n)) { const v = Object.values(x.units || {}).flat().filter(e => ANNUAL.has(e.form) && e.end >= since && e.val).at(-1); if (v) c.push([n, v.val]); }
+    out[f] = c.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 7).map(x => x[0] + " " + x[1]); }
+  return Object.keys(out).length ? out : null;
 }
 
 // submissions JSON → the filing-check fields, last 3 years, the forms the page looks at
@@ -142,7 +156,7 @@ async function main() {
   const want = new Map(); for (const t of U.all) if (map[t]) want.set(map[t], t);
   const watchCiks = new Set([...U.watch].map(t => map[t]).filter(Boolean));
 
-  let written = 0, same = 0, missing = 0;
+  let written = 0, same = 0, missing = 0; const gaps = {};
   if (!subOnly) {
     const C = pageConcepts(), get = readFacts(src, new Set(want.keys()), path.join(process.env.RUNNER_TEMP || "/tmp", "sg-cf"));
     for (const [cik, t] of want) {
@@ -150,10 +164,12 @@ async function main() {
       if (!j) { missing++; continue; }   // no XBRL facts (new listing, fund): the page falls back to SEC live / Yahoo
       const trimmed = trimForPage(j, C);
       if (!Object.keys(trimmed.facts).length) { missing++; continue; }
+      const gp = gapsOf(j, trimmed.sg_d); if (gp) gaps[t] = gp;
       if (writeIfChanged(path.join(OUT, "facts", `CIK${cik}.json`), trimmed)) written++; else same++;
     }
     console.log(`facts: ${want.size} companies wanted, ${written} written, ${same} unchanged, ${missing} without XBRL facts`);
-    ix.facts = { companies: written + same, missing, bulk_last_modified: process.env.SEC_ZIP_LM || ix.facts?.bulk_last_modified || null, updated: new Date().toISOString() };
+    writeIfChanged(path.join(OUT, "gaps.json"), gaps);
+    ix.facts = { v: 3, companies: written + same, missing, bulk_last_modified: process.env.SEC_ZIP_LM || ix.facts?.bulk_last_modified || null, updated: new Date().toISOString() };
   }
 
   // filing lists for the watchlist (the filing check): one request per company, 150 ms apart; a 403 stops the loop, files kept

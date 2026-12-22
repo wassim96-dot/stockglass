@@ -1,4 +1,4 @@
-# Forward test of the scores (pre-registered 20/12/2026)
+# Forward test (pre-registered 20/12/2026, tests replaced 22/12/2026: read the Amendments first)
 
 Why: the external audit of 20/12/2026 found no back-test that can show the scores rank future returns (13 hand-picked survivors,
 11–13 names a month, US only; StockGlass's own 2012–2026 back-test in `docs/backtest-timing.md` found the same for 2–12 weeks).
@@ -41,3 +41,18 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
 - 20/12/2026, before any row of the frozen engine was logged (the log held only older engines): the forward-P/E rule of engine
   `2026-12-20 audit v4` was completed in the same day's follow-up (forward EPS = next-12-month blend of the fiscal-year consensus, `fwdEps`).
   The frozen engine keeps its name; its first rows will come from the next weekly run. No result existed when this was decided.
+- 22/12/2026, new engine and new pre-registered tests (audit of 22/12/2026). At this date no row of any frozen engine had a 52- or 13-week
+  return, so no result was known. The audit's own back-test (US, 5.7 years) found no ranking power in the long-term score (rank
+  correlation −0.03 with the next 52 weeks) or the setup score, and the page now decides with the decision file (`decision.js`).
+  1. **Frozen engine** from the first weekly run after the merge: `2026-12-22 v5 decision file`. The cohort `2026-12-20 audit v4` is closed
+     without a result: its inputs held split and share-count faults that this release repairs.
+  2. **Pre-registered tests (Holm together), both at 52 weeks, excess of the regional benchmark:** (a) price state: mean return of the stocks
+     "below" their required-return range minus those "above" it, per week, at least 5 stocks in each; (b) the base-case return (`exp`), rank
+     correlation among stocks that passed data, safety and quality.
+  3. **When the rule is read:** first look at 104 matured weekly runs, final at 156. Before that the page shows "early view" (from 26 weeks).
+     Useful only if the Holm-adjusted p is below 0.01 at the first look or below 0.045 at the final one, the sign is positive, and the
+     result beats the earnings yield (`ey`) and owner-earnings yield (`oey`) at the same horizon. Otherwise the price state stays descriptive.
+  4. **Comparison only:** the older scores on repaired data (`2026-12-22 v4 repaired`), earnings yield, owner-earnings yield, momentum,
+     trend, gross profit / assets, and the equal-weighted watchlist (the zero of every excess gap).
+  5. Known limits of this test: one watchlist, overlapping 52-week returns (about 2 or 3 independent years at the final look), so a true but
+     small effect can stay undetected.

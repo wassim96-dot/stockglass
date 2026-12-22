@@ -2,6 +2,7 @@
 // Runs each copy on the same inputs (the saved data files plus synthetic variants that reach every branch) and lists
 // every input where two copies disagree. In the repo (CI):
 //   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, onchainFlows, liveFear, fearAt
+//   decision.js ↔ scripts/decision.py    decide (decision file v5, 22 Dec 2026)
 //   creditRead in index.html ↔ today.html ↔ scripts/weekly_review.py credit_read
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
@@ -11,7 +12,7 @@
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
 //   gateCore in index.html = skill score.py gate_core (coverage gate, 11 Dec 2026).
 //   roicCore in index.html = skill score.py roic_core (audit M21, 12 Dec 2026).
-//   stopGuide / finKindCore / ltTierPick / priceCheck / fwdEps in index.html = skill score.py stop_guide / fin_kind_core / lt_tier_pick / price_check / fwd_eps (audit of 20 Dec 2026); w200Core = w200_core (200-week average, 20 Dec 2026).
+//   stopGuide / finKindCore / ltTierPick / fwdEps in index.html = skill score.py stop_guide / fin_kind_core / lt_tier_pick / fwd_eps (audit of 20 Dec 2026); w200Core = w200_core (200-week average, 20 Dec 2026).
 //   spanCagr / yoyGrowth / piotroskiF in index.html = skill score.py span_cagr / yoy_growth / piotroski_f (audit M07/M13, 11 Dec 2026).
 // Usage: node tests/check-copies.mjs [--skill ../stock-verdict]      exit code 1 when a copy differs
 import fs from "node:fs";
@@ -130,6 +131,33 @@ export function lvFixtures() {
     out.push([st, dated(n, sect, 0), "XLK"], [st, dated(n, sect, 1), "XLK"], [st, dated(n, sect, 0).filter((_, i) => i % 25), "XLK"], [st, dated(n, sect, 0).filter((_, i) => i % 10), "XLK"],
       [st, dated(n, sect, 0, "2015-01-05"), "XLK"], [st, null, null], [st, ser(n, sect), "XLK"]);
   }
+  return out;
+}
+
+// decision file (22 Dec 2026): seeded random companies around every threshold, plus missing fields, splits, scale errors, other share classes
+export function decisionFixtures(n = 260) {
+  let z = 20261222; const rnd = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648, u = (a, b) => Math.round((a + (b - a) * rnd()) * 1e4) / 1e4, pick = a => a[Math.floor(rnd() * a.length)], maybe = (p, v) => rnd() < p ? null : v;
+  const SEC = [["Technology", "Semiconductors"], ["Technology", "Software—Application"], ["Financial Services", "Banks—Regional"], ["Financial Services", "Credit Services"], ["Healthcare", "Biotechnology"], ["Industrials", "Specialty Industrial Machinery"],
+    ["Consumer Defensive", "Discount Stores"], ["Energy", "Oil & Gas E&P"], ["", ""], ["Industrials", "Airports & Air Services"], ["Utilities", "Utilities—Diversified"], ["Consumer Cyclical", "Luxury Goods"]], T = ["XX", "MA", "FCFS", "BRK-B", "SNDK", "AZN"], out = [];
+  for (let i = 0; i < n; i++) {
+    const ny = pick([2, 4, 5, 6, 8]), g = u(-.08, .35), m = u(-.05, .42), sh0 = u(5e7, 5e9), dl = u(-.03, .05), y0 = 2026 - ny, spl = pick([null, null, 2, 10, 3, .125]), sy = Math.floor(rnd() * ny), restated = rnd() < .4, noSbc = rnd() < .25, miss = u(0, .12);
+    let rev = u(1e8, 5e10); const annual = [];
+    for (let k = 0; k < ny; k++) { rev *= 1 + g + u(-.05, .05); const op = rev * (m + u(-.03, .03)), ni = op * .8, sh = sh0 * Math.pow(1 + dl, k), pre = spl && k < sy ? spl : 1, d = sh / pre;
+      annual.push({ end: `${y0 + k}-12-31`, rev, op: maybe(miss, op), ni, eps: maybe(miss, ni / (restated ? sh : d)), dsh: maybe(miss, rnd() < .04 ? d / 1e6 : d), shares: d * 1.01, ocf: maybe(miss / 3, op * u(.9, 1.4)), capex: rev * u(.01, .1), intang: maybe(.6, rev * .01), sbc: noSbc ? null : maybe(miss, rev * u(0, .15)),
+        int: maybe(miss, rev * u(0, .05)), dep: maybe(miss, rev * .04), pretax: op * .95, tax: op * .2, debt: maybe(miss, pick([0, rev * u(.05, 1.5)])), cash: maybe(miss, rev * u(.02, .6)), equity: rev * u(-.1, 1.2), div: maybe(.4, ni * .3) }); }
+    const L = annual[ny - 1], sh = sh0 * Math.pow(1 + dl, ny - 1), price = u(5, 900), sc = pick(SEC);
+    out.push({ ticker: pick(T), sector: sc[0], industry: sc[1], today: pick(["2026-06-20", "2026-12-22", "2027-03-01"]), price: maybe(.02, price), shares: maybe(.02, rnd() < .06 ? sh / 10 : sh), mcap_ref: maybe(.5, price * sh * u(.93, 1.07)), annual,
+      ttm: rnd() < .5 ? { end: "2026-09-30", rev: L.rev * 1.06, op: L.op, ocf: L.ocf, capex: L.capex, sbc: L.sbc, int: L.int, dep: L.dep, div: L.div } : null,
+      balance: rnd() < .6 ? { end: "2026-09-30", debt: maybe(miss, L.debt), cash: L.cash, due12: maybe(.4, L.rev * u(0, .3)), due24: maybe(.6, L.rev * u(0, .6)) } : null,
+      splits: rnd() < .5 ? null : spl ? [{ date: `${y0 + sy}-06-15`, ratio: spl }] : [], filing_flags: pick([null, [], [], ["late annual report"]]), currency_ok: rnd() < .03 ? false : true,
+      settings: rnd() < .2 ? { req_low: .07, req_high: .12, cap: .1, loss_budget: .01 } : undefined, per_adr: rnd() < .05, ifrs: rnd() < .2 });
+  }
+  // a steady company with little debt, then one change at a time
+  const B = k => Array.from({ length: 6 }, (_, i) => { const rev = 1e9 * Math.pow(1.07, i); return { end: `${2020 + i}-12-31`, rev, op: rev * .2 * k, ni: rev * .15 * k, eps: rev * .15 * k / 1e8, dsh: 1e8, shares: 1e8, ocf: rev * .2 * k, capex: rev * .04 * k, sbc: rev * .01, int: 1e6, dep: rev * .03, pretax: rev * .19 * k, tax: rev * .04 * k, debt: 2e8, cash: 1e8, equity: 9e8, div: 2e7 }; });
+  const base = { ticker: "ST", sector: "Consumer Defensive", industry: "Packaged Foods", today: "2026-03-01", price: 25, shares: 1e8, annual: B(1), splits: [], filing_flags: [], currency_ok: true }, S = f => { const x = JSON.parse(JSON.stringify(base)); f(x); return x; };
+  out.push(base, S(x => { x.annual = B(.25); x.annual.forEach(r => { r.equity = 6e9; }); }), S(x => { x.annual.at(-1).ocf = x.annual.at(-1).capex * 1.3; }), S(x => { x.annual.at(-1).ocf = 0; }), S(x => { x.annual.forEach(r => delete r.sbc); }), S(x => { x.annual.forEach(r => delete r.int); }),
+    S(x => { x.annual.at(-1).debt = 4e9; }), S(x => { x.annual.forEach((r, i) => { r.dsh = 1e8 * Math.pow(1.05, i); }); }), S(x => { x.today = "2026-12-22"; }), S(x => { x.today = "2027-04-01"; }), S(x => { x.splits = null; x.annual.slice(0, 5).forEach(r => { r.dsh /= 10; r.eps *= 10; r.shares /= 10; }); }),
+    S(x => { x.price = 400; }), S(x => { x.price = 14; }), S(x => { x.quality_view = { level: "low", why: "main patent expires in 2028" }; }), S(x => { x.quality_view = { level: "high" }; }), S(x => { x.ifrs = true; }), S(x => { x.sector = "Healthcare"; x.industry = "Biotechnology"; }), S(x => { delete x.annual.at(-1).debt; x.annual.at(-1).cash = null; }));
   return out;
 }
 
@@ -301,6 +329,13 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   };
   compare("regime.js ↔ scripts/regime.py", cases, python(cases.map(c => c[2])));
 
+  // decision file v5 (22 Dec 2026): decision.js = scripts/decision.py on random companies around every threshold
+  const DX = require(P("decision.js")), RT = J("data/sector-routes.json"), dc = [];
+  const FX = decisionFixtures(); for (const x of [...FX]) { const o = DX.decide(x, RT); if (o.price && !x.mcap_ref) FX.push({ ...x, price: (o.price.low + o.price.high) / 2 }); }   // the same companies priced inside their range
+  FX.forEach((x, i) => dc.push([`decide #${i}`, DX.decide(x, RT), { fn: "decision.decide", args: [norm(x), RT] }]));
+  compare("decision.js ↔ scripts/decision.py", dc, python(dc.map(c => c[2])));
+  { const n = {}; dc.forEach(c => n[c[1].state] = (n[c[1].state] || 0) + 1); const miss = Object.keys(DX.STATES).filter(k => !n[k]); log(`${miss.length ? "FAIL" : "ok  "} decision fixtures reach every state (${JSON.stringify(n)})`); if (miss.length) problems.push("decision fixtures never reach: " + miss.join(", ")); }
+
   // creditRead copies
   const CRi = fnFrom("index.html", "creditRead"), CRt = fnFrom("today.html", "creditRead");
   const cr = X.CC.map((cc, i) => [`creditRead #${i}`, CRi(cc)]);
@@ -314,6 +349,8 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const eqFile = (a, b, label) => { const ok = fs.existsSync(b) && fs.readFileSync(a, "utf8") === fs.readFileSync(b, "utf8");
       log(`${ok ? "ok  " : "FAIL"} ${label}`); if (!ok) problems.push(`${label}: files differ (or the skill copy is missing)`); };
     eqFile(P("scripts/regime.py"), S("scripts/regime.py"), "scripts/regime.py = skill scripts/regime.py");
+    eqFile(P("scripts/decision.py"), S("scripts/decision.py"), "scripts/decision.py = skill scripts/decision.py");
+    eqFile(P("data/sector-routes.json"), S("assets/sector-routes.json"), "data/sector-routes.json = skill assets/sector-routes.json");
     compare("regime.js ↔ skill regime.py", cases, python(cases.map(c => c[2]), ["--regime", S("scripts/regime.py")]));
     const gA = J("data/glossary.json"), gB = fs.existsSync(S("assets/glossary.json")) ? JSON.parse(fs.readFileSync(S("assets/glossary.json"), "utf8")) : null;
     const gd = gB ? same(gA, gB, "glossary") : "skill assets/glossary.json missing";
@@ -378,23 +415,22 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const RCf = vm.runInNewContext(extract(html, "function roicCore(") + ";roicCore", {});
     const rc = roicFixtures().map((x, i) => [`roicCore #${i}`, RCf(...x), { fn: "skill_score.roic_core", args: x }]);
     compare("index.html roicCore ↔ skill score.py roic_core", rc, python(rc.map(c => c[2]), ["--score", S("scripts/score.py")]));
-    // audit of 20 Dec 2026: stopGuide / finKindCore / ltTierPick / priceCheck in index.html = skill stop_guide / fin_kind_core / lt_tier_pick / price_check
+    // audit of 20 Dec 2026: stopGuide / finKindCore / ltTierPick in index.html = skill stop_guide / fin_kind_core / lt_tier_pick
     {
       const line = k => html.slice(html.indexOf(k), html.indexOf("\n", html.indexOf(k)));
       const AX = vm.runInNewContext(extract(html, "function stopGuide(") + ";" + line("const FIN_RX=") + ";" + line("const LENDER_RX=").replace(/,\s*$/, "") + ";" + line("const NOT_FIN_RX=") + ";" + line("const LT_STRONG_VAL=")
-        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function priceCheck(") + ";" + extract(html, "function fwdEps(") + ";" + extract(html, "function w200Core(") + ";({stopGuide,finKindCore,ltTierPick,priceCheck,fwdEps,w200Core})", {});
+        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function fwdEps(") + ";" + extract(html, "function w200Core(") + ";({stopGuide,finKindCore,ltTierPick,fwdEps,w200Core})", {});
       const F = auditFixtures(), ac = [];
       F.stops.forEach((x, i) => ac.push([`stopGuide #${i}`, AX.stopGuide(x), { fn: "skill_score.stop_guide", args: [x] }]));
       F.texts.forEach((x, i) => ac.push([`finKindCore #${i}`, AX.finKindCore(x), { fn: "skill_score.fin_kind_core", args: [x] }]));
       F.tiers.forEach((x, i) => ac.push([`ltTierPick #${i}`, AX.ltTierPick(...x), { fn: "skill_score.lt_tier_pick", args: x }]));
-      F.pc.forEach((x, i) => ac.push([`priceCheck #${i}`, AX.priceCheck(...x), { fn: "skill_score.price_check", args: x }]));
       F.fe.forEach((x, i) => ac.push([`fwdEps #${i}`, AX.fwdEps(...x), { fn: "skill_score.fwd_eps", args: x }]));
       F.w2.forEach((x, i) => ac.push([`w200Core #${i}`, AX.w200Core(...x), { fn: "skill_score.w200_core", args: x }]));
       for (const sym of ["AAPL", "MSFT", "SPY", "TTE.PA", "GTT.PA"]) {   // saved weekly closes of the site
         try { const B = JSON.parse(fs.readFileSync(new URL(`../data/bars/${sym}.json`, import.meta.url), "utf8")); const c = (Array.isArray(B.weekly) ? B.weekly : []).map(w => w.c);
           if (c.length) ac.push([`w200Core ${sym}`, AX.w200Core(c, null), { fn: "skill_score.w200_core", args: [c, null] }]); } catch (e) { }
       }
-      compare("index.html stopGuide / finKindCore / ltTierPick / priceCheck / fwdEps / w200Core ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
+      compare("index.html stopGuide / finKindCore / ltTierPick / fwdEps / w200Core ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
     }
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
@@ -407,6 +443,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
       log(`${d ? "FAIL" : "ok  "} index.html ${js} labels = skill score.py`); if (d) problems.push(`labels ${d}`);
     }
   } else log("     (skill copies not checked: run with --skill <stock-verdict folder>)");
+
   return problems;
 }
 
