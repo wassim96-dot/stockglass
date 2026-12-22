@@ -1,12 +1,13 @@
 /* StockGlass look, "Calendar tiles" (22 Dec 2026, owner's pick: rounded, no lines, the navy of his weather and calendar widgets). Shared with the
    stock-verdict skill (assets/view.css, byte-equal). Titles are darker than the indexes; shapes and gaps separate, never a line.
-   Grounds: --page behind everything · --head card titles · --band fold titles · --card one tile per index · --gold what is selected.
+   Grounds: --page behind everything · --head card titles · --band fold titles · --card the indexes of one title together, one ground ·
+   --dec the decision and its sentence (between title and index) · --gold what is selected.
    Type scale: 29 name and price · 23 card titles · 20 values · 17 names · 14 notes and dates (13 marks). Nothing under 13 px.
    Colours: --s strong, --a average, --w weak, --d danger (purple), --n no reading. Text on chips uses --onc. */
-:root{color-scheme:dark;--page:#2b3554;--head:#171e33;--band:#1f2844;--card:#3b4666;--gold:#e9c46a;--ong:#2a2000;--ln2:#7484ab;
+:root{color-scheme:dark;--page:#2b3554;--head:#171e33;--band:#1f2844;--card:#3b4666;--dec:#303d66;--gold:#e9c46a;--ong:#2a2000;--ln2:#7484ab;
  --ink:#f1f4fb;--ink2:#d5ddee;--ink3:#c0cbe2;--link:#a9deff;--s:#7fe3ae;--a:#f0cd7c;--w:#ffaaa3;--d:#d2bcff;--n:#e3e9f6;--onc:#171e33;
  --zs:#4fbf88;--za:#e9c46a;--zw:#d9736e;--track:#66739a;--knob:#f1f4fb;--pm:#434f70}
-html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#b8c6e1;--band:#cad5ea;--card:#ffffff;--gold:#f2cf79;--ong:#2a2000;--ln2:#6d7fa3;
+html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#b8c6e1;--band:#cad5ea;--card:#ffffff;--dec:#d3dff5;--gold:#f2cf79;--ong:#2a2000;--ln2:#6d7fa3;
  --ink:#101c33;--ink2:#263650;--ink3:#35455f;--link:#0f4580;--s:#07512f;--a:#5d3f00;--w:#8f1a22;--d:#52249f;--n:#263650;--onc:#ffffff;
  --zs:#3fa877;--za:#e0b445;--zw:#d0625e;--track:#a9b7d3;--knob:#101c33;--pm:#e4ebf7}
 .v,.v *{box-sizing:border-box}
@@ -17,7 +18,7 @@ html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#b8c6e1;--band
 .v .cs{color:var(--s)}.v .ca{color:var(--a)}.v .cw{color:var(--w)}.v .cd{color:var(--d)}.v .cn{color:var(--n)}.v .cl{color:var(--link)}
 .v .bs{background:var(--s)}.v .ba{background:var(--a)}.v .bw{background:var(--w)}.v .bd{background:var(--d)}.v .bn{background:var(--n)}
 .v-top,.v-l,.v-r{min-width:0}.v section:empty{display:none!important}
-.v section,.v-g,.v-g>div{display:flex;flex-direction:column;gap:5px}.v-l>section,.v-r>section{margin-top:12px}
+.v section{display:flex;flex-direction:column;gap:6px}.v-l>section,.v-r>section{margin-top:12px}
 /* identity: name, price, price line with its five periods, one-year range, 200-week average */
 .v-nm{padding:12px 6px 4px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .v-nm h1{font-size:29px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}.v-nm .px{font-size:29px;line-height:1.1;font-weight:700;white-space:nowrap}
@@ -37,30 +38,33 @@ html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#b8c6e1;--band
 .v-bar .t{position:relative;height:10px;border-radius:5px;margin-top:9px;background:var(--track)}.v-bar .t i{position:absolute;top:0;bottom:0;border-radius:5px}.v-bar .t em{position:absolute;left:50%;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ink)}
 .v-bar .t u{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--knob);border:4px solid var(--card)}
 /* card title */
-.v .v-h{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:11px 12px 11px 14px;border-radius:18px;background:var(--head)}
+.v .v-h{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:11px 12px 11px 14px;border-radius:20px;background:var(--head)}
+/* title and what stands directly under it: one card */
+.v-j,.v-g,.v-rg{border-radius:20px;background:var(--card);overflow:hidden}.v-j .v-rg,.v-g .v-rg{border-radius:0;background:none}.v-jd,.v .v-jd .v-h{background:var(--dec)}.v-rg{padding:3px 0 4px}
+.v .v-j>.v-h:focus-visible,.v .v-f:focus-visible{outline-offset:-3px}
 .v-h h2{flex:1;min-width:0;font-size:23px;line-height:1.2;font-weight:700}.v-h small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--ink3)}
 .v-chip{flex:none;padding:4px 13px;border-radius:17px;font-size:17px;font-weight:700;white-space:nowrap;color:var(--onc)}
 .v-pm{flex:none;width:28px;height:28px;display:block}.v-pm circle{fill:var(--pm)}.v-pm path{stroke:var(--ink)}
 .v-p{padding:5px 14px 4px;font-size:14px;line-height:1.45;color:var(--ink3)}.v-p b{color:var(--ink)}
-/* one tile per index: name, info button, mark and value / one line, date */
-.v-r_{border-radius:14px;padding:9px 12px 10px 14px;background:var(--card)}
+/* one index: name, info button, mark and value / one line, date */
+.v-r_{padding:9px 12px 10px 14px}
 .v-r_ .a{display:flex;align-items:center;gap:4px;min-height:26px}.v-r_ .n{font-weight:600;min-width:0}.v-r_ .m{margin:0 2px 0 auto;font-size:13px;flex:none}
 .v .v-i{width:44px;height:44px;margin:-9px -12px -9px -9px;display:flex;align-items:center;justify-content:center;flex:none}.v-i svg{stroke:var(--link)}
 .v-r_ .v_{font-size:20px;font-weight:700;white-space:nowrap}
 .v-r_ .v_ a,.v-t p>a{display:inline-block;padding:11px 0;margin:-11px 0}.v-r_ .b{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink3)}.v-r_ .b span:last-child{white-space:nowrap}
 .v-x{margin:8px 0 2px!important;font-size:14px;line-height:1.45;color:var(--ink2)}.v-x p+p{margin-top:6px}.v-x .w{color:var(--ink3)}
 /* fold title inside a card */
-.v .v-f{display:block;width:100%;padding:10px 12px 11px 14px;border-radius:16px;background:var(--band)}
+.v .v-f{display:block;width:100%;padding:10px 12px 11px 14px;border-radius:20px;background:var(--band)}
 .v-f .a{display:flex;align-items:center;gap:10px}.v-f .a b{font-size:19px;font-weight:700}.v-f .a .s{margin-left:auto;font-size:19px;font-weight:700;white-space:nowrap}
 .v-f .t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;font-size:14px;color:var(--ink3)}.v-q{display:flex;gap:4px;flex:none}.v-q i{width:10px;height:10px;border-radius:50%}
 /* decision: sentence, price ruler, limits */
-.v-dc{background:var(--band);border-radius:16px;padding:12px 14px 2px}
+.v-dc{padding:4px 14px 2px}
 .v .v-lm{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;font-size:14px;color:var(--ink2)}.v-lm b{color:var(--link);font-weight:600}
 .v-ls{padding:0 0 10px;font-size:14px;color:var(--ink3)}.v-ls label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0}.v-ls label b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
 .v-ls input{width:80px;height:44px;flex:none;text-align:center;border-radius:22px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:19px;font-weight:700}
 .v-st{font-size:21px;line-height:1.25;font-weight:700}.v-why{margin-top:6px!important;font-size:17px;line-height:1.4;color:var(--ink2)}
 .v-ru{position:relative;height:90px;margin-top:10px}.v-ru b,.v-ru em{position:absolute;transform:translateX(-50%);font-size:19px;font-style:normal;font-weight:700;white-space:nowrap}.v-ru b{top:0}.v-ru em{top:62px}
-.v-ru u{position:absolute;top:32px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--knob);border:5px solid var(--band);z-index:1}.v-ru div{position:absolute;left:0;right:0;top:36px;height:18px;display:flex;gap:4px}.v-ru div i{border-radius:9px}.v-ru div i:first-child{background:var(--zs)}.v-ru div i:nth-child(2){background:var(--za)}.v-ru div i:last-child{flex:1;background:var(--zw)}
+.v-ru u{position:absolute;top:32px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--knob);border:5px solid var(--dec);z-index:1}.v-ru div{position:absolute;left:0;right:0;top:36px;height:18px;display:flex;gap:4px}.v-ru div i{border-radius:9px}.v-ru div i:first-child{background:var(--zs)}.v-ru div i:nth-child(2){background:var(--za)}.v-ru div i:last-child{flex:1;background:var(--zw)}
 .v-ru span{position:absolute;top:65px;font-size:14px}
 /* score tiles */
 .v-tl{display:flex;flex-direction:column;gap:5px}.v-tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.v-tg button:last-child:nth-child(odd){grid-column:1/-1}
@@ -69,7 +73,7 @@ html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#b8c6e1;--band
 .v-lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:5px 14px 4px;font-size:14px;color:var(--ink2)}
 .v .v-all{min-height:44px;border-radius:22px;background:var(--band);display:block;width:100%;text-align:center;font-size:15px;font-weight:600;color:var(--link)}
 /* free text inside a card (news, reports, notes, tables) */
-.v-t{border-radius:14px;padding:12px 14px 14px;background:var(--card);font-size:17px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere}.v-t h3,.v-t h4{margin:14px 0 4px;font-size:17px;font-weight:700;color:var(--ink)}.v-t h3:first-child,.v-t h4:first-child{margin-top:0}.v-t p+p{margin-top:8px}.v-t ul,.v-t ol{padding-left:20px}.v-t li+li{margin-top:6px}.v-t small,.v-t .mu{line-height:1.45;font-size:14px;color:var(--ink3)}
+.v-t{border-radius:20px;padding:12px 14px 14px;background:var(--card);font-size:17px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere}.v-t h3,.v-t h4{margin:14px 0 4px;font-size:17px;font-weight:700;color:var(--ink)}.v-t h3:first-child,.v-t h4:first-child{margin-top:0}.v-t p+p{margin-top:8px}.v-t ul,.v-t ol{padding-left:20px}.v-t li+li{margin-top:6px}.v-t small,.v-t .mu{line-height:1.45;font-size:14px;color:var(--ink3)}
 .v-t table{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:14px}.v-t td,.v-t th{padding:7px 8px;background:var(--band);text-align:left;vertical-align:top}.v-t td:first-child,.v-t th:first-child{border-radius:10px 0 0 10px}.v-t td:last-child,.v-t th:last-child{border-radius:0 10px 10px 0}.v-t .sc{overflow-x:auto}
 /* wide screens: two columns of cards under the identity band */
 @media(min-width:1000px){.v{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}.v-top{grid-column:1/-1}.v .v-id{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;align-items:end}.v-id .v-l2{grid-column:1;grid-row:2}.v-id .v-ch{grid-column:2;grid-row:1/3;align-self:stretch;display:flex;flex-direction:column}.v-ch>div:not(.v-pf):not([hidden]){flex:1;display:flex;flex-direction:column}.v-ch svg,.v-ch .e{flex:1;min-height:88px}}
