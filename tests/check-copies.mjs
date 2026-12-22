@@ -246,6 +246,10 @@ export function fixtures() {
     BTC.push([{ ...btc, rows }, cut ? null : fund, fngAt(cut)]);
   }
   BTC.push([CH.assets.eth, null, null], [null, null, null]);
+  // MVRV percentile on an exact half (22 Dec 2026: 630 of 6,000 days = 10.5% → JS 11, Python round() 10; both must round up)
+  { const iM = btc.columns.indexOf("CapMVRVCur"), base = btc.rows.filter(r => r[0] <= "2025-10-06" && r[iM] != null).slice(-1000);
+    const lower = base.slice(0, -1).map(r => r[iM]).sort((a, b) => a - b);
+    for (const k of [105, 125]) { const last = [...base[999]]; last[iM] = (lower[k - 1] + lower[k]) / 2; BTC.push([{ ...btc, rows: [...base.slice(0, -1), last] }, null, null]); } }
   // on-chain flows (29 Nov 2026): exchange flows cut at several dates, synthetic stablecoin paths around the ±2% lines
   const OC = [], st = CH.stables || [];
   for (const cut of ["2021-11-10", "2022-06-18", "2022-11-12", "2024-03-14", "2025-04-08", null]) {
