@@ -65,3 +65,7 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
     same dates as the profit.
   - The rows of 22/12/2026 stay in the log as they were. One run counts per calendar week, so the next run of that week (Friday 25/12/2026) replaces
     them in the test when this change is merged before it.
+- 22/12/2026, second part of the same audit (no rule, limit or weight changed; still one logged run and no matured return).
+  - v4 comparison scores: a company whose filing cover counts one share class only is valued on the diluted share count of its accounts (Heico, the only case found on
+    22/12/2026: price/sales 3.4× → 9.2×). The decision file already did this by its own rule and gets the same inputs as before.
+  - The 1-month and 1-year price changes shown next to a run are calendar days now. They are display figures: no score and no signal of this test reads them.
