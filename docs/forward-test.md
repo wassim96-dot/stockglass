@@ -56,3 +56,12 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
      trend, gross profit / assets, and the equal-weighted watchlist (the zero of every excess gap).
   5. Known limits of this test: one watchlist, overlapping 52-week returns (about 2 or 3 independent years at the final look), so a true but
      small effect can stay undetected.
+- 22/12/2026, input repairs after the clean-up audit (no rule, limit or weight changed, so both engine names stay). At this date one run of the frozen
+  engine was logged (22/12/2026) and no return had matured, so no result was known.
+  - v5 inputs: IFRS "finance costs" no longer count as interest (Eni and AB InBev had read "Fails the safety screen" for that reason alone); renamed or
+    missed tags for short-term securities are read (NVIDIA, Zscaler, Qualys, Cirrus Logic…); IFRS depreciation from the cash-flow statement (AB InBev, SAP,
+    Ferrari); investment and pre-tax profit that a filing does not tag come from the vendor when both sources agree within 5% (TotalEnergies).
+  - v4 comparison scores: EBITDA of the same 12 months as the other figures; return on capital and gross profit / assets (`gpa`) use the capital of the
+    same dates as the profit.
+  - The rows of 22/12/2026 stay in the log as they were. One run counts per calendar week, so the next run of that week (Friday 25/12/2026) replaces
+    them in the test when this change is merged before it.

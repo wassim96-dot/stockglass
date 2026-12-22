@@ -58,7 +58,7 @@ Alerts reach the phone as GitHub issues (no e-mail): a fear-phase change, a stoc
 ## Working on it
 
 ```bash
-node tests/run.mjs                          # offline tests, about 5 s (also run on every pull request)
+node tests/run.mjs                          # offline tests, about 15 s (also run on every pull request)
 node tests/run.mjs --skill ../stock-verdict # also checks the copies shared with the stock-verdict skill
 python3 -m http.server 8765                 # then open http://localhost:8765/index.html?s=MSFT
 ```

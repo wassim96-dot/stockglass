@@ -46,13 +46,15 @@ export const MAP = {
       [G, "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"], [I, "CostOfSales"]],   // 18 Dec 2026: gross = revenue − cost when GrossProfit is not tagged
     operatingIncome: [[G, "OperatingIncomeLoss"], [I, "ProfitLossFromOperatingActivities"]],
     netIncome: [[G, "NetIncomeLoss"], [G, "ProfitLoss"], [I, "ProfitLossAttributableToOwnersOfParent"], [I, "ProfitLoss"]],
-    interestExpense: [[G, "InterestExpense"], [G, "InterestExpenseNonoperating"], [G, "InterestExpenseDebt"], [G, "InterestAndDebtExpense"], [G, "InterestExpenseLongTermDebt"], [G, "InterestExpenseBorrowings"], [G, "InterestExpenseOperating"], [G, "InterestExpenseOther"], [I, "InterestExpense"], [I, "FinanceCosts"], [G, "InterestPaidNet"], [G, "InterestPaid"]],   // interest paid in cash last (22 Dec 2026)
+    interestExpense: [[G, "InterestExpense"], [G, "InterestExpenseNonoperating"], [G, "InterestExpenseDebt"], [G, "InterestAndDebtExpense"], [G, "InterestExpenseLongTermDebt"], [G, "InterestExpenseBorrowings"], [G, "InterestExpenseOperating"], [G, "InterestExpenseOther"], [I, "InterestExpense"], [I, "InterestExpenseOnBorrowings"], [G, "InterestPaidNet"], [G, "InterestPaid"], [I, "InterestPaidClassifiedAsOperatingActivities"], [I, "InterestPaidClassifiedAsFinancingActivities"]],
+    // interest paid in cash last. Never ifrs-full FinanceCosts (clean-up audit of 22 Dec 2026, item 1): it is the gross finance expense with currency and
+    // derivative losses, whose gains sit in finance income (Eni 2025: 8,170 m€ against 7,196 m€), and it made Eni and AB InBev fail the interest test
     incomeBeforeTax: [[G, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"],
       [G, "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"], [I, "ProfitLossBeforeTax"]],
     incomeTaxExpense: [[G, "IncomeTaxExpenseBenefit"], [I, "IncomeTaxExpenseContinuingOperations"]],
     sellingGeneralAndAdministrative: [[G, "SellingGeneralAndAdministrativeExpense"], [I, "SellingGeneralAndAdministrativeExpense"]],
     depreciationAndAmortization: [[G, "DepreciationDepletionAndAmortization"], [G, "DepreciationAndAmortization"], [G, "DepreciationAmortizationAndAccretionNet"],
-      [G, "Depreciation"], [I, "DepreciationAndAmortisationExpense"], [I, "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"]],
+      [G, "Depreciation"], [I, "DepreciationAndAmortisationExpense"], [I, "AdjustmentsForDepreciationAndAmortisationExpense"], [I, "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"]],
   },
   balance: {
     totalAssets: [[G, "Assets"], [I, "Assets"]],
@@ -60,7 +62,7 @@ export const MAP = {
     totalCurrentLiabilities: [[G, "LiabilitiesCurrent"], [I, "CurrentLiabilities"]],
     cashAndCashEquivalentsAtCarryingValue: [[G, "CashAndCashEquivalentsAtCarryingValue"], [G, "Cash"], [G, "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], [I, "CashAndCashEquivalents"]],
     cashAndShortTermInvestments: [[G, "CashCashEquivalentsAndShortTermInvestments"]],
-    shortTermInvestments: [[G, "ShortTermInvestments"], [G, "MarketableSecuritiesCurrent"], [G, "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], [I, "CurrentInvestments"]],
+    shortTermInvestments: [[G, "ShortTermInvestments"], [G, "MarketableSecuritiesCurrent"], [G, "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], [G, "DebtSecuritiesCurrent"], [G, "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"], [I, "CurrentInvestments"]],   // DebtSecuritiesCurrent: NVIDIA since its January 2026 accounts (item 4), the next one DexCom; its listed shares (EquitySecuritiesFvNi) are not cash
     currentNetReceivables: [[G, "AccountsReceivableNetCurrent"], [G, "ReceivablesNetCurrent"], [I, "TradeAndOtherCurrentReceivables"]],
     inventory: [[G, "InventoryNet"], [I, "Inventories"]],
     propertyPlantEquipment: [[G, "PropertyPlantAndEquipmentNet"], [G, "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"], [I, "PropertyPlantAndEquipment"]],
@@ -154,6 +156,15 @@ const STD_NS = new Set([G, I, "dei", "srt", "invest"]);
 const OWN_REV = /^(Total)?(Net)?(Sales|Revenues?)(ToThirdParties)?(FromContinuingOperations)?$/;
 export const ownRevenue = facts => Object.keys(facts).filter(t => !STD_NS.has(t)).flatMap(t => Object.keys(facts[t] || {}).filter(c => OWN_REV.test(c)).sort((a, b) => a.length - b.length).map(c => [t, c]));
 
+// (22 Dec 2026, item 4) the newest balance sheet lost its short-term investments although a report of the last 18 months had them for at least a
+// quarter of the cash pile: the company probably changed the tag (NVIDIA, January 2026). Returns the last date with them, else null.
+export function lostSecurities(st) {
+  const n = v => v == null || v === "None" ? null : +v, B = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].sort((a, b) => a.fiscalDateEnding < b.fiscalDateEnding ? 1 : -1);
+  if (!B.length || n(B[0].shortTermInvestments) != null || (n(B[0].cashAndShortTermInvestments) || 0) > (n(B[0].cashAndCashEquivalentsAtCarryingValue) || 0)) return null;
+  const p = B.find(b => n(b.shortTermInvestments) > 0); if (!p || days(p.fiscalDateEnding, B[0].fiscalDateEnding) > 550) return null;
+  return n(p.shortTermInvestments) >= .25 * (n(p.cashAndShortTermInvestments) || Infinity) ? p.fiscalDateEnding : null;
+}
+
 // Alpha Vantage shape → the rows decision.js reads (positive flows, numbers), 22 Dec 2026
 const N = v => v == null || v === "None" ? null : +v;
 export function decisionRows(st) {
@@ -170,8 +181,12 @@ export function decisionRows(st) {
   const annual = all("annualReports"), Q = all("quarterlyReports"), t = ttm(Q, ["rev", "gross", "op", "ni", "ocf", "capex", "intang", "sbc", "int", "dep", "div", "buy", "pretax", "tax"]), b = Q[Q.length - 1], la = annual[annual.length - 1];
   if (t) { for (const k in t) if (t[k] == null) delete t[k]; if (b.dsh > 0) t.dsh = b.dsh; if (la && t.end <= la.end) t.end = null; }
   const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "cash", "equity", "shares", "due12"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
+  /* (22 Dec 2026, item 3) the rest of the same balance sheet, so the page can put 12-month profit over capital of the same dates */
+  if (balance) { const raw = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].find(r => r.fiscalDateEnding === balance.end) || {};
+    for (const [k, f] of [["assets", "totalAssets"], ["ca", "totalCurrentAssets"], ["cl", "totalCurrentLiabilities"], ["inv", "inventory"]]) if (N(raw[f]) != null) balance[k] = N(raw[f]); }
   if (balance && la && la.due24 != null) { balance.due24 = la.due24; balance.due24_end = la.end; }
-  return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance };
+  const lost = lostSecurities(st);
+  return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance, ...(lost ? { securities_lost: lost } : {}) };
 }
 
 const S = v => v == null || !isFinite(v) ? "None" : String(Math.round(v));
@@ -202,11 +217,21 @@ export function toStatements(cf, symbol) {
   // per-share and share-count figures are never differences of year-to-date values (Q4 EPS ≠ year − 9 months): reported periods only
   const pickRep = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p && !p.derived) return p.val; } return null; };
   const pickInst = (chain, end) => { for (const [tx, c] of chain) { const p = get(tx, c).ix.inst.get(end); if (p) return p.val; } return null; };
+  /* (22 Dec 2026, item 2) quarterly depreciation only from the tag that gave the latest year: some companies tag the full figure once a year and a narrower one
+     each quarter (S&P Global: 134 m$ over four quarters, 1,179 m$ in the year). Without that tag the quarters stay empty and the year's EBITDA is used. */
+  const depYear = annualDates.length ? MAP.income.depreciationAndAmortization.filter(([tx, c]) => get(tx, c).annual.get(annualDates[0])).slice(0, 1) : [];
+  /* …unless the quarters add up to at least the year: then the year has the narrower tag (Salesforce: 3,996 m$ over four quarters, 1,200 m$ in the year) */
+  const depAll = MAP.income.depreciationAndAmortization, depQ = dates => { const v = dates.slice(0, 4).map(d => pickDur(depAll, d, "quarter")), y = annualDates.length ? pickDur(depAll, annualDates[0], "annual") : null;
+    return v.length === 4 && v.every(x => x != null) && (y == null || v.reduce((s, x) => s + x, 0) >= y) ? depAll : depYear; };
+  /* IFRS filers: interest under 1% of the year-end debt means the debt is newer than the interest (Genmab: 27 m$ in 2025 on 5.3 bn$ borrowed in December 2025):
+     left empty, so the decision file applies its "interest not published" rule instead of showing a cover of 39 times */
   const build = (kind, dates) => {
     const inc = [], bal = [], cfl = [];
+    const depC = kind === "quarter" ? depQ(dates) : null;
     for (const d of dates) {
       const base = { fiscalDateEnding: d, reportedCurrency: cur }; if (kind === "annual") base.filed = aEnds.get(d);
       const i = { ...base }; for (const [f, ch] of Object.entries(MAP.income)) i[f] = f === "totalRevenue" ? pickRev(d, kind) : pickDur(ch, d, kind);
+      if (kind === "quarter") i.depreciationAndAmortization = pickDur(depC, d, kind);
       i.dilutedEPS = pickRep(EPS_C, d, kind); i.dilutedAverageShares = pickRep(DSH_C, d, kind);   // audit M03 (11 Dec 2026)
       if (i.grossProfit == null && i.costOfRevenue != null && i.totalRevenue != null) i.grossProfit = i.totalRevenue - i.costOfRevenue;   // 18 Dec 2026: from the filing
       if (i.sellingGeneralAndAdministrative == null) { const sm = pickDur([[G, "SellingAndMarketingExpense"]], d, kind), ga = pickDur([[G, "GeneralAndAdministrativeExpense"]], d, kind); if (sm != null && ga != null) i.sellingGeneralAndAdministrative = sm + ga; }
@@ -217,6 +242,7 @@ export function toStatements(cf, symbol) {
       if (b.shortTermDebt == null) { const parts = ST_PARTS.map(([tx, c]) => pickInst([[tx, c]], d)).filter(v => v != null); if (parts.length) b.shortTermDebt = parts.reduce((s, v) => s + v, 0); }
       if (b.cashAndShortTermInvestments == null && b.cashAndCashEquivalentsAtCarryingValue != null) b.cashAndShortTermInvestments = b.cashAndCashEquivalentsAtCarryingValue + (b.shortTermInvestments || 0);
       if (b.longTermDebt == null) { const all = pickInst([[I, "Borrowings"]], d); if (all != null && all >= (b.shortTermDebt || 0)) b.longTermDebt = all - (b.shortTermDebt || 0); }   // IFRS filers that tag one total (AB InBev, Ferrari, Novartis)
+      if (kind === "annual" && facts[I] && !facts[G]?.Assets && i.interestExpense && Math.abs(i.interestExpense) < .01 * ((b.longTermDebt || 0) + (b.shortTermDebt || 0))) i.interestExpense = null;
       b.shortLongTermDebtTotal = null;   // no reliable total in XBRL: build_input.py adds long + short and says so
       const due = DUE.map(ch => pickInst(ch, d)); b.debtDueNextYear = due[0]; b.debtDueYearTwo = due[1];
       const c = { ...base }; for (const [f, ch] of Object.entries(MAP.cashflow)) c[f] = pickDur(ch, d, kind);

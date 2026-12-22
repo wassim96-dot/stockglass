@@ -7,7 +7,8 @@
 //  4. replay of the live page: liveFear() on each of the last 60 saved days, given that day's quotes, gives the saved phase
 //  5. Minervini block of index.html (also used by daily-minervini.mjs) runs on a rising and a falling series
 //  6. network helper: an answer that stalls after its headers is cut at the timeout; dead routes are dropped
-//  7. copies of shared rules agree (tests/check-copies.mjs; skill copies too with --skill)
+//  7. the whole page on 8 frozen symbols against hand calculations, with deliberate mistakes that must be noticed (tests/page.mjs, fixtures/page/)
+//  8. copies of shared rules agree (tests/check-copies.mjs; skill copies too with --skill)
 // Exit code 1 on any failure.
 import fs from "node:fs";
 import path from "node:path";
@@ -1005,6 +1006,65 @@ section("Audit 20 Dec 2026");
     "w200Core: average of the last 200 weekly closes, its 13-week change, Positive above a rising average; none with 199 closes");
   ok(/w200:\[0,0\],stack:\[0,\.25\]/.test(IX) && /w200:\[0,0\],stack:\[\.5,\.5\]/.test(IX) && /w200Set\(set,t\.p\)/.test(IX) && G.w200 && /hi52:"Trend",e200:"Trend",w200:"Trend"/.test(IX),
     "200-week average: shown in Technicals (Trend), weight 0 for stocks and funds, glossary w200");
+}
+
+section("whole page (22 Dec 2026, clean-up audit): 8 saved symbols through the real index.html, against hand calculations");
+{
+  const { runPage, fixture } = await import(P("tests/page.mjs")), F = fixture(), X = J("tests/fixtures/page/expected.json"), IX = fs.readFileSync(P("index.html"), "utf8");
+  const go = html => runPage({ html, symbols: F.symbols, answers: F.answers, now: F.now }), at = (r, w) => w.split(".").reduce((o, k) => o == null ? o : o[k], r);
+  // [symbol, figure, page value, value by hand] for each figure more than 0.6% away, and each decision state that differs
+  const wrong = b => { const R = Object.fromEntries(b.results.map(r => [r.sym, r])), out = [];
+    for (const [s, L] of Object.entries(X.values)) for (const [w, v] of L) { const g = at(R[s], w); if (typeof g !== "number" || Math.abs(g - v) > Math.max(.006 * Math.abs(v), .06 * (/^chg/.test(w) ? 1 : 0))) out.push(`${s} ${w}: page ${g}, by hand ${+v.toPrecision(5)}`); }
+    for (const [s, st] of Object.entries(X.states)) if ((R[s]?.decision || {}).state !== st) out.push(`${s} state: page ${R[s]?.decision?.state}, expected ${st}`); return out; };
+  let r = null, e = null; try { r = await go(IX); } catch (x) { e = x.message; }
+  ok(r && !r.errors.length && r.batch.results.length === 8, `the weekly batch runs all 8 symbols without an error${e ? ": " + e : r && r.errors.length ? ": " + r.errors.join("; ") : ""}`);
+  const n = Object.values(X.values).flat().length, w = r ? wrong(r.batch) : ["no result"];
+  ok(!w.length, `${n} figures and ${Object.keys(X.states).length} decision states match the hand calculations${w.length ? ": " + w.join(" | ") : ""}`);
+  // the inputs themselves, against figures typed from NVIDIA's 10-Q for the quarter to 25/10/2026 (balance sheet, in millions of dollars)
+  const nb = F.answers["data/edgar/facts/CIK0001045810.json"].sg_d.balance;
+  ok(nb.end === "2026-10-25" && nb.assets === 372188e6 && nb.debt === 32371e6 && nb.cash === (29089 + 24423) * 1e6, "saved NVIDIA balance sheet = its 10-Q: assets 372,188, long-term debt 32,371, cash 29,089 + debt securities 24,423");
+  const S = s => r.batch.results.find(x => x.sym === s);
+  ok(r && /investment 2021–2025 \(Yahoo\); pre-tax profit 2023–2025 \(Yahoo\)/.test((S("TTE.PA").decision.notes || []).join(" ")), "figures taken from the vendor because the filing tags none are named in the decision's notes");
+  ok(r && S("MEUD.PA").metrics.age.d === "≥ 2.8 y", "a fund older than Yahoo's launch date shows \"≥\" and the age of its first price");
+  // the test is tested: one deliberate mistake at a time in a copy of the page must be noticed
+  const BREAK = [["EBITDA doubled", "T.ebitda=T.op+Math.abs(d)", "T.ebitda=2*(T.op+Math.abs(d))"], ["old-year EBITDA", "ebitda=T.ebitda!=null?T.ebitda:", "ebitda=false?0:"], ["weekly \"1 month\" of 5 days", "chg_1m:ret(YB().m)", "chg_1m:ret(5)"], ["\"1 year\" of 100 days", "chg_1y:ret(YB().y)", "chg_1y:ret(100)"],
+    ["\"1M\" tile of 90 days", '"1M":30', '"1M":90'], ["coins on a 252-day year", "{y:365,m:30,w:7}", "{y:252,m:21,w:5}"], ["fund age in the wrong unit", "const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5", "const a=isN(Q.inc)?(Date.now()-Q.inc)/365e5:null,h=W.length?(Date.now()-W[0].t)/365e5"],
+    ["investment set to 0", "o.capex=Math.abs(q.capex)", "o.capex=0"], ["capital of another date", '"equity","assets","ca","cl","inv"])if(b2', '"equity"])if(b2']];
+  const missed = []; for (const [name, a, b] of BREAK) { if (!IX.includes(a)) { missed.push(name + " (text not found)"); continue; } let q = null; try { q = await go(IX.replace(a, b)); } catch (x) { missed.push(`${name} (crashed: ${x.message})`); continue; } if (q.errors.length || !wrong(q.batch).length) missed.push(name + (q.errors.length ? " (crashed)" : "")); }
+  ok(!missed.length, `${BREAK.length} deliberate mistakes are all noticed${missed.length ? "; missed: " + missed.join(", ") : ""}`);
+}
+
+section("SEC job (22 Dec 2026, clean-up audit)");
+{
+  const { toStatements, decisionRows, lostSecurities } = await import(P("scripts/sec-statements.mjs")), { gapsOf } = await import(P("scripts/sec-bulk.mjs"));
+  const dur = (y, v, form = "20-F") => ({ start: `${y}-01-01`, end: `${y}-12-31`, val: v, form, filed: `${y + 1}-03-01` }), ins = (d, v, form = "20-F") => ({ end: d, val: v, form, filed: d.slice(0, 4) + "-12-31" }), u = (...l) => ({ units: { USD: l } });
+  const base = { Revenue: u(dur(2025, 100)), ProfitLoss: u(dur(2025, 10)), Assets: u(ins("2025-12-31", 200)), ProfitLossFromOperatingActivities: u(dur(2025, 30)), FinanceCosts: u(dur(2025, 50)) };
+  const i1 = toStatements({ facts: { "ifrs-full": base } }, "T").income.annualReports[0].interestExpense, i2 = toStatements({ facts: { "ifrs-full": { ...base, InterestPaidClassifiedAsOperatingActivities: u(dur(2025, 8)) } } }, "T").income.annualReports[0].interestExpense,
+    i3 = toStatements({ facts: { "ifrs-full": { ...base, InterestPaidClassifiedAsOperatingActivities: u(dur(2025, 8)), InterestExpenseOnBorrowings: u(dur(2025, 9)) } } }, "T").income.annualReports[0].interestExpense;
+  ok(i1 === "None" && i2 === "8" && i3 === "9", "interest: IFRS finance costs are never used; interest on borrowings first, then interest paid");
+  const i4 = toStatements({ facts: { "ifrs-full": { ...base, InterestExpenseOnBorrowings: u(dur(2025, 8)), LongtermBorrowings: u(ins("2025-12-31", 900)) } } }, "T").income.annualReports[0].interestExpense;
+  ok(i4 === "None", "IFRS interest under 1% of the debt (borrowed late in the year, Genmab) is left empty");
+  const q = (s, e, v) => ({ start: s, end: e, val: v, form: "10-Q", filed: e }), G = { Revenues: u(dur(2025, 100, "10-K"), q("2026-01-01", "2026-03-31", 30)), NetIncomeLoss: u(dur(2025, 10, "10-K"), q("2026-01-01", "2026-03-31", 3)), Assets: u(ins("2025-12-31", 200, "10-K"), ins("2026-03-31", 210, "10-Q")), AssetsCurrent: u(ins("2026-03-31", 90, "10-Q")), LiabilitiesCurrent: u(ins("2026-03-31", 40, "10-Q")),
+    CashAndCashEquivalentsAtCarryingValue: u(ins("2025-12-31", 10, "10-K"), ins("2026-03-31", 12, "10-Q")), MarketableSecuritiesCurrent: u(ins("2025-12-31", 50, "10-K")) };
+  const a = toStatements({ facts: { "us-gaap": { ...G, RenamedSecurities: u(ins("2026-03-31", 55, "10-Q")) } } }, "T"), b = toStatements({ facts: { "us-gaap": { ...G, DebtSecuritiesCurrent: u(ins("2026-03-31", 55, "10-Q")) } } }, "T"), d = decisionRows(a), d2 = decisionRows(b);
+  const gp = gapsOf({ facts: { "us-gaap": { ...G, RenamedSecurities: u(ins("2026-03-31", 55, "10-Q")) } } }, d);
+  ok(lostSecurities(a) === "2025-12-31" && d.balance.cash === 12 && lostSecurities(b) === null && d2.balance.cash === 67 && gp.securities_lost && /RenamedSecurities 55/.test(gp.securities_lost.join()), "securities: a renamed line is reported with the likely new tag; DebtSecuritiesCurrent counts as cash");
+  const QS = [["2026-01-01", "2026-03-31"], ["2025-10-01", "2025-12-31"], ["2025-07-01", "2025-09-30"], ["2025-04-01", "2025-06-30"]], F4 = v => u(...QS.map(([s, e]) => q(s, e, v))), yr = v => u(dur(2025, v, "10-K"), ...QS.map(([s, e]) => q(s, e, v / 4)));
+  const dp = extra => decisionRows(toStatements({ facts: { "us-gaap": { Revenues: yr(100), NetIncomeLoss: yr(10), OperatingIncomeLoss: yr(20), Assets: u(ins("2025-12-31", 200, "10-K")), DepreciationAndAmortization: u(dur(2025, 12, "10-K")), ...extra } } }, "T")), n1 = dp({ Depreciation: F4(1) }), n2 = dp({ DepreciationAndAmortization: yr(12) }), n3 = dp({ Depreciation: F4(5) });
+  ok(n1.ttm && n1.ttm.op === 20 && n1.ttm.dep == null && n1.annual.at(-1).dep === 12 && n2.ttm.dep === 12 && n3.ttm.dep === 20, "12-month depreciation: quarters under another, narrower tag are not used; a fuller one is");
+  ok(d2.balance.end === "2026-03-31" && d2.balance.assets === 210 && d2.balance.ca === 90 && d2.balance.cl === 40, "the newest balance sheet carries assets, current assets and current liabilities of the same date");
+}
+
+section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
+{
+  const { phaseSeries } = await import(P("scripts/crypto-cycle.mjs")), c = { PriceUSD: 0, CapMVRVCur: 1 };
+  // 1,000 days: MVRV falls slowly from 3 to 1.5 while the price stays level, then one last day decides
+  const ph = (m, p) => phaseSeries([...Array.from({ length: 1000 }, (_, i) => [100, 3 - 1.5 * i / 999]), [p, m]], c).at(-1);
+  ok(ph(.99, 90) === "accumulation" && ph(1.4, 90) === "bear" && ph(1.4, 110) === "bull" && ph(3.2, 110) === "distribution", "phase: accumulation only at MVRV 1 or less; else top tenth, then above or below the 200-day average");
+  const T = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "sg-al-")), m0 = J("data/market.json"); fs.mkdirSync(path.join(T, "scripts")); fs.mkdirSync(path.join(T, "data")); fs.copyFileSync(P("scripts/phase-alert.mjs"), path.join(T, "scripts/phase-alert.mjs"));
+  const text = p => { fs.writeFileSync(path.join(T, "data/market.json"), JSON.stringify({ ...m0, phase: p, phase_label: p })); fs.writeFileSync(path.join(T, "data/alert-state.json"), JSON.stringify({ fear: { phase: "x", label: "x" } })); execFileSync("node", [path.join(T, "scripts/phase-alert.mjs"), "fear"], { stdio: "pipe" }); const D = path.join(T, "alerts"); return fs.readdirSync(D).map(f => fs.readFileSync(path.join(D, f), "utf8")).join("\n"); };
+  let t = {}; try { t = { fading: text("fading"), early: text("early"), fading_unconfirmed: text("fading_unconfirmed") }; } catch (x) { t.e = x.message; } fs.rmSync(T, { recursive: true, force: true });
+  ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading), "fear alert: green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
 }
 
 section("copies of shared rules");

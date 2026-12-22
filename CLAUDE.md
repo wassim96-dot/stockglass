@@ -21,12 +21,17 @@ The main reading of a stock is a state, not a score: data → sector route → s
   group per state with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 3, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag.
+  format is older (`sg_v` 4, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
+- Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
+  what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.
+- Whole-page test: `tests/page.mjs` runs index.html in Node on `tests/fixtures/page/inputs.json.gz`; `expected.json` holds figures worked out by hand in
+  `build.py`. A new figure on the page → add its hand calculation there; never copy the page's own result into it.
 - Splits come from the chart answer (`events=div,split`), kept in `data/bars/*.json` (`splits`).
 
 ## Commands
 ```bash
-node tests/run.mjs                     # offline tests, ~5 s: syntax, data files, glossary keys, replays, Minervini block, copies (CI on PRs)
+node tests/run.mjs                     # offline tests, ~15 s: syntax, data files, replays, the whole page on 8 frozen symbols, copies (CI on PRs)
 node tests/run.mjs --skill ../stock-verdict   # also the skill's copies (regime.py, glossary, view.js, view.css, weights)
 node tests/check-copies.mjs [--skill DIR]     # only the copy check, with the first differing input per function
 # serve and test the pages offline (outside requests aborted; mock Yahoo answers to test the live path)

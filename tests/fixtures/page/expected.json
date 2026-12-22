@@ -1,0 +1,176 @@
+{
+ "note": "Hand calculations by build.py from inputs.json.gz; tolerance 0.6%",
+ "states": {
+  "AAPL": "price_high",
+  "NVDA": "unsafe",
+  "MS": "none",
+  "ENI.MI": "price_high",
+  "TTE.PA": "price_high"
+ },
+ "values": {
+  "NVDA": [
+   [
+    "metrics.evEbitda.v",
+    13.86646196342471,
+    "(price × cover-page shares + debt − cash at 25/10/2026) ÷ (operating profit + depreciation, 12 months to 25/10/2026)"
+   ],
+   [
+    "metrics.ndEbitda.v",
+    -0.08690022566682698,
+    "(debt − cash incl. marketable debt securities) ÷ 12-month EBITDA"
+   ],
+   [
+    "metrics.roic.v",
+    110.47227721024902,
+    "12-month operating profit after tax ÷ average of debt + equity − cash at 25/01/2026 and 25/10/2026"
+   ],
+   [
+    "metrics.gpa.v",
+    93.63461608211526,
+    "12-month gross profit ÷ average total assets at the same two dates"
+   ],
+   [
+    "metrics.pe.v",
+    15.119456898380594,
+    "price ÷ (12-month net income ÷ diluted shares)"
+   ],
+   [
+    "metrics.intCov.v",
+    298.48813982521847,
+    "12-month operating profit ÷ interest"
+   ],
+   [
+    "chg_1m",
+    -3.1100150705576035,
+    "last close ÷ close 21 trading days earlier"
+   ],
+   [
+    "chg_1y",
+    -18.777994716894455,
+    "last close ÷ close 252 trading days earlier"
+   ],
+   [
+    "tiles.1M",
+    12.67426113279695,
+    "tile on the page: last close ÷ close 30 calendar days earlier"
+   ],
+   [
+    "tiles.1Y",
+    -21.852036024089738,
+    "tile on the page: 365 calendar days"
+   ]
+  ],
+  "AAPL": [
+   [
+    "metrics.evEbitda.v",
+    29.119231691333404,
+    "fiscal year to 26/09/2026, no newer quarter"
+   ],
+   [
+    "metrics.roic.v",
+    103.64413459517105,
+    "operating profit after tax ÷ average capital of the two year-ends"
+   ]
+  ],
+  "ENI.MI": [
+   [
+    "decision.safety.cover.1",
+    3.9479905437352247,
+    "operating profit ÷ interest paid, 2025: 5,010 ÷ 1,269 m€, not ÷ 8,170 of gross finance expense"
+   ],
+   [
+    "decision.safety.debt.1",
+    0.9709523424225261,
+    "vendor's newer debt − cash (made up) ÷ EBITDA 2025"
+   ]
+  ],
+  "TTE.PA": [
+   [
+    "decision.safety.cover.1",
+    8.314290396591282,
+    "(vendor's pre-tax profit + interest) ÷ interest"
+   ],
+   [
+    "decision.safety.debt.1",
+    1.261486425223421,
+    "(debt − cash) ÷ operating profit, both converted at one rate"
+   ],
+   [
+    "decision.safety.oe.1",
+    22518982000.0,
+    "3 years of operating cash flow − vendor's investment (60%) − 2% of sales for pay in shares, in euros at 0.85"
+   ]
+  ],
+  "AIR.PA": [
+   [
+    "metrics.evEbitda.v",
+    17.789894736842104,
+    "(price × shares + newest debt − cash) ÷ the four vendor quarters' operating profit + depreciation"
+   ],
+   [
+    "metrics.ndEbitda.v",
+    0.5263157894736842,
+    "newest debt − cash ÷ the same EBITDA"
+   ],
+   [
+    "metrics.pe.v",
+    31.454545454545457,
+    "price ÷ earnings per share of the annual report (the vendor gives none for the quarters)"
+   ],
+   [
+    "metrics.fcfY.v",
+    2.9249286602765783,
+    "operating cash flow of the annual report less 40% investment ÷ market value"
+   ]
+  ],
+  "MEUD.PA": [
+   [
+    "metrics.age.v",
+    2.839151266255989,
+    "years since the first price, 19/02/2024, not since Yahoo's launch date"
+   ],
+   [
+    "metrics.ter.v",
+    0.07,
+    "0.07% a year"
+   ],
+   [
+    "metrics.top10.v",
+    20,
+    "ten holdings of 2%"
+   ]
+  ],
+  "BTC-USD": [
+   [
+    "chg_1w",
+    -1.4927678474677242,
+    "7 days"
+   ],
+   [
+    "chg_1m",
+    -25.215852651509095,
+    "30 days"
+   ],
+   [
+    "chg_1y",
+    -49.21445888615793,
+    "365 days"
+   ],
+   [
+    "metrics.vol.v",
+    49.16879294578567,
+    "population sd of 365 daily log returns × √365"
+   ],
+   [
+    "metrics.mom.v",
+    -0.652659894923545,
+    "price 30 days ago ÷ price 365 days ago − 1, over volatility"
+   ],
+   [
+    "metrics.hi52.v",
+    -53.66824817276428,
+    "below the highest close of 365 days"
+   ]
+  ]
+ }
+}
