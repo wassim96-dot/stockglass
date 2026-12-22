@@ -5,6 +5,7 @@
      SGView.nextReport(x)      next results date and what analysts expect
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
      SGView.bitcoin(x)         bitcoin cycle and on-chain data
+     SGView.minervini / aurelion   the two older checks, as folds
      SGView.scores(x)          score tiles; a tap opens the group's indicators
      SGView.create(root, o)    draws sections, keeps what is open (localStorage), opens explanations
    Colours are a reading, never advice: s strong, a average, w weak, d danger (purple), n no reading.
@@ -56,7 +57,7 @@
     cyc: ["Cycle, 1 year", "Where the coin stands"], cycT: ["Cycle, 3 months", "Same, for the short term"], mvrv: ["Price ÷ holders’ cost", "Under 1, holders lose on average"], mvrvP: ["Same, against 4 years", "Rank: 0 is low, 100 is high"], adg: ["Active addresses, 1 year", "Use of the network"], fund: ["Cost of leverage", "What bettors on a rise pay"], cfng: ["Crypto Fear and Greed", "0 is extreme fear"]
   };
   NAMES.s200 = NAMES.e200;
-  const SHORT = { "Financial health": "Health", "Long-term volatility": "Volatility", "Market & sentiment": "Market", "Size & liquidity": "Size", "Valuation (holdings)": "Valuation", "Risk & return": "Risk", "Cycle & on-chain": "Cycle", "Diversification": "Spread", "Structure": "Structure" };
+  const SHORT = { "Financial health": "Health", "Long-term volatility": "Volatility", "Market & sentiment": "Market", "Size & liquidity": "Size", "Valuation (holdings)": "Valuation", "Risk & return": "Risk", "Cycle & on-chain": "Cycle", "Diversification": "Spread", "Structure": "Structure", "Cost & tracking": "Cost", "Diversification & structure": "Spread", "Valuation (index)": "Valuation" };
   /* the value alone goes on the card; what follows it ("(4y)", "· avg ↑6.1%", "gross") goes into the explanation */
   function splitValue(d) {
     d = String(d ?? "∅").trim(); if (d === "∅" || d === "") return ["No data", ""];
@@ -68,7 +69,7 @@
   const DANGER = { altman: v => v < 1.8, beneish: v => v > -1.78, ndEbitda: v => v > 4, intCov: v => v < 1.5, mdd3y: v => v <= -50, mdd: v => v <= -50 };
   /* m: {k, d display text, v raw value, sc score or null, ctx shown only, na, when, own definition, extra [lines]} */
   function indicator(m) {
-    const N = NAMES[m.k] || [m.label || m.k, ""], [v, rest] = m.na ? ["n/a", ""] : splitValue(m.d), none = m.na || v === "No data";
+    const N = NAMES[m.k] || [m.label || m.k, ""], [v0, rest] = m.na ? ["n/a", ""] : splitValue(m.d), v = m.na ? v0 : v0.replace(/^[a-z]/, x => x.toUpperCase()), none = m.na || v === "No data";
     const c = none ? "n" : isN(m.v) && DANGER[m.k] && DANGER[m.k](m.v) ? "d" : band(m.sc);
     return row(N[0], N[1], v, c, m.when, m.k, [m.own, rest ? "Detail: " + rest.replace(/^\(|\)$/g, "") + "." : "", ...(m.extra || [])].filter(Boolean), { h: !!m.ctx && !none, w: m.w });
   }
@@ -241,6 +242,35 @@
       folds: [{ id: "more", n: "More bitcoin data", s: `${more.length} lines`, c: "n", t: "Swings, mood, coins, ether", rows: more, note: B.note }, ...(x.folds || [])] };
   }
 
+  /* ---------- Minervini (28 Nov 2026) and Aurelion (4 Dec 2026) checks as folds; keys tt_* and au_* of the glossary ----------
+     T: {ma: {p, s50, s150, s200}, blocks: [[name, ok]], rules: [[name, ok]], slope: {m1, m5}, fall, aL, bH, rsW, X: {rsHigh, rsLead, ext, extPct, max1d, upVol, upDay, dry,
+     turn, turnEur, sector: {n, w}}, full: {passed, total, ratio, notMeasured, read}, verdict: [text]} · o: {date, cur, market, dir: {label, note}} */
+  function minervini(T, o) {
+    if (!T) return []; o = o || {}; const X = T.X || {}, M = T.ma || {}, R = T.rules, sl = T.slope || {}, D = o.date || "", mk = (k, n, t, ok, v, x) => row(n, t, v, ok == null ? "n" : ok ? "s" : "w", D, k, x), cmp = (a, b) => a != null && b != null ? (a > b ? ">" : "<") : "?";
+    const B = [mk("tt_stack", "Averages in order", "Price, 50, 150 and 200-day", T.blocks[0][1], T.blocks[0][1] ? "Yes" : "No", `Price ${cmp(M.p, M.s50)} 50-day ${cmp(M.s50, M.s150)} 150-day ${cmp(M.s150, M.s200)} 200-day (wanted: price > 50 > 150 > 200).`),
+      mk("tt_rising", "200-day average rising", "Change over one month", T.blocks[1][1], sl.m1 != null ? sgn(sl.m1) + "%" : "No data", `${sl.m5 != null ? `${sgn(sl.m5)}% over 5 months; 4 to 5 months of rise preferred.` : ""}${T.fall ? " A falling 200-day average disqualifies the stock on its own." : ""}`),
+      mk("tt_low", "Above its 52-week low", "At least 25%", R[5][1], T.aL != null ? "+" + T.aL.toFixed(0) + "%" : "No data"), mk("tt_high", "Below its 52-week high", "At most 25%", R[6][1], T.bH != null ? "−" + T.bH.toFixed(0) + "%" : "No data"),
+      mk("tt_rs", "Relative strength", "Points against its market, 1 year", R[7][1], T.rsW != null ? sgn(T.rsW) : "No data", `Weighted return (40% on 3 months, 20% each on 6, 9 and 12 months) against ${o.market || "the market"}; stands in for his ranking of 70 or more.`)];
+    if (X.rsHigh != null) B.push(mk("tt_rsline", "Strength line at its high", "Stock ÷ market, over a year", X.rsHigh, X.rsHigh ? "Yes" : "No", X.rsLead ? "Before the price itself: the leadership sign he looks for." : ""));
+    if (X.ext != null) B.push(mk("tt_ext", "Close to its 50-day average", "At most 4 daily ranges above", X.extPct >= 0 && X.ext <= 4, sgn(X.extPct) + "%", `${X.ext.toFixed(1)} times the daily range from the 50-day average.`));
+    if (X.max1d != null) B.push(mk("tt_spike", "No one-day jump", "Largest daily gain, last month", X.max1d < 10, sgn(X.max1d) + "%", "Jumps of 10% or more tended to lag afterwards (Bali and others, 2011)."));
+    if (X.upVol != null || X.dry != null) { const u = X.upVol != null && X.upVol >= 1.4; B.push(mk("tt_vol", "Volume support", u ? "Last rising day, against 50 days" : "10 days against 50 days", u || X.dry != null && X.dry < .75, (u || X.dry == null ? X.upVol.toFixed(1) : X.dry.toFixed(2)) + "×",
+      [X.upVol != null ? `Last rising day ${DMY(X.upDay)} on ${X.upVol.toFixed(1)} times the 50-day volume.` : "", X.dry != null ? `10-day volume ${X.dry.toFixed(2)} times the 50-day.` : "", "Passes from 1.4 times on a rising day, or under 0.75 when volume dries up."])); }
+    if (X.turn != null) B.push(mk("tt_liq", "Enough trading", "At least €1 million a day", X.turnEur != null ? X.turnEur >= 1e6 : null, X.turnEur != null ? big(X.turnEur, "EUR") : big(X.turn, o.cur)));
+    if (X.sector) B.push(mk("tt_sector", "Leading sector", "Points against the market", X.sector.w >= 0, sgn(X.sector.w), `${X.sector.n} against ${o.market || "the market"}, same weighting.`));
+    const Z = o.dir; if (Z && Z.label) B.push(row("Direction", "Trend, momentum and timing", Z.label.split(" ").slice(0, 2).join(" "), /^Long/.test(Z.label) ? "s" : /^Short setups|risky/.test(Z.label) ? "w" : "a", D, "w_dir", Z.label + ": " + Z.note));
+    const f = T.full; return [{ id: "tt", n: "Minervini check", s: `${f.passed} of ${f.total}`, c: f.ratio >= .85 ? "s" : f.ratio >= .6 ? "a" : "w", t: /^Meets|^Template met/.test(T.verdict[0].replace(/^[^A-Za-z]+/, "")) ? "Trend template met" : /^Partial/.test(T.verdict[0].replace(/^[^A-Za-z]+/, "")) ? "Trend template partly met" : "Trend template not met", rows: B,
+      note: `${T.verdict[0].replace(/^[^A-Za-z]+/, "")} ${f.notMeasured ? `${f.notMeasured} point${f.notMeasured > 1 ? "s" : ""} not measured, left out of the count. ` : ""}${f.read || ""}`.trim() }];
+  }
+  const AUN = { au_self: ["Funds itself", "Cash flow and balance sheet"], au_roic: ["Return on capital", "At least 12%"], au_conv: ["Profit becomes cash", "At least 90%"], au_fcfy: ["Free cash flow yield", "At least 6%"], au_growth: ["Sales growth", "At least 5%, one bad year at most"],
+    au_expect: ["Low expectations", "2 points under past growth"], au_recov: ["Recovery visible", "Two of three signs"], au_hurdle: ["+150% in 5 years needs", "Cash per share growth a year"] };
+  function aurelion(A, D) {
+    if (!A) return []; if (A.na) return [{ id: "au", n: "Aurelion check", s: "None", c: "n", t: "Not made for this company", rows: [], html: `<p>Not applicable: ${esc(A.na)}.</p>` }];
+    const r = x => { const N = AUN[x.k] || [x.label, ""]; return row(N[0], N[1], String(x.value).replace(/\/yr.*$| EBITDA$/, "").replace(/^-/, "−").replace("∅", "No data"), x.pass == null ? "n" : x.pass ? "s" : "w", D, x.k, x.detail); };
+    return [{ id: "au", n: "Aurelion check", s: `${A.met} of ${A.total}`, c: A.tone === "good" ? "s" : A.tone === "warn" ? "a" : "w", t: A.stage.split(/[:,]/)[0].replace(/\s*·\s*/, ", "), rows: [...A.rows.map(r), ...(A.hurdle ? [r(A.hurdle)] : [])],
+      note: `${A.stage}. Inspired by Aurelion Research’s published approach; the limits are ours.${A.cyclical ? " Cyclical: cash flow averaged over 5 years." : ""}` }];
+  }
+
   /* ---------- scores ---------- */
   /* x: {groups: [{k, n, s score, sub, rows, note}], title, s} : tiles, then the opened groups */
   const scores = x => ({ id: "scores", t: x.title || "Scores out of 10", s: x.s || "", tiles: x.groups, rows: [], folds: [] });
@@ -312,6 +342,6 @@
       anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && isOpen("card." + i, !cards[i].shut)), cards: () => cards
     };
   }
-  W.SGView = { create, identity, decision, nextReport, market, bitcoin, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  W.SGView = { create, identity, decision, nextReport, market, bitcoin, minervini, aurelion, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
   if (typeof module !== "undefined") module.exports = W.SGView;
 })(typeof window !== "undefined" ? window : globalThis);
