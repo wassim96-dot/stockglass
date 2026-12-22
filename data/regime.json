@@ -1,29 +1,29 @@
 {
- "updated": "2026-12-19T10:58:31.653Z",
+ "updated": "2026-12-22T03:29:04.727Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
-   "value": 4.81,
-   "date": "2026-12-18",
-   "chg_1w": 0.07,
-   "chg_4w": 0.05,
-   "pct_3y": 92,
+   "value": 4.86,
+   "date": "2026-12-21",
+   "chg_1w": 0.14,
+   "chg_4w": 0.23,
+   "pct_3y": 95,
    "source": "US Treasury"
   },
   "y10": {
-   "value": 4.98,
-   "date": "2026-12-18",
-   "chg_1w": 0.1,
-   "chg_4w": -0.06,
-   "pct_3y": 94,
+   "value": 5.02,
+   "date": "2026-12-21",
+   "chg_1w": 0.16,
+   "chg_4w": 0.1,
+   "pct_3y": 96,
    "source": "US Treasury"
   },
   "real10": {
-   "value": 2.84,
-   "date": "2026-12-18",
-   "chg_1w": 0.05,
-   "chg_4w": -0.04,
-   "pct_3y": 96,
+   "value": 2.87,
+   "date": "2026-12-21",
+   "chg_1w": 0.09,
+   "chg_4w": 0.1,
+   "pct_3y": 97,
    "source": "US Treasury"
   }
  },
@@ -85,23 +85,23 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.5,
-    "date": "2026-12-19",
+    "date": "2026-12-22",
     "chg_1w": 0,
     "chg_4w": 0,
     "source": "ECB"
    },
    "y2": {
     "value": 2.97,
-    "date": "2026-12-17",
-    "chg_1w": -0.01,
-    "chg_4w": -0.16,
+    "date": "2026-12-18",
+    "chg_1w": 0.05,
+    "chg_4w": -0.06,
     "source": "ECB"
    },
    "y10": {
-    "value": 3.21,
-    "date": "2026-12-17",
-    "chg_1w": 0.01,
-    "chg_4w": -0.23,
+    "value": 3.24,
+    "date": "2026-12-18",
+    "chg_1w": 0.07,
+    "chg_4w": -0.13,
     "source": "ECB"
    }
   },
@@ -135,16 +135,16 @@
   },
   "ea": {
    "value": 0.015,
-   "date": "2026-12-17",
-   "chg_4w": 0.006,
+   "date": "2026-12-18",
+   "chg_4w": -0.008,
    "pct": 17,
    "since": "1999-01-01",
-   "n": 7303,
+   "n": 7304,
    "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
   }
  },
  "previous": {
-  "updated": "2026-12-19T07:49:17.082Z",
+  "updated": "2026-12-19T10:58:31.653Z",
   "rates": {
    "y2": {
     "value": 4.81,
