@@ -821,13 +821,27 @@ section("watchlist review");
   const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
   if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
-    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, more = (html.match(/class="more"/g) || []).length;
-    ok(mcs === n && more === n, `one mini card with a "Full analysis" button per ticker (${mcs} cards, ${more} buttons, ${n} tickers)`);
-    ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last week<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
-       "review layout (5 Dec 2026): search + sector filter (one name per sector), mini cards with dd/mm/yyyy dates with three dated prices, folded market cards, no big cards or horizon sections");
+    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<details class="mc"/g) || []).length, lns = (html.match(/<summary class="ln">/g) || []).length;
+    ok(mcs === n && lns === n, `one line that opens the full analysis per ticker (${mcs} of ${n} tickers)`);
+    ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last run<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
+       "review layout: search + sector filter (one name per sector), dd/mm/yyyy dates with three dated prices, folded market cards");
     const C = rj.coverage;
     ok(C && C.stocks > 0 && Array.isArray(C.withheld) && Array.isArray(C.most_missing) && C.most_missing.every(([l, p]) => typeof l === "string" && p > 0 && p <= 100)
        && html.includes(">Data coverage<") && /stocks have a long-term score/.test(html), "audit N03: the review reports scores withheld by the coverage gate and the scored indicators missing most often");
+  }
+  /* 22 Dec 2026, layout "A with B's rows": counts, changes, the owner's stocks (command line only), close to a limit, one group per state */
+  {
+    const R = path.join(out, "repo"), day = ["2026-12-25", "2027-01-01"], st = ["below", "in_range", "price_high", "weak", "unsafe", "none"], L = { below: "Sound business, price below the required-return range", none: "Cannot conclude" };
+    fs.mkdirSync(path.join(R, "scripts"), { recursive: true }); fs.cpSync(P("scripts/weekly_review.py"), path.join(R, "scripts/weekly_review.py")); fs.mkdirSync(path.join(R, "data/runs"), { recursive: true });
+    const row = (i, s, px) => ({ sym: "T" + i, name: `Test ${i} <b>, Inc.`, kind: "equity", cur: "USD", price: px, chg_1w: i - 3, sector: "Technology", long_term: {}, timing: {}, decision: { engine: "x", state: s, label: L[s] || s, reasons: s === "none" ? ["Needs the bank model"] : [], price: { price: px, low: 100, high: 110, expected: .1 }, safety: { oe: [s !== "unsafe", 1] }, quality: { level: "high", passed: 5, known: 6 }, size: { max_weight: .05 }, base: { end: "2026-09-30" } } });
+    const A1 = st.map((s, i) => row(i, s, [97, 105, 112, 50, 50, 50][i])), B1 = A1.map((r, i) => i === 0 ? row(0, "in_range", 101) : r);
+    [A1, B1].forEach((rs, i) => fs.writeFileSync(path.join(R, "data/runs", day[i] + ".json"), JSON.stringify({ results: rs }))); fs.writeFileSync(path.join(R, "data/runs/index.json"), JSON.stringify({ runs: day }));
+    const e2 = run("python3", [path.join(R, "scripts/weekly_review.py"), "--out", R, "--owned", "T5,ZZZ"]), h = e2 ? "" : fs.readFileSync(path.join(R, "review.html"), "utf8"), top = h.slice(h.indexOf('id="top"'), h.indexOf('id="cards"')), sec = t => { const i = top.indexOf(`<h2>${t}</h2>`); return i < 0 ? "" : top.slice(i, top.indexOf("</section>", i)); };
+    ok(!e2 && /<b[^>]*>2<\/b><span>below or inside the range/.test(top) && (h.match(/<details class="gp"/g) || []).length === 5, `review: counts per state and one folded group per state${e2 ? ": " + e2 : ""}`);
+    ok(sec("What changed this week").includes("Below range → in range") && (sec("What changed this week").match(/data-go=/g) || []).length === 1, "review: only the stock whose state changed is listed, from → to");
+    ok(sec("Your stocks").includes("No conclusion: sector model needed") && sec("Your stocks").includes("Not on the watchlist: ZZZ") && !fs.readFileSync(path.join(out, "review.html"), "utf8").includes("Your stocks"), "review: the owner's stocks come from the command line only, never from the repository");
+    ok(sec("Close to a range limit").includes("Inside, 1% over the low end") && sec("Close to a range limit").includes("2% above the range") && !sec("Close to a range limit").includes("t-T3"), "review: distance to the nearest limit, sound businesses only");
+    ok(!h.includes("<b>, Inc") && h.includes("Test 0 &lt;b&gt;"), "review: names are escaped, legal forms dropped");
   }
   fs.rmSync(out, { recursive: true, force: true });
 }
