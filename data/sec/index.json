@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-19T08:54:51.032Z",
+ "updated": "2026-12-22T11:52:11.243Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -8,7 +8,7 @@
    "currency": "USD",
    "last_annual": "2026-09-26",
    "last_quarter": "2026-09-26",
-   "updated": "2026-12-19T08:54:49.726Z"
+   "updated": "2026-12-22T11:52:10.225Z"
   },
   "ADBE": {
    "sec": "ADBE",
@@ -16,7 +16,7 @@
    "currency": "USD",
    "last_annual": "2025-11-28",
    "last_quarter": "2026-08-28",
-   "updated": "2026-12-19T08:54:49.772Z"
+   "updated": "2026-12-22T11:52:10.263Z"
   },
   "AMD": {
    "sec": "AMD",
@@ -24,7 +24,7 @@
    "currency": "USD",
    "last_annual": "2025-12-27",
    "last_quarter": "2026-09-26",
-   "updated": "2026-12-19T08:54:49.798Z"
+   "updated": "2026-12-22T11:52:10.283Z"
   },
   "ASTS": {
    "sec": "ASTS",
@@ -32,7 +32,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.811Z"
+   "updated": "2026-12-22T11:52:10.293Z"
   },
   "BE": {
    "sec": "BE",
@@ -40,7 +40,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.828Z"
+   "updated": "2026-12-22T11:52:10.306Z"
   },
   "BRK-B": {
    "sec": "BRK-B",
@@ -48,7 +48,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.848Z"
+   "updated": "2026-12-22T11:52:10.321Z"
   },
   "BTI": {
    "sec": "BTI",
@@ -56,7 +56,7 @@
    "currency": "GBP",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:49.856Z"
+   "updated": "2026-12-22T11:52:10.328Z"
   },
   "CAT": {
    "sec": "CAT",
@@ -64,7 +64,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.890Z"
+   "updated": "2026-12-22T11:52:10.355Z"
   },
   "CB": {
    "sec": "CB",
@@ -72,7 +72,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.918Z"
+   "updated": "2026-12-22T11:52:10.377Z"
   },
   "COST": {
    "sec": "COST",
@@ -80,7 +80,7 @@
    "currency": "USD",
    "last_annual": "2026-08-30",
    "last_quarter": "2026-11-22",
-   "updated": "2026-12-19T08:54:49.939Z"
+   "updated": "2026-12-22T11:52:10.396Z"
   },
   "GOOG": {
    "sec": "GOOG",
@@ -88,7 +88,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:49.958Z"
+   "updated": "2026-12-22T11:52:10.412Z"
   },
   "INTC": {
    "sec": "INTC",
@@ -96,7 +96,7 @@
    "currency": "USD",
    "last_annual": "2025-12-27",
    "last_quarter": "2026-09-26",
-   "updated": "2026-12-19T08:54:49.983Z"
+   "updated": "2026-12-22T11:52:10.431Z"
   },
   "KO": {
    "sec": "KO",
@@ -104,7 +104,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-10-02",
-   "updated": "2026-12-19T08:54:50.012Z"
+   "updated": "2026-12-22T11:52:10.453Z"
   },
   "META": {
    "sec": "META",
@@ -112,7 +112,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.029Z"
+   "updated": "2026-12-22T11:52:10.466Z"
   },
   "MS": {
    "sec": "MS",
@@ -120,7 +120,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.067Z"
+   "updated": "2026-12-22T11:52:10.495Z"
   },
   "MSTR": {
    "sec": "MSTR",
@@ -128,7 +128,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.085Z"
+   "updated": "2026-12-22T11:52:10.509Z"
   },
   "NBIS": {
    "sec": "NBIS",
@@ -136,7 +136,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.149Z"
+   "updated": "2026-12-22T11:52:10.522Z"
   },
   "NFLX": {
    "sec": "NFLX",
@@ -144,7 +144,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.171Z"
+   "updated": "2026-12-22T11:52:10.542Z"
   },
   "NOK": {
    "sec": "NOK",
@@ -152,7 +152,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.177Z"
+   "updated": "2026-12-22T11:52:10.549Z"
   },
   "NOW": {
    "sec": "NOW",
@@ -160,7 +160,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.197Z"
+   "updated": "2026-12-22T11:52:10.564Z"
   },
   "NVDA": {
    "sec": "NVDA",
@@ -168,7 +168,7 @@
    "currency": "USD",
    "last_annual": "2026-01-25",
    "last_quarter": "2026-10-25",
-   "updated": "2026-12-19T08:54:50.222Z"
+   "updated": "2026-12-22T11:52:10.584Z"
   },
   "PLTR": {
    "sec": "PLTR",
@@ -176,7 +176,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.230Z"
+   "updated": "2026-12-22T11:52:10.590Z"
   },
   "RDDT": {
    "sec": "RDDT",
@@ -184,7 +184,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.234Z"
+   "updated": "2026-12-22T11:52:10.594Z"
   },
   "SAP": {
    "sec": "SAP",
@@ -192,7 +192,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.240Z"
+   "updated": "2026-12-22T11:52:10.599Z"
   },
   "SNDK": {
    "sec": "SNDK",
@@ -200,7 +200,7 @@
    "currency": "USD",
    "last_annual": "2026-07-03",
    "last_quarter": "2026-10-02",
-   "updated": "2026-12-19T08:54:50.245Z"
+   "updated": "2026-12-22T11:52:10.602Z"
   },
   "TE": {
    "sec": "TE",
@@ -208,7 +208,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.251Z"
+   "updated": "2026-12-22T11:52:10.607Z"
   },
   "UBER": {
    "sec": "UBER",
@@ -216,7 +216,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.263Z"
+   "updated": "2026-12-22T11:52:10.620Z"
   },
   "USAR": {
    "sec": "USAR",
@@ -224,7 +224,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.267Z"
+   "updated": "2026-12-22T11:52:10.624Z"
   },
   "WMT": {
    "sec": "WMT",
@@ -232,7 +232,7 @@
    "currency": "USD",
    "last_annual": "2026-01-31",
    "last_quarter": "2026-10-31",
-   "updated": "2026-12-19T08:54:50.289Z"
+   "updated": "2026-12-22T11:52:10.639Z"
   },
   "LAES": {
    "sec": "LAES",
@@ -240,7 +240,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.292Z"
+   "updated": "2026-12-22T11:52:10.643Z"
   },
   "NET": {
    "sec": "NET",
@@ -248,7 +248,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.302Z"
+   "updated": "2026-12-22T11:52:10.652Z"
   },
   "SDGR": {
    "sec": "SDGR",
@@ -256,7 +256,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.311Z"
+   "updated": "2026-12-22T11:52:10.658Z"
   },
   "RXRX": {
    "sec": "RXRX",
@@ -264,7 +264,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.319Z"
+   "updated": "2026-12-22T11:52:10.663Z"
   },
   "GMAB": {
    "sec": "GMAB",
@@ -272,7 +272,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-19T08:54:50.324Z"
+   "updated": "2026-12-22T11:52:10.667Z"
   },
   "RMBS": {
    "sec": "RMBS",
@@ -280,7 +280,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.343Z"
+   "updated": "2026-12-22T11:52:10.681Z"
   },
   "AZN.ST": {
    "sec": "AZN",
@@ -288,7 +288,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-19T08:54:50.352Z"
+   "updated": "2026-12-22T11:52:10.688Z"
   },
   "SAN.PA": {
    "sec": "SNY",
@@ -296,7 +296,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.359Z"
+   "updated": "2026-12-22T11:52:10.694Z"
   },
   "TTE.PA": {
    "sec": "TTE",
@@ -304,7 +304,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-19T08:54:50.368Z"
+   "updated": "2026-12-22T11:52:10.700Z"
   },
   "ABI.BR": {
    "sec": "BUD",
@@ -312,7 +312,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.374Z"
+   "updated": "2026-12-22T11:52:10.705Z"
   },
   "EQNR.OL": {
    "sec": "EQNR",
@@ -320,7 +320,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-12-31",
-   "updated": "2026-12-19T08:54:50.384Z"
+   "updated": "2026-12-22T11:52:10.714Z"
   },
   "RACE.MI": {
    "sec": "RACE",
@@ -328,7 +328,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.389Z"
+   "updated": "2026-12-22T11:52:10.718Z"
   },
   "ENI.MI": {
    "sec": "E",
@@ -336,7 +336,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.395Z"
+   "updated": "2026-12-22T11:52:10.722Z"
   },
   "SAN.MC": {
    "sec": "SAN",
@@ -344,7 +344,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.407Z"
+   "updated": "2026-12-22T11:52:10.730Z"
   },
   "NOVN.SW": {
    "sec": "NVS",
@@ -352,7 +352,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-19T08:54:50.417Z"
+   "updated": "2026-12-22T11:52:10.736Z"
   },
   "GSK.L": {
    "sec": "GSK",
@@ -360,7 +360,7 @@
    "currency": "GBP",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.423Z"
+   "updated": "2026-12-22T11:52:10.741Z"
   },
   "ABX.TO": {
    "sec": "B",
@@ -368,7 +368,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-19T08:54:50.435Z"
+   "updated": "2026-12-22T11:52:10.754Z"
   },
   "RY.TO": {
    "sec": "RY",
@@ -376,7 +376,7 @@
    "currency": "CAD",
    "last_annual": "2025-10-31",
    "last_quarter": "2026-01-31",
-   "updated": "2026-12-19T08:54:50.445Z"
+   "updated": "2026-12-22T11:52:10.766Z"
   },
   "ENB.TO": {
    "sec": "ENB",
@@ -384,7 +384,7 @@
    "currency": "CAD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.465Z"
+   "updated": "2026-12-22T11:52:10.782Z"
   },
   "SHOP.TO": {
    "sec": "SHOP",
@@ -392,7 +392,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.471Z"
+   "updated": "2026-12-22T11:52:10.787Z"
   },
   "CP.TO": {
    "sec": "CP",
@@ -400,7 +400,7 @@
    "currency": "CAD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.491Z"
+   "updated": "2026-12-22T11:52:10.802Z"
   },
   "BN.TO": {
    "sec": "BN",
@@ -416,7 +416,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-12-31",
-   "updated": "2026-12-19T08:54:50.498Z"
+   "updated": "2026-12-22T11:52:10.808Z"
   },
   "MEDP": {
    "sec": "MEDP",
@@ -424,7 +424,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.511Z"
+   "updated": "2026-12-22T11:52:10.818Z"
   },
   "LNTH": {
    "sec": "LNTH",
@@ -432,7 +432,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.525Z"
+   "updated": "2026-12-22T11:52:10.829Z"
   },
   "AMZN": {
    "sec": "AMZN",
@@ -440,7 +440,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.565Z"
+   "updated": "2026-12-22T11:52:10.864Z"
   },
   "LLY": {
    "sec": "LLY",
@@ -448,7 +448,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.590Z"
+   "updated": "2026-12-22T11:52:10.887Z"
   },
   "VRSN": {
    "sec": "VRSN",
@@ -456,7 +456,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.612Z"
+   "updated": "2026-12-22T11:52:10.905Z"
   },
   "BWXT": {
    "sec": "BWXT",
@@ -464,7 +464,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.635Z"
+   "updated": "2026-12-22T11:52:10.925Z"
   },
   "LEU": {
    "sec": "LEU",
@@ -472,7 +472,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.653Z"
+   "updated": "2026-12-22T11:52:10.939Z"
   },
   "KLAC": {
    "sec": "KLAC",
@@ -480,7 +480,7 @@
    "currency": "USD",
    "last_annual": "2026-06-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.681Z"
+   "updated": "2026-12-22T11:52:10.960Z"
   },
   "V": {
    "sec": "V",
@@ -488,7 +488,7 @@
    "currency": "USD",
    "last_annual": "2026-09-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.701Z"
+   "updated": "2026-12-22T11:52:10.975Z"
   },
   "SPGI": {
    "sec": "SPGI",
@@ -496,7 +496,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.726Z"
+   "updated": "2026-12-22T11:52:10.994Z"
   },
   "CME": {
    "sec": "CME",
@@ -504,7 +504,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.753Z"
+   "updated": "2026-12-22T11:52:11.014Z"
   },
   "TDG": {
    "sec": "TDG",
@@ -512,7 +512,7 @@
    "currency": "USD",
    "last_annual": "2026-09-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.773Z"
+   "updated": "2026-12-22T11:52:11.030Z"
   },
   "HEI": {
    "sec": "HEI",
@@ -520,7 +520,7 @@
    "currency": "USD",
    "last_annual": "2026-10-31",
    "last_quarter": "2026-10-31",
-   "updated": "2026-12-19T08:54:50.796Z"
+   "updated": "2026-12-22T11:52:11.046Z"
   },
   "ISRG": {
    "sec": "ISRG",
@@ -528,7 +528,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.820Z"
+   "updated": "2026-12-22T11:52:11.065Z"
   },
   "IDXX": {
    "sec": "IDXX",
@@ -536,7 +536,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.847Z"
+   "updated": "2026-12-22T11:52:11.092Z"
   },
   "MA": {
    "sec": "MA",
@@ -544,7 +544,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.871Z"
+   "updated": "2026-12-22T11:52:11.112Z"
   },
   "ASML": {
    "sec": "ASML",
@@ -552,7 +552,7 @@
    "currency": "EUR",
    "last_annual": "2025-12-31",
    "last_quarter": null,
-   "updated": "2026-12-19T08:54:50.880Z"
+   "updated": "2026-12-22T11:52:11.119Z"
   },
   "FICO": {
    "sec": "FICO",
@@ -560,7 +560,7 @@
    "currency": "USD",
    "last_annual": "2026-09-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.900Z"
+   "updated": "2026-12-22T11:52:11.135Z"
   },
   "CRUS": {
    "sec": "CRUS",
@@ -568,7 +568,7 @@
    "currency": "USD",
    "last_annual": "2026-03-28",
    "last_quarter": "2026-09-26",
-   "updated": "2026-12-19T08:54:50.916Z"
+   "updated": "2026-12-22T11:52:11.149Z"
   },
   "ZS": {
    "sec": "ZS",
@@ -576,7 +576,7 @@
    "currency": "USD",
    "last_annual": "2026-07-31",
    "last_quarter": "2026-10-31",
-   "updated": "2026-12-19T08:54:50.929Z"
+   "updated": "2026-12-22T11:52:11.158Z"
   },
   "QLYS": {
    "sec": "QLYS",
@@ -584,7 +584,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.949Z"
+   "updated": "2026-12-22T11:52:11.173Z"
   },
   "FHI": {
    "sec": "FHI",
@@ -592,7 +592,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.969Z"
+   "updated": "2026-12-22T11:52:11.189Z"
   },
   "FCFS": {
    "sec": "FCFS",
@@ -600,7 +600,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:50.987Z"
+   "updated": "2026-12-22T11:52:11.204Z"
   },
   "EZPW": {
    "sec": "EZPW",
@@ -608,7 +608,7 @@
    "currency": "USD",
    "last_annual": "2026-09-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:51.010Z"
+   "updated": "2026-12-22T11:52:11.224Z"
   },
   "FTNT": {
    "sec": "FTNT",
@@ -616,7 +616,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-19T08:54:51.032Z"
+   "updated": "2026-12-22T11:52:11.242Z"
   }
  }
 }
