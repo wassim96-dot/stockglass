@@ -86,11 +86,12 @@
   /* ---------- identity band ---------- */
   const DAYS = { "1D": 1, "1W": 7, "1M": 30, "6M": 182, "1Y": 365 }, LONG = { "1D": "Last day", "1W": "Last week", "1M": "Last month", "6M": "Last 6 months", "1Y": "Last year" };
   /* path of one period in a 358 × 88 box, x by date; null when the history does not start close to the period's first day, or when it does not
-     agree with the change shown (more than 5 points apart). L: [[ms, close], …] oldest first; the last point is the price now */
+     agree with the change shown (another direction, or more than 5 points apart; 1 point for a day or a week). L: [[ms, close], …] oldest first; the last point is the price now */
   function wave(L, now, days, chg) {
     if (!days || L.length < 2) return null; const end = L[L.length - 1][0], to = end - days * 864e5; let i = -1; L.forEach((p, j) => { if (p[0] <= to) i = j; });
     if (i < 0 || to - L[i][0] > (days < 10 ? 5 : 12) * 864e5) return null; let v = L.slice(i).map(p => [p[0], p[1]]); if (isN(now)) v[v.length - 1][1] = now;
-    if (isN(chg) && Math.abs((v[v.length - 1][1] / v[0][1] - 1) * 100 - chg) > 5) return null;
+    if (!isN(chg)) return null; const own = (v[v.length - 1][1] / v[0][1] - 1) * 100;
+    if (Math.abs(own - chg) > (days < 10 ? 1 : 5) || (own * chg < 0 && Math.abs(chg) >= .5)) return null;
     const st = Math.max(1, Math.ceil(v.length / 130)), t0 = v[0][0]; v = v.filter((_, j) => j === 0 || (v.length - 1 - j) % st === 0); const c = v.map(p => p[1]), lo = Math.min(...c), hi = Math.max(...c);
     return "M" + v.map(([t, y]) => `${((t - t0) / (end - t0) * 358).toFixed(1)} ${(8 + 62 * (1 - (hi > lo ? (y - lo) / (hi - lo) : .5))).toFixed(1)}`).join(" L");
   }
@@ -109,7 +110,7 @@
     if (w && isN(w.dist)) {
       /* the average sits in the middle of the bar; each half covers 60%, so a longer distance stops at the edge */
       const s = Math.max(-1, Math.min(1, w.dist / 60)) * 50, k = w.dist > 0 && w.slope > 0 ? "s" : w.dist < 0 && (w.slope == null || w.slope < 0) ? "w" : w.slope == null && w.dist > 0 ? "s" : "a";
-      bars += `<div class="v-bar"><div>200-week average</div><div class="l"><b>${price(w.sma, c)}</b><b class="c${k}">${sgn(w.dist)}%</b></div><div class="t" role="img" aria-label="The price is ${num(Math.abs(w.dist))}% ${w.dist >= 0 ? "above" : "below"} its 200-week average"><i class="b${k}" style="left:${Math.min(50, 50 + s).toFixed(1)}%;width:${Math.abs(s).toFixed(1)}%"></i><em></em><u style="left:${(50 + s).toFixed(1)}%"></u></div><div class="f">${isN(w.slope) ? `${w.slope >= 0 ? "Up" : "Down"} ${num(Math.abs(w.slope))}% in 13 weeks` : `Price is ${w.dist >= 0 ? "above" : "below"} it`}</div></div>`;
+      bars += `<div class="v-bar"><div>200-week average</div><div class="l"><b>${price(w.sma, c)}</b><b class="c${k}">${sgn(w.dist)}%</b></div><div class="t" role="img" aria-label="The price is ${num(Math.abs(w.dist))}% ${w.dist >= 0 ? "above" : "below"} its 200-week average"><i class="b${k}" style="left:${Math.min(50, 50 + s).toFixed(1)}%;width:${Math.abs(s).toFixed(1)}%"></i><em></em><u style="left:${(50 + s).toFixed(1)}%"></u></div><div class="f">${isN(w.slope) ? `Average ${sgn(w.slope)}%, 13 wk` : `Price is ${w.dist >= 0 ? "above" : "below"} it`}</div></div>`;
     } else if (x.w200none) bars += `<div class="v-bar"><div>200-week average</div><div class="f">${esc(x.w200none)}</div></div>`;
     return `<div class="v-l1"><div class="v-nm"><div><h1>${esc(x.name)}</h1><small>${esc(x.sub || "")}</small></div><div><div class="px">${isN(x.price) ? money(x.price, c) : "∅"}</div><small>${esc(x.when || "")}</small></div></div>${x.chips ? `<div class="v-chips">${x.chips}</div>` : ""}</div>${pf}${bars ? `<div class="v-l2">${bars}</div>` : ""}`;
   }

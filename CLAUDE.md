@@ -60,7 +60,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 - **Page look "Calendar tiles" (22 Dec 2026, owner's pick; `view.js` + `view.css`, byte-equal in the skill's `assets/`)**: index.html and the skill's verdict page only collect data; `view.js` (`window.SGView`)
   holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
   - Look: rounded tiles, **no straight lines or outlines** (tested); separate with gaps and grounds. Titles are darker than the indexes: `--head` card title, `--band` fold title, `--card` one tile per index, `--gold` what is
-    selected. Price line on top with five period buttons (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover the period or is more than 5 points off the change shown).
+    selected. Price line on top with five period buttons (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover the period or does not agree with the change shown).
   - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
     folds, tiles, html, note, shut}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every card and fold has a +/− button; the
     viewer's choices stay in localStorage `sg_view_<ns>` (`shut` = closed at first). The weakest score group starts open.
