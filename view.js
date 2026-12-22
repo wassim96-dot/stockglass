@@ -67,7 +67,7 @@
   }
   /* an indicator that crosses a danger limit turns purple, whatever its score */
   const DANGER = { altman: v => v < 1.8, beneish: v => v > -1.78, ndEbitda: v => v > 4, intCov: v => v < 1.5, mdd3y: v => v <= -50, mdd: v => v <= -50 };
-  /* m: {k, d display text, v raw value, sc score or null, ctx shown only, na, when, own definition, extra [lines]} */
+  /* m: {k, d display text, v raw value, sc score or null, ctx shown only, na, when, own definition, vs yardstick, alt line in place of the plain one, extra [lines]} */
   function indicator(m) {
     const N = NAMES[m.k] || [m.label || m.k, ""], [v0, rest] = m.na ? ["n/a", ""] : splitValue(m.d), v = m.na || /^n\//i.test(v0) ? v0.toLowerCase() : v0.replace(/^[a-z]/, x => x.toUpperCase()), none = m.na || v === "No data";
     /* what changes the meaning of the number is on the card, never only behind the explanation */
@@ -75,6 +75,8 @@
     if (yr) nm = nm.replace(/\d+( years|-year)/, yr[1] + "$1");
     if (m.k === "shY" && /gross/.test(rest)) [nm, sub] = ["Gross payout yield", "New shares issued not deducted"];
     if (m.k === "gpa" && /op\. profit/.test(rest)) [nm, sub] = ["Operating profit / assets", "No gross profit is published"];
+    if (m.vs) sub = `Return against ${m.vs}`;   /* the yardstick (22 Dec 2026): a sector fund or the broad index */
+    if (m.alt) sub = m.alt;                     /* the decision reads another figure for the same thing */
     if (dir) sub = `ADX, ${dir[0] === "↑" ? "rising" : "falling"} direction; under 20 weak`;
     if (m.k === "macd" && /^(bull|bear)/.test(rest)) sub = rest.startsWith("bull") ? "Short trend above long trend" : "Short trend below long trend";
     const c = none ? "n" : isN(m.v) && DANGER[m.k] && DANGER[m.k](m.v) ? "d" : m.k === "adx" && parseFloat(v) < 20 ? "a" : band(m.sc);   /* under 20 there is no trend to call strong or weak */

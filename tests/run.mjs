@@ -889,6 +889,8 @@ section("Page design A 22 Dec 2026");
   // names: every indicator of the page has a short name and one line that fits a 390 px phone beside its date
   const keys = [...new Set([...IX.matchAll(/^\s*M\("([A-Za-z0-9]+)",/gm)].map(m => m[1]))], noName = keys.filter(k => !V.NAMES[k]);
   ok(keys.length > 60 && !noName.length, `every indicator has a plain name and a one-line explanation (${keys.length})${noName.length ? "; missing " + noName : ""}`);
+  const li = V.indicator({ k: "rs", d: "+9.9 pt", v: 9.9, sc: 7, vs: "XLK" }), lc = V.indicator({ k: "intCov", d: "22.2×", v: 22.2, sc: 10, alt: "Yahoo figure; decision (SEC) 7.7×" });
+  ok(li.t === "Return against XLK" && lc.t === "Yahoo figure; decision (SEC) 7.7×" && lc.t.length <= 36, "relative strength names its yardstick on the card; an older ratio says there when the decision reads another figure");
   const long = Object.entries(V.NAMES).filter(([, [n, t]]) => n.length > 26 || t.length > 36 || !t).map(x => x[0]); ok(!long.length, `names ≤ 26 characters, explanations ≤ 36${long.length ? ": " + long : ""}`);
   const gk = [...new Set([...VS.matchAll(/"((?:dec|w|p|fw|oc|btc)_[a-z]+|vix3m|vrp|ccc|hy|ig|fund_adj|live_cr|stk_cr|ma200|ust10|us2y|real10|t10y3m|sahm|recprob|stlfsi|ciss|hicp|chicp|eu_dfr|eu10|curve|ddath|mom90|vol30|cfng)"/g)].map(m => m[1]))], gm = gk.filter(k => !GL[k]);
   ok(gk.length > 30 && !gm.length, `view.js: ${gk.length} explanation keys all in the glossary${gm.length ? "; missing " + gm : ""}`);
@@ -1007,6 +1009,10 @@ section("whole page (22 Dec 2026, clean-up audit): 8 saved symbols through the r
   ok(r && S("MEUD.PA").metrics.age.d === "≥ 2.8 y", "a fund older than Yahoo's launch date shows \"≥\" and the age of its first price");
   const left = s => { const x = S(s); return x.timing.minervini_check == null && x.aurelion == null && x.timing.technicals != null && x.timing.technicals === x.timing.score; };
   ok(r && left("MEUD.PA") && left("BTC-USD") && r.batch.results.filter(x => x.kind === "equity").every(x => !x.crypto), "a fund or a coin keeps nothing from the stock loaded before it (Minervini, Aurelion, technicals), nor a stock from a coin");
+  { const A3 = structuredClone(F.answers), an = A3["data/edgar/facts/CIK0000320193.json"].sg_d.annual.at(-1), z = v => [{ asOfDate: an.end, currencyCode: "USD", reportedValue: { raw: v } }];   // a vendor that sees half the interest and twice the debt
+    A3["accounts AAPL"] = { timeseries: { result: [["annualTotalDebt", 2 * an.debt], ["annualCashCashEquivalentsAndShortTermInvestments", an.cash], ["annualInterestExpense", 5e8], ["annualTotalRevenue", an.rev], ["annualNetIncome", an.ni], ["annualEBITDA", an.op + an.dep]].map(([k, v]) => ({ meta: { type: [k] }, [k]: z(v) })) } };
+    const h = (await runPage({ html: IX, symbols: ["AAPL"], answers: A3, now: F.now })).batch.results[0], st = h.decision.state === S("AAPL").decision.state;
+    ok(/^Yahoo figure; decision \(SEC\) /.test(h.tiles.alt.ndEbitda || "") && st && !Object.keys(S("AAPL").tiles.alt).length, `an older ratio built on the vendor's debt names the decision's figure on its row (${h.tiles.alt.ndEbitda}), and nothing is added when both agree`); }
   // one share class counted instead of all (Heico): Apple with a cover-page count cut to 40% must be valued on the diluted count of its accounts
   { const A2 = structuredClone(F.answers), k = "data/edgar/facts/CIK0000320193.json", an = A2[k].sg_d.annual.at(-1), px = S("AAPL").price; A2[k].facts.dei.EntityCommonStockSharesOutstanding.units.shares.forEach(x => { x.val = Math.round(.4 * x.val); });
     const h = (await runPage({ html: IX, symbols: ["AAPL"], answers: A2, now: F.now })).batch.results[0], m = h.metrics, near = (a, b) => Math.abs(a / b - 1) < .006;
