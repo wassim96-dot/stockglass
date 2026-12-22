@@ -313,30 +313,10 @@
    "matched": "name"
   }
  },
- "unmatched": [
-  "ALE.WA",
-  "ALV.DE",
-  "DTE.DE",
-  "ENR.DE",
-  "EUNL.DE",
-  "EXV4.DE",
-  "IFX.DE",
-  "JEN.DE",
-  "PZU.WA",
-  "RACE.MI",
-  "SIE.DE",
-  "VOS.DE"
- ],
- "stale": [
-  "AGS.BR",
-  "FER.MC",
-  "LPP.WA",
-  "PKN.WA",
-  "PKO.WA",
-  "UCB.BR"
- ],
+ "unmatched": [],
+ "stale": [],
  "left_for_next_run": [],
- "updated": "2026-12-20T13:31:55.903Z",
+ "updated": "2026-12-22T12:00:23.174Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
