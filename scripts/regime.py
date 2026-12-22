@@ -221,15 +221,15 @@ def btc_cycle(A, funding=None, fng=None):
          else ["Defensive (downtrend)", BAD, "Risk reduction", "Below the 200-day average with negative momentum: the trend points down."] if defen
          else ["Bull expansion", GOOD, "Trend state", "Above the 200-day average with the 50-day above the 200-day: the healthy part of the cycle."] if expan
          else ["Neutral", INK, "Trend state", "No extreme valuation or trend condition."])
-    L = [("MVRV", f"{mv:.2f} · higher than {round(mvp * 100)}% of history · realized price {px / mv:,.0f} $" if mv is not None else "∅",
+    L = [("MVRV", f"{mv:.2f} · higher than {_jround(mvp * 100)}% of history · realized price {_jround(px / mv):,} $" if mv is not None else "∅",
           "neu" if mv is None else "pos" if valZ else "neg" if euph else "neu",
           "no on-chain data" if mv is None else "below 1: holders at a loss on average, the zone of past bottoms" if mv < 1 else "euphoric zone of past tops" if euph else "between bottom and top zones"),
          ("Valuation zone", "yes" if valZ else "no", "pos" if valZ else "neu", "attractive valuation zone, not an entry signal by itself" if valZ else "no deep-value signal"),
-         ("200-day average", f"{m200:,.0f} $ · price {abs(px / m200 - 1) * 100:.1f}% {'above' if px >= m200 else 'below'}; 50-day {'above' if m50 >= m200 else 'below'} the 200-day",
+         ("200-day average", f"{_jround(m200):,} $ · price {abs(px / m200 - 1) * 100:.1f}% {'above' if px >= m200 else 'below'}; 50-day {'above' if m50 >= m200 else 'below'} the 200-day",
           "pos" if px >= m200 else "neg", "bull trend" if px >= m200 else "bear trend"),
          ("90-day momentum", f"{mom90:+.2f} (volatility-scaled) · 30-day return {_pc(mom30 * 100)}", "pos" if mom90 > 0 else "neg", "momentum up" if mom90 > 0 else "momentum down"),
-         ("Drawdown from all-time high", f"{dd:.1f}% (high {ath:,.0f} $)", "neg" if dd <= -40 else "neu", "as deep as past bear-market lows" if dd <= -75 else "stress territory" if dd <= -40 else "moderate"),
-         ("30-day volatility", f"{vol:.0f}%/yr · higher than {round(volp * 100)}% of the last year", "mix" if volp >= .8 else "neu", "volatility spike" if volp >= .8 else "normal"),
+         ("Drawdown from all-time high", f"{dd:.1f}% (high {_jround(ath):,} $)", "neg" if dd <= -40 else "neu", "as deep as past bear-market lows" if dd <= -75 else "stress territory" if dd <= -40 else "moderate"),
+         ("30-day volatility", f"{vol:.0f}%/yr · higher than {_jround(volp * 100)}% of the last year", "mix" if volp >= .8 else "neu", "volatility spike" if volp >= .8 else "normal"),
          ("Funding & sentiment", (f"funding {fa:+.1f}%/yr" if isn(fa) else "funding ∅") + (f" · Fear & Greed {fng}" if fng is not None else ""),
           "neg" if isn(fa) and fa > 30 else "pos" if isn(fa) and fa < 0 else "neu",
           "crowded leveraged longs" if isn(fa) and fa > 30 else "shorts pay longs: pessimism" if isn(fa) and fa < 0 else "no leverage excess")]
