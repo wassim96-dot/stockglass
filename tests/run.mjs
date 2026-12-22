@@ -921,17 +921,29 @@ section("Page design A 22 Dec 2026");
   ok(V.splitValue("+48.3% · avg ↑6.1%")[0] === "+48.3%" && V.splitValue("bear -1.28")[0] === "−1.28" && V.splitValue("≥8 y (data limit)")[0] === "≥8 y" && V.splitValue("net cash")[0] === "net cash", "indicators: the value alone on the card, its details in the explanation");
   // identity: 200-week average against the price, five periods, names escaped
   const id = V.identity({ name: "<b>A", sub: "A", price: 342, cur: "USD", perf: [["1D", 1.3], ["1Y", null]], lo: 243, hi: 361, w200: { sma: 230.6, dist: 48.3, slope: 6.1 } });
-  ok(id.includes("200-week average $231") && id.includes("+48.3%") && id.includes("Price is above it. Average up 6.1% in 13 weeks") && id.includes("&lt;b&gt;A") && id.includes("∅") && id.indexOf("1-year low") < id.indexOf("200-week"), "top of the page: the 200-week average stands under the 1-year range with the price's distance; names escaped; a missing period shows ∅");
+  ok(/200-week average<\/div><div class="l"><b>\$231<\/b><b class="cs">\+48\.3%/.test(id) && id.includes("48.3% above its 200-week average") && id.includes("Average +6.1%, 13 wk") && id.includes("&lt;b&gt;A") && id.includes("∅") && id.indexOf("1-year low") < id.indexOf("200-week"), "top of the page: the 200-week average stands after the 1-year range with the price's distance; names escaped; a missing period shows ∅");
   ok(V.identity({ name: "A", price: 1, cur: "USD", w200none: "needs 200 weeks, has 90" }).includes("needs 200 weeks, has 90"), "top of the page: a short history says how many weeks are missing");
   // colours readable on every surface, dark and light (WCAG 4.5:1), and nothing under 13 px
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   for (const [nm, blk] of [["dark", CSS.slice(CSS.indexOf(":root{"), CSS.indexOf("html[data-theme"))], ["light", CSS.slice(CSS.indexOf('html[data-theme="light"]{'), CSS.indexOf(".v,.v *"))]]) {
     const t = Object.fromEntries([...blk.matchAll(/--([a-z0-9]+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]])), low = [];
-    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["card", "head", "band", "tile"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
-    for (const [c, b] of [["s", "ts"], ["a", "ta"], ["w", "tw"], ["ink2", "ts"], ["ink2", "ta"], ["ink2", "tw"], ["ink2", "tn"], ["ink", "tileo"], ["s", "tileo"], ["a", "tileo"], ["w", "tileo"]]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["page", "card", "head", "band"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    if (cr(t.ong, t.gold) < 4.5) low.push("text on the selected gold");
+    ok(lum(t.head) < lum(t.band) && lum(t.band) < lum(t.card) && lum(t.head) < lum(t.page), `${nm} theme: card titles are the darkest, then fold titles, then the index tiles`);
     for (const c of ["s", "a", "w", "d", "n"]) if (cr(t.onc, t[c]) < 4.5) low.push(`chip ${c}`);
     ok(!low.length, `${nm} theme: every text colour reads at 4.5:1 or more on its surfaces${low.length ? ": " + low.join(", ") : ""}`);
   }
+  /* owner's look of 22 Dec 2026: rounded shapes and gaps, no straight lines or outlines */
+  const FR = IX.slice(IX.indexOf("/* page frame and top bar"), IX.indexOf("</style>\n</head>"));
+  ok(!/border(?:-(?:top|bottom|left|right))?:\s*1px/.test(CSS + FR) && !/box-shadow:inset 0 -?1px/.test(CSS + FR), "look: no hairlines or outlines in view.css and the top bar");
+  /* price line: drawn only when the history covers the period and agrees with the change shown */
+  const DY = 864e5, T0 = Date.UTC(2026, 11, 21), LN = n => Array.from({ length: n }, (_, i) => [T0 - (n - 1 - i) * DY, 100 + i]), ix = (n, one) => V.identity({ name: "A", price: 99 + n, cur: "USD", perf: [["1W", ((99 + n) / (92 + n) - 1) * 100], ["1Y", one]], line: LN(n) });
+  const w1 = ix(400, (499 / 134 - 1) * 100), w2 = ix(100, 25), w3 = ix(400, -20);
+  ok((w1.match(/<svg/g) || []).length === 2 && /data-long="1Y"/.test(w1) && /data-p="1W" aria-pressed="\{p:1W\}"/.test(w1), "price line: one per period, period buttons, opens on the longest one");
+  ok((w2.match(/<svg/g) || []).length === 1 && /data-long="1W"/.test(w2) && w2.includes("No price line for this period") && (w3.match(/<svg/g) || []).length === 1, "price line: left out when the history is too short or contradicts the change");
+  const one = c => V.identity({ name: "A", price: 98, cur: "USD", perf: [["1D", c]], line: [[T0 - DY, 100], [T0, 98]] }).includes("<svg");
+  ok(one(-2) && !one(2) && !one(null), "price line: never in another direction than the change, never without a change");
+  ok(!V.identity({ name: "A", price: 1, cur: "USD", perf: [["1D", 1]] }).includes("<svg") && !V.identity({ name: "A", price: 1, cur: "USD", perf: [["1D", 1]] }).includes("<button"), "price line: without a price history the changes stand alone, without buttons");
   ok(![...CSS.matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)].some(m => +m[1] < 13), "view.css: no text under 13 px");
   ok(/data-o="\$\{on\}"/.test(VS) && /const on = "card\." \+ c\.id|on = "card\." \+ c\.id/.test(VS) && /localStorage/.test(VS) && /id="folds"/.test(IX), "every card has its +/− button, remembered in the browser; Close all / Open all in the top bar");
   // review of 22 Dec 2026: what changes the meaning of a number stands on the card, not behind the explanation; a colour follows the number shown

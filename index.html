@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="theme-color" content="#0f1d31">
+<meta name="theme-color" content="#2b3554">
 <title>StockGlass Lite — one-screen stock verdict</title>
 <script>try{var _t=JSON.parse(localStorage.getItem("sg_theme")||'"dark"');if(_t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <style>/* Inter, self-hosted (29 Nov 2026): no request to Google Fonts, so visitors' IP addresses stay off third-party servers. SIL OFL 1.1: fonts/OFL.txt */
@@ -16,24 +16,24 @@
 :root{--ink1:var(--ink);--good:var(--s);--warn:var(--a);--bad:var(--w);--info:var(--link);--neu:var(--n);--bg1:var(--page)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font:17px/1.35 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--link);outline-offset:-2px}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--link);outline-offset:1px}[hidden]{display:none!important}
 #app{max-width:1180px;margin:0 auto;padding:0 0 max(24px,env(safe-area-inset-bottom))}
-#top{position:relative;z-index:40;background:var(--card);border-bottom:1px solid var(--ln)}
-.searchwrap{position:relative;display:flex;gap:8px;padding:max(10px,env(safe-area-inset-top)) 16px 10px}
-.sbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border-radius:8px;background:var(--head);border:1px solid var(--ln2)}
-.sbox:focus-within{border-color:var(--link)}#q{flex:1;min-width:0;height:44px;background:none;border:0;outline:0;font-size:17px}#q::placeholder{color:var(--ink3)}#q::-webkit-search-cancel-button{display:none}
+#top{position:relative;z-index:40;padding:max(10px,env(safe-area-inset-top)) 10px 0}
+.searchwrap{position:relative;display:flex;gap:8px}
+.sbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:24px;background:var(--band)}
+.sbox:focus-within{box-shadow:0 0 0 2px var(--link)}#q{flex:1;min-width:0;height:44px;background:none;border:0;outline:0;font-size:17px}#q::placeholder{color:var(--ink3)}#q::-webkit-search-cancel-button{display:none}
 #spin{width:16px;height:16px;border:2px solid var(--ln2);border-top-color:var(--link);border-radius:50%;animation:sp .7s linear infinite;display:none}@keyframes sp{to{transform:rotate(360deg)}}
-#refresh{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:8px;border:1px solid var(--ln2);background:var(--head);padding:0}
-.tools{display:grid;grid-template-columns:1.25fr 1fr 1fr .7fr 1.2fr;border-top:1px solid var(--ln)}
-.tools>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 4px;background:none;border:0;border-right:1px solid var(--ln);color:var(--link);font-size:17px;font-weight:600;text-decoration:none;white-space:nowrap}.tools>*:last-child{border-right:0}
-#drop{position:absolute;top:calc(100% - 4px);left:16px;right:16px;z-index:60;display:none;max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--ln2);border-radius:8px}#drop.open{display:block}
-.sr{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--ln);cursor:pointer}.sr:hover,.sr.act{background:var(--band)}.sr b{min-width:76px}.sr span{flex:1;min-width:0;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr i{font-size:14px;color:var(--ink3);font-style:normal}
+#refresh{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;border:0;background:var(--band);padding:0}
+.tools{display:grid;grid-template-columns:1.25fr 1fr 1fr .8fr 1.2fr;gap:4px;margin-top:8px;padding:0 4px;border-radius:23px;background:var(--band)}
+.tools>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 4px;background:none;border:0;border-radius:23px;color:var(--link);font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
+#drop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;display:none;max-height:60vh;overflow:auto;padding:6px;background:var(--head);border-radius:22px;box-shadow:0 10px 28px rgba(8,14,32,.35)}#drop.open{display:grid;gap:4px}
+.sr{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 14px;border-radius:16px;background:var(--card);cursor:pointer}.sr:hover,.sr.act{box-shadow:inset 0 0 0 2px var(--gold)}.sr b{min-width:76px}.sr span{flex:1;min-width:0;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr i{font-size:14px;color:var(--ink3);font-style:normal}
 .foot{padding:12px;font-size:14px;color:var(--ink3)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--ln2);background:var(--band);color:var(--ink);font-size:17px;font-weight:600}
-#banner{display:none;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--ln);color:var(--a)}#banner.show{display:flex}#banner .btn{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--card);color:var(--ink);font-size:17px;font-weight:600}
+#banner{display:none;align-items:center;gap:12px;margin:10px 10px 0;padding:10px 10px 10px 16px;border-radius:22px;background:var(--band);color:var(--a)}#banner.show{display:flex}#banner .btn{margin-left:auto}
 #disc{margin:0;padding:16px;font-size:14px;color:var(--ink3);text-align:center}
-#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:none;padding:12px 18px;border-radius:8px;background:var(--ink);color:var(--page);font-weight:600;white-space:nowrap}
-@media(min-width:1000px){#top{border-radius:0 0 10px 10px;display:flex;align-items:center}.searchwrap{flex:1;padding:10px 16px}.tools{flex:none;width:520px;border-top:0;border-left:1px solid var(--ln)}.tools>*{min-height:66px}#page{margin-top:12px}}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:none;padding:12px 20px;border-radius:24px;background:var(--ink);color:var(--page);font-weight:600;white-space:nowrap}
+@media(min-width:1000px){#top{display:flex;align-items:center;gap:12px}.searchwrap{flex:1}.tools{flex:none;width:500px;margin-top:0}#page{margin-top:10px}}
 @media(max-width:350px){.tools>*{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -125,7 +125,7 @@ const MOON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="
 function setTheme(t){
  document.documentElement.dataset.theme=t;store("sg_theme",t);
  const b=$("theme");if(b)b.innerHTML=t==="light"?SUN:MOON;
- const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#ffffff":"#0f1d31");
+ const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#dde5f3":"#2b3554");
  }
 
 /* ---------- transport: direct + proxies race, first VALID json wins ---------- */
@@ -1496,14 +1496,14 @@ function decSnap(d){if(!d)return undefined;const r4=v=>isN(v)?+v.toPrecision(6):
  quality:d.quality?{level:d.quality.level,passed:d.quality.passed,known:d.quality.known}:null,safety:Object.fromEntries(d.safety.map(x=>[x.k,[x.pass,r4(x.value)]])),
  price:P?{price:r4(P.price),low:r4(P.low),high:r4(P.high),implied:r4(P.implied),expected:r4(P.expected),growth:r4(P.growth_used),multiple:r4(P.multiple),oe_yield:r4(P.oe_yield)}:null,
  scen:Object.fromEntries(d.scenarios.map(s=>[s.name,r4(s.ann)])),base:b?{end:b.end,rev:r4(b.rev),oe:r4(b.oe_used),margin:r4(b.margin),basis:b.basis,sbc_known:b.sbc_known}:null,size:z?{max_weight:r4(z.max_weight),stress_loss:r4(z.stress_loss)}:null,gaps:d.gaps,notes:d.notes}}
-/* ---------- page (design A, 22 Dec 2026): the cards are drawn by view.js, the functions below only collect their data ---------- */
+/* ---------- page ("Calendar tiles", 22 Dec 2026): the cards are drawn by view.js, the functions below only collect their data ---------- */
 let GLO={},VW=null;const GXK=k=>k==="e200"?"s200":k,row_=(...a)=>SGView.row(...a);
 const dOnly=t=>DMY(t),hm=t=>{const x=DMYT(t).split(" ");return x[1]||x[0]},liveTag=t=>t&&nyDate(t)===nyDate(Date.now())?"live "+hm(t):t?dOnly(t):"";
 /* change over a period: null (shown ∅) when the price history is shorter than the period */
 function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null;let b=null;if(p==="1D")b=c[c.length-2];else{const tg=last(c).t-PER[p]*864e5;for(const x of c){if(x.t<=tg)b=x;else break}}return b?(S.price/b.c-1)*100:null}
 function idCard(){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
  return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:wlHTML(),
-  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
+  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.map(x=>[x.t,x.c]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
 function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
 function nextCard(){const E=S.nextEarn,q=S.estQ&&S.estQ[0],iso=t=>new Date(t).toISOString().slice(0,10),FL=S.fil,folds=[],cs=S.anaT?dOnly(S.anaT):"",rp=S.sec&&S.sec.rpo;
  const ey=(S.est||[]).slice(0,2),up=S.v.upside&&S.v.upside.s==="ok"?S.v.upside.v:null;
@@ -1705,7 +1705,7 @@ function toCSV(R){const GK=[...new Set(R.flatMap(r=>Object.keys(r.groups||{})))]
  return[H.join(","),...R.map(r=>[r.sym,r.kind,r.name,r.cur,r.price,r.chg_1d,r.chg_1w,r.chg_1m,r.chg_1y,r.decision&&r.decision.label,...["low","high","expected","implied"].map(k=>r.decision&&r.decision.price?r.decision.price[k]:null),r.decision&&r.decision.quality&&r.decision.quality.level,r.decision&&r.decision.size&&r.decision.size.max_weight,r.long_term.score,r.long_term.label,r.timing.score,r.timing.label,...GK.map(k=>r.groups[k]?r.groups[k].lt:null),r.next_earnings&&r.next_earnings.date,r.status].map(q).join(","))].join("\n")}
 async function runBatch(){
  const box=document.createElement("section");box.id="batch";box.className="glass";
- box.style.cssText="position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px 12px;z-index:50;overflow:auto;padding:16px;border-radius:18px;background:var(--bg1);border:1px solid var(--ln)";
+ box.style.cssText="position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px 12px;z-index:50;overflow:auto;padding:16px;border-radius:22px;background:var(--head)";
  document.body.appendChild(box);
  let list=[];try{list=await watchlist()}catch(e){box.innerHTML="<p>Could not read watchlist.txt.</p>";window.SG_BATCH={done:true,error:"watchlist"};return}
  const R=[],t0=Date.now();window.SG_BATCH={done:false,total:list.length,results:R};
