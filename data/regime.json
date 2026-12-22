@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T14:20:28.413Z",
+ "updated": "2026-12-22T12:59:43.865Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -88,8 +88,7 @@
     "date": "2026-12-22",
     "chg_1w": 0,
     "chg_4w": 0,
-    "source": "ECB",
-    "stale": true
+    "source": "ECB"
    },
    "y2": {
     "value": 2.98,
@@ -114,14 +113,16 @@
     "date": "2026-11-01",
     "month": "Nov 2026",
     "yoy": 3.7,
-    "prev_yoy": 4
+    "prev_yoy": 4,
+    "stale": true
    },
    "chicp": {
     "via": "ECB HICP/M.U2.N.XEF000.4D0.ANR",
     "date": "2026-11-01",
     "month": "Nov 2026",
     "yoy": 2.4,
-    "prev_yoy": 2.6
+    "prev_yoy": 2.6,
+    "stale": true
    }
   }
  },
@@ -145,28 +146,8 @@
    "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
   }
  },
- "recession": {
-  "t10y3m": {
-   "value": 0.57,
-   "date": "2026-12-21",
-   "source": "US Treasury, 10-year minus 3-month"
-  },
-  "sahm": {
-   "value": -0.03,
-   "date": "2026-11-01",
-   "month": "Nov 2026",
-   "source": "computed from the BLS unemployment rate (LNS14000000)"
-  },
-  "prob": {
-   "value": 1.18,
-   "date": "2026-10-01",
-   "month": "Oct 2026",
-   "source": "FRED RECPROUSM156N (Chauvet and Piger)",
-   "stale": true
-  }
- },
  "previous": {
-  "updated": "2026-12-22T12:59:43.865Z",
+  "updated": "2026-12-22T08:48:23.906Z",
   "rates": {
    "y2": {
     "value": 4.86,

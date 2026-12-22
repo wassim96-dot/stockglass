@@ -27,7 +27,7 @@ The main reading of a stock is a state, not a score: data → sector route → s
 ## Commands
 ```bash
 node tests/run.mjs                     # offline tests, ~5 s: syntax, data files, glossary keys, replays, Minervini block, copies (CI on PRs)
-node tests/run.mjs --skill ../stock-verdict   # also the skill's copies (regime.py, glossary, gloss.js, render.py, weights)
+node tests/run.mjs --skill ../stock-verdict   # also the skill's copies (regime.py, glossary, view.js, view.css, weights)
 node tests/check-copies.mjs [--skill DIR]     # only the copy check, with the first differing input per function
 # serve and test the pages offline (outside requests aborted; mock Yahoo answers to test the live path)
 python3 -m http.server 8765            # then open http://localhost:8765/index.html (or today.html)
@@ -51,11 +51,19 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 ## Architecture
 - `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; short-term setup =
   0.5 × Minervini full check + 0.5 × technicals, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
-  context windows (Next earnings; Expectations, sales & filings = reverse DCF + `fwdSecs()` analysts/contracted sales/guidance + filing check), one "Market backdrop" card (`renderRegime`: Fear, Credit, Trend, Rates,
-  Inflation, every reading once), BTC Cycle, the indicator groups plus the Minervini card (`minerviniCard`, one tappable row per
-  check, glossary keys `tt_*`), and "Sources & method" at the end of the left column (all source/method notes live there). `today.html`: daily Minervini page. `history.html`: watchlist history, same mini cards as the Watchlist Review (7 Dec 2026: search + sector filter, long-term/timing with weekly change, prices when added / last week / now with dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
+  page functions that collect the data (see "Page design A" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same mini cards as the Watchlist Review (7 Dec 2026: search + sector filter, long-term/timing with weekly change, prices when added / last week / now with dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
+- **Page design A (22 Dec 2026, owner's pick; `view.js` + `view.css`, byte-equal in the skill's `assets/`)**: index.html and the skill's verdict page only collect data; `view.js` (`window.SGView`)
+  holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
+  - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
+    folds, tiles, html, note, shut}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every card and fold has a +/− button; the
+    viewer's choices stay in localStorage `sg_view_<ns>` (`shut` = closed at first). The weakest score group starts open.
+  - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
+    that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
+  - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
+    `prevCard` (older scores, Minervini, Aurelion, gates), `scoresCard` + `scoreRows`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
+  - Text ≥ 13 px, contrast ≥ 4.5:1 in dark and light, one line per name at 390 px, no overflow from 320 px (tests check sizes, contrast, names and glossary keys). Every row has a date and an explanation.
 - `regime.js`: shared module for both pages: `liveFear` (today's quotes on the saved history, same rules as
-  market-fear.mjs), `fearAt`, `fearZone`/`creditZone` (history phrases), `creditLive`, `ratesRead`, `inflationRead`, `btcCycle`, `glossInit`.
+  market-fear.mjs), `fearAt`, `fearZone`/`creditZone` (history phrases), `creditLive`, `ratesRead`, `inflationRead`, `btcCycle`, `spxStats` (S&P 500 trend figures), and `glossInit` / `foldInit` for the older pages.
 - `scripts/lib/sane.mjs` (29 Nov 2026): plausibility checks before saving relay data: market-fear refuses a series that disagrees
   with the saved history (>2% of days off by >1%, VIX outside 5–150, S&P 500 ±25% in a day) and exits 1 (previous data kept,
   failure alert); daily-minervini keeps a price >60% from the previous day out of the alerts (`suspect`).
@@ -89,35 +97,16 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 - `scripts/lib/net.mjs`: all job network code: `fetchText` (timeout covers the body), `Routes` (direct + relays, a route
   failing 4× is dropped for the run, the working one moves first), `yahooChart`, `fred` (API key or CSV via relays; after
   one series fails on every route the rest are skipped for the run). New fetches in scripts go through it.
-- Time tags: every reading shows when it was measured (grey "🕒" after the line title): `tsTag`, `tClose`, `tLive`,
-  `tComp`, `fearWhen`, `credWhen` in index.html; `lineHTML` and context-window sections take the tag as an extra item.
-  A new reading on a page → give it a tag (saved: the close/date it describes + "computed" time; live: the quote time).
-  Indicator rows (11 Dec 2026): `indTime(m)` adds one tag per row from what the indicator uses (`IND_T` by group, `IND_K` per key: P price,
+- Time tags: every reading shows when it was measured: the row's `d` on index.html, grey "🕒" on today.html (`tsTag`). A new reading on a page → give it a date.
+  Indicator rows (11 Dec 2026): `indTime(m)` gives each row its date from what the indicator uses (`IND_T` by group, `IND_K` per key: P price,
   W weekly closes, F fiscal year / last 12 months + source and "copy saved <date>" (`savedAt` reads data/edgar|esef/index.json) or "fetched hh:mm",
   S years to, D dividends, E consensus time `S.anaT`, U fund data, C crypto file) plus "calc hh:mm" (`S.calcT`). Same in the
-  skill: score.py `data_dates` → render.py `ind_time` (dates only: the skill runs on a snapshot). A new indicator → add its key if its group's code is wrong.
-- Cards fold to their title (`foldInit`, 44 px chevron button top right; the title keeps opening the glossary). Open by default (28 Nov 2026;
-  `folded:[...]` lists exceptions); the viewer's choices are kept per card title (storage ns `sg2`/`today2`, skill `sv2`). A new
-  card with an `h3` title gets the arrow automatically; "Fold all / Expand all" is any element with `data-fold-all` (index.html: beside the search box).
-- Layout v2 type scale (same in the skill's render.py): 12.5 px tags · 13 notes · 15 body and rows · 17 card titles; nothing under
-  12.5 px; one status chip per header, the horizon as `.hzl` under the title; grey text ≥ 5:1 contrast. Every new row or line needs a
-  glossary entry (tap-to-explain): `.m[data-k]` rows use the key, `h4`/titles match the `a` aliases.
-- Layout v3 (28 Nov 2026, same in render.py): card titles sit in `<span class="ht">` (ⓘ right after the title; glossInit marks
-  children before parents), title `flex:1 1 0` so the one status chip stays on the title line; score cards = ring | title + horizon
-  chip (short "yrs"/"wk" ≤ 430 px) + label, explanation full width below; Score by group two columns (name · value, thin bar under);
-  a short context answer (≤ 60 chars, one `<p>`) shows "Label value" on one line (`.fwi`); header: sector chip only (industry in
-  its tooltip), day change beside the price.
-- Value colours (29 Nov 2026, `glossInit` → `tint()`, so both pages and the skill get it): a line ending in a reading
-  ("→ Positive/Negative/Mixed/Neutral") colours its main value (first number with a sign, decimal, %, ×, pt, bn or /10 within
-  the first 60 characters) in the reading's colour; any "x/10" score in a line takes the score-bar scale (red 0 → amber 5 →
-  green 10). Counts (`.src`, `.gs`, `.chip`, "6/10 scored") and plain integers (years, "S&P 500") are left alone.
-- Compact rows (20 Dec 2026, same in the skill's render.py): every indicator, Aurelion, Minervini and market line is one line on the card; its
-  description, composite/context notes, score and weight and its date sit in a hidden `.gx` block (`GX(title,{d,x,w})` in index.html: `.gd` = the
-  line's own definition, replaces the glossary's "what"; `.gw` = when it was measured) that `glossInit` (`gxOf`, `show(k, el)`) merges into the ⓘ
-  popover; a `.gx` with no glossary entry still opens (`data-g="_"`). The score cards keep ring, title and label; their explanation is in the
-  title's popover. Dates sit beside titles on one line (`GT(text)` → `.gt`: compact wording, shrunk to 10 px by `fit()` in glossInit, then the
-  short form `data-s` = the first date): group cards, Aurelion, Minervini, Score by group bars (weight and data % in the bar's popover) and the
-  Market backdrop sections (`sec(t,g,ts)`, first dated line via `LT0`). Neutral readings are soft teal (`--neu`, `RDT.neu`).
+  skill: score.py `data_dates` → `assets/page.js` `wh` (dates only: the skill runs on a snapshot). A new indicator → add its key if its group's code is wrong.
+- today.html and history.html still use the older layout: `regime.js` `foldInit` (cards fold to their title, storage ns `today2`), `glossInit` (tap-to-explain popover, `tint()` value colours, `.gx` hidden details), 12.5 px tags ·
+  13 notes · 15 rows · 17 titles. index.html and the skill no longer use them (22 Dec 2026).
+- Recession watch (22 Dec 2026, context only): market-regime.mjs adds `recession` to data/regime.json: `t10y3m` (Treasury 10-year minus 3-month, FRED as fallback), `sahm` (FRED SAHMREALTIME, else computed from the BLS unemployment
+  rate by `scripts/lib/recession.mjs` `sahmFrom`; October 2025 was never collected, so one missing past month is accepted), `prob` (FRED RECPROUSM156N; when FRED refuses, the previous value with its own date, first value `FIRST_PROB`).
+  view.js leaves out a figure that is too old (15 days for the curve, 150 days for the monthly ones). Glossary keys `t10y3m`, `sahm`, `recprob`.
 - On-chain flows (29 Nov 2026, context only): crypto-data.mjs adds Coin Metrics FlowInExNtv / FlowOutExNtv / SplyExNtv and DefiLlama
   total stablecoin supply (`stables`, million USD, 4 years); `onchainFlows(A, stables, unit)` gives the "On-chain flows" lines in the BTC
   Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Nansen positioning and
@@ -149,10 +138,10 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 ## Rules copied in several places: change all copies together
 | Logic | Copies |
 |---|---|
-| `creditRead` (credit window) | `index.html`, `today.html`, `scripts/weekly_review.py` (`credit_read`), skill `scripts/render.py` |
-| fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`) |
-| glossary | `data/glossary.json` = skill `assets/glossary.json`; popover code `regime.js glossInit` = skill `assets/gloss.js` |
-| folding cards | `regime.js foldInit` = skill `assets/fold.js` (cards start open, arrow top right, state in localStorage) |
+| `creditRead` (credit window) | `today.html`, `scripts/weekly_review.py` (`credit_read`); index.html and the skill read the same rules from `view.js` |
+| fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`) |
+| page look, texts, colours, danger rules | `view.js`, `view.css` = skill `assets/view.js`, `assets/view.css` (byte-equal) |
+| glossary | `data/glossary.json` = skill `assets/glossary.json` |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
 | short-term setup score (`setupScore`, `SETUP_W`, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
 | Long-term volatility (`ltVol`, `LV_W`, `LV_ABS`, `LV_REL`) | `index.html` ↔ skill `scripts/ltvol.py` (`lt_vol`); fixtures in `lvFixtures()` |
