@@ -264,7 +264,7 @@ section("Half-years and dates");
   {let ac=null;try{const a0=IX.indexOf(" const capPts="),a1=IX.indexOf(" const[ceA,ceS]=");const c2=vm.createContext({DMY:d=>d});
     vm.runInContext("var A=[{end:'2024-12-31',equity:600,assets:1600},{end:'2025-12-31',equity:800,assets:2000}],B={},bNew=false,T={},L=A[1];"+IX.slice(a0,a1).replace(/\bconst /g,"var ")+";this.r1=avgCap(['equity'],false);this.r2=avgCap(['equity'],true)",c2);ac=c2}catch(x){e=x.message}
    ok(ac&&ac.r1[0].equity===700&&/^average capital 2024-12-31 and 2025-12-31/.test(ac.r1[1])&&ac.r2[0]==null, `avgCap: average of the balance sheets at the start and end of the period (ROE 150 / 700); no period end → none${e?": "+e:""}`)}
-  ok(/const tOnly=S\.tscore!=null&&S\.mchk==null/.test(IX)&&/technicals_only:S\.tscore!=null/.test(IX), "setup score without the Minervini check is labelled technicals only (page and batch)");
+  ok(/tOnly=S\.tscore!=null&&S\.mchk==null/.test(IX)&&/, technicals only/.test(IX)&&/technicals_only:S\.tscore!=null/.test(IX), "setup score without the Minervini check is labelled technicals only (page and batch)");
   ok(/LENDERS=new Set\(\["FCFS","EZPW"/.test(IX) && /S\.isLender\?"lender"/.test(IX) && /lender:"consumer and specialty lenders/.test(IX), "consumer and specialty lenders get no generic long-term score (sector model), payment networks stay scored");
   const line = k => IX.slice(IX.indexOf(k), IX.indexOf("\n", IX.indexOf(k)));
   let D = null;
@@ -274,8 +274,8 @@ section("Half-years and dates");
   ok(!/toLocale(Date|Time)?String\(undefined/.test(IX) && !/month:"short"/.test(IX) && !/toLocale(Date|Time)?String\(undefined/.test(fs.readFileSync(P("today.html"), "utf8"))
     && !/toLocaleDateString\(undefined/.test(fs.readFileSync(P("history.html"), "utf8")), "pages: no locale date formats left (every date is dd/mm/yyyy)");
   ok(/const GRP_T=\{tech:"P",risk:"W",ltvol:"W",growth:"S",profit:"F",quality:"F",health:"FB",div:"DF",value:"PF",mkt:"E"/.test(IX) && /function grpTime\(k\)/.test(IX)
-    && /,grpTime\(k\),ewl\(k\)\+dp\(k\)\)/.test(IX) && /\$\{GT\(grpTime\(k\)\)\}<span class="gs"/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
-    "every group score shows when it was measured (Score by group bar, beside the group card title, batch group_dates)");
+    && /sub:cmpT\(grpTime\(k\)\)/.test(IX) && /group_dates:Object\.fromEntries/.test(IX),
+    "every group score shows when it was measured (under the group title, batch group_dates)");
 }
 
 // 4b7. Coverage gate (audit PR 4, 11 Dec 2026): no long-term score on too little evidence (C02); weighted indicators only.
@@ -298,10 +298,10 @@ section("Coverage gate");
   ok(!e && lv(1, 30, { health: 0, na: { health: 1 } }) === "full" && lv(1, 30, { health: 0 }) === "provisional", "gateCore: a group whose indicators are all n/a (bank leverage ratios) does not count as missing; an empty one makes the score provisional");
   ok(!e && lv(1, 11) === "provisional" && lv(1, 5) === "none" && lv(1, 12) === "full" && GC(G(1), LW, 10, "fund").level === "full" && GC(G(1), LW, 8, "crypto").level === "full", "gateCore: 12 weighted indicators for a full score (funds 10, crypto 8), half of that for a provisional one");
   ok(!e && GC(G(1), LW, 30, "financial").level === "none" && GC(G(1), LW, 30, "financial").ok === false, "gateCore: banks, insurers and REITs stay unscored (sector model), never provisional");
-  { const IXp = IX; ok(/S\.gate\.provisional\?`Provisional score, built on \$\{S\.covPct\}% of the data/.test(IXp) && /stopColor=pv\?"var\(--ink3\)"/.test(IXp) && /data \$\{p\}%/.test(IXp) && /provisional:S\.score!=null&&S\.gate&&S\.gate\.provisional\?true/.test(IXp), "Provisional score: grey ring, data % in the explanation, data % under each group bar, provisional flag in the batch export"); }
+  { const IXp = IX; ok(/pv\?`Provisional: built on \$\{S\.covPct\}% of the data/.test(IXp) && /S\.score!=null\?pv\?"n":SGView\.band\(S\.score\)/.test(IXp) && /% of the group’s weight/.test(IXp) && /provisional:S\.score!=null&&S\.gate&&S\.gate\.provisional\?true/.test(IXp), "Provisional score: no colour, data % in the explanation, data % under each group, provisional flag in the batch export"); }
   ok(/wn=REG\.filter\(m=>V\[m\.k\]&&V\[m\.k\]\.s==="ok"&&WE\[m\.k\]&&WE\[m\.k\]\[0\]>0\)/.test(IX), "ltGate counts only indicators with a long-term weight (weight-0 context lines used to count toward the 12)");
   ok((IX.match(/S\.score=ws&&S\.gate\.ok\?/g) || []).length === 2 && !/S\.score=ws&&ok>=(8|12)\?/.test(IX), "both score paths (stocks; funds, indices, crypto) publish a long-term score only through the gate");
-  ok(/Withheld: \$\{S\.gate\.reasons\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?\(S\.gate\.sector\?"Not scored \(sector model\)":"Insufficient data"\)/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
+  ok(/g&&!g\.ok\?\[lc\(\(g\.reasons\|\|\[\]\)\.join/.test(IX) && /label:S\.sent\?S\.sent\[0\]:S\.gate&&!S\.gate\.ok\?\(S\.gate\.sector\?"Not scored \(sector model\)":"Insufficient data"\)/.test(IX), "a withheld score shows its reasons on the page and \"Insufficient data\" in the batch file");
 }
 
 // 4b8. Statements: one provider per statement and year (N05), cross-source conflicts (N06), statement currency (C04). Audit PR 5–6, 11 Dec 2026.
@@ -392,13 +392,13 @@ section("ETF, cyclicals, ages, weights");
   try { FS = vm.runInNewContext(line("const ageDays=") + ";" + line("const SPREAD_MAX_DAYS=") + ";" + fn("function freshSpreads(") + ";freshSpreads", {}); } catch (x) { e = x.message; }
   const old = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10), now = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
   const fsr = FS && FS({ spreads: { hy: { date: old, value: 3 }, ig: { date: now, value: 1 } } });
-  ok(!e && fsr && !fsr.spreads.hy && fsr.spreads.ig && fsr.hidden.length === 1 && /credWhen=[^\n]*days old/.test(IX), `M23: a credit spread older than 7 days is hidden (named), readings show their age from 3 days${e ? ": " + e : ""}`);
+  ok(!e && fsr && !fsr.spreads.hy && fsr.spreads.ig && fsr.hidden.length === 1 && /s\.age=ageDays\(s\.date\)/.test(IX) && /s\.age >= 3 \? `\$\{s\.age\} days old/.test(fs.readFileSync(P("view.js"), "utf8")), `M23: a credit spread older than 7 days is hidden (named), readings show their age from 3 days${e ? ": " + e : ""}`);
   ok(/M\("sharpe","risk","Sharpe proxy 3y"/.test(IX) && /cr=CASH\[S\.cur\]\?\?null/.test(IX), "m05: Sharpe proxy label; no 3% default cash rate");
   ok(/const CYC_RX=/.test(IX) && /peak-cycle risk: latest earnings/.test(IX), "N11: cyclicals get the P/E on average earnings and a peak-cycle flag");
-  ok(/const EW=\{\};/.test(IX) && /br\(k==="ltvol"\?"Volatility":n\.split\(" "\)\[0\],\(S\.groups\[k\]\|\|\{\}\)\.s,grpTime\(k\),ewl\(k\)\+dp\(k\)\)/.test(IX) && /Weight in the long-term score: \$\{Math\.round\(EW\[k\]\)\}%/.test(IX), "m06: each group shows its effective weight after coverage (in the bar's ⓘ popover since 20 Dec 2026)");
+  ok(/const EW=\{\};/.test(IX) && /Counts for \$\{Math\.round\(EW\[k\]\)\}% of the long-term score/.test(IX), "m06: each group shows its effective weight after coverage (under its indicators)");
   ok(/fund total assets as Yahoo reports them/.test(IX), "M22: the fund-size line says what the figure is");
   ok(/semideviation of weekly returns below 0, over all weeks/.test(IX) && !/falling weeks only/.test(IX), "m04: downside volatility described as the semideviation over all weeks");
-  ok(/stOnly=!\(LW\[k\]>0\)&&TIMING\[k\],gv=LW\[k\]>0\?G\.s:stOnly\?\(S\.tech!=null\?S\.tech:G\.sT\):null/.test(IX) && /\$\{gTxt\}<\/span>/.test(IX), "Technicals card shows the technicals score it counts in (short-term), not ∅; context-only groups say so");
+  ok(/st=!\(LW\[k\]>0\)&&TIMING\[k\],s=LW\[k\]>0\?g\.s:st\?\(S\.tech!=null\?S\.tech:g\.sT\):null/.test(IX) && /alt:info\?"Info":"None"/.test(IX), "Technicals tile shows the technicals score it counts in (short-term), not ∅; context-only groups say so");
 }
 
 // 4b2. SEC concepts are merged per year (11 Dec 2026, Fox case): an old concept must not hide recent years tagged with another one
@@ -900,21 +900,71 @@ section("decision file v5");
 }
 
 // 7. copies of shared rules
-section("Compact rows 20 Dec 2026");
+section("Page design A 22 Dec 2026");
 {
-  // one line per indicator: description, weights and dates go into a hidden .gx block read by the ⓘ popover; dates beside titles (.gt)
-  const IX = fs.readFileSync(P("index.html"), "utf8"), RJ = fs.readFileSync(P("regime.js"), "utf8");
-  const i = IX.indexOf("const tsTxt="), j = IX.indexOf("\n", IX.indexOf(" GT=x=>", i));
-  const c = vm.createContext({ esc: x => String(x ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])) });
-  let e = null; try { vm.runInContext(IX.slice(i, j).replace(/^const /, "var ") + ";this.GT=GT;this.GX=GX;this.tsTxt=tsTxt", c); } catch (x) { e = x.message; }
-  const gt = !e && c.GT("FY to 31/12/2025 · balance sheet 30/09/2026"), gx = !e && c.GX("Net debt", { d: "def", w: '<span class="ts">🕒 FY 31/12/2025 (S&amp;P)</span>' });
-  ok(!e && /class="gt" data-s="31\/12\/2025"/.test(gt) && /🕒 FY 31\/12\/2025 · BS 30\/09\/2026/.test(gt) && c.GT("") === "", `GT: date beside a title, compact wording, short form for narrow cards${e ? ": " + e : ""}`);
-  ok(!e && /^<div class="gx" hidden data-t="Net debt"><p class="gd">def<\/p><p class="gw">🕒 FY 31\/12\/2025 \(S&amp;P\)<\/p><\/div>$/.test(gx), "GX: hidden popover block with the line's definition and its date (tag text unescaped once)");
-  ok(!/<p class="md">/.test(IX) && !/class="md"[^>]*>\$\{esc\(DESC/.test(IX) && /<span class="gx" hidden data-t="Long-term score">/.test(IX) && /<span class="gx" hidden data-t="Short-term setup">/.test(IX),
-    "rows carry no description line on the card; the score explanations sit in the score title's popover");
-  ok(/const gxOf = el =>/.test(RJ) && /show\(el\.dataset\.g, el\)/.test(RJ) && /const fit = \(\) =>/.test(RJ) && /\.gt\.gts::before\{content:attr\(data-s\)\}/.test(RJ),
-    "glossInit: popover merges the line's own text and date with the glossary; titles' dates shrink to one line");
-  ok(/neu:\["Neutral","var\(--neu\)"\]/.test(IX) && (IX.match(/--neu:#[0-9a-f]{6}/g) || []).length === 2, "neutral readings have their own colour (soft teal), dark and light theme");
+  // the cards are drawn by view.js + view.css (shared with the skill); index.html only collects the data
+  const V = createRequire(import.meta.url)(P("view.js")), IX = fs.readFileSync(P("index.html"), "utf8"), VS = fs.readFileSync(P("view.js"), "utf8"), CSS = fs.readFileSync(P("view.css"), "utf8"), TD = fs.readFileSync(P("today.html"), "utf8");
+  ok(/<script src="view\.js"><\/script>/.test(IX) && /<link rel="stylesheet" href="view\.css">/.test(IX) && (IX.match(/<style>/g) || []).length === 2 && !/glossInit|foldInit|id="fin"|function chart\(/.test(IX), "index.html uses view.js and view.css; the old cards and the revenue / net income chart are gone");
+  ok(/glossInit/.test(TD) && /foldInit/.test(TD), "today.html keeps its own explanations and folds (regime.js)");
+  // names: every indicator of the page has a short name and one line that fits a 390 px phone beside its date
+  const keys = [...new Set([...IX.matchAll(/^\s*M\("([A-Za-z0-9]+)",/gm)].map(m => m[1]))], noName = keys.filter(k => !V.NAMES[k]);
+  ok(keys.length > 60 && !noName.length, `every indicator has a plain name and a one-line explanation (${keys.length})${noName.length ? "; missing " + noName : ""}`);
+  const long = Object.entries(V.NAMES).filter(([, [n, t]]) => n.length > 26 || t.length > 36 || !t).map(x => x[0]); ok(!long.length, `names ≤ 26 characters, explanations ≤ 36${long.length ? ": " + long : ""}`);
+  const gk = [...new Set([...VS.matchAll(/"((?:dec|w|p|fw|oc|btc)_[a-z]+|vix3m|vrp|ccc|hy|ig|fund_adj|live_cr|stk_cr|ma200|ust10|us2y|real10|t10y3m|sahm|recprob|stlfsi|ciss|hicp|chicp|eu_dfr|eu10|curve|ddath|mom90|vol30|cfng)"/g)].map(m => m[1]))], gm = gk.filter(k => !GL[k]);
+  ok(gk.length > 30 && !gm.length, `view.js: ${gk.length} explanation keys all in the glossary${gm.length ? "; missing " + gm : ""}`);
+  // decision card: colour of each state, danger (purple) for a failed safety test and a losing severe case, folds, no advice word
+  const dc = { state: "price_high", label: "Sound business, price above the required-return range", reasons: [], route: { name: "Technology hardware", look: "x" }, gaps: [], notes: [], settings: { req_low: .08, req_high: .1, cap: .05, loss_budget: .02, cover_min: 3, debt_max: 4, dilution_max: .03 },
+    price: { price: 342, low: 234, high: 255, expected: .015, implied: .133, growth_3y: .077, multiple: 43.2, oe_yield: .023 }, base: { end: "2026-09-26", oe_used: 1.15e11, margin: .24, basis: "3 years", sbc_known: true }, size: { max_weight: .026, stress_loss: -.75 },
+    safety: [{ k: "oe", label: "a", pass: true, value: 3e11, unit: "money" }, { k: "debt", label: "b", pass: false, value: 6.2, unit: "×" }, { k: "filings", label: "c", pass: null }], quality: { level: "high", passed: 1, known: 1, facts: [{ k: "cash", label: "d", pass: true, value: 5, unit: "of 5" }] },
+    scenarios: [{ name: "severe", ann: -.244, growth: [-.1, 0, .02, .03, .03], margin_end: .17, exit_multiple: 12 }, { name: "base", ann: .015, growth: [.05, .05, .05, .04, .04], margin_end: .24, exit_multiple: 32.2 }], tests: [{ k: "growth", limit: .026, now: .055 }] };
+  const D = V.decision(dc, { cur: "USD", edit: true, price_date: "21/12/2026", filed: "03/11/2026" }), row = (c, n) => [...c.rows, ...c.folds.flatMap(f => f.rows || [])].find(r => r.n === n) || {};
+  ok(D.c === "w" && D.chip === "Above range" && row(D, "Expected return").c === "w" && row(D, "Expected return").v === "+1.5%" && row(D, "Growth the price needs").c === "w" && row(D, "Owner earnings").c === "s" && row(D, "Largest position").c === "a", "decision card: state chip and row colours follow the rules (below 8% red, sales growth under the growth needed red, half of the cap amber)");
+  ok(row(D, "Debt is small").c === "d" && row(D, "Debt is small").v === "6.2×" && row(D, "Severe").c === "d" && row(D, "Clean filings").v === "Unknown" && D.folds.find(f => f.id === "safety").c === "d" && D.folds.find(f => f.id === "safety").op, "decision card: a failed safety test and a losing severe case are purple; the safety checks start open");
+  ok(["below", "in_range", "price_high", "weak", "unsafe", "none"].map(k => V.CHIP[k][1]).join("") === "sawwdn" && D.head.includes("{limits}") && D.head.includes('data-k="req_low"') && D.head.includes("$234 – $255") && !V.decision(dc, { cur: "USD" }).head.includes("<input"), "decision card: six states, the limits above the result, editable only on the page");
+  ok(V.decision({ ...dc, state: "unsafe" }, {}).folds.some(f => f.id === "calc") && !V.decision({ ...dc, state: "unsafe" }, {}).rows.some(r => r.n === "Expected return"), "decision card: after a failed first test the price calculation is folded and marked as not used");
+  // market: danger rules
+  const F = { score: 5, phase: "calm", vix: 17, vix_pct: 49, vix_vix3m: .85, premium_score: 5, date: "2026-12-21", market: { above_200d: true, ret_24m: 20 } }, mk = x => V.market({ F, cc: { date: "2026-12-21", spreads: {} }, RG: {}, spx: { dist200: 4, from_high: -2, last: 7000, date: "2026-12-21" }, ...x }), fo = (c, i) => c.folds.find(f => f.id === i) || {};
+  const calm = mk({}), bear = mk({ spx: { dist200: -9, from_high: -16, last: 6000, date: "2026-12-21" } }), inv = mk({ F: { ...F, vix: 31, vix_vix3m: 1.05 } });
+  ok(fo(calm, "trend").c === "s" && calm.c !== "d" && fo(bear, "trend").c === "d" && bear.chip === "Danger" && bear.c === "d" && fo(inv, "fear").rows.filter(r => r.c === "d").length === 2, "market card: S&P 500 15% under its high, VIX at 30 and VIX above its 3-month level are purple; any of them makes the chip Danger");
+  const ccc = v => fo(mk({ cc: { date: "2026-12-21", spreads: { ccc: { value: v, date: "2026-12-18", chg_1w: 0, chg_4w: 0, pct_3y: 50 } } } }), "credit");
+  ok(ccc(12).c === "d" && ccc(12).s === "Weak tail" && ccc(11.9).c === "a", "market card: CCC spread purple from 12%, and alone it reads Weak tail, not a general stress");
+  const rec = (a, b, c) => fo(mk({ RG: { updated: "2026-12-22T10:00:00Z", recession: { t10y3m: { value: a, date: "2026-12-21" }, sahm: { value: b, date: "2026-11-01", month: "Nov 2026" }, prob: { value: c, date: "2026-10-01", month: "Oct 2026" } } } }), "recession");
+  ok(rec(.57, -.03, 1.2).s === "No signal" && rec(.57, -.03, 1.2).c === "s" && rec(-.1, .5, 55).s === "3 signals" && rec(-.1, .5, 55).c === "d" && rec(-.1, .5, 55).op === 1 && rec(.5, .3, 1).c === "w", "recession watch: inverted 10-year minus 3-month, Sahm rule from 0.50 and probability from 50% are purple, and the fold opens by itself");
+  // bitcoin
+  const bt = (st, dd) => V.bitcoin({ B: { state: st, price: 50000, date: "2026-12-21", note: "", n: { ath: 1e5, dd, ma200: 6e4, ret30: -.1, mom90: -1, vol: 50, volP: .5, mvrv: .9, mvrvP: .05, funding: 4, fng: 20 } } });
+  ok(bt("Capitulation", -50).c === "d" && bt("Capitulation", -50).rows[0].c === "d" && bt("Bull expansion", -5).c === "s" && bt("Bull expansion", -5).rows[0].c === "s" && V.bitcoin({ B: null }) === null, "bitcoin card: stress states and 40% under the record are purple; no data, no card");
+  // indicators: danger limits, hollow marks, values cut from their details, missing data
+  const I = (k, d, v, sc, o) => V.indicator({ k, d, v, sc, ...o });
+  ok(I("altman", "1.50", 1.5, 1).c === "d" && I("altman", "3.0", 3, 7).c === "s" && I("beneish", "-1.50", -1.5, 2).c === "d" && I("ndEbitda", "4.5×", 4.5, 1).c === "d" && I("intCov", "1.2×", 1.2, 0).c === "d" && I("pe", "38×", 38, 2, { ctx: true }).h === true && I("pe", "∅", null, null).v === "No data" && I("pe", "∅", null, null).c === "n", "indicators: danger limits, hollow mark for information only, missing data without colour");
+  ok(V.splitValue("+48.3% · avg ↑6.1%")[0] === "+48.3%" && V.splitValue("bear -1.28")[0] === "−1.28" && V.splitValue("≥8 y (data limit)")[0] === "≥8 y" && V.splitValue("net cash")[0] === "net cash", "indicators: the value alone on the card, its details in the explanation");
+  // identity: 200-week average against the price, five periods, names escaped
+  const id = V.identity({ name: "<b>A", sub: "A", price: 342, cur: "USD", perf: [["1D", 1.3], ["1Y", null]], lo: 243, hi: 361, w200: { sma: 230.6, dist: 48.3, slope: 6.1 } });
+  ok(id.includes("200-week average $231") && id.includes("+48.3%") && id.includes("Price is above it. Average up 6.1% in 13 weeks") && id.includes("&lt;b&gt;A") && id.includes("∅") && id.indexOf("1-year low") < id.indexOf("200-week"), "top of the page: the 200-week average stands under the 1-year range with the price's distance; names escaped; a missing period shows ∅");
+  ok(V.identity({ name: "A", price: 1, cur: "USD", w200none: "needs 200 weeks, has 90" }).includes("needs 200 weeks, has 90"), "top of the page: a short history says how many weeks are missing");
+  // colours readable on every surface, dark and light (WCAG 4.5:1), and nothing under 13 px
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  for (const [nm, blk] of [["dark", CSS.slice(CSS.indexOf(":root{"), CSS.indexOf("html[data-theme"))], ["light", CSS.slice(CSS.indexOf('html[data-theme="light"]{'), CSS.indexOf(".v,.v *"))]]) {
+    const t = Object.fromEntries([...blk.matchAll(/--([a-z0-9]+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]])), low = [];
+    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["card", "head", "band", "tile"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    for (const [c, b] of [["s", "ts"], ["a", "ta"], ["w", "tw"], ["ink2", "ts"], ["ink2", "ta"], ["ink2", "tw"], ["ink2", "tn"], ["ink", "tileo"], ["s", "tileo"], ["a", "tileo"], ["w", "tileo"]]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    for (const c of ["s", "a", "w", "d", "n"]) if (cr(t.onc, t[c]) < 4.5) low.push(`chip ${c}`);
+    ok(!low.length, `${nm} theme: every text colour reads at 4.5:1 or more on its surfaces${low.length ? ": " + low.join(", ") : ""}`);
+  }
+  ok(![...CSS.matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)].some(m => +m[1] < 13), "view.css: no text under 13 px");
+  ok(/data-o="\$\{on\}"/.test(VS) && /const on = "card\." \+ c\.id|on = "card\." \+ c\.id/.test(VS) && /localStorage/.test(VS) && /id="folds"/.test(IX), "every card has its +/− button, remembered in the browser; Close all / Open all in the top bar");
+  // review of 22 Dec 2026: what changes the meaning of a number stands on the card, not behind the explanation; a colour follows the number shown
+  { const I = (k, d, v, sc) => V.indicator({ k, d, v, sc }), y4 = I("revCagr5", "5.0% (4y)", 5, 5), gy = I("shY", "2.2% gross", 2.2, null), ax = I("adx", "11 ↑", 11, 7), mc = I("macd", "bear -0.55", -.55, 2), mk = o => V.market(o).folds, F = (L, i) => L.find(f => f.id === i);
+    ok(y4.n === "Revenue, 4 years" && gy.n === "Gross payout yield" && I("mvrvP", "2th pct", 2, null).v === "2" && I("divY", "n/a", null, null).v === "n/a" && ax.c === "a" && /rising/.test(ax.t) && /below/.test(mc.t), "indicator rows: years really covered, gross payout, rank, ADX direction and MACD side on the card");
+    const cr = F(mk({ cc: { date: "2026-12-18", hy_adj: { chg_1w: .7, chg_4w: -.1 } } }), "credit"), lo = F(mk({ local: { name: "STOXX Europe 600", dist: 2.9, label: "Mixed", text: "x" } }), "trend"), inf = F(mk({ RG: { updated: "2026-12-22", inflation: { ccpi: { yoy: 2.9, ann3m: 3.6, month: "Nov 2026" } } } }), "infl").rows[0];
+    ok(cr.rows[0].c === "a" && cr.s === "Steady" && /no spreads/.test(cr.t), "credit: bond funds alone never read as healthy; the colour follows the 4-week number");
+    ok(lo.s === "Mixed" && lo.rows[0].v === "Mixed" && /200-day/.test(lo.rows[0].t) && inf.c === "w" && /3\.6% a year/.test(inf.t) && inf.d === "Nov 2026", "the asset's own market keeps its label; inflation shows the 3-month pace that gives the colour, and its month");
+    const g = V.decision({ ...dc, state: "none", reasons: ["Ends with a full stop."], base: { ...dc.base, sbc_known: false, sbc_allowance: .06 }, safety: [{ k: "oe", label: "x", pass: false, value: -288e6, unit: "money", critical: true }] }, { cur: "EUR" }), sf = F(g.folds, "safety");
+    ok(sf.c === "a" && sf.rows[0].c === "a" && /6% of sales/.test(sf.rows[0].t) && !/\.\.</.test(g.head), "a safety test that fails only with an assumed pay in shares is unknown (amber), never purple"); }
+  // Sahm rule from the BLS unemployment rate when FRED refuses
+  const { sahmFrom, lastPoint } = await import("../scripts/lib/recession.mjs"), ur = a => new Map(a.map((v, i) => [`${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}-01`, v]));
+  const flat = Array(15).fill(4), up = [...Array(12).fill(4), 4.3, 4.6, 4.9], val = a => { const x = sahmFrom(a); return x && [...x.values()][0]; }, gap = n => { const m = ur([4.1, 4.3, 4.3, 4.4, 4.4, 4.5, 4.4, 4.3, 4.4, 4.3, 4.3, 4.3, 4.2, 4.1, 4.1, 4.2, 4.1, 4]); m.delete(n); return m; };
+  ok(val(ur(flat)) === 0 && val(ur(up)) === .6 && val(ur(flat.slice(0, 9))) === null && val(gap("2025-05-01")) === -.03 && val(gap("2026-05-01")) === null && lastPoint(ur(up), "x", true).month === "Mar 2026",
+    "Sahm rule: 3-month mean minus its 12-month low; one month never collected is tolerated in the past (UNRATE to Nov 2026 gives FRED's own −0.03), not in the latest three months");
 }
 
 section("Audit 20 Dec 2026");

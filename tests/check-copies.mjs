@@ -1,12 +1,12 @@
 // Copy check (27 Nov 2026): the rules that live in several files must give the same answers. No network.
 // Runs each copy on the same inputs (the saved data files plus synthetic variants that reach every branch) and lists
 // every input where two copies disagree. In the repo (CI):
-//   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, onchainFlows, liveFear, fearAt
+//   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, onchainFlows, spxStats, liveFear, fearAt
 //   decision.js ↔ scripts/decision.py    decide (decision file v5, 22 Dec 2026)
-//   creditRead in index.html ↔ today.html ↔ scripts/weekly_review.py credit_read
+//   creditRead in today.html ↔ scripts/weekly_review.py credit_read
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
-//   glossInit in regime.js = skill assets/gloss.js, creditRead = skill render.py credit_read,
+//   view.js, view.css = skill assets/view.js, assets/view.css (byte-equal: the look, the colour rules and the card texts, 22 Dec 2026),
 //   ltVol in index.html = skill scripts/ltvol.py lt_vol (6 Dec 2026),
 //   WI_S / LW_S / LW_F / LW_C in index.html = skill score.py WI / LENS.balanced / LENS_ETF.etf / LENS_CRYPTO.crypto,
 //   aurelionCheck in index.html = skill score.py aurelion_check (Aurelion card, 4 Dec 2026).
@@ -315,6 +315,8 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   X.CL.forEach(([cc, live], i) => { const L = G.creditLive(cc, live);
     cases.push([`creditLive #${i}`, L, { fn: "regime.credit_live", args: [cc, live] }]);
     if (L) cases.push([`creditZone(live) #${i}`, G.creditZone(L), { fn: "regime.credit_zone", args: [L] }]); });
+  for (const live of [null, { spx: 7000.5, date: "2099-01-04" }, { spx: null, date: "2099-01-04" }]) cases.push([`spxStats #${live ? live.spx : 0}`, G.spxStats(X.MH, live), { fn: "regime.spx_stats", args: [X.MH, live] }]);
+  cases.push(["spxStats #short", G.spxStats({ columns: X.MH.columns, rows: X.MH.rows.slice(-200) }, null), { fn: "regime.spx_stats", args: [{ columns: X.MH.columns, rows: X.MH.rows.slice(-200) }, null] }]);
   for (const b of [0, 5]) cases.push([`fearAt back=${b}`, G.fearAt(X.MH, b), { fn: "regime.fear_at", args: [X.MH, b] }]);
 
   const compare = (label, cs, res) => {       // one line per function, with the first differing input
@@ -337,12 +339,8 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   { const n = {}; dc.forEach(c => n[c[1].state] = (n[c[1].state] || 0) + 1); const miss = Object.keys(DX.STATES).filter(k => !n[k]); log(`${miss.length ? "FAIL" : "ok  "} decision fixtures reach every state (${JSON.stringify(n)})`); if (miss.length) problems.push("decision fixtures never reach: " + miss.join(", ")); }
 
   // creditRead copies
-  const CRi = fnFrom("index.html", "creditRead"), CRt = fnFrom("today.html", "creditRead");
-  const cr = X.CC.map((cc, i) => [`creditRead #${i}`, CRi(cc)]);
-  // the two pages: the whole result must match
-  let bad = 0; X.CC.forEach((cc, i) => { const d = same(norm(cr[i][1]), norm(CRt(cc))); if (d) { bad++; if (bad <= 5) problems.push(`creditRead index.html ↔ today.html · #${i}${d}`); } });
-  log(`${bad ? "FAIL" : "ok  "} creditRead index.html ↔ today.html: ${X.CC.length - bad}/${X.CC.length} inputs agree`);
-  compare("creditRead index.html ↔ weekly_review.py", cr, python(X.CC.map(cc => ({ fn: "weekly.credit_read", args: [cc] }))));
+  const CRt = fnFrom("today.html", "creditRead"), cr = X.CC.map((cc, i) => [`creditRead #${i}`, CRt(cc)]);
+  compare("creditRead today.html ↔ weekly_review.py", cr, python(X.CC.map(cc => ({ fn: "weekly.credit_read", args: [cc] }))));
 
   if (skill) {
     const S = f => path.join(skill, f);
@@ -355,16 +353,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const gA = J("data/glossary.json"), gB = fs.existsSync(S("assets/glossary.json")) ? JSON.parse(fs.readFileSync(S("assets/glossary.json"), "utf8")) : null;
     const gd = gB ? same(gA, gB, "glossary") : "skill assets/glossary.json missing";
     log(`${gd ? "FAIL" : "ok  "} data/glossary.json = skill assets/glossary.json`); if (gd) problems.push(gd);
-    // glossInit holds regular expressions, so it is cut by position: from its first line to the last "}" before the export line
-    const body = (f, end) => { const t = fs.readFileSync(f, "utf8"), i = t.indexOf("function glossInit("), j = t.lastIndexOf("}", t.indexOf(end, i));
-      return i < 0 || j < i ? "" : t.slice(i, j + 1).replace(/\s+/g, " ").trim(); };
-    const gl = body(P("regime.js"), "W.SGRegime") === body(S("assets/gloss.js"), "W.glossInit") && body(P("regime.js"), "W.SGRegime");
-    log(`${gl ? "ok  " : "FAIL"} glossInit in regime.js = skill assets/gloss.js`); if (!gl) problems.push("glossInit: regime.js and skill assets/gloss.js differ");
-    const fb = (f, end) => { const t = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "", i = t.indexOf("function foldInit("), j = t.lastIndexOf("}", t.indexOf(end, i));
-      return i < 0 || j < i ? "" : t.slice(i, j + 1).replace(/\s+/g, " ").trim(); };
-    const fo = fb(P("regime.js"), "/* ---------- rates and inflation") === fb(S("assets/fold.js"), "W.foldInit") && fb(P("regime.js"), "/* ---------- rates and inflation");
-    log(`${fo ? "ok  " : "FAIL"} foldInit in regime.js = skill assets/fold.js`); if (!fo) problems.push("foldInit: regime.js and skill assets/fold.js differ");
-    compare("creditRead index.html ↔ skill render.py", cr, python(X.CC.map(cc => ({ fn: "skill_render.credit_read", args: [cc] })), ["--render", S("scripts/render.py")]));
+    for (const f of ["view.js", "view.css"]) eqFile(P(f), S("assets/" + f), `${f} = skill assets/${f}`);
     const K = python([{ fn: "skill_score.consts", args: [] }], ["--score", S("scripts/score.py")])[0];
     if (K.err) problems.push(`skill score.py constants: ${K.err}`);
     else for (const [js, py] of [["WI_S", K.ok.WI], ["LW_S", K.ok.LENS?.balanced], ["LW_F", K.ok.LENS_ETF?.etf], ["LW_C", K.ok.LENS_CRYPTO?.crypto]]) {
