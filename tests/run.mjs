@@ -927,15 +927,20 @@ section("Page design A 22 Dec 2026");
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   for (const [nm, blk] of [["dark", CSS.slice(CSS.indexOf(":root{"), CSS.indexOf("html[data-theme"))], ["light", CSS.slice(CSS.indexOf('html[data-theme="light"]{'), CSS.indexOf(".v,.v *"))]]) {
     const t = Object.fromEntries([...blk.matchAll(/--([a-z0-9]+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]])), low = [];
-    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["page", "card", "head", "band"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["page", "card", "head", "band", "dec"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
     if (cr(t.ong, t.gold) < 4.5) low.push("text on the selected gold");
-    ok(lum(t.head) < lum(t.band) && lum(t.band) < lum(t.card) && lum(t.head) < lum(t.page), `${nm} theme: card titles are the darkest, then fold titles, then the index tiles`);
+    ok(lum(t.head) < lum(t.band) && lum(t.band) < lum(t.card) && lum(t.head) < lum(t.page) && lum(t.dec) < lum(t.card) && lum(t.dec) > lum(t.band), `${nm} theme: card titles are the darkest, then fold titles, then the index tiles`);
     for (const c of ["s", "a", "w", "d", "n"]) if (cr(t.onc, t[c]) < 4.5) low.push(`chip ${c}`);
     ok(!low.length, `${nm} theme: every text colour reads at 4.5:1 or more on its surfaces${low.length ? ": " + low.join(", ") : ""}`);
   }
   /* owner's look of 22 Dec 2026: rounded shapes and gaps, no straight lines or outlines */
   const FR = IX.slice(IX.indexOf("/* page frame and top bar"), IX.indexOf("</style>\n</head>"));
   ok(!/border(?:-(?:top|bottom|left|right))?:\s*1px/.test(CSS + FR) && !/box-shadow:inset 0 -?1px/.test(CSS + FR), "look: no hairlines or outlines in view.css and the top bar");
+  ok(/<div class="v-rg">\$\{rows\.map/.test(VS) && !/\.v-r_\{[^}]*background/.test(CSS) && /\.v-jd,\.v \.v-jd \.v-h\{background:var\(--dec\)\}/.test(CSS), "look: the indexes of one title share one ground; the decision title and its sentence share theirs");
+  /* the same balance sheet from two sources: the filing stays (it says when the debt is due) */
+  const nb = new Function(IX.slice(IX.indexOf("function newerBal("), IX.indexOf("function decInput(")) + "return newerBal")(), FB = { end: "2026-09-26", debt: 80, due12: 12, due24: 21 };
+  ok(nb(FB, { end: "2026-09-30", debt: 79 }) === FB && nb(FB, { end: "2026-06-30", debt: 79 }) === FB && nb({ end: "2026-09-26" }, { end: "2026-09-30", debt: 79 }).debt === 79, "balance sheet: a vendor's month-end date does not replace the filing; it does when the filing has no debt total");
+  ok((x => x.debt === 70 && x.due24 === 21 && x.due12 === undefined)(nb(FB, { end: "2026-12-31", debt: 70 })), "balance sheet: a newer quarter counts and keeps the yearly two-year debt schedule");
   /* price line: drawn only when the history covers the period and agrees with the change shown */
   const DY = 864e5, T0 = Date.UTC(2026, 11, 21), LN = n => Array.from({ length: n }, (_, i) => [T0 - (n - 1 - i) * DY, 100 + i]), ix = (n, one) => V.identity({ name: "A", price: 99 + n, cur: "USD", perf: [["1W", ((99 + n) / (92 + n) - 1) * 100], ["1Y", one]], line: LN(n) });
   const w1 = ix(400, (499 / 134 - 1) * 100), w2 = ix(100, 25), w3 = ix(400, -20);

@@ -318,16 +318,18 @@
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
       return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${(r.h ? HOLLOW : MARK)[r.c] || ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
-    const drawRows = (rows, id) => (rows || []).map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("");
+    /* the indexes of one title stand on one ground, without a tile each */
+    const drawRows = (rows, id) => (rows || []).length ? `<div class="v-rg">${rows.map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("")}</div>` : "";
     const drawFold = (f, id) => { const k = id + "." + f.id, open = isOpen(k, !!f.op);
       return `<div class="v-g"><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
     const groupOpen = (c, g) => { if ("scores." + g.k in st) return !!st["scores." + g.k]; if (c.openFirst === false) return false; const w = c.tiles.filter(t => isN(t.s) && t.rows.length).sort((a, b) => a.s - b.s)[0]; return !!w && w.k === g.k; };   // the weakest group starts open
     function draw(c) {
       const open = isOpen("card." + c.id, !c.shut), on = "card." + c.id;
       let h = `<button class="v-h" data-o="${on}" data-def="${c.shut ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
-      if (!open) return h;
+      if (!open) return c.head ? `<div class="v-j v-jd">${h}</div>` : h;
+      const own = (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it are one card */
       if (c.head) { const l = !!st["limits"]; h += `<div class="v-dc">${c.head.replace("{limits}", l).replace("{limword}", l ? "Close" : "Change").replace("{limhid}", l ? "" : "hidden")}</div>`; }
-      h += drawRows(c.rows, c.id);
+      if (c.head) h = `<div class="${join}">${h}</div>${drawRows(c.rows, c.id)}`; else if (own) h = `<div class="${join}">${h}${drawRows(c.rows, c.id)}</div>`;
       if (c.tiles) {
         const T = c.tiles, all = T.every(t => groupOpen(c, t));
         h += `<div class="v-tl"><button class="v-all" data-all="${all ? 0 : 1}">${all ? "Close all groups" : "Open all groups"}</button><div class="v-tg">${T.map(t => { const b = t.c || band(t.s); return `<button data-g="${esc(t.k)}" aria-pressed="${groupOpen(c, t)}"><span class="a"><span>${esc(SHORT[t.n] || t.n)}</span><b class="c${b}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</b></span><span class="u"><i class="b${b}" style="width:${isN(t.s) ? Math.max(2, t.s * 10) : 0}%"></i></span></button>`; }).join("")}</div><div class="v-lg"><span><span class="cs">▲</span> strong</span><span><span class="ca">●</span> average</span><span><span class="cw">▼</span> weak</span><span><span class="cd">◆</span> danger</span><span>△ ○ ▽ hollow: shown, not in the score</span></div></div>`;
