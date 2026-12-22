@@ -49,11 +49,11 @@ export async function runPage({ html, symbols, answers, now, sources = {} }) {
   w.__cards = {}; vm.runInContext("{const V=window.SGView;window.SGView=Object.assign({},V,{create:()=>({set:c=>{__cards.last=c},update(){},toggleAll(){},anyOpen:()=>false})})}", ctx);   // drawing is tested elsewhere; the page only hands over its cards
   // the batch hides a stock's error on purpose; here it must show
   const HIDE = "if(S.sym===sym)draw()}catch(e){}", errors = [], tiles = w.__tiles = {}; if (!html.includes(HIDE)) throw Error("tests/page.mjs: the batch loop of index.html has changed"); w.__err = (s, e) => errors.push(`${s}: ${e && e.message}`);
-  html = html.replace(HIDE, "if(S.sym===sym){draw();__tiles[sym]=Object.fromEntries([\"1W\",\"1M\",\"1Y\"].map(p=>[p,perfOf(p)]))}}catch(e){__err(sym,e)}");
+  html = html.replace(HIDE, "if(S.sym===sym){draw();__tiles[sym]=Object.fromEntries([\"1W\",\"1M\",\"1Y\"].map(p=>[p,perfOf(p)]));__tiles[sym].old=[S.bal,S.auIn&&S.fq,S.nEst,S.adrK,S.clsWarn].filter(Boolean).length;__tiles[sym].alt=Object.fromEntries(Object.entries(S.v||{}).filter(([,v])=>v&&v.alt).map(([k,v])=>[k,v.alt]))}}catch(e){__err(sym,e)}");
   const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   for (const s of scripts) vm.runInContext(s, ctx, { filename: "index.html" });
   const end = Date.now() + 60000; while (!(w.SG_BATCH && w.SG_BATCH.done)) { if (Date.now() > end) throw Error(`the batch did not finish (${w.SG_BATCH ? w.SG_BATCH.results.length : 0} of ${symbols.length})`); await new Promise(r => setTimeout(r, 5)); }
-  for (const r of w.SG_BATCH.results) r.tiles = tiles[r.sym];   // the 1W, 1M and 1Y tiles at the top of the page
+  for (const r of w.SG_BATCH.results) r.tiles = tiles[r.sym];   // the 1W, 1M and 1Y tiles at the top of the page, and the rows that name the decision's own figure
   return { batch: JSON.parse(JSON.stringify(w.SG_BATCH)), missing: [...missing], errors };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

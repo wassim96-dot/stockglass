@@ -9,21 +9,21 @@ const read = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), 
 const state = read("data/alert-state.json") || {};
 const out = [];   // [title, body]
 const SITE = "https://wassim96-dot.github.io/stockglass/";
-// "Opportunity" line: what the phase has historically meant for entering (backtests 2007–2026 for fear, BTC 2012–2026 /
-// ETH 2017–2026 for crypto; see the stock-verdict skill references). A historical read, not advice.
+// "History" line: what followed the phase in the past (backtests 2007–2026 for fear, BTC 2012–2026 / ETH 2017–2026 for crypto;
+// see the stock-verdict skill references). It says what happened, never what to do (clean-up audit of 22 Dec 2026, item 15).
 const FEAR_OPP = {
-  fading: "🟢 **Opportunity: historically favourable.** Confirmed fading fear preceded the best 3-month market returns in both 2007–2016 and 2016–2026, with the smallest follow-on drops. Check each stock's own timing and direction before entering.",
-  fading_unconfirmed: "🟡 **Opportunity: not confirmed yet.** Fear is easing, but credit is still widening, the market made a new low or it is in a bear market: in 2008 and 2022 such pauses came before further falls. Wait for confirmation.",
-  early: "🔴 **Opportunity: not yet.** The first days of a panic are usually not the bottom: average returns were normal but the deepest drops followed. A high-risk entry.",
-  peak: "🟡 **Opportunity: mixed.** Fear has lasted; returns afterwards were slightly above average overall but below average in 2007–2016, with large swings. Partial entries only if a stock's own signals are strong.",
-  after: "⚪ **Opportunity: no edge from fear.** Returns after a scare ends have been slightly below average; rely on each stock's own scores.",
-  calm: "⚪ **Opportunity: no signal from fear.** Rely on each stock's own scores."
+  fading: "🟢 **History: favourable.** Confirmed fading fear preceded the best 3-month market returns in both 2007–2016 and 2016–2026, with the smallest follow-on drops.",
+  fading_unconfirmed: "🟡 **History: not confirmed.** Fear is easing, but credit is still widening, the market made a new low or it is in a bear market: in 2008 and 2022 such pauses came before further falls.",
+  early: "🔴 **History: unfavourable.** The first days of a panic were usually not the bottom: average returns were normal, but the deepest drops followed.",
+  peak: "🟡 **History: mixed.** Fear has lasted; returns afterwards were slightly above average overall but below average in 2007–2016, with large swings.",
+  after: "⚪ **History: no edge from fear.** Returns after a scare ended were slightly below average.",
+  calm: "⚪ **History: no signal from fear.**"
 };
 const CRYPTO_OPP = {
-  accumulation: "🟢 **Opportunity: favourable zone for a 1-year horizon.** Price is below holders' average cost: historically the best one-year entry phase (STAT). The trend is usually still down and it can last months, so building gradually has worked better than buying at once. Trend confirmation = \"Long setups favoured\" on StockGlass.",
-  bull: "🟡 **Opportunity: trend phase.** Holders in profit but not euphoric: positive on average, but entries late in the trend carry more risk.",
-  bear: "🔴 **Opportunity: not yet.** Historically the weakest phase (median one-year return: Bitcoin −9%, Ethereum −26%). Past bull markets returned only after price fell below holders' average cost (accumulation).",
-  distribution: "🔴 **Opportunity: unfavourable for new long-term positions.** Holders sit on large profits; one-year returns from here have been poor since 2019."
+  accumulation: "🟢 **History: favourable over 1 year.** Price is below holders' average cost: the best one-year returns came after such days (STAT). The trend was usually still down, and the phase lasted months at times.",
+  bull: "🟡 **History: trend phase.** Holders in profit but not euphoric: positive on average, with more risk late in the trend.",
+  bear: "🔴 **History: the weakest phase.** Median one-year return: Bitcoin −9%, Ethereum −26%. Past bull markets returned only after price fell below holders' average cost (accumulation).",
+  distribution: "🔴 **History: unfavourable.** Holders sit on large profits; one-year returns from here have been poor since 2019."
 };
 const STAT = { btc: "Bitcoin was higher a year later on 98–100% of such days, 2012–2026", eth: "Ethereum was higher a year later on 70–96% of such days, depending on the period, 2017–2026" };
 const copp = (a, ph) => (CRYPTO_OPP[ph] || "").replace("STAT", STAT[a] || "");

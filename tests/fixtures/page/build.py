@@ -64,9 +64,9 @@ put("NVDA", "metrics.roic.v", roic, "12-month operating profit after tax ÷ aver
 put("NVDA", "metrics.gpa.v", T["gross"] / ((as0 + b1["assets"]) / 2) * 100, "12-month gross profit ÷ average total assets at the same two dates")
 put("NVDA", "metrics.pe.v", p / (T["ni"] / T["dsh"]), "price ÷ (12-month net income ÷ diluted shares)")
 put("NVDA", "metrics.intCov.v", T["op"] / T["int"], "12-month operating profit ÷ interest")
-bar = [x["c"] for x in B("NVDA")["daily"]]; put("NVDA", "chg_1m", (p / bar[-22] - 1) * 100, "last close ÷ close 21 trading days earlier"); put("NVDA", "chg_1y", (p / bar[-253] - 1) * 100, "last close ÷ close 252 trading days earlier")
 def cal(rows, n): t = (dt.date.fromisoformat(rows[-1]["d"]) - dt.timedelta(days=n)).isoformat(); return (rows[-1]["c"] / [r["c"] for r in rows if r["d"] <= t][-1] - 1) * 100
 put("NVDA", "tiles.1M", cal(B("NVDA")["daily"], 30), "tile on the page: last close ÷ close 30 calendar days earlier"); put("NVDA", "tiles.1Y", cal(B("NVDA")["daily"], 365), "tile on the page: 365 calendar days")
+put("NVDA", "chg_1m", cal(B("NVDA")["daily"], 30), "weekly run: the same 30 calendar days as the tile"); put("NVDA", "chg_1y", cal(B("NVDA")["daily"], 365), "weekly run: the same 365 calendar days as the tile"); put("AIR.PA", "chg_1w", cal(B("AIR.PA")["daily"], 7), "weekly run: 7 calendar days")
 d, sh = us("AAPL"); r1, r0, p = d["annual"][-1], d["annual"][-2], px["AAPL"]
 put("AAPL", "metrics.evEbitda.v", (p * sh + r1["debt"] - r1["cash"]) / (r1["op"] + r1["dep"]), "fiscal year to 26/09/2026, no newer quarter")
 put("AAPL", "metrics.roic.v", r1["op"] * (1 - r1["tax"] / r1["pretax"]) / ((cap(r1) + cap(r0)) / 2) * 100, "operating profit after tax ÷ average capital of the two year-ends")

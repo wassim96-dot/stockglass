@@ -40,16 +40,6 @@
     "12-month operating profit ÷ interest"
    ],
    [
-    "chg_1m",
-    -3.1100150705576035,
-    "last close ÷ close 21 trading days earlier"
-   ],
-   [
-    "chg_1y",
-    -18.777994716894455,
-    "last close ÷ close 252 trading days earlier"
-   ],
-   [
     "tiles.1M",
     12.67426113279695,
     "tile on the page: last close ÷ close 30 calendar days earlier"
@@ -58,6 +48,43 @@
     "tiles.1Y",
     -21.852036024089738,
     "tile on the page: 365 calendar days"
+   ],
+   [
+    "chg_1m",
+    12.67426113279695,
+    "weekly run: the same 30 calendar days as the tile"
+   ],
+   [
+    "chg_1y",
+    -21.852036024089738,
+    "weekly run: the same 365 calendar days as the tile"
+   ]
+  ],
+  "AIR.PA": [
+   [
+    "chg_1w",
+    3.748125937031488,
+    "weekly run: 7 calendar days"
+   ],
+   [
+    "metrics.evEbitda.v",
+    17.789894736842104,
+    "(price × shares + newest debt − cash) ÷ the four vendor quarters' operating profit + depreciation"
+   ],
+   [
+    "metrics.ndEbitda.v",
+    0.5263157894736842,
+    "newest debt − cash ÷ the same EBITDA"
+   ],
+   [
+    "metrics.pe.v",
+    31.454545454545457,
+    "price ÷ earnings per share of the annual report (the vendor gives none for the quarters)"
+   ],
+   [
+    "metrics.fcfY.v",
+    2.9249286602765783,
+    "operating cash flow of the annual report less 40% investment ÷ market value"
    ]
   ],
   "AAPL": [
@@ -99,28 +126,6 @@
     "decision.safety.oe.1",
     22518982000.0,
     "3 years of operating cash flow − vendor's investment (60%) − 2% of sales for pay in shares, in euros at 0.85"
-   ]
-  ],
-  "AIR.PA": [
-   [
-    "metrics.evEbitda.v",
-    17.789894736842104,
-    "(price × shares + newest debt − cash) ÷ the four vendor quarters' operating profit + depreciation"
-   ],
-   [
-    "metrics.ndEbitda.v",
-    0.5263157894736842,
-    "newest debt − cash ÷ the same EBITDA"
-   ],
-   [
-    "metrics.pe.v",
-    31.454545454545457,
-    "price ÷ earnings per share of the annual report (the vendor gives none for the quarters)"
-   ],
-   [
-    "metrics.fcfY.v",
-    2.9249286602765783,
-    "operating cash flow of the annual report less 40% investment ÷ market value"
    ]
   ],
   "MEUD.PA": [

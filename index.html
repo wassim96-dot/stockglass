@@ -66,11 +66,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{out
 /* Own relay (a Cloudflare Worker that only fetches the sites StockGlass uses). Format: "https://xxx.workers.dev/?url=". When set, it is
    tried first and the public relays are raced only if it fails (29 Nov 2026). Same address as SG_RELAY for the jobs (scripts/lib/net.mjs). */
 const MY_PROXY="https://stockglass-relay.wassim96mhamad.workers.dev/?url=";
-/* SEC statements API (11 Dec 2026): a Vercel function (sec-api/api/sec.js, project "stockglass-sec") that answered SEC's company_tickers,
-   companyfacts and submissions files. Off since 11 Dec 2026 (empty): SEC refuses Vercel like Cloudflare, and Vercel's acceptable-use
-   policy forbids proxying. The page now reads SEC's figures from this site (data/edgar/, saved daily by sec-statements.yml from SEC's
-   bulk file) and asks SEC live only for companies not saved there. */
-const SEC_API="";
+/* SEC's figures come from this site (data/edgar/, saved daily by sec-statements.yml from SEC's bulk file); SEC live only for a company not saved there. */
 /* URL options: ?s=TICKER opens a stock · ?batch=1 runs watchlist.txt (or ?watchlist=A,B,C) and exports all results · ?direct=1 also tries sources directly (used by the weekly GitHub Action) */
 const QS=new URLSearchParams(location.search),DIRECT=QS.get("direct")==="1",BATCH=QS.has("batch")||QS.has("watchlist");
 
@@ -139,14 +135,11 @@ const PROX=[...(MY_PROXY?[{n:"own",w:u=>MY_PROXY+encodeURIComponent(u)}]:[]),
  {n:"corsproxy",w:u=>"https://corsproxy.io/?url="+encodeURIComponent(u)},
  {n:"jina",w:u=>"https://r.jina.ai/"+u,x:1}];
 const parse=(t,x)=>{try{return JSON.parse(t)}catch(e){if(x){const i=t.indexOf("{"),k=t.lastIndexOf("}");if(i>=0&&k>i)return JSON.parse(t.slice(i,k+1))}throw e}};
-function race(url,ok,o={}){if(SEC_API&&/^https:\/\/(data|www)\.sec\.gov\//.test(url)&&!o.noSecApi)return secApi(url,ok,o);
+function race(url,ok,o={}){
  if(!MY_PROXY)return raceAll(url,ok,o);   // own relay first; the public relays only as a backup
  const c=new AbortController(),tm=setTimeout(()=>c.abort(),o.t||12000);
  return fetch(PROX[0].w(url),{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const j=parse(await r.text());if(ok&&!ok(j))throw Error("shape");clearTimeout(tm);return{j,via:"own"}})
   .catch(()=>{clearTimeout(tm);return raceAll(url,ok,{...o,skipOwn:true})})}
-function secApi(url,ok,o){const c=new AbortController(),tm=setTimeout(()=>c.abort(),o.t||12000);   // SEC API first, then the usual path
- return fetch(SEC_API+encodeURIComponent(url),{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);const j=JSON.parse(await r.text());if(ok&&!ok(j))throw Error("shape");clearTimeout(tm);return{j,via:"sec-api"}})
-  .catch(()=>{clearTimeout(tm);return race(url,ok,{...o,noSecApi:true})})}
 function raceAll(url,ok,{direct=false,t=12000,skipOwn=false}={}){return new Promise((res,rej)=>{
  const A=[];if(direct||DIRECT)A.push({n:"direct",u:url});PROX.forEach(p=>{if(!(skipOwn&&p.n==="own"))A.push({n:p.n,u:p.w(url),x:p.x})});
  let n=A.length,done=0,err;const C=[];
@@ -513,7 +506,6 @@ const LT_T_M=tiers([["Strong trend & risk profile","Long-run return, drawdowns a
 const LT_T_C=tiers([["Strong cycle & trend profile","Early in the crypto cycle (holders near or below their average cost) with a healthy trend and tolerable drawdowns."],["Favourable cycle & trend profile","The cycle or the trend is supportive; the other holds the score back."],["Mixed cycle & trend profile","Cycle, trend and risk point in different directions."],["Weak cycle & trend profile","Late or bearish cycle phase with a weak trend."],["Poor cycle & trend profile","Bear or distribution phase, downtrend and deep drawdowns."]]);
 const TM_T_M=tiers([["Favourable entry conditions","Confirmed uptrend with momentum."],["Mostly favourable entry conditions","The trend leans positive, but stretch or a weak trend argues for patience."],["Neutral entry conditions","No clear trend."],["Unfavourable entry conditions","Price below its trend with fading momentum."],["Poor entry conditions","Downtrend."]]);
 let LT_T=LT_T_S,TM_T=TM_T_S;
-const KIND_LABEL={equity:"Stock",fund:"ETF / fund",index:"Index",crypto:"Crypto"};
 function setMode(k){const f=k==="fund",m=k==="index",c=k==="crypto";
  REG=f?REG_F:c?[...REG_C,...REG_F.filter(x=>x.g==="risk"||x.g==="tech")]:m?REG_F.filter(x=>x.g==="risk"||x.g==="tech"):REG_S;GR=f?GR_F:c?GR_C:m?GR_M:GR_S;WI=f?WI_F:c?WI_C:m?WI_M:WI_S;
  LW=f?LW_F:c?LW_C:m?LW_M:LW_S;TIMING=f?TIMING_F:c?TIMING_C:m?TIMING_M:TIMING_S;LT_T=f?LT_T_F:c?LT_T_C:m?LT_T_M:LT_T_S;TM_T=f?TM_T_F:(m||c)?TM_T_M:TM_T_S}
@@ -547,7 +539,12 @@ const IM={rev:["Revenue"],ni:["ProfitLossAttributableToOwnersOfParent","ProfitLo
 const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","cor","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
 /* cover-page share count brought to today's basis: a split after its date (SanDisk 10:1) is applied, else price × shares is ten times too small (22 Dec 2026) */
 /* no cover-page total (several share classes: Mastercard): the diluted shares of the latest quarter, else of the latest year */
-const secShares=()=>{const s=S.sec;if(!s)return null;const D_=s.d&&s.d.currency==="USD"?s.d:null,q=D_&&(D_.ttm&&D_.ttm.dsh>0?D_.ttm:last(D_.annual)),v=s.shares>0?s.shares:q&&q.dsh>0?q.dsh:null,e=s.shares>0?s.sharesEnd:q&&q.end;if(!v)return null;return(S.splits||[]).filter(x=>e&&x.date>e).reduce((a,x)=>a*x.ratio,v)};
+/* (22 Dec 2026, item 8) one share class counted instead of all (Heico: 55 of 141 million): the diluted count of the newest accounts is used when the count
+   is under 65% of it (a smaller gap can be buybacks), the dated splits are known and no independent market value exists. decision.js has its own, wider rule. */
+const classShares=(sh,q,splits,ref)=>{const n0=q&&q.dsh>0?q.dsh:null;if(!(sh>0)||!n0||ref>0||!Array.isArray(splits))return{sh,raw:sh,one:false};
+ const n1=splits.filter(x=>x.date>q.end).reduce((a,x)=>a*x.ratio,n0),near=x=>sh>=.65*x&&sh<=1.45*x;return!near(n0)&&!near(n1)&&sh<n1?{sh:n1,raw:sh,one:true}:{sh,raw:sh,one:false}};
+const secRow=()=>{const d=S.sec&&S.sec.d;return d&&d.currency==="USD"?d.ttm&&d.ttm.dsh>0?d.ttm:last(d.annual||[]):null};   // the filing row as published (no split adjustment)
+const secShares=()=>{const s=S.sec;if(!s)return null;const q=secRow(),v=s.shares>0?s.shares:q&&q.dsh>0?q.dsh:null,e=s.shares>0?s.sharesEnd:q&&q.end;if(!v)return null;return(S.splits||[]).filter(x=>e&&x.date>e).reduce((a,x)=>a*x.ratio,v)};
 const dx=()=>typeof SGDecision!=="undefined"?SGDecision:null;   /* decision.js (22 Dec 2026) */
 /* one series from a list of XBRL concepts. 11 Dec 2026: per period, the first concept in the list that has that period wins (union),
    instead of the first concept with any data: companies switch concepts over the years, and a concept used only in old reports
@@ -794,7 +791,7 @@ async function benchTask(sym,g){
  else{b=us?((SECTOR_ETF.find(([rx])=>rx.test(txt))||[0,"SPY"])[1]):"^STOXX";n=us?(b==="SPY"?"S&P 500 (SPY)":b==="GDX"?"Gold miners (GDX)":b+" sector ETF"):"STOXX Europe 600"}
  try{const{j}=await cached("yb_"+b,6*36e5,()=>race(yCh(b,"2y","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const c=(j.chart.result[0].indicators.quote[0].close||[]).filter(x=>x!=null);
-  if(c.length>253){S.bench={n,r:(last(c)/c[c.length-253]-1)*100};S.benchC=c;S.benchN=n;stat("bench").className="st ok"}else stat("bench").className="st nf"}
+  if(c.length>253){S.bench={n,s:{"^STOXX":"STOXX 600","^GSPTSE":"S&P/TSX"}[b]||b.replace(/\.TO$/,""),r:(last(c)/c[c.length-253]-1)*100};S.benchC=c;S.benchN=n;stat("bench").className="st ok"}else stat("bench").className="st nf"}
  catch(e){if(g===S.gen)stat("bench").className="st nf"}
  /* market regime (not scored): broad index vs its 200-day average and 50-day vs 200-day */
  const mi=ca?"^GSPTSE":us?"SPY":"^STOXX",mn=ca?"S&P/TSX Composite":us?"S&P 500 (SPY)":"STOXX Europe 600";
@@ -803,13 +800,6 @@ async function benchTask(sym,g){
   S.mktC=new Map();(r0.timestamp||[]).forEach((t,i)=>{if(c0[i]!=null)S.mktC.set(new Date(t*1e3).toISOString().slice(0,10),c0[i])});S.mktN=mn;
   if(c.length>=200){const a2=sma(c,200),a5=sma(c,50),iv=(last(c)/a2-1)*100,up=a5>a2;
    S.mkt={n:mn,iv,up,lab:iv>0&&up?"Supportive":iv<0&&!up?"Hostile":"Mixed"}}}catch(e){}}
-
-/* ---------- Wikipedia: fallback description (non-US tickers or Nasdaq miss) ---------- */
-async function wikiTask(g){
- const name=(S.name||S.sym).replace(/\b(inc|corp|corporation|plc|ltd|nv|sa|se|ag|holdings?|group)\b\.?,?/gi,"").trim();
- try{const{j}=await race(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(name+" company")}&limit=1&namespace=0&format=json&origin=*`,j=>Array.isArray(j)&&j[1]&&j[1].length,{direct:true,t:9000});
-  const{j:s}=await race(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(j[1][0])}`,s=>s&&s.extract,{direct:true,t:9000});
-  if(g!==S.gen)return;if(!S.desc)S.desc=s.extract;stat("wiki").className="st ok"}catch(e){stat("wiki").className="st nf"}}
 
 /* ---------- merge SEC + Yahoo ---------- */
 function merge(){
@@ -981,7 +971,7 @@ function rsiC(c,n=14){if(c.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i
    close 252 bars ago, 1-month return = last close ÷ close 21 bars ago, volatility = population sd of the last 252 daily log returns × √252 (> 100 needed).
    The skill used calendar dates (30/365 days): on Visa a one-day shift over the +6% jump of 11/12/2025 gave +23.1% vs +30.6%. */
 /* (22 Dec 2026, clean-up item 5) coins trade every day: their year is 365 bars and their month 30 (YB), not 252 and 21, which made "1 year" 8 months */
-const YB=()=>S.kind==="crypto"?{y:365,m:30,w:7}:{y:252,m:21,w:5};
+const YB=()=>S.kind==="crypto"?{y:365,m:30}:{y:252,m:21};
 function barWin(c,Y=252,M=21){const N=c.length,r=[];for(let i=N-Y;i<N;i++)if(i>0)r.push(Math.log(c[i]/c[i-1]));let vol=null;
  if(r.length>100){const m=r.reduce((a,b)=>a+b,0)/r.length;vol=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length)*Math.sqrt(Y)*100}
  return{m121:N>Y+1?(c[N-1-M]/c[N-1-Y]-1)*100:null,r1m:N>M+1?(c[N-1]/c[N-1-M]-1)*100:null,vol}}
@@ -1044,7 +1034,7 @@ function calcFund(){
  let ac=0,ws=0;GR.forEach(([k])=>{const G=S.groups[k];if(G.s!=null&&LW[k]>0&&G.cov>=MIN_COV){const e=LW[k]*G.cov*(k==="value"?S.vmL:1);ac+=G.s*e;ws+=e}});
  const clab=c=>c>=.8?"high":c>=.6?"medium":"low";S.gate=ltGate(S.groups,LW,V,WI,S.kind);S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;   /* coverage gate (C02) */
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G&&G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
- S.tscore=tw&&S.groups.tech.covT>=.5?Math.round(ta/tw*10)/10:null;
+ S.tscore=tw&&S.groups.tech.covT>=.5?Math.round(ta/tw*10)/10:null;S.tech=S.tscore;
  S.conf=clab(S.gate.coverage);S.covPct=Math.round(S.gate.coverage*100);
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k]&&S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  const lt=tierOf(S.score,LT_T),tm=tierOf(S.tscore,TM_T),tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear()}
@@ -1058,7 +1048,7 @@ function calc(){
  /* cash-flow items can lag the income statement by a year: take the latest of the last two fiscal years */
  const lat=f=>{for(const r of A.slice(-2).reverse())if(r[f]!=null)return r[f];return null};
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null;
- const sh=secShares()||B.shares||L.shares;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;S.qWarn=[];S.mcapSrc=nd.mcap?"Nasdaq":"shares × price";
+ const cs=classShares(secShares()||B.shares||L.shares,secRow(),S.splits,nd.mcap),sh=cs.sh;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;S.qWarn=[];S.mcapSrc=nd.mcap?"Nasdaq":"shares × price";
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
  /* 11 Dec 2026 (audit M03): EPS growth compares years on one basis only: diluted (reported, or net income ÷ diluted weighted shares)
     vs net income ÷ year-end shares (epsC 2) */
@@ -1075,8 +1065,10 @@ function calc(){
     ADRs (shares per ordinary share) and when it is more than 10% higher (share classes the statements do not count); a 2–10% gap is listed. */
  if(sh&&px&&!S.adrK){const r=nd.mcap?sh*px/nd.mcap:1;if(r>.9){mcap=sh*px;S.mcapSrc="shares × price";if(nd.mcap&&Math.abs(r-1)>.02)S.qWarn.push(`Market value = shares × price ${(sh*px/1e9).toFixed(2)} bn; Nasdaq shows ${(nd.mcap/1e9).toFixed(2)} bn (${((r-1)*100).toFixed(1)}%), other date or share count`)}
   else S.qWarn.push(`Nasdaq market value ${(nd.mcap/1e9).toFixed(2)} bn kept: shares × price ${(sh*px/1e9).toFixed(2)} bn is ${((1-r)*100).toFixed(0)}% lower (other share classes)`)}
+ if(cs.one)S.qWarn.push(`Market value = ${(sh/1e6).toFixed(0)} million diluted shares of the accounts × price: the cover-page count (${(cs.raw/1e6).toFixed(0)} million) is one share class only`);
  /* share-class mismatch (e.g. Berkshire B quoted, figures per A share): a trailing P/E below 1 means price and per-share data are not the same class, so a market cap from shares × price is wrong */
  if(!nd.mcap&&eps>0&&px&&px/eps<1){mcap=null;S.clsWarn="Share-class mismatch: the quoted price and the per-share figures are for different share classes; market-cap ratios left out"}
+ S.mcapD=mcap!=null&&cs.one?cs.raw*px:mcap;   /* the decision file (frozen engine) gets the count as published and applies its own rule, as before */
  /* (18 Dec 2026, audit P01/P03, same rule as the skill) point-in-time ratios (net debt, EV, debt/equity, current and quick ratios, P/B) take the
     newest balance sheet when it is newer than the fiscal year and has every part of the ratio; otherwise every part from the fiscal year.
     Returns on capital (ROE, ROIC, gross profit/assets) keep fiscal-year capital: never one field from each date. */
@@ -1254,6 +1246,9 @@ function calc(){
  let lt=tierOf(S.score,LT_T);const tm=tierOf(S.tscore,TM_T);S.ltCap=null;
  if(lt&&(!S.kind||S.kind==="equity")){const [ti,why]=ltTierPick(S.score,S.gate.level,S.groups.value.s,LT_T.map(x=>x[0]));if(why){S.ltCap=why;lt=[...LT_T[ti]];lt[2]=lt[2]+" (Held below \u201cStrong\u201d: "+why+".)"}}
  S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;   /* (22 Dec 2026) decision file v5; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
+ /* (22 Dec 2026, item 13) debt and interest come from the vendor first here and from the filing in the decision: a gap above 10% is said on the row */
+ {const sf=((S.dec||{}).safety||[]),dc=S.sec&&S.sec.d||S.secA&&S.secA.d;for(const[k,j,n]of[["intCov","cover","interest cover"],["ndEbitda","debt","net debt / EBITDA"]]){const a=V[k],b=(sf.find(x=>x.k===j)||{}).value;
+  if(dc&&a&&isN(a.v)&&isN(b)&&Math.abs(a.v-b)>.1*Math.max(Math.abs(a.v),Math.abs(b))){a.alt=`The decision file reads ${xf(b)}`;a.src=[a.src,`the decision file reads ${n} ${xf(b)}: it takes debt and interest from the filing first, this older ratio from the vendor first`].filter(Boolean).join("; ")}}}
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
 }
 
@@ -1263,7 +1258,7 @@ function calc(){
    level alone has little predictive power (Johnson 2017), so it is context. Score = the VRP's 5-year percentile ÷ 10.
    Computed daily by scripts/market-fear.mjs (GitHub Actions) into data/market.json; ignored when older than 8 days.
    Not applied to crypto (the evidence is for equities). */
-const FEAR_W=0;let MF=null,CR=null;   /* market fear: context only since 28 Nov 2026 */
+let MF=null,CR=null;   /* market fear: context only since 28 Nov 2026 */
 const crReady=(async()=>{try{const r=await fetch("data/crypto.json",{cache:"no-cache"});if(r.ok){const m=await r.json();if(m&&m.assets&&Date.now()-Date.parse(m.updated)<8*864e5)CR=m}}catch(e){}})();
 const mfReady=(async()=>{try{const r=await fetch("data/market.json",{cache:"no-cache"});if(r.ok){const m=await r.json();
  if(m&&isN(m.score)&&Date.now()-Date.parse(m.date+"T00:00:00Z")<8*864e5)MF=m}}catch(e){}})();
@@ -1347,7 +1342,7 @@ function dirNoteCrypto(){const V=S.v||{},e2=V.e200&&V.e200.v,mo=V.mom&&V.mom.v,p
  if(S.tscore>=6&&up){l="Long setups favoured";n="Strong uptrend (momentum above half its volatility) and favourable timing."+(ph==="distribution"?" But the cycle is in distribution: holders sit on large profits, so trail the position tightly.":"")}
  else if(S.tscore<=4&&dn&&ph==="bear"){l="Short setups favoured";n="Strong downtrend in a crypto bear phase with holders still in profit: historically the weakest phase. The risk is violent short squeezes."}
  else if(S.tscore<=4&&dn){l="Shorts risky, no long setup";n=ph==="accumulation"?"Downtrend, but price is below holders' average cost (accumulation): the zone where bottoms form and short squeezes are violent. A long entry needs the trend to turn first.":"Downtrend outside a bear phase: no clear edge for shorts. A long entry needs the trend to turn first."}
- else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up."+(ph==="accumulation"?" The cycle is in accumulation: historically the best one-year entry zone, but timing within it is uncertain.":ph==="bear"?" The cycle is still in a bear phase: in past cycles the bull market returned only after price fell below holders' average cost (accumulation).":"")}
+ else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up."+(ph==="accumulation"?" The cycle is in accumulation: in the past the best one-year returns came after such days, but the low could be months away.":ph==="bear"?" The cycle is still in a bear phase: in past cycles the bull market returned only after price fell below holders' average cost (accumulation).":"")}
  return{label:l,note:n,phase:ph||null}}
 function dirNote(){if(S.tscore==null)return null;if(S.kind==="crypto")return dirNoteCrypto();const V=S.v||{},e2=V.e200&&V.e200.v,mo=V.mom&&V.mom.v,be=V.beta&&V.beta.v,F=S.fear||(S.kind!=="crypto"?MF:null),ph=F?F.phase:null,mk=F&&F.market;
  const up=e2!=null&&e2>0&&mo!=null&&mo>.5,dn=e2!=null&&e2<0&&mo!=null&&mo<-.5,calm=ph==="calm",bull=!mk||(mk.above_200d&&mk.ret_24m>0),hb=be!=null&&be>=1.3,lb=be!=null&&be<=.8,bt=be!=null?` (beta ${be.toFixed(2)})`:"",fad=ph&&ph.startsWith("fading");
@@ -1461,7 +1456,7 @@ function decInput(){
  const cxA=sec?vendorFill(D_.annual.map(cv),F.A):null,cxT=sec&&D_.ttm?vendorFill([cv(D_.ttm)],F.T&&F.T.end?[F.T]:[]):null,vN=(g,u)=>[...new Set(F.A.filter(r=>r.end&&u.includes(r.end.slice(0,4))).map(r=>r._src&&r._src[g]).filter(Boolean))].join(", ")||"the vendor",yrs=u=>{const y=u.filter(x=>/^\d/.test(x)&&x.length===4),t=u.includes("12 months");return[y.length?y[0]+(y.length>1?"–"+last(y):""):null,t?"last 12 months":null].filter(Boolean).join(", ")},
   cxU=cxA?{capex:cxA.used.capex.concat(cxT&&cxT.used.capex.length?["12 months"]:[]),pretax:cxA.used.pretax.concat(cxT&&cxT.used.pretax.length?["12 months"]:[])}:null,
   cxN=cxU?[cxU.capex.length?`investment ${yrs(cxU.capex)} (${vN("cash flow",cxU.capex)})`:null,cxU.pretax.length?`pre-tax profit ${yrs(cxU.pretax)} (${vN("income",cxU.pretax)})`:null].filter(Boolean):[];
- return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapV>0&&px?S.mcapV/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
+ return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
   annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
   currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
   notes:[sec?"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:"")+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
@@ -1514,7 +1509,7 @@ function scoresCard(){const eq=!S.kind||S.kind==="equity",short=w=>{const t=tsTx
  const EW={};{let t=0;GR.forEach(([k])=>{const G=S.groups[k]||{},e=LW[k]>0&&G.s!=null&&G.cov>=MIN_COV?LW[k]*G.cov:0;EW[k]=e;t+=e});GR.forEach(([k])=>{EW[k]=t?EW[k]/t*100:0})}   /* (m06) effective weight: lens weight × data coverage, over the groups that count */
  const G=GR.map(([k,name])=>{const g=S.groups[k]||{},st=!(LW[k]>0)&&TIMING[k],s=LW[k]>0?g.s:st?(S.tech!=null?S.tech:g.sT):null,info=!(LW[k]>0)&&!st;
   const rows=REG.filter(m=>m.g===k).map(m=>{const v=S.v[m.k]||{s:"nf",d:"∅"},wi=(S.WE||WI)[m.k]||[0,0],tw=TIMING[m.g]?wi[1]:0,ctx=!wi[0]&&!tw,ok=v.s==="ok",w=ok||isN(v.v)?indTime(m):"",N=(m.k==="rsi"&&S.rsiNote)||(m.k==="boll"&&S.bollNote);
-   return SGView.indicator({k:GXK(m.k),label:m.l,d:v.d,v:v.v,sc:ok?v.sc:null,ctx,na:v.s==="na",when:short(w),w:tsTxt(w),own:GLO[GXK(m.k)]?"":DESC[m.k]||m.tip,extra:[N?N.text:"",m.g==="ltvol"?tsTxt(lvNote(m.k)):"",ctx?`Shown for information, not scored${CTXW[m.k]?": "+CTXW[m.k]:""}.`:ok?`Score ${v.sc.toFixed(1)} out of 10${COMPOSITE[m.k]?`, part of ${COMPOSITE[m.k].toLowerCase()}`:""}. Weight: long term ×${wi[0]}${tw?`, setup ×${tw}`:""}.`:v.s==="na"?"Does not apply to this company, left out.":"Not found, left out (never guessed).",v.src?`Source: ${v.src}.`:""]})});
+   return SGView.indicator({k:GXK(m.k),label:m.l,vs:m.k==="rs"&&S.bench?S.bench.s:null,alt:v.alt,d:v.d,v:v.v,sc:ok?v.sc:null,ctx,na:v.s==="na",when:short(w),w:tsTxt(w),own:GLO[GXK(m.k)]?"":DESC[m.k]||m.tip,extra:[N?N.text:"",m.g==="ltvol"?tsTxt(lvNote(m.k)):"",ctx?`Shown for information, not scored${CTXW[m.k]?": "+CTXW[m.k]:""}.`:ok?`Score ${v.sc.toFixed(1)} out of 10${COMPOSITE[m.k]?`, part of ${COMPOSITE[m.k].toLowerCase()}`:""}. Weight: long term ×${wi[0]}${tw?`, setup ×${tw}`:""}.`:v.s==="na"?"Does not apply to this company, left out.":"Not found, left out (never guessed).",v.src?`Source: ${v.src}.`:""]})});
   const n=REG.filter(m=>m.g===k&&S.v[m.k]&&(S.v[m.k].s==="ok"||isN(S.v[m.k].v))).length;
   return{k,n:name,s:isN(s)?s:null,...(LW[k]>0&&!(EW[k]>0)?{c:"n"}:{}),alt:info?"Info":"None",sub:cmpT(grpTime(k)),rows,note:[k==="ltvol"&&S.lv&&S.lv.text?tsTxt(lvKey())+".":"",`${n} of ${rows.length} indicators found${LW[k]>0&&g.tw>0?`, ${Math.round((g.cov||0)*100)}% of the group’s weight`:""}.${EW[k]>0?` Counts for ${Math.round(EW[k])}% of the long-term score.`:LW[k]>0?" Too little data: left out of the long-term score.":""}${st?" Counts in the setup score only.":info?" Shown for information, no score.":""}`].filter(Boolean).join(" ")}});
  const c=SGView.scores({groups:G,s:"Tap a group to see its indicators"});if(!eq){c.rows=scoreRows();c.openFirst=true}return c}
@@ -1611,7 +1606,9 @@ function note(pass,tot){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
+  /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
+  tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");S.loading=true;S.name="Loading "+sym;compose();S.name="";
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
@@ -1653,10 +1650,10 @@ function snap(){
  if(F){m.vrp={l:"Market fear score (0.3 premium + 0.7 phase)",g:"fear",v:F.score,d:`${F.phase_label||""} · VRP pct ${F.vrp_pct}`,sc:F.score,ctx:1};
   m.vix={l:"VIX",g:"fear",v:F.vix,d:F.vix.toFixed(1)+` (pct ${F.vix_pct})`,sc:null,ctx:1};
   m.vixTerm={l:"VIX / VIX3M",g:"fear",v:F.vix_vix3m,d:F.vix_vix3m!=null?F.vix_vix3m.toFixed(2):"∅",sc:null,ctx:1}}
- const ret=n=>c.length>n&&S.price!=null?r2((S.price/c[c.length-1-n].c-1)*100,1):null,Q=S.fq;
+ const Q=S.fq,ret=p=>r2(perfOf(p),1);   /* (22 Dec 2026, item 6) calendar days, the same figures as the tiles of the page; the scored momentum keeps its trading days (barWin) */
  const crypto=S.cr?{phase:S.cr.ph,phase_label:S.cr.lab,own_data:S.cr.own,mvrv:S.cr.r?S.cr.r.mvrv:null,realized_price:S.cr.r?S.cr.r.realized_price:null,mvrv_pct_4y:S.cr.r?S.cr.r.mvrv_pct_4y:null,date:S.cr.r?S.cr.r.date:null,phase_since:S.cr.age?S.cr.age.since:null,phase_days:S.cr.age?S.cr.age.days:null,change_since_phase_start:S.cr.age?S.cr.age.change_since_start:null,fng:S.cr.fng?S.cr.fng.value:null}:null;
  return{sym:S.sym,kind:S.kind||"equity",name:S.name||S.sym,cur:S.cur,exchange:S.ex,sector:S.sector||null,industry:S.industry||null,fin:S.isFin?1:0,crypto,price:r2(S.price,4),
-  chg_1d:ret(1),chg_1w:ret(YB().w),chg_1m:ret(YB().m),chg_1y:ret(YB().y),
+  chg_1d:ret("1D"),chg_1w:ret("1W"),chg_1m:ret("1M"),chg_1y:ret("1Y"),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
    engine:"2026-12-22 v4 repaired",   /* (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */

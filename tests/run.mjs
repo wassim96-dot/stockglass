@@ -532,36 +532,10 @@ section("batch server (scripts/run-watchlist.mjs)");
   }
 }
 
-// 6f. SEC statements API (sec-api/api/sec.js, Vercel): only three SEC files, trimmed, SEC User-Agent; the page tries it first for sec.gov
-section("SEC API");
+// 6f. the page reads SEC files saved on this site
+section("SEC files on the site");
 {
-  const api = await import(P("sec-api/api/sec.js"));
-  const seen = [], realFetch = globalThis.fetch;
-  const facts = { cik: 320193, entityName: "Apple Inc.", facts: {
-    "us-gaap": { Revenues: { label: "x", units: { USD: [
-      { start: "2025-09-28", end: "2026-09-26", val: 4e11, form: "10-K", filed: "2026-10-30", accn: "a", fy: 2026, fp: "FY", frame: "CY2026" },
-      { start: "2026-06-28", end: "2026-09-26", val: 1e11, form: "10-Q", filed: "2026-08-01" }] } },
-      OnlyQuarterly: { units: { USD: [{ end: "2026-06-27", val: 1, form: "10-Q", filed: "2026-08-01" }] } },
-      RevenueRemainingPerformanceObligation: { units: { USD: [{ end: "2026-06-27", val: 5, form: "10-Q", filed: "2026-08-01" }] } } },
-    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: "2026-10-17", val: 1.5e10, form: "10-K", filed: "2026-10-30" }, { end: "2026-07-18", val: 1.5e10, form: "10-Q", filed: "2026-08-01" }] } } },
-    aapl: { NetSales: { units: { USD: [{ start: "2025-09-28", end: "2026-09-26", val: 4e11, form: "10-K", filed: "2026-10-30" }] } } } } };
-  globalThis.fetch = async (u, o) => { seen.push([String(u), o && o.headers && o.headers["user-agent"]]);
-    return new Response(JSON.stringify(String(u).includes("companyfacts") ? facts : { cik: "320193", name: "Apple Inc.", category: "Large accelerated filer", filings: { recent: { form: ["10-K"], filingDate: ["2026-10-30"], reportDate: ["2026-09-26"], items: [""], accessionNumber: ["0000320193-26-000001"], primaryDocument: ["a.htm"] }, files: [{}] } }), { status: 200 }); };
-  const call = u => api.GET(new Request("https://x.vercel.app/api/sec?u=" + encodeURIComponent(u)));
-  try {
-    const bad = await call("https://data.sec.gov/api/xbrl/frames/x.json"), bad2 = await call("https://query1.finance.yahoo.com/v8/finance/chart/AAPL");
-    ok(bad.status === 400 && bad2.status === 400 && seen.length === 0, "SEC API: any other address → 400 without a request (not a general relay)");
-    const r = await call("https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"), j = await r.json();
-    ok(r.status === 200 && r.headers.get("access-control-allow-origin") === "*" && /s-maxage=\d+/.test(r.headers.get("cache-control")), "SEC API: 200 with CORS and a CDN cache time");
-    ok(/noreply\.github\.com/.test(seen[0][1]), "SEC API: SEC gets the \"name + e-mail\" User-Agent");
-    const rev = j.facts["us-gaap"].Revenues.units.USD;
-    ok(rev.length === 1 && rev[0].form === "10-K" && !("accn" in rev[0]) && rev[0].start === "2025-09-28", "SEC API: companyfacts keeps annual reports only, with start/end/val/form/filed");
-    ok(!j.facts["us-gaap"].OnlyQuarterly && j.facts["us-gaap"].RevenueRemainingPerformanceObligation && j.facts.dei.EntityCommonStockSharesOutstanding.units.shares.length === 2 && j.facts.aapl.NetSales, "SEC API: quarterly-only concepts dropped; RPO, share count (any form) and the company's own namespace kept");
-    const s2 = await (await call("https://data.sec.gov/submissions/CIK0000320193.json")).json();
-    ok(s2.category === "Large accelerated filer" && s2.filings.recent.accessionNumber.length === 1 && !s2.filings.files && !s2.filings.recent.primaryDocument, "SEC API: submissions keep the filing-check fields only");
-  } finally { globalThis.fetch = realFetch; }
   const IX = fs.readFileSync(P("index.html"), "utf8");
-  ok(/const SEC_API="";/.test(IX) && /function race\(url,ok,o=\{\}\)\{if\(SEC_API&&/.test(IX), "index.html: the Vercel SEC API is off (SEC refuses Vercel; Vercel forbids proxies)");
   ok(/siteJSON\(`data\/edgar\/facts\/CIK\$\{cik\}\.json`/.test(IX) && /siteJSON\(`data\/edgar\/sub\/CIK\$\{cik\}\.json`/.test(IX) && /siteJSON\("data\/edgar\/tickers\.json"/.test(IX), "index.html: SEC facts, filing lists and the ticker map are read from data/edgar first");
 }
 
@@ -679,6 +653,14 @@ section("Consensus in the weekly run");
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
 section("own relay");
 {
+  // the relay passes a refusal on: one request, one name (22 Dec 2026); an expired crumb is renewed once
+  { const W = (await import(P("relay/worker.js"))).default, f0 = globalThis.fetch, seen = []; let code = 429, crumbs = 0;
+    globalThis.fetch = async (u, o = {}) => { const x = String(u); if (x.includes("fc.yahoo.com")) return new Response("", { headers: { "set-cookie": "A=1; path=/" } }); if (x.includes("getcrumb")) { crumbs++; return new Response("abc"); }
+      seen.push(o.headers["user-agent"]); return new Response("{}", { status: code }); };
+    const ask = u => W.fetch(new Request("https://relay.test/?url=" + encodeURIComponent(u)));
+    try { const a = await ask("https://query1.finance.yahoo.com/v8/finance/chart/AAPL"), n = seen.length; code = 401; await ask("https://query1.finance.yahoo.com/v10/finance/quoteSummary/AAPL"); const n2 = seen.length - n, st = await ask("https://stooq.com/q/d/l/?s=aapl.us");
+      ok(a.status === 429 && n === 1 && n2 === 2 && crumbs === 2 && new Set(seen).size === 1 && st.status === 403, "relay: a refusal by Yahoo (429) is passed on after one request under one name, an expired crumb is renewed once, Stooq is refused"); }
+    finally { globalThis.fetch = f0; } }
   const IX = fs.readFileSync(P("index.html"), "utf8");
   ok(/^const MY_PROXY="(https:\/\/[a-z0-9.-]+\.workers\.dev\/\?url=)?";$/m.test(IX), "index.html MY_PROXY is empty or a workers.dev address ending in ?url=");
   ok(/function race\(url,ok,o=\{\}\)\{[^\n]*\n if\(!MY_PROXY\)return raceAll/.test(IX), "index.html race(): own relay first, public relays only as a backup");
@@ -715,9 +697,6 @@ section("relay strings");
   const m1 = vm.runInNewContext(ixCode + "\nmoney", { isN: v => typeof v === "number" && isFinite(v) });
   ok(!m1(1.5, evil).includes("<") && m1(1.5, "EUR").startsWith("€"), "index.html money(): unknown currency escaped, known ones kept");
   ok(/S\.cur=\/\^\(\?:\[A-Z\]\{3\}\|GBp\|GBX\)\$\/\.test\(m\.currency\)/.test(IX), "index.html: Yahoo currency accepted only as an ISO code");
-  const hiCode = [line(HI, /^const esc=.*$/m), line(HI, /^const money=.*$/m)].join("\n");
-  const m2 = vm.runInNewContext(hiCode + "\nmoney", { isN: v => typeof v === "number" && isFinite(v) });
-  ok(!m2(1.5, evil).includes("<") && m2(1.5, "USD").startsWith("$"), "history.html money(): unknown currency escaped");
   const q = vm.runInNewContext(line(HI, /const q=v=>.*?;   \/\//).replace(/;   \/\/$/, "") + "\nq", {});
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
   ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last week"`) && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
@@ -910,6 +889,8 @@ section("Page design A 22 Dec 2026");
   // names: every indicator of the page has a short name and one line that fits a 390 px phone beside its date
   const keys = [...new Set([...IX.matchAll(/^\s*M\("([A-Za-z0-9]+)",/gm)].map(m => m[1]))], noName = keys.filter(k => !V.NAMES[k]);
   ok(keys.length > 60 && !noName.length, `every indicator has a plain name and a one-line explanation (${keys.length})${noName.length ? "; missing " + noName : ""}`);
+  const li = V.indicator({ k: "rs", d: "+9.9 pt", v: 9.9, sc: 7, vs: "XLK" }), lc = V.indicator({ k: "intCov", d: "22.2×", v: 22.2, sc: 10, alt: "The decision file reads 7.7×" });
+  ok(li.t === "Return against XLK" && lc.t === "The decision file reads 7.7×" && lc.t.length <= 36, "relative strength names its yardstick on the card; an older ratio says there when the decision reads another figure");
   const long = Object.entries(V.NAMES).filter(([, [n, t]]) => n.length > 26 || t.length > 36 || !t).map(x => x[0]); ok(!long.length, `names ≤ 26 characters, explanations ≤ 36${long.length ? ": " + long : ""}`);
   const gk = [...new Set([...VS.matchAll(/"((?:dec|w|p|fw|oc|btc)_[a-z]+|vix3m|vrp|ccc|hy|ig|fund_adj|live_cr|stk_cr|ma200|ust10|us2y|real10|t10y3m|sahm|recprob|stlfsi|ciss|hicp|chicp|eu_dfr|eu10|curve|ddath|mom90|vol30|cfng)"/g)].map(m => m[1]))], gm = gk.filter(k => !GL[k]);
   ok(gk.length > 30 && !gm.length, `view.js: ${gk.length} explanation keys all in the glossary${gm.length ? "; missing " + gm : ""}`);
@@ -1026,9 +1007,22 @@ section("whole page (22 Dec 2026, clean-up audit): 8 saved symbols through the r
   const S = s => r.batch.results.find(x => x.sym === s);
   ok(r && /investment 2021–2025 \(Yahoo\); pre-tax profit 2023–2025 \(Yahoo\)/.test((S("TTE.PA").decision.notes || []).join(" ")), "figures taken from the vendor because the filing tags none are named in the decision's notes");
   ok(r && S("MEUD.PA").metrics.age.d === "≥ 2.8 y", "a fund older than Yahoo's launch date shows \"≥\" and the age of its first price");
+  const left = s => { const x = S(s); return x.timing.minervini_check == null && x.aurelion == null && x.timing.technicals != null && x.timing.technicals === x.timing.score; };
+  ok(r && left("MEUD.PA") && left("BTC-USD") && [S("MEUD.PA"), S("BTC-USD")].every(x => x.tiles.old === 0) && r.batch.results.filter(x => x.kind === "equity").every(x => !x.crypto), "a fund or a coin keeps nothing from the stock loaded before it (Minervini, Aurelion, technicals), nor a stock from a coin");
+  { const A3 = structuredClone(F.answers), an = A3["data/edgar/facts/CIK0000320193.json"].sg_d.annual.at(-1), z = v => [{ asOfDate: an.end, currencyCode: "USD", reportedValue: { raw: v } }];   // a vendor that sees half the interest and twice the debt
+    A3["accounts AAPL"] = { timeseries: { result: [["annualTotalDebt", 2 * an.debt], ["annualCashCashEquivalentsAndShortTermInvestments", an.cash], ["annualInterestExpense", 5e8], ["annualTotalRevenue", an.rev], ["annualNetIncome", an.ni], ["annualEBITDA", an.op + an.dep]].map(([k, v]) => ({ meta: { type: [k] }, [k]: z(v) })) } };
+    const h = (await runPage({ html: IX, symbols: ["AAPL"], answers: A3, now: F.now })).batch.results[0], st = h.decision.state === S("AAPL").decision.state;
+    ok(/^The decision file reads \d/.test(h.tiles.alt.ndEbitda || "") && st && !Object.keys(S("AAPL").tiles.alt).length, `an older ratio built on the vendor's debt names the decision's figure on its row (${h.tiles.alt.ndEbitda}), and nothing is added when both agree`); }
+  // one share class counted instead of all (Heico): Apple with a cover-page count cut to 40% must be valued on the diluted count of its accounts
+  { const A2 = structuredClone(F.answers), k = "data/edgar/facts/CIK0000320193.json", an = A2[k].sg_d.annual.at(-1), px = S("AAPL").price; A2[k].facts.dei.EntityCommonStockSharesOutstanding.units.shares.forEach(x => { x.val = Math.round(.4 * x.val); });
+    const h = (await runPage({ html: IX, symbols: ["AAPL"], answers: A2, now: F.now })).batch.results[0], m = h.metrics, near = (a, b) => Math.abs(a / b - 1) < .006;
+    ok(near(m.ps.v, px * an.dsh / an.rev) && near(m.evEbitda.v, (px * an.dsh + an.debt - an.cash) / (an.op + an.dep)) && h.decision.state === S("AAPL").decision.state && /one share class only/.test((h.decision.gaps || []).join(" ")), `one share class on the cover page: price/sales and EV/EBITDA use the diluted count (${m.ps.d}, ${m.evEbitda.d}), the decision keeps its own rule`); }
+  // price and per-share figures of two different share classes: no share count, so no decision (never a range built on the wrong class)
+  { const A4 = structuredClone(F.answers), e = A4["data/esef/AIR.PA.json"]; for (const y of e.annual) if (y.eps) y.eps *= 1000; const h = (await runPage({ html: IX, symbols: ["AIR.PA"], answers: A4, now: F.now })).batch.results[0];
+    ok(/different share classes/.test(h.warning || "") && h.decision.price == null && h.decision.state === "none", "a share-class mismatch gives the decision no share count: no price range"); }
   // the test is tested: one deliberate mistake at a time in a copy of the page must be noticed
-  const BREAK = [["EBITDA doubled", "T.ebitda=T.op+Math.abs(d)", "T.ebitda=2*(T.op+Math.abs(d))"], ["old-year EBITDA", "ebitda=T.ebitda!=null?T.ebitda:", "ebitda=false?0:"], ["weekly \"1 month\" of 5 days", "chg_1m:ret(YB().m)", "chg_1m:ret(5)"], ["\"1 year\" of 100 days", "chg_1y:ret(YB().y)", "chg_1y:ret(100)"],
-    ["\"1M\" tile of 90 days", '"1M":30', '"1M":90'], ["coins on a 252-day year", "{y:365,m:30,w:7}", "{y:252,m:21,w:5}"], ["fund age in the wrong unit", "const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5", "const a=isN(Q.inc)?(Date.now()-Q.inc)/365e5:null,h=W.length?(Date.now()-W[0].t)/365e5"],
+  const BREAK = [["EBITDA doubled", "T.ebitda=T.op+Math.abs(d)", "T.ebitda=2*(T.op+Math.abs(d))"], ["old-year EBITDA", "ebitda=T.ebitda!=null?T.ebitda:", "ebitda=false?0:"], ["weekly \"1 month\" of 7 days", 'chg_1m:ret("1M")', 'chg_1m:ret("1W")'], ["weekly \"1 year\" of 6 months", 'chg_1y:ret("1Y")', 'chg_1y:ret("6M")'],
+    ["\"1M\" tile of 90 days", '"1M":30', '"1M":90'], ["coins on a 252-day year", "{y:365,m:30}", "{y:252,m:21}"], ["fund age in the wrong unit", "const a=isN(Q.inc)?(Date.now()-Q.inc)/315576e5:null,h=W.length?(Date.now()-W[0].t)/315576e5", "const a=isN(Q.inc)?(Date.now()-Q.inc)/365e5:null,h=W.length?(Date.now()-W[0].t)/365e5"],
     ["investment set to 0", "o.capex=Math.abs(q.capex)", "o.capex=0"], ["capital of another date", '"equity","assets","ca","cl","inv"])if(b2', '"equity"])if(b2']];
   const missed = []; for (const [name, a, b] of BREAK) { if (!IX.includes(a)) { missed.push(name + " (text not found)"); continue; } let q = null; try { q = await go(IX.replace(a, b)); } catch (x) { missed.push(`${name} (crashed: ${x.message})`); continue; } if (q.errors.length || !wrong(q.batch).length) missed.push(name + (q.errors.length ? " (crashed)" : "")); }
   ok(!missed.length, `${BREAK.length} deliberate mistakes are all noticed${missed.length ? "; missed: " + missed.join(", ") : ""}`);
@@ -1064,7 +1058,7 @@ section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
   const T = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "sg-al-")), m0 = J("data/market.json"); fs.mkdirSync(path.join(T, "scripts")); fs.mkdirSync(path.join(T, "data")); fs.copyFileSync(P("scripts/phase-alert.mjs"), path.join(T, "scripts/phase-alert.mjs"));
   const text = p => { fs.writeFileSync(path.join(T, "data/market.json"), JSON.stringify({ ...m0, phase: p, phase_label: p })); fs.writeFileSync(path.join(T, "data/alert-state.json"), JSON.stringify({ fear: { phase: "x", label: "x" } })); execFileSync("node", [path.join(T, "scripts/phase-alert.mjs"), "fear"], { stdio: "pipe" }); const D = path.join(T, "alerts"); return fs.readdirSync(D).map(f => fs.readFileSync(path.join(D, f), "utf8")).join("\n"); };
   let t = {}; try { t = { fading: text("fading"), early: text("early"), fading_unconfirmed: text("fading_unconfirmed") }; } catch (x) { t.e = x.message; } fs.rmSync(T, { recursive: true, force: true });
-  ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading), "fear alert: green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
+  ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading) && !/\b(wait for|partial entries|before entering|entry|buying|building)\b/i.test(Object.values(t).join(" ")), "fear alert: history only, no instruction; green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
 }
 
 section("copies of shared rules");

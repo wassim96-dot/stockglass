@@ -12,8 +12,8 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 ## Decision file v5 (22 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
-  `S`, `decide_()`, `decisionCard()` in `#decw`, `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `#oldw` for comparison and for the forward test. Price check withdrawn.
+  `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
+- The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
 - Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-22 v5 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
@@ -73,7 +73,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   with the saved history (>2% of days off by >1%, VIX outside 5–150, S&P 500 ±25% in a day) and exits 1 (previous data kept,
   failure alert); daily-minervini keeps a price >60% from the previous day out of the alerts (`suspect`).
 - Nasdaq statements (11 Dec 2026): `ndFinTask` / `parseNdFin` (index.html) read api.nasdaq.com/api/company/SYM/financials (4 fiscal years, thousands of dollars) → `S.ndf`; `merge()` puts them after SEC (SEC wins) and before Yahoo. Needed because SEC answers "Request Rate Threshold Exceeded" to Cloudflare and Vercel and Yahoo withholds revenue/EPS without a sign-in. 4 years: 5-year CAGRs stay empty. A year without EPS or weighted shares gets net income ÷ year-end shares (`epsC=2`).
-- SEC files on the site (11 Dec 2026, replaces the Vercel SEC API and live SEC calls): `scripts/sec-bulk.mjs` (in `sec-statements.yml`) reads SEC's nightly
+- SEC files on the site (11 Dec 2026, replaces live SEC calls): `scripts/sec-bulk.mjs` (in `sec-statements.yml`) reads SEC's nightly
   `companyfacts.zip` (downloaded only when its Last-Modified changed; `force` input or a "Watchlist: add" downloads anyway) and writes `data/edgar/tickers.json`
   (ticker → CIK), `data/edgar/facts/CIK##########.json` (watchlist SEC filers + `data/universe/us.txt`; only the concepts in index.html's `SM`/`IM` lists, read
   from index.html at run time, plus own-namespace revenue, cover share count and RPO; annual forms, one point per period, 11 years; same shape as SEC's answer)
@@ -93,9 +93,9 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 - Financial stress (11 Dec 2026, context only): market-regime.mjs adds `stress` to data/regime.json: `us` = FRED STLFSI4 (since 1993), `ea` = ECB CISS
   (`CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX`, since 1999); value, 4-week change, rank against the whole history (`pct`). Page: "Financial stress" section of the Market
   backdrop (glossary `fin_stress`, `stlfsi`, `ciss`; the skill's glossary copy needs the same keys).
-- SEC API (11 Dec 2026, OFF since the same day: `SEC_API=""` in index.html; the Vercel project can be deleted): `sec-api/api/sec.js`, a Vercel function (project `stockglass-sec`, root directory `sec-api`, redeploys itself on merges that touch `sec-api/`; `vercel.json` skips the rest) that answers only SEC's company_tickers, companyfacts (annual forms + share count + RPO, 5 fields per point) and submissions files, with the SEC User-Agent and a CDN cache. `SEC_API` in index.html: `race()` tries it first for sec.gov, then the relays. Not a general relay (Vercel and Deno forbid proxies). SEC refuses Cloudflare and Vercel alike (403 "Request Rate Threshold Exceeded", shared cloud addresses; tested 11 Dec); the page then falls back.
-- Relay SEC (11 Dec 2026): sec.gov hosts get the job's "name + e-mail" User-Agent (`SEC_UA`, GitHub no-reply), else SEC answers 403; Yahoo fundamentals-timeseries also gets the crumb.
-- Relay v2 (10 Dec 2026): `relay/worker.js` adds Yahoo's cookie + crumb to quoteSummary/quote calls (renewed on 401), a browser User-Agent switched on 429, and an in-memory cache of status-200 answers only (`x-relay-cache: hit|miss`). The owner pastes it into the Cloudflare editor; nothing deploys it automatically. `yAnalystTask` (index.html) calls quoteSummary (earningsTrend, earningsHistory, calendarEvents, financialData) through the own relay only: consensus EPS, 90-day revisions ("What analysts expect"), mean target, last two EPS surprises, next earnings date and forward P/E — for European listings, and for US stocks only where Nasdaq left a gap.
+- Relay v3 (22 Dec 2026): `relay/worker.js` adds Yahoo's cookie + crumb to quoteSummary, quote and timeseries calls (renewed once on 401), sends one fixed User-Agent, passes a 429 on as it is
+  (owner's rule: never work around a refusal), and keeps status-200 answers in memory (`x-relay-cache`). SEC hosts get the "name + e-mail" User-Agent. The owner pastes it into the Cloudflare
+  editor; nothing deploys it. `yAnalystTask` (index.html) asks quoteSummary through it: consensus EPS, revisions, target, surprises, next date.
 - Own relay (29 Nov 2026): `relay/worker.js` (Cloudflare Worker, allow-list of hosts) at one address in `MY_PROXY`
   (index.html: tried first, public relays raced only if it fails) and `OWN_RELAY` (net.mjs, env `SG_RELAY` overrides: route `own`
   before the public relays for Yahoo and FRED).
@@ -121,12 +121,12 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `data/sec/index.json`; the skill reads them with `sec_statements.py` / `build_input.py --sec`. SEC wants a "name + e-mail"
   User-Agent (optional secret `SEC_UA`; default uses the GitHub no-reply address) and refuses some GitHub runner IPs ("Request Rate
   Threshold Exceeded"): a refused run keeps the previous files.
-- Watchlist chip (4 Dec 2026): "+ Watchlist" / "− Watchlist" in the header (`wlChip`, index.html) opens a pre-filled issue
+- Watchlist chip (4 Dec 2026): "+ Watchlist" / "− Watchlist" under the name (`wlHTML`, index.html) opens a pre-filled issue
   "Watchlist: add|remove SYM"; `watchlist-edit.yml` (issues opened by the repo owner only, title passed through env) runs
   `scripts/watchlist-edit.mjs` (strict symbol pattern; adds under "# --- Added from the page ---", removes the symbol's line),
   commits watchlist.txt, comments and closes the issue. No token in the page.
-- Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FX`/`AU_FIN`/`AU_CYC`) + `aurelionCard` in index.html,
-  mounted in `#aucw` right after the two score cards; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
+- Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FX`/`AU_FIN`/`AU_CYC`) in index.html,
+  shown as a fold of `prevCard`; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
   ROIC ≥ 12%, FCF/NI ≥ 90% over ≤ 5 yrs, FCF yield ≥ 6%, revenue ≥ 5%/yr with ≤ 1 down year, reverse-DCF growth ≤ delivered − 2 pt,
   2 of 3 recovery signs), stage (trap / 1–4 / none), five-year hurdle (FCF/share growth for +150% at min(P/FCF, 20×)). $0.25–15 bn
   only; financials n/a; cyclicals use 5-yr average FCF. Thresholds are ours (skill methodology §5p). Glossary `p_aurelion`, `au_*`.
@@ -161,7 +161,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | 200-week average context line (`w200Core`, `W200_SC`; weight 0) | `index.html` ↔ skill `scripts/score.py` (`w200_core`); fixtures in `auditFixtures()` (synthetic + saved bars) |
 | Decision file (`decide`, `splitBasis`, `shareBasis`, `ttm`, `route`…) | `decision.js` ↔ `scripts/decision.py` = skill `scripts/decision.py` (byte-equal); fixtures in `decisionFixtures()` |
 | Sector routes | `data/sector-routes.json` = skill `assets/sector-routes.json` (byte-equal) |
-| Decision card rows and words (`decisionCard`, `DEC_CHIP`), run record (`decSnap`) | `index.html` ↔ skill `scripts/decision_card.py`, `score.py decision_record` |
+| Decision record of a run (`decSnap`) | `index.html` ↔ skill `scripts/score.py` (`decision_record`); rows and words come from `view.js` on both sides |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must
@@ -179,49 +179,23 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
 - FRED (credit spreads, CCC) often times out or refuses from GitHub (jina 401, codetabs 522, allorigins 403/500): one
   pass per run through `lib/net.mjs`, last good value kept up to 5 days (`stale: true`). Rates come from home.treasury.gov CSV; inflation from the BLS API, then
   DBnomics (BEA PCE), FRED last. The FRED ICE series now only keep 3 years.
-- SEC concepts (11 Dec 2026, `ser()` in index.html): per period the first concept of the list that has it wins (union), not the first concept with any data; revenue also tries the company's own namespace (`OWN_REV`, as in sec-statements.mjs). Before, a concept used only in old reports emptied every recent year (Fox: revenue, margins, growth, P/S).
-- EPS fallback (10 Dec 2026, `merge()` in index.html): SEC EPS tags Diluted → BasicAndDiluted → Basic; a year still without EPS gets net income ÷ diluted weighted shares (`dsh`), flagged `epsC` (P/E shows "EPS computed"). ROIC: debt + equity − cash ≤ 0 → operating capital (assets − cash − current liabilities); both ≤ 0 with operating profit > 0 → "n/m (neg. capital)", not scored.
-- ADR ratio (11 Dec 2026, index.html fundamentals): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab showed P/E 3.6× for ~36×).
-  With Nasdaq's market value, k = (mcap ÷ net income) ÷ (price ÷ EPS); outside 0.55–1.8 the EPS is divided by k (`S.adrK`, note on the P/E line).
-- No invented numbers (11 Dec 2026, audit PR 1 of 14; same in the skill): a missing input stays missing, never 0, an older year, a default or a model. ROIC needs debt + equity + cash and a reported tax rate (tax ÷ pretax, no 25%); EV needs debt and cash; quick ratio needs inventory; negative equity → ROE "n/m"; dividend fallback = latest fiscal year only; momentum needs a measured volatility (no 30%); forward P/E = consensus only (no trailing EPS × growth); payout yield without issuance = "gross", shown, not scored; cost of capital needs a beta and `rfFor(cur)` (saved 10-year yield of the currency, ≤ 10 days: US Treasury for USD, AAA euro curve for EUR; else left out; ERP stays the dated Damodaran reference). Tests: run.mjs "No invented numbers"; skill hard cases 8–15.
-- Formula checks (11 Dec 2026, audit PR 2 of 14; same in the skill): Beneish GMI = gross margin t−1 ÷ t (positive margins only); a flat price window leaves ADX/DI undefined and `rsiC` returns null for unchanged prices (the RSI context-line copy `rsiSeries` is unchanged); zero/negative P/E (also Nasdaq's) → "n/m"; net debt/EBITDA "n/m" when EBITDA ≤ 0, "net cash" scores only with operating profit > 0; no debt → interest cover "na"; interest cover and the ROIC tax rate use `same()` (trailing 12 months when both parts exist). Tests: run.mjs "Formula bugs"; skill hard cases 16–21.
-- EPS and trailing 12 months (11 Dec 2026, audit PR 3 of 14; same in the skill): EPS = reported diluted, else net income ÷ diluted weighted shares (`epsC` 1), else ÷ year-end shares (`epsC` 2; skill `eps_basis` reported/weighted/shares_end); EPS growth and YoY compare one basis only. IFRS net income = attributable to owners first. `sec-statements.mjs` adds `dilutedEPS` / `dilutedAverageShares` (reported periods only: per-share and share counts are never year-to-date differences). Trailing 12 months = four consecutive quarters (80–100 days apart), every field on the same quarter ends, never older than the latest fiscal year; the skill keeps an odd quarterly operating income as reported (flagged, no pretax swap) and `--merge` drops stale trailing fields. Tests: run.mjs "EPS and trailing 12 months"; skill selftest build_input, hard cases 22–23.
-- Coverage gate (11 Dec 2026, audit PR 4 of 14; same in the skill): the long-term score is null ("Insufficient data", reasons in `S.gate.reasons` / batch `long_term.withheld`) unless effective coverage ≥ 70% (Σ weight × coverage of groups ≥ 40%, over groups that apply: all-n/a groups such as bank leverage do not count), stocks have profitability, valuation and health each ≥ 50% observed, and ≥ 12 observed indicators carry long-term weight (funds 10, crypto 8, indices 8). Both score paths (`calc`, `calcFund`) go through `ltGate`. On the 4 Dec batch this withholds about 16 of 101 equities, mostly banks and insurers (their sector models are PR 11). The weekly review shows a "Data coverage" card (withheld count, most-missing scored indicators; review.json `coverage`). Tests: run.mjs "Coverage gate", check-copies gateCore; skill hard cases 24–25.
-- Provisional scores (12 Dec 2026, same in the skill): below the full gate, a long-term score is still published as provisional when effective
-  coverage ≥ 40%, profitability and valuation each ≥ `MIN_COV` and ≥ half the indicator minimum (`GATE.prov`, `provCore`; `gateCore` returns
-  `level` full/provisional/none, `ok` = score published). Page: grey ring, label + "· provisional", "data X%" under each Score-by-group bar and in
-  each group card footer (glossary `data_pct`); batch `long_term.provisional`, `why_provisional`, `group_data`. Weekly review lists provisional
-  scores after full ones and never in "watch"; Discovery never alerts or stars them. Tests: run.mjs "Coverage gate"; skill hard case 45.
-- Statements, providers and currency (11 Dec 2026, audit PRs 5–6 of 14; same rule in the skill's build_input.py): `merge()` builds each fiscal year with `stmtMerge`: per statement (income, balance sheet, cash flow, and the Yahoo-first debt / cash / interest / EBITDA group, `ST_G`/`ST_ORDER`) the first source with the anchor (revenue, assets, OCF) supplies the whole statement; another source fills a gap only when the anchors agree within 2% (share counts fill freely). Revenue, operating profit, net income, equity, OCF and capex more than 5% (and 1% of revenue) apart → left empty, listed in `S.conflicts` (Sources & method `#stsrc`, batch `conflicts`). Yahoo's statement currency (`S.yfCur`, from `currencyCode`) ≠ quote currency → converted at `fxTask`'s dated Yahoo `XXXYYY=X` close (`S.fx`), else Yahoo statements are left out (`S.curNote`). SEC facts are read in USD, Nasdaq tables are USD, ESEF only in the listing currency. The ADR ratio stays inferred from Nasdaq's market value (`S.adrK`). Skill only: historical mode drops undated / later scalar inputs (`input_dates`, `dropped_inputs`); `meta.statement_currency`/`fx`/`ads_ratio`. Tests: run.mjs "Statements: providers, conflicts, currency"; skill hard cases 26–31, selftest N05/N06.
-- Periods and methods (11 Dec 2026, audit PRs 7–8 of 14; same in the skill): CAGRs come from fiscal year-end dates (`spanCagr`: base n years ± 1 month before, no missing year, ends 330–400 days apart; 5-year falls back to 4 years shown "(4y)"); YoY and asset growth need the year just before (`yoyGrowth`). `ltVol` needs 95% of each window (`LV_MIN3` 150, `LV_MIN1` 51) and takes dated weekly closes, joined by week (Monday key; `dIso` adds 12 h for the exchange time zone). Implied FCF growth uses the cost of equity (`ke`), not WACC. Piotroski = original nine tests (`piotroskiF`: beginning-of-year assets, long-term debt `ltd` ÷ average assets, shares not up), all nine or "x/9 tests" unscored; `ltd` comes from SEC (`LongTermDebtNoncurrent`), Nasdaq ("long-term debt", no longer deleted) and Yahoo (`LongTermDebt`), and sits in the balance-sheet group of `stmtMerge`. A dividend derived from the statements is marked estimated; a payer at 0 reads "0% (suspended …)". Avoid apostrophes in comments inside copied functions: `extract()` in check-copies treats them as quotes. Tests: run.mjs "Periods and methods", check-copies spanCagr/yoyGrowth/piotroskiF + dated ltVol; skill hard cases 32–35, selftest M16/N14.
-- Weights, confidence, financials (12 Dec 2026, audit PRs 9–11 of 14; same in the skill): one earnings multiple (`pe` and `peFwd` both 0.625 in `WI_S`; when both are observed `pe` gets weight 0 for that stock); valuation stress off (`VAL_K=0`, code path kept for the validation study); `dilut` in Quality and `LW_S.mkt` 0 (market group = context only); data confidence uses `gscore(k,j,true)` (indicators flagged `est:1` — EPS from year-end shares, ADR-adjusted EPS, dividends derived from statements — count as missing) while the gate keeps them; banks, insurers (`S.isFin`) and REITs (`S.isReit`) get no generic long-term score (`GATE.sector`, label "Not scored (sector model)", batch label the same, weekly review lists them); `roicCore` is the one ROIC definition (copy-checked). Prices (M18): `adjOrRaw` keeps one basis per series (adjusted for every bar, else raw with `adj:false`; volatility rows say "unadjusted prices"); daily momentum and RS are labelled price returns. The weekly review reports scored indicators with rank correlation above 0.8 (review.json `coverage.correlated`). Process (N12): a formula change lands in both engines and in a copy-checked function or a parity fixture in the same PR. Tests: run.mjs "Weights, confidence, financials", check-copies roicCore + gateCore sector kinds; skill hard cases 36–40 (36 = hand-calculated company).
-- ETF units, cyclicals, ages, docs (12 Dec 2026, audit PRs 12–14 of 14; same in the skill): the fund-size row says it is Yahoo's fund total (currency as reported; the skill scores fund-level AUM in the quote currency only, `etf.aum_scope`/`aum_currency`/`aum_fx`); `sharpe` is a "Sharpe proxy" (fixed reference cash rate per currency in `CASH`, none → left out, no 3% default); `CYC_RX` cyclicals get "P/E on n-year average earnings" and "peak-cycle risk" (latest > 1.5× the average) on the P/E line, scores unchanged; `freshSpreads` hides credit spreads older than `SPREAD_MAX_DAYS` (7) and says so, `credWhen` adds "N days old" from 3 days; Score by group shows effective weights (`EW`: lens weight × coverage, sums to 100%) and drops zero-weight groups for stocks; downside volatility = semideviation over all weeks. docs/backtest-timing.md states its survivorship bias (M20). Skill: historical rows need `filed` (no 90-day lag, M11), methodology weight table generated by `scripts/weights_table.py` (selftest checks it, m01), US sector fund for a non-USD listing noted (N18). Tests: run.mjs "ETF, cyclicals, ages, weights"; skill hard cases 41–44, selftest m01.
-- Data supply (12 Dec 2026): (1) `yAnalystTask` asks quoteSummary directly in the weekly run (`DIRECT`; run-watchlist.mjs adds Yahoo's crumb
-  on the runner, as for fund data), then the own relay (the 12 Dec run had 0/129 forward P/E: the relay got no consensus). (2) No Nasdaq
-  `ForwardPE1Yr` → forward P/E = price ÷ consensus EPS (`S.est`) of the first fiscal year after the latest reported one. (3) `stmtMerge`: a
-  conflict between a filing (`FILING`: SEC, ESEF) and a vendor keeps the filing figure (conflict listed, `kept`); vendor vs vendor stays
-  empty (same in the skill's build_input.py, `--drop-conflicts`). (4) ESEF parser 2 (`PARSER_V`): cash, borrowings → debt (total, else
-  current + non-current, never one part), long-term debt, interest expense; filings read by parser 1 are read again once.
-- Fresh figures and dates (12 Dec 2026, same in the skill): half-year reporters get trailing 12 months = latest fiscal year + current
-  half − the same half a year earlier (`merge()` in index.html, `T.basis` "half-years"; skill `build_input.py` `half_ttm`, `--half` release
-  file): periods must line up (fiscal year 175–190 days after the earlier half, halves 355–375 days apart), the vendor's two halves must add
-  up to the year (±2%), revenue plausible. Every group score shows when it was measured (`grpTime`/`GRP_T` → Score by group bar, group card
-  footer, batch `group_dates`; skill `group_dates`). Every date reads dd/mm/yyyy (`DMY`/`DMYT` in index.html, `dW`/`tW` today.html, `fmtD`
-  history.html, `fd` weekly_review.py, skill `dmy`); copied functions (`creditRead`/`credit_read`, `merge`) format dates inline because the
-  copy checker runs them alone. Tests: run.mjs "Half-years and dates"; skill selftest half-years, hard case 46.
-- One date per ratio, one price (18 Dec 2026, audit of 16 Dec P01/P02/P17; same in the skill, methodology §5w): the Yahoo quarterly balance
-  sheet keeps only fields of its newest date (`B.end`); `bal()` in index.html gives net debt, EV, debt/equity, current/quick and P/B all
-  parts from `B` when it is newer than the fiscal year and complete for that ratio, else all from the fiscal year (returns on capital
-  stay on the fiscal year). P/E = price ÷ EPS first (`peOwn`), Nasdaq P/E only as fallback; Nasdaq market value vs shares × price and
-  Nasdaq P/E vs our P/E are cross-checks in `S.qWarn` (Sources & method). Consumer and specialty lenders (`LENDER_RX`, `LENDERS`
-  symbol list: Yahoo files them under "Credit Services" with Visa/Mastercard) get `GATE.sector.lender` ("Not scored (sector model)").
-  Health group date adds "balance sheet dd/mm/yyyy". Batch rows carry `engine` ("2026-12-18 period-aware"). Python copies round like
-  JS `Math.round` (`_jround` in regime.py: 42.5 → 43). Tests: run.mjs "Half-years and dates" (balance, P/E, lenders), check-copies gateCore lender.
-- Average capital and labels (18 Dec 2026, audit PR B; same in the skill, methodology §5x): ROE, ROIC (`roicCore` on averaged parts) and gross
-  profit/assets use `avgCap` (index.html): the balance sheets nearest the start and end of the profit's period (trailing 12 months `T.end` or the
-  fiscal year), within 100 days, averaged; else ending capital, said on the row. A setup score without the Minervini check reads "· technicals
-  only" (batch `timing.technicals_only`). Batch `engine` "2026-12-18 period-aware v2". Skill only: year-to-date quarterly cash flows give no
-  trailing FCF; a consensus over 30 days old is shown, not scored (the page fetches its consensus live). Tests: run.mjs avgCap, technicals only.
+- **Rules the audits of 10–18 Dec 2026 left behind** (same in the skill; full text, reasons and tests in `docs/changes.md`, read it before touching one of these):
+  - A missing input stays missing: never 0, an older year, a default or a model. Negative equity, EBITDA or earnings → "n/m"; no debt → interest cover "na".
+  - Statements (`stmtMerge`): one source supplies a whole statement of a year; another fills a gap only when the anchors agree within 2% (share counts fill freely). A gap above 5% is a conflict: the
+    filing (SEC, ESEF) wins, between two vendors the field stays empty (`S.conflicts`). Other currency → converted at a dated close (`fxTask`), else left out.
+  - SEC concepts: per period the first concept of the list that has it (`ser()`), and the company's own revenue concept (`OWN_REV`).
+  - EPS: reported diluted, else net income ÷ diluted weighted shares (`epsC` 1), else ÷ average or year-end shares (`epsC` 2); growth compares one basis only. ADR: EPS rescaled by `S.adrK`.
+  - Trailing 12 months: four consecutive quarters, or year + half − same half a year earlier; never older than the latest fiscal year. One newest balance sheet for a whole ratio (`bal()`);
+    returns on capital use average capital (`avgCap`). One price: market value = shares × our quote; Nasdaq's value stays for ADRs and when it is over 10% higher (other share classes).
+  - Growth from fiscal year-end dates (`spanCagr`, `yoyGrowth`); Piotroski only with all nine tests; implied growth uses the cost of equity.
+  - Coverage gate (`gateCore`): full score from 70% of the data, provisional from 40%, else "Insufficient data"; banks, insurers, REITs and lenders are "Not scored (sector model)".
+  - One earnings multiple counts (forward P/E, else trailing); valuation stress off; market group and fear are context. Cyclicals get a peak-cycle note, no other score.
+  - Credit spreads older than 7 days are hidden (`freshSpreads`). ESEF look-alike concepts of empty fields are listed in `data/esef/index.json` `gaps`.
+  - Every date reads dd/mm/yyyy. Avoid apostrophes in comments inside copied functions (`extract()` in check-copies reads them as quotes).
+- Clean-up audit, second part (22 Dec 2026): the weekly run's 1 week, 1 month and 1 year are calendar days (`perfOf`, as the tiles); scored momentum keeps trading days (`barWin`). One share
+  class on the cover page → the diluted count of the accounts (`classShares`, Heico); the decision file still gets the published count (`S.mcapD`). Relative strength names its yardstick
+  (`S.bench.s`): sector fund for US and Canadian listings, STOXX 600 for Europe, same in the skill. Old interest cover and net debt / EBITDA rows say when the decision reads another figure.
+  `load()` must reset every `S` field that only some kinds of asset set (funds and coins once kept the previous stock's). Alerts tell what followed in the past, never what to do.
 - Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
   trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)
   and weekly SPY/^STOXX/^GSPTSE; `scripts/lib/save-files.mjs` (`saveFiles`, called by run-watchlist.mjs, not for Discovery) writes
@@ -229,18 +203,6 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   a stock with < 60 daily and < 53 weekly bars keeps its previous file. The skill reads them with `sg_bars.py` / `sg_analyst.py`.
   ESEF: names the filings list does not match go to GLEIF (`gleifCandidates`, api.gleif.org fuzzy name search); a candidate LEI is
   accepted only when it files at filings.xbrl.org (`pickByLei`). Tests: run.mjs "Saved price history and analyst snapshot", ESEF GLEIF.
-- Indicator audit (18 Dec 2026, V / AIR.PA / CIBR; same in the skill where it applies): market value = shares × our price (`S.mcapSrc`; Nasdaq's
-  value only for ADRs or when it is > 10% higher = other share classes; 2–10% gaps listed in `S.qWarn`); sector fund text = Yahoo's sector and
-  industry first (`secTxt`, `SECTOR_FIX` for V/MA/PYPL/AXP; Nasdaq filed Visa under Consumer Discretionary → XLY), real estate and utilities
-  matched before industrials and energy; EPS from share counts = net income ÷ average of opening and closing shares (`epsAvg`; skill
-  `eps_basis` "shares_avg"); gross profit = GrossProfit, else revenue − cost of revenue from the filing (`SM.cor`, ESEF `CostOfSales`,
-  sec-statements `costOfRevenue`); a SEC copy with neither (`noGross`, copies with `sg_v` ≥ 2) is never filled with a vendor's gross; no gross
-  → gross profit/assets row = operating profit / assets with its own bands (as the skill); beta = `weeklyBeta` (2 years of weekly returns,
-  same in the skill; the old 5-day steps gave Visa 0.20), Nasdaq beta only without it, the same beta feeds the cost of capital; momentum,
-  1-month return and volatility = `barWin` (bars, not calendar days); raise streak "≥ n y (data limit)"; weekly series keep one point per
-  Monday-based week (`wkDedupe`: Yahoo added the latest quote as a second point in 162 of 169 saved files). ESEF parser 3 lists look-alike
-  concepts of empty fields of the newest filing in `data/esef/index.json` `gaps` (Airbus tags operating profit, capex and debt its own way;
-  filings.xbrl.org is not reachable from Claude sessions). Tests: run.mjs "Indicator audit 18 Dec 2026", check-copies barWin/weeklyBeta.
 - Audit of 20 Dec 2026 (external review "Stock Verdict audit"; same in the skill, engine "2026-12-20 audit v4"): position size = 1.25% ÷ stop
   distance, none above a 10% stop (`stopGuide`; the old cap showed 12% for a 20% stop = 2.4% risk); text says the size assumes the stop fills.
   Sector routing `finKindCore`: Yahoo's sector + industry first (Nasdaq text only without them), technology/software words never route to the

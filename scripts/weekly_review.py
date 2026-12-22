@@ -64,7 +64,6 @@ def fear_at(d):
             "premium_score": round(prem, 1), "phase_score": PH3[ph][0] if ph else None}
 num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
 e = lambda s: html.escape(str(s if s is not None else ""))
-KIND = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
 kind = lambda r: r.get("kind") or ("index" if r["sym"].startswith("^") else "crypto" if r["sym"].endswith("-USD") else "equity")
 sc = lambda r, k: (r or {}).get(k, {}).get("score") if r else None
 lab = lambda r, k: ((r or {}).get(k) or {}).get("label")
@@ -285,12 +284,8 @@ json.dump(facts, open(os.path.join(A.out, "review.json"), "w"), indent=1, ensure
 def col(s):  # same tier colours as Stock Verdict History
     if not num(s): return "var(--ink3)"
     return "var(--good)" if s >= 7.5 else "var(--ok)" if s >= 6.2 else "var(--warn)" if s >= 4.5 else "#ff9a6b" if s >= 3 else "var(--bad)"
-dl = lambda v: "" if not num(v) or abs(v) < .05 else f'<span class="d {"u" if v > 0 else "n"}">{"▲" if v > 0 else "▼"}{abs(v):.1f}</span>'
 pc = lambda v: "" if not num(v) else f'<span class="d {"u" if v >= 0 else "n"}">{v:+.1f}%</span>'
 f1 = lambda v: f"{v:.1f}" if num(v) else "∅"
-badge = lambda x: f'<span class="k">{KIND[x["kind"]]}</span>' if x["kind"] in KIND else ""
-def ul(items, empty): return "<ul>" + ("".join(items) or f'<li class="mt">{empty}</li>') + "</ul>"
-def li(x, right, sub=None): return f'<li><b>{e(x["sym"])}</b>{badge(x)} <span class="nm">{e(sub if sub is not None else x["name"])}</span><span class="r">{right}</span></li>'
 def credit_read(cc):
     """Credit check (context only, never scored), version 2: ICE BofA option-adjusted spreads (FRED) as the main measure, bond funds vs
     Treasuries with the interest-rate effect removed as backup, the 10-year Treasury yield and a stocks-vs-credit line. Older files
@@ -365,155 +360,11 @@ RD_COL = {"pos": ("Positive", "var(--good)"), "neg": ("Negative", "var(--bad)"),
 def rd(k, w): return f' → <b style="color:{RD_COL[k][1]}">{RD_COL[k][0]}</b><span class="sub">: {w}.</span>'
 
 def card(title, body, note=""): return f'<section class="c"><h3>{title}</h3>{body}{f"<p class=sub>{note}</p>" if note else ""}</section>'
-def spark(path):
-    pts = [(i, p["lt"], p["tm"]) for i, p in enumerate(path)]
-    if len(pts) < 2: return ""
-    vals = [v for p in pts for v in p[1:] if num(v)]
-    if not vals: return ""
-    lo, hi = min(vals) - .3, max(vals) + .3
-    W, Hh = 300, 60; n = len(pts) - 1; y = lambda v: Hh - 6 - (v - lo) / (hi - lo) * (Hh - 12)
-    line = lambda j, c: '<path d="' + "".join(("M" if i == 0 else "L") + f"{6 + i * (W - 12) / n:.1f} {y(p[j]):.1f}" for i, p in enumerate(pts) if num(p[j])) + f'" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-    return f'<svg class="sp" viewBox="0 0 {W} {Hh}" preserveAspectRatio="none" role="img" aria-label="Average scores over time"><line x1="0" x2="{W}" y1="{y(5):.1f}" y2="{y(5):.1f}" stroke="rgba(150,190,240,.25)" stroke-dasharray="3 4"/>{line(1, "var(--lt)")}{line(2, "var(--tm)")}</svg><p class="sub"><span style="color:var(--lt)">— average long-term</span> · <span style="color:var(--tm)">— average timing</span> · scale {lo + .3:.1f}–{hi - .3:.1f}</p>'
-HZ_ORDER = (("start", "Since the start"), ("month", "Last month"), ("week", "Last week"))
-def hz_groups():
-    """Horizons grouped by their first run, longest first; each group = (keys, labels). An unavailable horizon stays alone."""
-    out = []
-    for k, nm in HZ_ORDER:
-        if H[k]["available"] and out and H[out[-1][0][0]]["available"] and H[out[-1][0][0]]["from"] == H[k]["from"]:
-            out[-1][0].append(k); out[-1][1].append(nm)
-        else: out.append(([k], [nm]))
-    return out
-def sections_html():
-    html_ = ""
-    for keys, names in hz_groups():
-        nts, seen = [], set()
-        for k in keys:
-            t = notes_for(k).strip()
-            if t and t not in seen: seen.add(t); nts.append(t)
-        last = keys[-1]   # the shortest horizon of the group: its data are the same as the others'
-        html_ += section(H[last], label=" · ".join(names), also=[k for k in keys if k != last], nt="\n".join(nts))
-    return html_
-def nav_html():
-    return "".join(f'<a href="#{keys[-1]}">{" · ".join(names)}</a>' for keys, names in hz_groups())
-def notes_for(k):
-    f = getattr(A, f"notes_{k}") or (A.notes if k == "week" else None)
-    return open(f, encoding="utf-8").read() if f and os.path.exists(f) else ""
-KN = {"equity": "Stocks", "fund": "ETFs", "index": "Indices", "crypto": "Crypto"}
-def section(h, label=None, also=(), nt=None):
-    k = h["key"]; nt = notes_for(k) if nt is None else nt
-    label = label or h["label"]; anchors = "".join(f'<span id="{a}"></span>' for a in also)
-    if not h["available"]:
-        why = "Needs at least two weekly runs." if k != "month" else "Needs at least two weekly runs; a full month of history from four weeks on."
-        return f'<section class="hz" id="{k}"><h2>{h["label"]}</h2>{f"<div class=c>{nt}</div>" if nt else ""}<p class="sub">{why} Data so far: {len(RUNS)} run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}.</p></section>'
-    sub = f'{fd(h["from"])} → {fd(h["to"])} · {h["weeks"]} week{"s" if h["weeks"] != 1 else ""}' + (" · history shorter than a month so far" if h.get("short") else "")
-    mv = lambda xs, key, sco: [li(x, dl(x[key]) + f' <i style="color:{col(x[sco])}">{f1(x[sco])}</i>') for x in xs]
-    pxl = lambda xs: [li(x, pc(x["dpx"])) for x in xs]
-    labs = [li(x, "", "; ".join(f'{l["what"]}: {l["was"]} → {l["now"]}' for l in x["labels"])) for x in h["labels"]]
-    inds = [li(x, "", "; ".join(f'{i["l"]} {i["was"]} → {i["now"]} ({i["dsc"]:+.1f}{", steady" if i["steady"] else ""})' for i in x["ind"])) for x in h["indicators"]]
-    cross = [li(x, "", f'moved {x["cross"]} its 200-day average') for x in h["crossings"]]
-    aver = "".join(f'<tr><td>{KN[kd]}</td><td>{f1(a["lt_was"])} → <b style="color:{col(a["lt_now"])}">{f1(a["lt_now"])}</b></td><td>{f1(a["tm_was"])} → <b style="color:{col(a["tm_now"])}">{f1(a["tm_now"])}</b></td><td>{pc(a.get("px")) or "–"}</td></tr>' for kd, a in h["averages"].items())
-    tw, tn = h["tiers_was"], h["tiers_now"]
-    tiers = " · ".join(f'{n} {tw[n]}→{tn[n]}' for n in tn if tw[n] or tn[n])
-    body = f'<div class="c"><h3>Watchlist averages</h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>Avg price</th></tr>{aver}</table></div><p class="sub">Long-term labels: {tiers}</p>{spark(h["path"]) if h["runs"] > 2 else ""}</div>'
-    grid = (card("Long-term score up", ul(mv(h["lt_up"], "dlt", "lt"), "No rise.")) + card("Long-term score down", ul(mv(h["lt_down"], "dlt", "lt"), "No fall."))
-            + card("Timing up", ul(mv(h["tm_up"], "dtm", "tm"), "No rise.")) + card("Timing down", ul(mv(h["tm_down"], "dtm", "tm"), "No fall."))
-            + card("Best price change", ul(pxl(h["px_up"]), "∅")) + card("Worst price change", ul(pxl(h["px_down"]), "∅")))
-    if h.get("price_vs_score"):
-        grid += card("Price and score diverging", ul([li(x, f'price {pc(x["dpx"])} · LT {dl(x["dlt"])}') for x in h["price_vs_score"]], ""), "Price moved 3%+ one way while the long-term score moved 0.3+ the other way.")
-    if h["runs"] >= 3:
-        grid += card("Steadily improving", ul([li(x, f'{x["slope"]:+.2f}/wk <i style="color:{col(x["lt"])}">{f1(x["lt"])}</i>') for x in h["steady_up"]], "None yet."), "Long-term score trend per week (least-squares slope over every run).")
-        grid += card("Steadily weakening", ul([li(x, f'{x["slope"]:+.2f}/wk <i style="color:{col(x["lt"])}">{f1(x["lt"])}</i>') for x in h["steady_down"]], "None."))
-    grid += card("Label changes", ul(labs, "No label changed.")) + card("Indicators that moved most", ul(inds, "No scored indicator moved by 2+ points."), "Score change out of 10; “steady” = moved the same way in every run of the period.")
-    if cross: grid += card("200-day average crossings", ul(cross, ""))
-    extra = ""
-    if h["added"] or h["removed"]: extra = f'<p class="sub">{"Added: " + ", ".join(h["added"]) + ". " if h["added"] else ""}{"Removed: " + ", ".join(h["removed"]) + "." if h["removed"] else ""}</p>'
-    fa, fb = fear_at(h["from"]), fear_at(h["to"])
-    fl = (f'<p class="sub">Market fear: VIX {fa["vix"]:.1f} → {fb["vix"]:.1f} · fear score {fa["score"]:.1f} → {fb["score"]:.1f} ({e(fb["label"]).lower()}' + (f'; phase {e(fa.get("phase_label") or "?").lower()} → {e(fb["phase_label"]).lower()}' if fb.get("phase_label") else "") + ')</p>' if fa and fb else "")
-    return f'<section class="hz" id="{k}">{anchors}<h2>{label} <span class="sub">{sub}</span></h2>{f"<div class=c>{nt}</div>" if nt else ""}{fl}{body}<div class="g2">{grid}</div>{extra}</section>'
 
-wkrows = {x["sym"]: x for x in (H["week"].get("rows") or [])}; strows = {x["sym"]: x for x in (H["start"].get("rows") or [])}
-tables = ""
-for kd, n in KN.items():
-    xs = sorted([(s, r) for s, r in CUR.items() if kind(r) == kd], key=lambda t: (prov(t[1]), -(sc(t[1], "long_term") if num(sc(t[1], "long_term")) else -1)))   # provisional scores after full ones
-    if not xs: continue
-    tr = "".join(f'<tr><td><b>{e(s)}</b><small>{e(r.get("name"))}</small></td><td style="color:{col(sc(r, "long_term"))}">{f1(sc(r, "long_term"))}{"<small> prov.</small>" if prov(r) else ""}{dl((wkrows.get(s) or {}).get("dlt"))}</td>'
-                 f'<td style="color:{col(sc(r, "timing"))}">{f1(sc(r, "timing"))}{dl((wkrows.get(s) or {}).get("dtm"))}</td><td>{dl((strows.get(s) or {}).get("dlt")) or "–"}</td><td>{(f"{r['price']:,.2f}" if num(r.get("price")) else "∅")}<small>{e(r.get("cur") or "")}</small></td><td>{pc(r.get("chg_1w"))}</td><td>{pc((strows.get(s) or {}).get("dpx")) or "–"}</td></tr>' for s, r in xs)
-    tables += f'<section class="c"><h3>{n} <span class="sub">{len(xs)}</span></h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>LT since start</th><th>Price</th><th>1 week</th><th>Price since start</th></tr>{tr}</table></div></section>'
-watch_html = "" if NEWGEN else ul([li(x, f'<i style="color:{col(x["lt"])}">{f1(x["lt"])}</i> <i style="color:{col(x["tm"])}">{f1(x["tm"])}</i>', f'{x["name"]} · {x["ltl"]}' + (f' · improving {x["streak"]} weeks' if x["streak"] >= 2 else "")) for x in watch],
-                "No name combines a favourable long-term score with favourable timing this week.")
-alert_html = ul([li(x, "", "; ".join(x["flags"])) for x in alerts], "Nothing notable.")
 INTERP = {}
 if A.interp and os.path.exists(A.interp):
     try: INTERP = {k.upper(): v for k, v in json.load(open(A.interp, encoding="utf-8")).items()}
     except Exception: INTERP = {}
-def tcard(t):
-    c = t["chg"]; parts = []
-    def ch(hk, nm):
-        x = c[hk]; bits = [f"long-term {dl(x['lt'])}" if num(x["lt"]) and abs(x["lt"]) >= .05 else "", f"timing {dl(x['tm'])}" if num(x["tm"]) and abs(x["tm"]) >= .05 else "", f"price {pc(x['px'])}" if num(x["px"]) else ""]
-        bits = [b for b in bits if b]
-        return f'<span class="hz2"><em>{nm}</em> {" · ".join(bits) if bits else "<span class=sub>no change</span>"}</span>' if (H[hk]["available"]) else ""
-    hz, seen = "", set()   # one chip per distinct period (week, month and start can share the same first run)
-    for hk, nm in (("week", "Week"), ("month", "Month"), ("start", "Since start")):
-        if H[hk]["available"] and H[hk]["from"] in seen: continue
-        if H[hk]["available"]: seen.add(H[hk]["from"])
-        if hk == "month" and H["start"]["available"] and H["month"]["available"] and H["start"]["from"] == H["month"]["from"]: nm = "Since start"
-        hz += ch(hk, nm)
-    grs = sorted(t["groups"].items(), key=lambda g: -g[1][0])
-    gtxt = " · ".join(f'{e(n)} <b style="color:{col(v[0])}">{v[0]:.1f}</b>{dl(v[1])}' for n, v in grs)
-    def mv(lst, cls): return "; ".join(f'{e(a)} {e(b)} → {e(n)}' for a, b, n, _ in lst)
-    iw, ist = t["ind_week"], t["ind_start"]
-    chg = ""
-    if iw["up"] or iw["down"]:
-        chg += f'<p class="ic"><em>This week</em> {"<span class=u>▲ " + mv(iw["up"], "u") + "</span>" if iw["up"] else ""}{" " if iw["up"] and iw["down"] else ""}{"<span class=n>▼ " + mv(iw["down"], "n") + "</span>" if iw["down"] else ""}</p>'
-    if (ist["up"] or ist["down"]) and H["start"]["available"] and H["start"]["runs"] > 2:
-        chg += f'<p class="ic"><em>Since start</em> {"<span class=u>▲ " + mv(ist["up"], "u") + "</span>" if ist["up"] else ""}{" " if ist["up"] and ist["down"] else ""}{"<span class=n>▼ " + mv(ist["down"], "n") + "</span>" if ist["down"] else ""}</p>'
-    key = " · ".join(f'{e(k)} <b>{e(v)}</b>' for k, v in t["key"].items())
-    lbl = e(t["ltl"] or "") + (f' <span class="sub">(was {e(c["week"]["label_was"])})</span>' if c["week"]["label_was"] else "")
-    # small "not scored" windows, one per subject (cycle, direction, Minervini template, earnings, warning)
-    def tone(l):
-        l = str(l or "")
-        return "var(--good)" if l.startswith(("Long", "🟢")) else "var(--bad)" if l.startswith(("Short setups", "🔴")) else "var(--warn)" if ("risky" in l or l.startswith("🟡")) else "var(--ink2)"
-    def mw(title, val, col, sub="", hz=""):
-        return f'<div class="mw"><i>{e(title)}</i><b style="color:{col}">{val}</b>{f"<small>{sub}</small>" if sub else ""}{f"<em>{hz}</em>" if hz else ""}</div>'
-    notes = []
-    if t.get("crypto") and t["crypto"].get("phase_label"):
-        cy = t["crypto"]; notes.append(mw("Crypto cycle", e(cy["phase_label"]) + (f", day {cy['phase_days']}" if cy.get("phase_days") else ""), "var(--ink)", f"MVRV {cy['mvrv']:.2f}" if cy.get("mvrv") is not None else "Bitcoin's cycle", "scored · long and short term"))
-    if t.get("direction"): notes.append(mw("Direction", e(t["direction"]), tone(t["direction"]), "not scored", "short term · 2–12 wk"))
-    TT = t.get("trend_template")
-    if TT: notes.append(mw("Minervini template", f'{e(TT.get("verdict") or "")} {TT["passed"]}/{TT["total"]}' + (f' · full {TT["full_passed"]}/{TT["full_total"]}' if TT.get("full_total") else ""), "var(--good)" if TT.get("verdict") == "🟢" else "var(--bad)" if TT.get("verdict") == "🔴" else "var(--warn)",
-                           (f'RS rank {TT["rs_rank"]} in watchlist · ' if TT.get("rs_rank") is not None else "")
-                           + (("stop > 10%: too volatile" if TT.get("stop_over_10") else "stop guide −" + f'{TT["stop_pct"]:.1f}%') + " · " if TT.get("stop_pct") is not None else "")
-                           + ("200-day falling · " if TT.get("falling_200") else "") + "not scored", "short term · 2–12 wk"))
-    if t["earnings"]: notes.append(mw("Next earnings", e(t["earnings"]), "var(--ink)", "date · not scored", "short term · 2–12 wk"))
-    if t["warning"]: notes.append(mw("Warning", "⚠ " + e(t["warning"]), "var(--bad)"))
-    it = INTERP.get(t["sym"].upper())
-    P = t["px"]
-    def fp(v): return "∅" if not num(v) else (f"{v:,.0f}" if v >= 1000 else f"{v:,.2f}" if v >= 1 else f"{v:.4f}")
-    pmk = " · ".join(f"{nm} {pc(P[k])}" for k, nm in (("w1", "1 week"), ("m1", "1 month"), ("y1", "1 year")) if num(P[k]))
-    pline = f'<p class="pl"><em>Price</em> <b>{fp(P["now"])}</b> {e(P["cur"] or "")}{" · " + pmk if pmk else ""}</p>' if num(P["now"]) else ""
-    pspark = ""
-    if len(P["runs"]) >= 2:
-        vs = [v for _, v in P["runs"]]; lo, hi = min(vs), max(vs); rg = (hi - lo) or 1; n = len(vs) - 1
-        d = "".join(("M" if i == 0 else "L") + f"{4 + i * 292 / n:.1f} {30 - (v - lo) / rg * 24:.1f}" for i, v in enumerate(vs))
-        lts = [sc(DATA[dd].get(t["sym"]), "long_term") for dd, _ in P["runs"]]; lv = [v for v in lts if num(v)]
-        d2 = ""
-        if len(lv) >= 2:
-            l0, l1 = min(lv) - .2, max(lv) + .2
-            d2 = "".join(("M" if i == 0 else "L") + f"{4 + i * 292 / n:.1f} {30 - (v - l0) / (l1 - l0) * 24:.1f}" for i, v in enumerate(lts) if num(v))
-        pspark = (f'<svg class="ps" viewBox="0 0 300 34" preserveAspectRatio="none" role="img" aria-label="Price and long-term score at each weekly run"><path d="{d}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>'
-                  + (f'<path d="{d2}" fill="none" stroke="var(--lt)" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>' if d2 else "")
-                  + f'</svg><p class="sub ps2">— price at each run, {fp(lo)}–{fp(hi)}{" · " + format(P["from_hi"], "+.1f") + "% from the high" if num(P["from_hi"]) and P["from_hi"] < 0 else ""} · <span style="color:var(--lt)">- - long-term score</span></p>')
-    return (f'<article class="tc" id="t-{e(t["sym"])}"><div class="th"><div class="tn"><b>{e(t["sym"])}</b>{badge(t)}<small>{e(t["name"])}</small></div>'
-            f'<div class="ts"><span><i>LT</i><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{dl(c["week"]["lt"])}</span><span><i>Timing</i><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{dl(c["week"]["tm"])}</span></div></div>'
-            f'<p class="tl">{lbl}{" · " + e(t["tml"]) if t["tml"] else ""}</p>'
-            + pline + pspark + (f'<p class="it">{e(it)}</p>' if it else "")
-            + (f'<p class="hzl">{hz}</p>' if hz else "") + f'<p class="gl">{gtxt}</p>' + chg
-            + (f'<p class="kl">{key}</p>' if key else "") + (f'<div class="mws">{"".join(notes)}</div>' if notes else "") + "</article>")
-cards = ""
-for kd, n in KN.items():
-    ts = sorted([t for t in TK if t["kind"] == kd], key=lambda t: -(t["lt"] if num(t["lt"]) else -1))
-    if ts: cards += f'<h3 class="kh" id="each-{kd}">{n} <span class="sub">{len(ts)}</span></h3><div class="tg">' + "".join(tcard(t) for t in ts) + "</div>"
-interp_note = "" if INTERP else '<p class="sub">The written interpretation for each ticker is added by the Friday evening review.</p>'
 FN = fear_at(cur_d); fear_card = ""
 if FN:
     fc = "var(--good)" if FN["score"] >= 6.5 else "var(--bad)" if FN["score"] <= 4.5 else "var(--warn)"
