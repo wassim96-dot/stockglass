@@ -68,5 +68,5 @@ html[data-theme="light"]{color-scheme:light;--page:#dfe7f1;--card:#ffffff;--head
 /* wide screens: two columns of cards under the identity band */
 @media(min-width:1000px){.v{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}.v-top{grid-column:1/-1}.v section{border-radius:10px;overflow:hidden}.v-id{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}.v-id .v-pf{margin-top:0;border-top:0}.v-id .v-l1{grid-row:1/4}}
 @media(max-width:999px){.v{display:flex;flex-direction:column}.v-l,.v-r{display:contents}}
-@media(max-width:374px){.v-r_ .b{flex-wrap:wrap}.v-nm h1,.v-nm .px{font-size:25px}}
+@media(max-width:374px){.v-pf b{font-size:15px}.v-r_ .b{flex-wrap:wrap}.v-nm h1,.v-nm .px{font-size:25px}}
 @media print{.v-i,.v-pm,.v-lm b{display:none}}
