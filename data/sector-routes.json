@@ -1,0 +1,516 @@
+{
+ "v": 1,
+ "date": "2026-12-22",
+ "note": "Sector routes of the decision file. First match wins: ticker list, then the pattern on Yahoo/Nasdaq industry, then on sector. model needs = a dedicated model is required, the generic owner-earnings method is not used. sbc_allowance = cautious share of sales used for pay in shares when a company does not publish it: a judgement near the 90th percentile of US companies of its broad sector (SEC data, 22/12/2026).",
+ "routes": [
+  {
+   "key": "payments",
+   "name": "Payment networks",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.05,
+   "rx": "payment (network|processing|processor)",
+   "tickers": [
+    "MA",
+    "V",
+    "PYPL",
+    "ADYEN.AS",
+    "EDEN.PA",
+    "WLN.PA",
+    "FI",
+    "GPN"
+   ],
+   "look": "Payment volume at constant currency, cross-border volume, client incentives as a share of gross revenue, operating margin.",
+   "caution": "A ruling on fees or network rules could change the economics."
+  },
+  {
+   "key": "pawn",
+   "name": "Pawn lending",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.03,
+   "rx": "\\bpawn",
+   "tickers": [
+    "FCFS",
+    "EZPW"
+   ],
+   "look": "Growth of pawn loans, inventory over one year old, retail margin, gold price.",
+   "caution": "New pawn loans take cash: read owner earnings after loan growth."
+  },
+  {
+   "key": "holding",
+   "name": "Holding companies and conglomerates",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "conglomerate",
+   "tickers": [
+    "BRK-B",
+    "BRK-A",
+    "BN",
+    "BN.TO",
+    "EXO.AS",
+    "INVE-B.ST",
+    "INVE-A.ST",
+    "INDU-C.ST",
+    "MF.PA",
+    "RF.PA",
+    "SOF.BR",
+    "GBLB.BR",
+    "ACKB.BR",
+    "III.L",
+    "BOL.PA",
+    "CDI.PA",
+    "LUND-B.ST",
+    "MSTR"
+   ],
+   "look": "Net asset value per share, discount to it, holding-level debt, share of listed assets.",
+   "caution": "Needs a sum of the parts: consolidated cash flow mixes unrelated businesses."
+  },
+  {
+   "key": "marketinfra",
+   "name": "Asset managers, exchanges and ratings",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.05,
+   "rx": "asset management|financial data|stock exchange|securities exchange",
+   "tickers": [
+    "SPGI",
+    "CME",
+    "ICE",
+    "NDAQ",
+    "MCO",
+    "MSCI",
+    "FDS",
+    "CBOE",
+    "MKTX",
+    "ENX.PA",
+    "DB1.DE",
+    "LSEG.L",
+    "FHI"
+   ],
+   "look": "Net flows and fee margin (managers); volumes and recurring revenue (exchanges, ratings).",
+   "caution": "Fees follow markets: a market fall cuts them."
+  },
+  {
+   "key": "health_plans",
+   "name": "Health insurers and care services",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "health ?care plans|managed care|medical care facilities|hospital",
+   "tickers": [
+    "UNH",
+    "ELV",
+    "CI",
+    "HUM",
+    "CNC",
+    "MOH",
+    "HCA"
+   ],
+   "look": "Medical loss ratio (insurers), same-facility volumes and labour cost (services).",
+   "caution": "Government payment rates decide the margin."
+  },
+  {
+   "key": "insurance",
+   "name": "Insurance",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "insur",
+   "tickers": [
+    "CB"
+   ],
+   "look": "Combined ratio, reserve development, Solvency II or RBC coverage, investment yield.",
+   "caution": "Needs the insurer model: price to book against sustainable return on equity."
+  },
+  {
+   "key": "banks",
+   "name": "Banks and brokers",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.03,
+   "rx": "\\bbanks?\\b|bank(s|ing)?[—-]|investment bankers|brokers?|capital markets|savings institution|thrift",
+   "tickers": [],
+   "look": "CET1 ratio and buffer, non-performing loans, cost of risk, return on tangible equity, net interest margin.",
+   "caution": "Needs the bank model: price to tangible book against sustainable return minus cost of equity."
+  },
+  {
+   "key": "reit",
+   "name": "Real estate and REITs",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "\\breits?\\b|real estate",
+   "tickers": [],
+   "look": "FFO per share, like-for-like rent, occupancy, lease expiry, debt maturity, loan to value.",
+   "caution": "Needs the property model: price to FFO and discount to net asset value."
+  },
+  {
+   "key": "lenders",
+   "name": "Financial services and consumer lenders",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.03,
+   "rx": "credit services|consumer (lending|finance|loans?)|specialty (finance|lend\\w*)|mortgage financ\\w*|financial services|\\bfinance\\b",
+   "tickers": [
+    "AXP",
+    "COF",
+    "SYF",
+    "DFS",
+    "ENVA",
+    "OMF",
+    "CACC",
+    "WRLD",
+    "OPFI",
+    "OPRT",
+    "RM",
+    "LC",
+    "UPST",
+    "SLM",
+    "NAVI",
+    "AFRM",
+    "CURO",
+    "PRG",
+    "SOFI"
+   ],
+   "look": "Net charge-offs, delinquencies, allowance to loans, funding cost and maturity.",
+   "caution": "Needs a lender model: loan growth takes the cash flow."
+  },
+  {
+   "key": "renewable",
+   "name": "Renewable energy",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "renewable|\\bsolar\\b",
+   "tickers": [
+    "EDPR.LS",
+    "NEOEN.PA",
+    "ORSTED.CO",
+    "SLR.MC"
+   ],
+   "look": "Contracted share and remaining contract life, load factor, project debt.",
+   "caution": "Needs a project-by-project model with finite lives."
+  },
+  {
+   "key": "utilities",
+   "name": "Utilities",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.01,
+   "rx": "utilit",
+   "tickers": [],
+   "look": "Regulated asset base and its growth, allowed against achieved return, FFO to net debt.",
+   "caution": "Needs the regulated-asset model: negative cash flow in an approved network plan is not a failure."
+  },
+  {
+   "key": "waste",
+   "name": "Waste management",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "waste",
+   "tickers": [
+    "VIE.PA",
+    "WM",
+    "RSG"
+   ],
+   "look": "Price and volume growth, landfill life, capex to sales, closure provisions."
+  },
+  {
+   "key": "cyber",
+   "name": "Cybersecurity",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.2,
+   "rx": "cyber ?security",
+   "tickers": [
+    "CHKP",
+    "ZS",
+    "QLYS",
+    "FTNT",
+    "NET",
+    "PANW",
+    "CRWD",
+    "OKTA",
+    "S",
+    "TENB",
+    "RPD",
+    "VRNS",
+    "CYBR"
+   ],
+   "look": "Net new recurring revenue, retention, free cash flow after stock pay."
+  },
+  {
+   "key": "semis",
+   "name": "Semiconductors",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.12,
+   "rx": "semiconductor",
+   "tickers": [
+    "SNDK",
+    "KLAC",
+    "MU",
+    "WDC",
+    "STX"
+   ],
+   "look": "Margins through the cycle, days of inventory, capex to revenue, customer mix, export rules.",
+   "caution": "One cycle can double or halve profits: read several years."
+  },
+  {
+   "key": "internet",
+   "name": "Internet platforms",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.15,
+   "rx": "internet (content|retail)|interactive media|catalog/specialty distribution",
+   "tickers": [
+    "AMZN",
+    "UBER",
+    "NFLX",
+    "SPOT",
+    "ABNB",
+    "BKNG",
+    "GOOG",
+    "GOOGL",
+    "META"
+   ],
+   "look": "Active users, take rate, revenue per user, capex including AI data centres.",
+   "caution": "A heavy investment year lowers owner earnings: check what the spending should bring."
+  },
+  {
+   "key": "software",
+   "name": "Software",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.2,
+   "rx": "software|edp services|information technology services|it services|data processing",
+   "tickers": [],
+   "look": "Recurring revenue growth, net retention, free cash flow after stock pay, contracted future revenue."
+  },
+  {
+   "key": "hardware",
+   "name": "Technology hardware",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.06,
+   "rx": "computer (hardware|manufactur\\w*)|communications? equipment|telecommunications equipment|consumer electronics|electronic components|scientific & technical instruments|electronics",
+   "tickers": [],
+   "look": "Unit and price mix, gross margin, inventory days, service share."
+  },
+  {
+   "key": "telecom",
+   "name": "Telecommunications",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.01,
+   "rx": "telecom",
+   "tickers": [],
+   "look": "Service revenue, churn, capex to sales, free cash flow after spectrum and leases.",
+   "caution": "Spectrum purchases come in lumps: check they are inside the investment figure."
+  },
+  {
+   "key": "biotech",
+   "name": "Biotechnology",
+   "model": "needs",
+   "cyclical": false,
+   "sbc_allowance": 0.15,
+   "rx": "biotechnolog(?!y: (commercial|in vitro))",
+   "tickers": [],
+   "look": "Cash and quarterly burn, phase of the lead product, trial dates, share-count growth.",
+   "caution": "Needs a value per programme with success rates by phase; no quality or price state before product revenue.",
+   "if_profitable": "pharma"
+  },
+  {
+   "key": "pharma",
+   "name": "Pharmaceuticals",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.05,
+   "rx": "drug manufacturers|pharmaceutical|in vitro",
+   "tickers": [
+    "LNTH",
+    "AZN",
+    "AZN.ST"
+   ],
+   "look": "Sales by product with patent expiry, late-stage pipeline, net prices.",
+   "caution": "Patent expiry breaks a growth fade: read the expiry dates of the main products."
+  },
+  {
+   "key": "healthcare",
+   "name": "Healthcare services and devices",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.05,
+   "rx": "health ?care|medical|diagnostics|commercial physical",
+   "tickers": [
+    "ISRG",
+    "MEDP"
+   ],
+   "look": "Organic growth, share of recurring consumables, recall record, payer mix."
+  },
+  {
+   "key": "luxury",
+   "name": "Luxury goods",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.01,
+   "rx": "luxury",
+   "tickers": [
+    "MC.PA",
+    "RMS.PA",
+    "CFR.SW",
+    "KER.PA",
+    "BRBY.L"
+   ],
+   "look": "Organic growth by region and brand, recurring operating margin, inventory days."
+  },
+  {
+   "key": "infra",
+   "name": "Infrastructure and concessions",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.01,
+   "rx": "airports|midstream|toll road|infrastructure operations",
+   "tickers": [
+    "DG.PA",
+    "FER.MC",
+    "GET.PA",
+    "AENA.MC",
+    "ADP.PA",
+    "FGR.PA",
+    "FRA.DE",
+    "ENB.TO",
+    "ENB"
+   ],
+   "look": "Traffic, indexed tariffs, remaining concession life, project and holding debt.",
+   "caution": "A concession ends: long-run growth is set at 1% instead of 4%, which can still overstate a short one.",
+   "g_lt": 0.01
+  },
+  {
+   "key": "construction",
+   "name": "Construction",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "engineering & construction|residential construction|homebuild",
+   "tickers": [],
+   "look": "Order book, margin by segment, average net cash over the year, claims.",
+   "caution": "Customer advances flatter cash at year end."
+  },
+  {
+   "key": "defense",
+   "name": "Defense and aerospace",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.03,
+   "rx": "aerospace|defen[sc]e|military",
+   "tickers": [],
+   "look": "Funded backlog, programme margins, cash conversion over several years, aftermarket share.",
+   "caution": "Customer advances move cash between years."
+  },
+  {
+   "key": "transport",
+   "name": "Transportation and logistics",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "railroad|trucking|airline|freight|marine shipping|integrated freight|logistics",
+   "tickers": [],
+   "look": "Operating ratio, volume and yield, fleet commitments."
+  },
+  {
+   "key": "oilgas",
+   "name": "Oil and gas",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "oil|natural gas|\\bcoal\\b",
+   "tickers": [],
+   "look": "Reserve life, cash break-even price, free cash flow at several oil prices.",
+   "caution": "The commodity price drives profits: today's margin is not a normal margin."
+  },
+  {
+   "key": "mining",
+   "name": "Mining and commodities",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "gold|silver|copper|metals?\\b|mining|steel|aluminum|uranium",
+   "tickers": [
+    "LEU"
+   ],
+   "look": "All-in cost against peers, reserve life, net debt at a low price.",
+   "caution": "The commodity price drives profits, and a mine has a finite life."
+  },
+  {
+   "key": "retail",
+   "name": "Retail",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.02,
+   "rx": "discount stores|retail|grocery|department stores|specialty stores|apparel",
+   "tickers": [],
+   "look": "Like-for-like sales by traffic and ticket, gross margin, inventory days, rent."
+  },
+  {
+   "key": "staples",
+   "name": "Consumer staples",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.01,
+   "rx": "consumer (defensive|staples)|beverages|packaged foods|confection|tobacco|household",
+   "tickers": [
+    "BTI",
+    "PM",
+    "MO",
+    "IMB.L"
+   ],
+   "look": "Volume against price, market share, advertising to sales, return on capital."
+  },
+  {
+   "key": "discretionary",
+   "name": "Consumer discretionary",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "consumer (cyclical|discretionary)|auto manufacturers|auto parts|restaurants|lodging|leisure",
+   "tickers": [],
+   "look": "Like-for-like sales, order trends, mid-cycle margin, lease-adjusted debt."
+  },
+  {
+   "key": "industrials",
+   "name": "Industrials and materials",
+   "model": "generic",
+   "cyclical": true,
+   "sbc_allowance": 0.02,
+   "rx": "industrial|chemical|building|materials|consulting|business services|electrical equipment|packaging",
+   "tickers": [
+    "VOS.DE"
+   ],
+   "look": "Organic orders, book-to-bill, mid-cycle margin, cash conversion, service share."
+  },
+  {
+   "key": "entertainment",
+   "name": "Media and entertainment",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.04,
+   "rx": "entertainment|media|publishing|broadcast|gaming|communication services",
+   "tickers": [],
+   "look": "Paying users, content spending against cash flow, advertising cycle."
+  },
+  {
+   "key": "other",
+   "name": "General company",
+   "model": "generic",
+   "cyclical": false,
+   "sbc_allowance": 0.05,
+   "rx": "technology|energy|\\w",
+   "tickers": [],
+   "look": "Sales growth, margins, return on capital, debt."
+  }
+ ]
+}

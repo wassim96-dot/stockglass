@@ -31,6 +31,7 @@ input.btn{font-size:16px;font-weight:500;min-width:0;flex:1 1 160px;justify-cont
 .sc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.st{background:var(--tile);border:1px solid var(--ln);border-radius:12px;padding:7px 10px}
 .st i,.pr i,.sec>h4{display:block;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
 .st .v{display:flex;align-items:baseline;gap:8px}.st .v b{font-size:22px;font-weight:800;line-height:1.15}
+.st .dv{flex-wrap:wrap;gap:2px 8px}.st .dv b{font-size:17px;line-height:1.35}.ds{font-size:15px;font-weight:700;margin:0 0 4px}.ds+.leg{margin:0 0 8px}[hidden]{display:none!important}
 .bd{font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 7px;white-space:nowrap}.bd.u{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.bd.n{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}.bd.z{color:var(--ink3);background:var(--tile)}
 .pr{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}.pr div{padding:0 6px;min-width:0}.pr div+div{border-left:1px solid var(--ln)}.pr div:first-child{padding-left:0}
 .pr em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}.pr b{font-size:15px;font-weight:700}.pr small{font-size:12.5px;color:var(--ink3);margin-left:3px}
@@ -69,7 +70,7 @@ footer{color:var(--ink3);font-size:13px;margin-top:18px}
  </div>
  <div class="bar2">
   <select class="btn" id="sort" aria-label="Sort">
-   <option value="lt">Long-term score</option><option value="tm">Timing</option>
+   <option value="ds">Decision</option><option value="lt">Older long-term score</option><option value="tm">Timing</option>
    <option value="dlt">Long-term change</option><option value="dtm">Timing change</option>
    <option value="w">1-week price change</option><option value="sa">Since added</option><option value="sym">Ticker</option>
   </select>
@@ -78,7 +79,7 @@ footer{color:var(--ink3);font-size:13px;margin-top:18px}
   <button class="btn" id="csv">CSV</button>
  </div>
  <div class="grid" id="list"><div class="empty">Loading…</div></div>
- <footer>Long-term = 1–3 years; Timing = short-term setup, 2–12 weeks. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
+ <footer>Decision = data, safety, quality, then price against the range that gives 8–10% a year in the base case (not proven to predict returns). The older 0–10 scores are kept for comparison; runs before the decision file are not compared with it. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
 </div>
 <script>
 "use strict";
@@ -90,6 +91,10 @@ const GN={growth:"Growth",profit:"Profitability",health:"Financial health",value
 const KL={fund:"ETF",index:"Index",crypto:"Crypto"};
 // one name per sector (the runs mix Yahoo's and Nasdaq's names); same map as scripts/weekly_review.py SECT
 const SECT={"Health Care":"Healthcare","Finance":"Financial Services","Financials":"Financial Services","Consumer Discretionary":"Consumer Cyclical","Consumer Staples":"Consumer Defensive","Telecommunications":"Communication Services","Information Technology":"Technology","Materials":"Basic Materials","Miscellaneous":"Other"};
+// decision file (22 Dec 2026): the state comes first for stocks; runs made before it keep their prices, their older scores are not compared with the new ones
+const DORD=["below","in_range","price_high","weak","unsafe","none"],DTXT={below:"Below range",in_range:"In range",price_high:"Above range",weak:"Low quality",unsafe:"Not safe",none:"No conclusion"},DCOL={below:"var(--up)",in_range:"var(--tm)",price_high:"#ffb84a",weak:"#ffb84a",unsafe:"var(--dn)",none:"var(--ink3)"};
+const conc=d=>d&&!["below","in_range","price_high"].includes(d.state)?{...d,price:null,size:null}:d;   /* the range counts only when safety and quality are passed: else kept in the saved run, not shown */
+const pct=v=>isN(v)?(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%":"∅",v5=d=>!!DATA[d]&&DATA[d].results.some(r=>r.decision);
 const kindOf=r=>r.kind||(r.sym.startsWith("^")?"index":/-USD$/.test(r.sym)?"crypto":"equity");
 const sectorOf=r=>KL[kindOf(r)]||SECT[r.sector]||r.sector||"Other";
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -112,24 +117,24 @@ async function init(){
  $("run").innerHTML=RUNS.slice().reverse().map(d=>`<option value="${d}">${fmtD(d)}</option>`).join("");
  $("run").onchange=e=>{cur=e.target.value;render()};$("sort").onchange=render;$("f").oninput=filt;$("sec").onchange=filt;
  $("fa").onclick=()=>{const o=$("fa").textContent==="Expand all";document.querySelectorAll(".mc:not(.hid)").forEach(c=>setOpen(c,o));label()};
- $("csv").onclick=()=>{const R=rows(),H=["ticker","name","sector","currency","added","price_added","last_week","price_last_week","price","chg_1w_run","chg_since_added","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
+ $("csv").onclick=()=>{const R=rows(),H=["ticker","name","sector","currency","added","price_added","last_week","price_last_week","price","chg_1w_run","chg_since_added","decision","range_low","range_high","base_case","implied_growth","quality","max_weight","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
   const q=v=>{if(v==null)return"";let t=String(v);if(/^[=+\-@\t\r]/.test(t)&&typeof v!=="number")t="'"+t;return/[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};   // a text cell starting with = + - @ would run as a formula in Excel
-  const t=[H.join(","),...R.map(x=>[x.sym,x.name,sectorOf(x),x.cur,x.P.a&&x.P.a.d,x.P.a&&x.P.a.p,x.P.l&&x.P.l.d,x.P.l&&x.P.l.p,x.price,x.w1,x.sa,x.lt,x.dlt,x.long_term&&x.long_term.label,x.tm,x.dtm,x.timing&&x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
+  const t=[H.join(","),...R.map(x=>[x.sym,x.name,sectorOf(x),x.cur,x.P.a&&x.P.a.d,x.P.a&&x.P.a.p,x.P.l&&x.P.l.d,x.P.l&&x.P.l.p,x.price,x.w1,x.sa,x.dc&&x.dc.label,...["low","high","expected","implied"].map(k=>x.dc&&x.dc.price?x.dc.price[k]:null),x.dc&&x.dc.quality&&x.dc.quality.level,x.dc&&x.dc.size&&x.dc.size.max_weight,x.lt,x.dlt,x.long_term&&x.long_term.label,x.tm,x.dtm,x.timing&&x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`watchlist-${cur}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),300)};
  render()}
 
 /* each ticker of the chosen week, with the change since the previous run and its prices when added / last week / now */
 function rows(){
  const i=RUNS.indexOf(cur),upto=RUNS.slice(0,i+1),prev=i>0?DATA[RUNS[i-1]]:null,pm={};
- if(prev)prev.results.forEach(r=>pm[r.sym]=r);
+ const same=i>0&&v5(RUNS[i-1])===v5(cur);if(prev)prev.results.forEach(r=>pm[r.sym]=same?r:{sym:r.sym,price:r.price});
  return DATA[cur].results.map(r=>{const p=pm[r.sym],lt=r.long_term&&r.long_term.score,tm=r.timing&&r.timing.score;
   const seen=upto.map(d=>({d,r:DATA[d].results.find(x=>x.sym===r.sym)})).filter(x=>x.r&&isN(x.r.price));
   const a=seen[0]?{d:seen[0].d,p:seen[0].r.price}:null,n={d:cur,p:r.price},l=p&&isN(p.price)?{d:RUNS[i-1],p:p.price}:null;
-  return{...r,lt,tm,P:{a,l,n},w1:l&&isN(r.price)?(r.price/l.p-1)*100:null,sa:a&&a.d!==cur&&isN(r.price)?(r.price/a.p-1)*100:null,
+  const dc=conc(r.decision),dq=p&&p.decision;return{...r,lt,tm,dc,was:dc&&dq&&dq.state!==dc.state?dq.state:null,ds:dc?DORD.indexOf(dc.state)*10-(dc.price&&isN(dc.price.expected)?Math.max(-4,Math.min(4,dc.price.expected)):0):100-(isN(lt)?lt:0),P:{a,l,n},w1:l&&isN(r.price)?(r.price/l.p-1)*100:null,sa:a&&a.d!==cur&&isN(r.price)?(r.price/a.p-1)*100:null,
    dlt:p&&isN(lt)&&isN(p.long_term&&p.long_term.score)?lt-p.long_term.score:null,dtm:p&&isN(tm)&&isN(p.timing&&p.timing.score)?tm-p.timing.score:null}})}
 
 function spark(sym){
- const pts=RUNS.slice(0,RUNS.indexOf(cur)+1).map(d=>{const r=DATA[d].results.find(x=>x.sym===sym);return{d,lt:r&&r.long_term?r.long_term.score:null,tm:r&&r.timing?r.timing.score:null}});
+ const pts=RUNS.slice(0,RUNS.indexOf(cur)+1).filter(d=>v5(d)===v5(cur)).map(d=>{const r=DATA[d].results.find(x=>x.sym===sym);return{d,lt:r&&r.long_term?r.long_term.score:null,tm:r&&r.timing?r.timing.score:null}});
  if(pts.length<2)return'<p class="leg">The trend appears after the second weekly run.</p>';
  const W=300,H=46,x=i=>6+i*(W-12)/(pts.length-1),y=v=>H-5-(v/10)*(H-10);
  const line=(k,c,dash)=>{let d="";pts.forEach((p,i)=>{if(isN(p[k]))d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(p[k]).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="4 3"':""} stroke-linecap="round" stroke-linejoin="round"/>`:""};
@@ -145,15 +150,16 @@ function card(r){
   isN(r.chg_1m)?`<div><i>1 month · 1 year</i><b>${r.chg_1m>=0?"+":""}${r.chg_1m.toFixed(1)}%${isN(r.chg_1y)?` · ${r.chg_1y>=0?"+":""}${r.chg_1y.toFixed(1)}%`:""}</b></div>`:""].join("");
  return`<article class="mc" data-s="${esc(r.sym)}" data-q="${esc((r.sym+" "+(r.name||"")+" "+sectorOf(r)).toLowerCase())}" data-sec="${esc(sectorOf(r))}">
  <div class="hd"><b>${esc(r.sym)}</b><span class="nm">${esc(r.name||"")}</span><span class="chip">${esc(sectorOf(r))}</span></div>
- <div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:${isN(r.lt)?col(r.lt):"var(--ink3)"}">${isN(r.lt)?r.lt.toFixed(1):"∅"}</b>${bd(r.dlt)}</div></div>
-  <div class="st"><i>Timing</i><div class="v"><b style="color:${isN(r.tm)?col(r.tm):"var(--ink3)"}">${isN(r.tm)?r.tm.toFixed(1):"∅"}</b>${bd(r.dtm)}</div></div></div>
+ ${r.dc?`<div class="sc"><div class="st"><i>Decision</i><div class="v dv"><b style="color:${DCOL[r.dc.state]}">${DTXT[r.dc.state]}</b>${r.was?`<span class="bd z">was ${DTXT[r.was].toLowerCase()}</span>`:""}</div></div><div class="st"><i>Range, 8–10%</i><div class="v dv"><b>${r.dc.price?px(r.dc.price.low)+" – "+px(r.dc.price.high):"∅"}</b></div></div></div>`:`<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:${isN(r.lt)?col(r.lt):"var(--ink3)"}">${isN(r.lt)?r.lt.toFixed(1):"∅"}</b>${bd(r.dlt)}</div></div>
+  <div class="st"><i>Timing</i><div class="v"><b style="color:${isN(r.tm)?col(r.tm):"var(--ink3)"}">${isN(r.tm)?r.tm.toFixed(1):"∅"}</b>${bd(r.dtm)}</div></div></div>`}
  <div class="pr">${cell("Added",P.a)}${cell("Last week",P.l)}${cell("Now",P.n,r.cur)}</div>
  <div class="ch"><span>1 week${pb(r.w1)}</span><span>Since added${pb(r.sa)}</span></div>
  <div class="ex" hidden>
-  <div class="lb"><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}${r.long_term&&r.long_term.provisional?" · provisional":""}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
+  ${r.dc?decSec(r):""}
+  <div class="lb"${r.dc?" hidden":""}><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}${r.long_term&&r.long_term.provisional?" · provisional":""}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
   ${r.warning?`<div class="warn">⚠ ${esc(r.warning)}</div>`:""}
-  <section class="sec"><h4>Scores at each run</h4>${spark(r.sym)}</section>
-  ${g.length?`<section class="sec"><h4>Score by group</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}
+  <section class="sec"><h4>${r.dc?"Older scores, for comparison":"Scores at each run"}</h4>${spark(r.sym)}</section>
+  ${g.length?`<section class="sec"><h4>${r.dc?"Older score by group":"Score by group"}</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}
   ${cx?`<section class="sec"><h4>Context · not scored</h4><div class="cx">${cx}</div></section>`:""}
   ${indTable(r)}
   <a class="lnk" href="index.html?s=${encodeURIComponent(r.sym)}">Open in StockGlass →</a>
@@ -161,6 +167,8 @@ function card(r){
  <button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button>
 </article>`}
 
+function decSec(r){const d=r.dc,P=d.price||{},z=d.size||{},q=d.quality,s=Object.entries(d.safety||{}),N={oe:"cash earned",cover:"interest cover",debt:"debt",due:"debt due",dilution:"share count",filings:"filings"},bad=s.filter(x=>x[1][0]===false).map(x=>N[x[0]]),un=s.filter(x=>x[1][0]==null).map(x=>N[x[0]]);
+ const kv=(k,v)=>`<div><i>${k}</i><b>${v}</b></div>`;return`<section class="sec"><h4>Decision file</h4><p class="ds" style="color:${DCOL[d.state]}">${esc(d.label)}</p>${d.reasons&&d.reasons.length?`<p class="leg">${esc(d.reasons.join(". "))}.</p>`:""}<div class="cx">${kv("Base case, a year",pct(P.expected))}${kv("Growth the price assumes",pct(P.implied))}${kv("Sales growth delivered",pct(P.growth))}${kv("Price ÷ owner earnings",isN(P.multiple)?P.multiple.toFixed(1)+"×":"∅")}${kv("Quality",q?`${q.level||"∅"} (${q.passed} of ${q.known})`:"∅")}${kv("Safety",s.length?`${s.length-bad.length-un.length} of ${s.length} met${bad.length?"; not met: "+bad.join(", "):""}${un.length?"; unknown: "+un.join(", "):""}`:"∅")}${kv("Largest position",isN(z.max_weight)?(z.max_weight*100).toFixed(1)+"%":"∅")}${kv("Accounts to",d.base?dmy(d.base.end):"∅")}</div></section>`}
 function setOpen(c,o){c.classList.toggle("open",o);c.querySelector(".ex").hidden=!o;const b=c.querySelector(".more");b.setAttribute("aria-expanded",String(o));b.firstElementChild.textContent=o?"Hide analysis":"Full analysis"}
 function label(){$("fa").textContent=document.querySelector(".mc.open")?"Close all":"Expand all"}
 function filt(){const v=$("f").value.trim().toLowerCase(),s=$("sec").value;let n=0;
@@ -169,18 +177,18 @@ function filt(){const v=$("f").value.trim().toLowerCase(),s=$("sec").value;let n
 
 function render(){
  if(!cur)return;const D=DATA[cur];let R=rows();
- const i=RUNS.indexOf(cur),prev=i>0?DATA[RUNS[i-1]]:null,pm={};if(prev)prev.results.forEach(r=>pm[r.sym]=r);
+ const i=RUNS.indexOf(cur),prev=i>0&&v5(RUNS[i-1])===v5(cur)?DATA[RUNS[i-1]]:null,pm={};if(prev)prev.results.forEach(r=>pm[r.sym]=r);
  R.forEach(r=>{const p=pm[r.sym];r._pg={};if(p&&p.groups)Object.entries(p.groups).forEach(([k,o])=>r._pg[k]=o?o.lt:null)});
  $("when").textContent=`${fmtD(cur)} · ${D.results.length} tickers`;
  const keep=$("sec").value,secs=[...new Set(R.map(sectorOf))].sort((a,b)=>(Object.values(KL).includes(a)-Object.values(KL).includes(b))||a.localeCompare(b));
  $("sec").innerHTML='<option value="">All sectors</option>'+secs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");$("sec").value=secs.includes(keep)?keep:"";
  const k=$("sort").value,num=(v,dir=-1)=>isN(v)?v*dir:Infinity;
- R.sort((a,b)=>k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.w1)-num(b.w1):k==="sa"?num(a.sa)-num(b.sa):num(a[k])-num(b[k]));
+ R.sort((a,b)=>k==="ds"?a.ds-b.ds||a.sym.localeCompare(b.sym):k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.w1)-num(b.w1):k==="sa"?num(a.sa)-num(b.sa):num(a[k])-num(b[k]));
  $("list").innerHTML=R.map(card).join("")+'<div class="empty hid" id="nn">No match.</div>';
  document.querySelectorAll(".mc").forEach(c=>c.querySelector(".more").onclick=()=>{const o=!c.classList.contains("open");setOpen(c,o);if(!o)c.scrollIntoView({block:"nearest"});label()});
  filt();label()}
 /* every saved indicator: value now, previous week, change, and its path over all weekly runs */
-function hist(sym){return RUNS.slice(0,RUNS.indexOf(cur)+1).map(d=>(DATA[d].results.find(x=>x.sym===sym)||{}))}
+function hist(sym){return RUNS.slice(0,RUNS.indexOf(cur)+1).filter(d=>v5(d)===v5(cur)).map(d=>(DATA[d].results.find(x=>x.sym===sym)||{}))}
 function mini(vals){const p=vals.map((v,i)=>[i,v]).filter(x=>isN(x[1]));if(p.length<2)return"";const lo=Math.min(...p.map(x=>x[1])),hi=Math.max(...p.map(x=>x[1])),W=64,H=16,n=vals.length-1;
  const d=p.map(([i,v],k)=>(k?"L":"M")+(n?2+i*(W-4)/n:W/2).toFixed(1)+" "+(hi>lo?H-2-(v-lo)/(hi-lo)*(H-4):H/2).toFixed(1)).join("");return`<svg class="mini" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 function indTable(r){

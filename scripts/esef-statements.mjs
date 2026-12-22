@@ -66,10 +66,16 @@ export const FIELDS = {
   bcur: ["CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "ShorttermBorrowings"],
   bnc: ["NoncurrentPortionOfNoncurrentBorrowings", "LongtermBorrowings"],
   int: ["InterestExpense", "InterestExpenseOnBorrowings"],
+  // 22 Dec 2026 (parser 4), for owner earnings: pay in shares, intangibles, lease repayments and interest that IFRS puts under financing
+  sbc: ["AdjustmentsForSharebasedPayments", "ExpenseFromSharebasedPaymentTransactionsWithEmployees", "ExpenseFromEquitysettledSharebasedPaymentTransactions"],
+  intang: ["PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities", "PurchaseOfIntangibleAssets"],
+  lease: ["PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"],
+  intfin: ["InterestPaidClassifiedAsFinancingActivities"],
+  capexall: ["PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
 };
 const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret", "cash", "bor", "bcur", "bnc"]);
 // filings read by an older parser are read again once (their saved rows lack the newer fields)
-export const PARSER_V = 3;   // 3 (18 Dec 2026): reads the newest filing once more to list concepts for empty fields (index.json gaps)
+export const PARSER_V = 4;   // 4 (22 Dec 2026): pay in shares, intangibles, lease repayments, interest under financing; 3 (18 Dec 2026): reads the newest filing once more to list concepts for empty fields (index.json gaps)
 // (18 Dec 2026, audit 4) fields often missing for European filers (Airbus: no operating profit, pretax, capex, current items or debt): the
 // concepts of the newest filing that look like them, any prefix and with or without dimensions, go to index.json "gaps" for review
 export const GAP_RX = { op: /Operat|EBIT/i, pretax: /BeforeTax|BeforeIncomeTax/i, capex: /PurchaseOf.*(PropertyPlant|Intangible)|Capital(Expenditure|Investment)/i,
@@ -115,6 +121,8 @@ export function mergeFilings(parsed) {
     if (r.bnc != null) r.ltd = r.bnc;
     if (r.gross == null && r.cor != null && r.rev != null) r.gross = r.rev - Math.abs(r.cor);
     delete r.cor;
+    if (r.capexall != null && (r.capex == null || Math.abs(r.capex) === Math.abs(r.capexall))) { r.capex = r.capexall; r.intang = 0; }   // one line for all investment: intangibles are inside
+    delete r.capexall;
     delete r.bor; delete r.bcur; delete r.bnc;
   }
   return [...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS);
@@ -254,7 +262,7 @@ async function main() {
       const known = new Map((prev?.filings || []).map(f => [f.id, f])), parsed = []; let cand = null;
       try {
         for (const f of fl) {
-          const kf = known.get(f.id), fresh = kf?.rows && ((kf.pv || 1) === PARSER_V || ((kf.pv || 1) === 2 && f !== fl.at(-1)));   // parser 2 rows stay; only the newest filing is read again
+          const kf = known.get(f.id), fresh = kf?.rows && ((kf.pv || 1) === PARSER_V || ((kf.pv || 1) >= 2 && !fl.slice(-3).includes(f)));   // older rows stay; the newest three filings (4 years) are read again by a newer parser
           let rows = fresh ? new Map(Object.entries(kf.rows)) : null, currency = fresh ? kf.currency || null : null;
           if (!rows) { await sleep(1000); const j = await get(f.json_url, true, 240000); if (!j) continue; const p = parseXbrlJson(j); rows = p.rows; currency = p.currency; if (f === fl.at(-1)) cand = p.cand; }
           parsed.push({ ...f, rows, currency });

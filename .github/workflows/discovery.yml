@@ -22,7 +22,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DISCOVERY_THRESHOLD: "7.5"     # long-term score shown in bold as a hit in the summary
   DISCOVERY_PER_REGION: "5"      # stocks per region per day
 
 jobs:

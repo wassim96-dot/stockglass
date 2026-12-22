@@ -17,6 +17,21 @@ A = ap.parse_args()
 RUNS = json.load(open(os.path.join(ROOT, "data/runs/index.json")))["runs"]
 DATA = {d: {r["sym"]: r for r in json.load(open(os.path.join(ROOT, f"data/runs/{d}.json")))["results"]} for d in RUNS}
 cur_d = RUNS[-1]; CUR = DATA[cur_d]; D = dt.date.fromisoformat
+# 22 Dec 2026: a clean start. Runs made before the decision file keep their prices, but their scores and indicators (older engine, inputs with split
+# and share-count faults) are not compared with the new ones: they are blanked here, never deleted from data/runs.
+V5 = lambda d: any(isinstance(r.get("decision"), dict) for r in DATA[d].values())
+NEWGEN = V5(cur_d)
+if NEWGEN:
+    for _d in RUNS:
+        if not V5(_d):
+            for _r in DATA[_d].values(): _r.update(long_term={}, timing={}, groups={}, metrics={}, trend_template=None)
+def DEC(r):   # the range counts only when safety and quality are passed: else it stays in the saved run and is not shown
+    d = (r or {}).get("decision")
+    if not isinstance(d, dict): return None
+    return d if d["state"] in ("below", "in_range", "price_high") else {**d, "price": None, "size": None}
+DORD = {"below": 0, "in_range": 1, "price_high": 2, "weak": 3, "unsafe": 4, "none": 5}
+DTXT = {"below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
+DCOL = {"below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
 def fd(d):   # 12 Dec 2026: every date reads dd/mm/yyyy (same as the pages and the skill); text that is not a date is kept
     try: return D(str(d)[:10]).strftime("%d/%m/%Y")
     except Exception: return str(d) if d is not None else ""
@@ -153,6 +168,15 @@ for s, r in CUR.items():
         watch.append({"sym": s, "name": r.get("name"), "kind": kind(r), "lt": lt, "tm": tm, "ltl": lab(r, "long_term"),
                       "streak": (st.get(s) or {}).get("streak") or 0})
 watch = sorted(watch, key=lambda x: -(x["lt"] + x["tm"]))[:6]
+if NEWGEN:   # names to look at first: the state changed since last week, else sound businesses inside or below their range
+    watch, _pd = [], (DATA[prev_d] if prev_d else {})
+    for s, r in CUR.items():
+        dc, pv_ = DEC(r), DEC(_pd.get(s))
+        if not dc: continue
+        ch_ = pv_ is not None and pv_["state"] != dc["state"]
+        if ch_ or dc["state"] in ("below", "in_range"):
+            watch.append({"sym": s, "name": r.get("name"), "kind": kind(r), "state": dc["state"], "label": dc["label"], "was": pv_["label"] if ch_ else None, "expected": (dc.get("price") or {}).get("expected")})
+    watch.sort(key=lambda x: (x["was"] is None, DORD[x["state"]], -(x["expected"] if num(x["expected"]) else -9)))
 # ---------- one card per ticker: scores, their changes, groups and the indicator changes behind them ----------
 KEYF = {"fund": ["ter", "aum", "ipe", "top10", "mdd", "cagr3"], "index": ["mdd", "sharpe", "cagr3", "e200", "mom"], "crypto": ["mdd", "sharpe", "cagr3", "e200", "mom"],
         "equity": ["peFwd", "fcfY", "roic", "op", "revCagr3", "e200"]}
@@ -194,7 +218,8 @@ for s, r in CUR.items():
                "strong": [[a, b2] for a, b2, _ in sorted(scored, key=lambda x: -x[2])[:3]], "weak": [[a, b2] for a, b2, c in sorted(scored, key=lambda x: x[2])[:3] if c < 5],
                "ind_week": {"up": up_w, "down": dn_w}, "ind_start": {"up": up_s, "down": dn_s},
                "key": {M[k].get("l", k): M[k].get("d") for k in KEYF[kd] if k in M and M[k].get("d") not in (None, "∅")},
-               "warning": r.get("warning"), "earnings": (r.get("next_earnings") or {}).get("date"), "direction": (r.get("timing") or {}).get("direction"), "crypto": r.get("crypto"), "trend_template": r.get("trend_template")})
+               "warning": r.get("warning"), "earnings": (r.get("next_earnings") or {}).get("date"), "direction": (r.get("timing") or {}).get("direction"), "crypto": r.get("crypto"), "trend_template": r.get("trend_template"),
+               "decision": DEC(r), "decision_was": (lambda q: {"date": base_of("week"), "state": q["state"], "label": q["label"], "price": q.get("price")} if q else None)(DEC(wb))})
 # IBD-style relative-strength rank inside the watchlist (stocks only, version-2 template files): percentile 1-99 of the
 # weighted return (40% 3-month, 20% each 6/9/12-month), the closest free stand-in for Minervini's RS rank >= 70. Context, not scored.
 _rw = [(t, t["trend_template"]["rs_w"]["w"]) for t in TK if isinstance(t.get("trend_template"), dict) and (t["trend_template"].get("rs_w") or {}).get("w") is not None]
@@ -243,7 +268,10 @@ def coverage_of(rows):
     pairs.sort(key=lambda x: -abs(x[2]))
     return {"stocks": len(eq), "scored": sum(1 for r in eq if num((r.get("long_term") or {}).get("score"))), "withheld": held, "provisional": provl, "sector_model": sector, "correlated": pairs[:8], "median_coverage": covs[len(covs) // 2] if covs else None, "most_missing": top}
 COV = coverage_of(CUR)
-facts = {"date": cur_d, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
+_dc = {}
+for _r in CUR.values():
+    if DEC(_r): _dc[DEC(_r)["state"]] = _dc.get(DEC(_r)["state"], 0) + 1
+facts = {"date": cur_d, "engine": next((DEC(r)["engine"] for r in CUR.values() if DEC(r)), None), "states": _dc, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
          "horizons": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in H.items()}, "tickers": TK,
          "crypto_cycle": ({a: {k: v for k, v in (r or {}).items()} for a, r in (CRY.get("assets") or {}).items()} | {"fng": CRY.get("fng")}) if CRY else None,
          "market_fear": {"now": fear_at(cur_d), **{hk: fear_at(H[hk]["from"]) if H[hk]["available"] else None for hk in ("week", "month", "start")},
@@ -409,7 +437,7 @@ for kd, n in KN.items():
     tr = "".join(f'<tr><td><b>{e(s)}</b><small>{e(r.get("name"))}</small></td><td style="color:{col(sc(r, "long_term"))}">{f1(sc(r, "long_term"))}{"<small> prov.</small>" if prov(r) else ""}{dl((wkrows.get(s) or {}).get("dlt"))}</td>'
                  f'<td style="color:{col(sc(r, "timing"))}">{f1(sc(r, "timing"))}{dl((wkrows.get(s) or {}).get("dtm"))}</td><td>{dl((strows.get(s) or {}).get("dlt")) or "–"}</td><td>{(f"{r['price']:,.2f}" if num(r.get("price")) else "∅")}<small>{e(r.get("cur") or "")}</small></td><td>{pc(r.get("chg_1w"))}</td><td>{pc((strows.get(s) or {}).get("dpx")) or "–"}</td></tr>' for s, r in xs)
     tables += f'<section class="c"><h3>{n} <span class="sub">{len(xs)}</span></h3><div class="tw"><table><tr><th></th><th>Long-term</th><th>Timing</th><th>LT since start</th><th>Price</th><th>1 week</th><th>Price since start</th></tr>{tr}</table></div></section>'
-watch_html = ul([li(x, f'<i style="color:{col(x["lt"])}">{f1(x["lt"])}</i> <i style="color:{col(x["tm"])}">{f1(x["tm"])}</i>', f'{x["name"]} · {x["ltl"]}' + (f' · improving {x["streak"]} weeks' if x["streak"] >= 2 else "")) for x in watch],
+watch_html = "" if NEWGEN else ul([li(x, f'<i style="color:{col(x["lt"])}">{f1(x["lt"])}</i> <i style="color:{col(x["tm"])}">{f1(x["tm"])}</i>', f'{x["name"]} · {x["ltl"]}' + (f' · improving {x["streak"]} weeks' if x["streak"] >= 2 else "")) for x in watch],
                 "No name combines a favourable long-term score with favourable timing this week.")
 alert_html = ul([li(x, "", "; ".join(x["flags"])) for x in alerts], "Nothing notable.")
 INTERP = {}
@@ -522,7 +550,7 @@ if CRY and CRY.get("assets"):
         if not r or not r.get("phase"): return ""
         lab = CRY["phases"][r["phase"]]["label"]
         ag, pa = r.get("phase_age") or {}, r.get("past_accumulation") or {}
-        return (f'<p><b>{nm}</b>: {e(lab)}' + (f', day {ag["days"]} (since {e(ag["since"])}, price {ag["change_since_start"]:+.0f}% since)' if ag.get("days") else "")
+        return (f'<p><b>{nm}</b>: {e(lab)}' + (f', day {ag["days"]} (since {e(fd(ag["since"]))}, price {ag["change_since_start"]:+.0f}% since)' if ag.get("days") else "")
                 + (f' · MVRV {r["mvrv"]:.2f} · average cost {r["realized_price"]:,.0f} USD · price {r["price"]:,.0f}' if r.get("mvrv") is not None else "")
                 + (f' · past accumulation phases lasted {pa["min_days"]}–{pa["max_days"]} days (median {pa["median_days"]})' if r.get("phase") == "accumulation" and pa.get("median_days") else "") + "</p>")
     btc = CRY["assets"].get("btc") or {}
@@ -553,9 +581,17 @@ def mcard(t):
     w1 = (now[1] / runs[-2][1] - 1) * 100 if len(runs) >= 2 and runs[-2][1] else None
     sa = (now[1] / added[1] - 1) * 100 if len(runs) >= 2 and added[1] else None
     cell = lambda nm, x, cur="": f'<div><i>{nm}</i><em>{dm(x[0]) if x else "–"}</em><b>{fpx(x[1]) if x else "–"}</b>{f"<small>{e(cur)}</small>" if cur else ""}</div>'
+    dc, dw = t.get("decision"), t.get("decision_was")
+    if dc:
+        dp = dc.get("price") or {}; pct = lambda v: "∅" if not num(v) else f"{v * 100:+.1f}%".replace("-", "−")
+        chg_ = f'<span class="bd z">was {DTXT[dw["state"]].lower()}</span>' if dw and dw["state"] != dc["state"] else ""
+        rng_ = f'{fpx(dp["low"])} – {fpx(dp["high"])}' if num(dp.get("low")) else "∅"
+        tiles = (f'<div class="sc"><div class="st"><i>Decision</i><div class="v dv"><b style="color:{DCOL[dc["state"]]}">{DTXT[dc["state"]]}</b>{chg_}</div></div>'
+                 f'<div class="st"><i>Range, 8–10%</i><div class="v dv"><b>{rng_}</b></div></div></div>')
     head = (f'<div class="hd"><b>{e(sym)}</b><span class="nm">{e(t["name"] or "")}</span>' + (f'<span class="chip">{e(chip)}</span>' if chip else "") + "</div>"
-            f'<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{bd(c["week"]["lt"])}</div></div>'
-            f'<div class="st"><i>Timing</i><div class="v"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{bd(c["week"]["tm"])}</div></div></div>'
+            + (tiles if dc else f'<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{bd(c["week"]["lt"])}</div></div>'
+            f'<div class="st"><i>Timing</i><div class="v"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{bd(c["week"]["tm"])}</div></div></div>') +
+           
             f'<div class="pr">{cell("Added", added)}{cell("Last week", prev)}{cell("Now", now, P.get("cur") or "")}</div>'
             f'<div class="ch"><span>1 week{pb(w1)}</span><span>Since added{pb(sa)}</span></div>')
     # ---- full analysis (the former big card, regrouped) ----
@@ -564,7 +600,16 @@ def mcard(t):
             + (f'<span class="was">was {e(lw)}</span>' if lw else "") + "</div>")
     it = INTERP.get(sym.upper())
     sec = lambda h, body, cls="": f'<section class="sec {cls}"><h4>{h}</h4>{body}</section>'
-    out = [labs]
+    out = [] if dc else [labs]
+    if dc:
+        kv = lambda k, v: f'<div class="kv"><i>{k}</i><b>{v}</b></div>'; bs, sz, ql = dc.get("base") or {}, dc.get("size") or {}, dc.get("quality") or {}; sf = dc.get("safety") or {}
+        nm_ = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "debt due", "dilution": "share count", "filings": "filings"}
+        bad_ = [nm_[k] for k, v in sf.items() if v[0] is False]; unk_ = [nm_[k] for k, v in sf.items() if v[0] is None]
+        out.append(sec("Decision file", f'<p class="ds" style="color:{DCOL[dc["state"]]}">{e(dc["label"])}</p>' + (f'<p class="leg">{e(". ".join(dc["reasons"]))}.</p>' if dc.get("reasons") else "") + '<div class="kg">'
+            + kv("Base case, a year", pct(dp.get("expected"))) + kv("Growth the price assumes", pct(dp.get("implied"))) + kv("Sales growth delivered", pct(dp.get("growth")))
+            + kv("Price ÷ owner earnings", f'{dp["multiple"]:.1f}×' if num(dp.get("multiple")) else "∅") + kv("Quality", f'{e(ql.get("level") or "∅")} ({ql.get("passed", 0)} of {ql.get("known", 0)})' if ql else "∅")
+            + kv("Safety", (f'{sum(v[0] is True for v in sf.values())} of {len(sf)} met' + (f'; not met: {", ".join(bad_)}' if bad_ else "") + (f'; unknown: {", ".join(unk_)}' if unk_ else "")) if sf else "∅")
+            + kv("Largest position", f'{sz["max_weight"] * 100:.1f}%' if num(sz.get("max_weight")) else "∅") + kv("Accounts to", e(fd(bs["end"])) if bs.get("end") else "∅") + "</div>"))
     if it: out.append(sec("This week", f'<p class="note">{e(it)}</p>'))
     if len(runs) >= 2:
         vs = [v for _, v in runs]; lo, hi = min(vs), max(vs); rg = (hi - lo) or 1; n = len(vs) - 1
@@ -578,7 +623,7 @@ def mcard(t):
                        + f'</svg><p class="leg">— price {fpx(lo)}–{fpx(hi)}{" · " + format(P["from_hi"], "+.1f") + "% from the high" if num(P.get("from_hi")) and P["from_hi"] < 0 else ""} · <span style="color:var(--lt)">- - long-term score</span></p>'))
     if t["groups"]:
         G = sorted(t["groups"].items(), key=lambda g: -(g[1][0] if num(g[1][0]) else -1))
-        out.append(sec("Score by group", "".join(f'<div class="gr"><span>{e(nm)}</span><b style="color:{col(v[0])}">{f1(v[0])}</b>{bd(v[1])}<i><s style="width:{(v[0] or 0) * 10:.0f}%;background:{col(v[0])}"></s></i></div>' for nm, v in G)))
+        out.append(sec("Older score by group" if dc else "Score by group", "".join(f'<div class="gr"><span>{e(nm)}</span><b style="color:{col(v[0])}">{f1(v[0])}</b>{bd(v[1])}<i><s style="width:{(v[0] or 0) * 10:.0f}%;background:{col(v[0])}"></s></i></div>' for nm, v in G)))
     mv = lambda L: "".join(f'<div class="mr"><span>{e(a)}</span><em>{e(b)} → {e(nn)}</em>{bd(dd)}</div>' for a, b, nn, dd in L) or '<p class="leg">No indicator moved meaningfully.</p>'
     iw, ist = t["ind_week"], t["ind_start"]
     if iw["up"] or iw["down"] or ist["up"] or ist["down"]:
@@ -599,15 +644,19 @@ def mcard(t):
     TT = t.get("trend_template")
     if TT: cx.append(tile("Minervini template", f'{e(TT.get("verdict") or "")} {TT["passed"]}/{TT["total"]}' + (f' · full {TT["full_passed"]}/{TT["full_total"]}' if TT.get("full_total") else ""),
                           "var(--good)" if TT.get("verdict") == "🟢" else "var(--bad)" if TT.get("verdict") == "🔴" else "var(--warn)",
-                          " · ".join(x for x in [f'RS rank {TT["rs_rank"]}' if TT.get("rs_rank") is not None else "", ("stop > 10%" if TT.get("stop_over_10") else f'stop guide −{TT["stop_pct"]:.1f}%') if TT.get("stop_pct") is not None else "", "200-day falling" if TT.get("falling_200") else ""] if x)))
-    if t.get("direction"): cx.append(tile("Direction", e(t["direction"]), tone(t["direction"]), "short term · 2–12 wk"))
+                          " · ".join(x for x in [f'RS rank {TT["rs_rank"]}' if TT.get("rs_rank") is not None else "",  "200-day falling" if TT.get("falling_200") else ""] if x)))
+    if t.get("direction") and not dc: cx.append(tile("Direction", e(t["direction"]), tone(t["direction"]), "short term · 2–12 wk"))
+    if dc and num(t["lt"]): cx.append(tile("Older scores", f'{f1(t["lt"])} · {f1(t["tm"])}', "var(--ink2)", "long-term · setup, comparison only"))
     if t["earnings"]: cx.append(tile("Next earnings", e(fd(t["earnings"]) if len(str(t["earnings"])) == 10 else t["earnings"]), "var(--ink)", "short term · 2–12 wk"))
     if t["warning"]: cx.append(tile("Warning", "⚠ " + e(t["warning"]), "var(--bad)"))
     if cx: out.append(sec("Context · not scored", '<div class="cx">' + "".join(cx) + "</div>"))
     q = e((sym + " " + (t["name"] or "") + " " + chip).lower())
     return (f'<article class="mc" id="t-{e(sym)}" data-q="{q}" data-s="{e(chip or "Other")}">{head}<div class="ex" hidden>{"".join(out)}</div>'
             f'<button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button></article>')
-ALL = sorted(TK, key=lambda t: -(t["lt"] if num(t["lt"]) else -1))
+def _ord(t):   # decision state first, then the base-case return; funds, indices and crypto after the stocks by their score
+    q = t.get("decision")
+    return (0, DORD[q["state"]], -((q.get("price") or {}).get("expected") if num((q.get("price") or {}).get("expected")) else -9)) if q else (1, 0, -(t["lt"] if num(t["lt"]) else -1))
+ALL = sorted(TK, key=_ord)
 def fold(title, body):
     return f'<details class="fc"><summary><span class="ht">{title}</span><span class="chev" aria-hidden="true"></span></summary>{body}</details>'
 def refold(html_):   # the market cards are built with card(); turn each into a folded <details>
@@ -618,7 +667,11 @@ cards = "".join(mcard(t) for t in ALL)
 cov_card = ""
 if COV:
     _w = COV["withheld"]; _p = COV.get("provisional") or []
-    cov_card = card("Data coverage", f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score'
+    _st = facts["states"]; _nc = {}
+    for _t in TK:
+        if _t.get("decision") and _t["decision"]["state"] == "none": _k = (_t["decision"]["reasons"] or ["?"])[0].split(":")[0]; _nc.setdefault(_k, []).append(_t["sym"])
+    cov_card = card("Data coverage", (("<p>" + ", ".join(f'{DTXT[k]}: <b>{_st[k]}</b>' for k in DORD if k in _st) + ".</p>" + "".join(f'<p class=sub>No conclusion, {e(k[0].lower() + k[1:])}: {e(", ".join(v[:14]))}{"…" if len(v) > 14 else ""}.</p>' for k, v in sorted(_nc.items(), key=lambda x: -len(x[1])))) if _st else "")
+                    + f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score (older engine)'
                     + (f'; <b>{len(_w)}</b> withheld for insufficient data ({e(", ".join(_w[:12]))}{"…" if len(_w) > 12 else ""})' if _w else "")
                     + (f'; <b>{len(_p)}</b> of them provisional (40–70% of the data, listed after full scores)' if _p else "")
                     + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
@@ -634,10 +687,10 @@ if _FT:
     _lines = []
     for _t in _FT.get("tests", []):
         if not _t.get("primary"): continue
-        _nm = {"lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
-        _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'rank correlation {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, Holm p {_t.get("holm_p")}), {_t["dates"]} weeks.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
+        _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
+        _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, Holm p {_t.get("holm_p")}), {_t["dates"]} weeks; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
     fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) are in report.json. Price returns vs the regional index, no costs or dividends.</p>',
-                    "Each weekly run is logged with its scores; returns are added when 4, 13 and 52 weeks have passed. Pre-registered: long-term score at 52 weeks, setup score at 13 weeks, shown from 26 matured weeks. A ranking test, not a portfolio result.")
+                    "Each weekly run is logged with its scores; returns are added when 4, 13 and 52 weeks have passed. Pre-registered on 22/12/2026: price state and base-case return at 52 weeks; shown from 26 matured weeks, judged at 104 and 156. A test of the method, not a portfolio result.")
 _sec = {}
 for t in ALL:
     k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
@@ -665,7 +718,7 @@ h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}}h2{{font-size
 .chip{{font-size:12.5px;font-weight:600;color:var(--ink2);border:1px solid var(--ln);background:rgba(255,255,255,.06);border-radius:99px;padding:1px 8px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}}
 .sc{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}}.st{{background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:12px;padding:7px 10px}}
 .st i,.pr i,.sec>h4{{display:block;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}}
-.st .v{{display:flex;align-items:baseline;gap:8px}}.st .v b{{font-size:22px;font-weight:800;line-height:1.15}}
+.st .v{{display:flex;align-items:baseline;gap:8px}}.st .v b{{font-size:22px;font-weight:800;line-height:1.15}}.st .dv{{flex-wrap:wrap;gap:2px 8px}}.st .dv b{{font-size:17px;line-height:1.35}}.ds{{font-size:15px;font-weight:700;margin:0 0 4px}}.ds+.leg{{margin:0 0 8px}}
 .bd{{font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 7px;white-space:nowrap}}.bd.u{{color:var(--good);background:rgba(61,220,151,.14)}}.bd.n{{color:var(--bad);background:rgba(255,107,129,.14)}}.bd.z{{color:var(--ink3);background:rgba(255,255,255,.06)}}
 .pr{{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}}.pr div{{padding:0 6px;min-width:0}}.pr div+div{{border-left:1px solid var(--ln)}}.pr div:first-child{{padding-left:0}}
 .pr em{{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}}.pr b{{font-size:15px;font-weight:700}}.pr small{{font-size:12.5px;color:var(--ink3);margin-left:3px}}

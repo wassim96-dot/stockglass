@@ -9,6 +9,18 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
+## Decision file v5 (22 Dec 2026): read `docs/decision-file.md` before touching a rule
+The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
+- Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
+  `S`, `decide_()`, `decisionCard()` in `#decw`, `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
+- The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `#oldw` for comparison and for the forward test. Price check withdrawn.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-22 v5 decision file`.
+- Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
+- Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
+- `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
+  format is older (`sg_v` 3, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag.
+- Splits come from the chart answer (`events=div,split`), kept in `data/bars/*.json` (`splits`).
+
 ## Commands
 ```bash
 node tests/run.mjs                     # offline tests, ~5 s: syntax, data files, glossary keys, replays, Minervini block, copies (CI on PRs)
@@ -148,8 +160,11 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Coverage gate (`GATE`, `gateCore`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`); fixtures in `gateFixtures()` |
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
-| Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), price check (`priceCheck`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `price_check`, `fwd_eps`); fixtures in `auditFixtures()` |
+| Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `fwd_eps`); fixtures in `auditFixtures()` |
 | 200-week average context line (`w200Core`, `W200_SC`; weight 0) | `index.html` ↔ skill `scripts/score.py` (`w200_core`); fixtures in `auditFixtures()` (synthetic + saved bars) |
+| Decision file (`decide`, `splitBasis`, `shareBasis`, `ttm`, `route`…) | `decision.js` ↔ `scripts/decision.py` = skill `scripts/decision.py` (byte-equal); fixtures in `decisionFixtures()` |
+| Sector routes | `data/sector-routes.json` = skill `assets/sector-routes.json` (byte-equal) |
+| Decision card rows and words (`decisionCard`, `DEC_CHIP`), run record (`decSnap`) | `index.html` ↔ skill `scripts/decision_card.py`, `score.py decision_record` |
 | Minervini v2 | `index.html` between `/* @tt-begin` and `/* @tt-end */`; reused by `daily-minervini.mjs` |
 
 `tests/check-copies.mjs` runs every copy on the same inputs (saved data + values on both sides of each threshold) and must
@@ -235,7 +250,7 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   bank/insurer or lender model ("insurance software"); same 14 financials as before on the 18 Dec batch. One earnings slot: with the trailing
   P/E only, `peFwd` gets weight 0 (not counted missing). "Strong long-term profile" needs a full score and valuation ≥ 4/10 (`ltTierPick`),
   else the next label with "(Held below “Strong”: …)" and batch `capped`; its explanation no longer claims a reasonable price. Price check
-  under the long-term label (`priceCheck`: reverse-DCF FCF growth vs FCF 5y, else revenue 5y/3y, ±2 points; context; batch `price_check`;
+  under the long-term label (withdrawn 22 Dec 2026) (`priceCheck`: reverse-DCF FCF growth vs FCF 5y, else revenue 5y/3y, ±2 points; context; batch `price_check`;
   glossary `price_check`). Minervini full check: `notMeasured` points listed apart, never failed (batch `full_not_measured`). Skill only:
   duplicate news count once (`event_id`, else date + title), undated historical bars dropped and said. Forward test (`scripts/forward_test.py`,
   weekly job, `data/forward/`, review card "Forward test"): rules fixed in `docs/forward-test.md`; never edit them after results.

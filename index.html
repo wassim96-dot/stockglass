@@ -106,6 +106,7 @@ ol.hl{margin:4px 0 8px;padding-left:18px;font-size:12px}ol.hl li{display:flex;ga
 .wlb{text-decoration:none;cursor:pointer;color:var(--ink);flex-shrink:0}.wlb:hover{border-color:var(--ink2)}.wlb[hidden]{display:none}
 .pr{text-align:right;flex:none}#price{font-size:clamp(20px,2vw,26px);font-weight:800}
 #chg{display:inline-block;margin-top:2px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:8px}#asof{font-size:9.5px;color:var(--ink3);margin-top:2px}
+#gridn{padding:2px 6px}
 #main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:10px}
 #left{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto}
 #grid{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;gap:9px}
@@ -257,6 +258,16 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
 .gh h3{flex:0 1 auto;min-width:0}.gh .gt{flex:1 1 0;margin-left:2px}.gh .gt.gts{font-variant-numeric:tabular-nums}.gh .gs{flex:none;margin-left:auto}
 .fw h3.sub .gt{flex:1 1 0;margin-left:6px}.br>.bd.gt{grid-area:auto;grid-column:1/-1;grid-row:3;width:auto;white-space:nowrap}
 .m{padding:6px 4px}.m .mr i{margin-top:0}.m .mr{align-items:center}.lvk{margin:4px 4px 6px}
+/* decision card (22 Dec 2026): state, price against the required-return range, one row per figure with its kind, safety, quality, tests, settings */
+.dec .st8{font-size:17px;font-weight:650;line-height:1.35;color:var(--dc);margin:0 0 4px}.dec .why{font-size:15px;color:var(--ink2);margin:0 0 6px}
+.dec .rg{position:relative;height:42px;margin:12px 0 8px}.dec .rg u{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:99px;background:var(--track)}.dec .rg u i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--info)}
+.dec .rg b,.dec .rg em{position:absolute;top:0;font-size:12.5px;font-style:normal;font-weight:600;white-space:nowrap;transform:translateX(-50%)}.dec .rg em{top:28px;font-weight:500;color:var(--ink2)}.dec .rg s{position:absolute;top:15px;width:3px;height:16px;margin-left:-1px;border-radius:2px;background:var(--dc)}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:7px 0;border-top:1px solid var(--ln);font-size:15px}.dr>span{color:var(--ink2)}.dr>b{font-weight:650;text-align:right}.dr>small{grid-column:1/-1;font-size:12.5px;color:var(--ink3);line-height:1.4}
+.dr small i{font-style:normal;font-weight:600;color:var(--ink2)}.dec details{border-top:1px solid var(--ln)}.dec summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:600;list-style:none}.dec summary::-webkit-details-marker{display:none}
+.dec summary::after,.oldw>summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translate(-2px,-2px)}.dec details[open]>summary::after,.oldw[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.dec summary b{font-weight:600;color:var(--ink2)}.dec ul{margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:5px}
+.dset{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px 10px;align-items:center;font-size:15px;margin:0 0 10px}.dset input{width:100%;height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--field);padding:0 10px;font-size:16px;text-align:right}
+.oldw>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;color:var(--ink2);list-style:none}.oldw>summary::-webkit-details-marker{display:none}.oldb{display:flex;flex-direction:column;gap:9px;margin-top:9px}
 </style>
 </head>
 <body>
@@ -274,35 +285,40 @@ html[data-theme="light"] .cmp{color:var(--info);border-color:color-mix(in srgb,v
   <div class="pr"><div class="pl"><span id="price">—</span><span id="chg">—</span></div><div class="seg" id="per" role="group" aria-label="Price change period"><button data-p="1D">1D</button><button data-p="1W">1W</button><button data-p="1M">1M</button><button data-p="6M">6M</button><button data-p="1Y">1Y</button></div><div id="asof"></div></div>
  </section>
  <main id="main">
-  <div id="left"><div id="grid"></div>
+  <div id="left"><p class="muted" id="gridn" hidden>Indicators: information only, none of them enters the decision file.</p><div id="grid"></div>
    <div class="card glass" id="srcm"><h3><span class="ht">Sources &amp; method</span></h3><div id="srcs"></div><p class="src" id="stsrc" hidden></p><ul>
     <li>Prices: Yahoo Finance through public relays. Statements: SEC EDGAR (US listings; a copy saved daily on this site from SEC's bulk file, public domain); European watchlist companies: their ESEF annual reports via filings.xbrl.org (XBRL International), then Yahoo; consensus estimates: Nasdaq.</li>
     <li>Market backdrop: VIX and VIX3M from Cboe's published index files (Yahoo fills days Cboe has not published yet), S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
-    <li>Short-term setup score = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
+    <li>Decision file: data check, sector route, six safety tests, six quality facts, then a price range for your required return (decision.js; docs/decision-file.md). Limits and scenario rules are judgements. In our test of 22/12/2026 (US stocks, 5.7 years) stocks below the range did 3.3 points a year better than those above it, which may be chance.</li>
+    <li>Older scores, kept for comparison: short-term setup = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
     <li>Minervini: <i>Trade Like a Stock Market Wizard</i> (2013) and <i>Think &amp; Trade Like a Champion</i> (2017); each ingredient has academic support, the full template has no peer-reviewed test.</li>
     <li>Colours and "Positive / Negative" after a line are a plain reading of that line, not a score. ∅ = missing: excluded, never guessed. Tap any title or line marked ⓘ for a plain explanation of the measure and its levels.</li>
     <li>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis (<a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">FRED terms</a>). ICE BofA series © ICE Data Indices, shown for personal, non-commercial use. Financial stress: St. Louis Fed Financial Stress Index (FRED) and the ECB's CISS (source: ECB statistics). Third-party data stays its owners'; this page only reads it.</li></ul></div>
    <p id="disc">Rule-based screen on public data, not investment advice.</p>
   </div>
   <aside id="side">
-   <div class="card glass sc" id="vc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop id="r1" offset="0" stop-color="#0c9f6a"/><stop id="r2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="rfg" cx="46" cy="46" r="38" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="snum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_lt">Long-term score</span><i class="hz" title="1–3 years">1–3 <span class="hzw">years</span><span class="hzs">yrs</span></i><span class="gx" hidden data-t="Long-term score"><span id="lmean"></span><span id="cov"></span></span></span><span id="sent">…</span><span id="pck" class="pck"></span></div></div>
+   <div id="decw"></div>
+   <details class="oldw" id="oldw"><summary class="card glass"><span id="oldt">Scores</span></summary><div class="oldb">
+   <div class="card glass sc" id="vc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop id="r1" offset="0" stop-color="#0c9f6a"/><stop id="r2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="rfg" cx="46" cy="46" r="38" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="snum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_lt">Long-term score</span><i class="hz" title="1–3 years">1–3 <span class="hzw">years</span><span class="hzs">yrs</span></i><span class="gx" hidden data-t="Long-term score"><span id="lmean"></span><span id="cov"></span></span></span><span id="sent">…</span><span class="pck" id="olds"></span></div></div>
    <div class="card glass sc" id="tc"><div class="ring"><svg viewBox="0 0 92 92"><defs><linearGradient id="tg" x1="0" y1="1" x2="1" y2="0"><stop id="t1" offset="0" stop-color="#0c9f6a"/><stop id="t2" offset="1" stop-color="#19b6e6"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="9"/><circle id="tfg" cx="46" cy="46" r="38" fill="none" stroke="url(#tg)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)"/></svg><div><b id="tnum">–</b><small>/ 10</small></div></div><div class="sct"><span class="snm"><span class="ht" data-g="score_t">Short-term setup</span><i class="hz" title="2–12 weeks">2–12 <span class="hzw">weeks</span><span class="hzs">wk</span></i><span class="gx" hidden data-t="Short-term setup"><span id="tmean"></span><span id="tparts"></span></span></span><span id="tsent">…</span></div></div>
    <div id="aucw"></div>
    <!-- Score by group (long-term weights), right under the two scores -->
    <div class="card glass"><h3><span class="ht">Score by group</span><span class="chip">long-term weights</span></h3><div class="bars" id="bars"></div></div>
+   <div class="card glass"><h3><span class="ht">Verdict note</span><span class="hzl">long term · 1–3 years</span></h3><div id="gates"></div><p id="note"></p></div>
+   </div></details>
    <div id="ctxc" class="ctxc"></div>
    <div class="card glass" id="mrp"><h3><span class="ht" data-g="p_regime">Market backdrop</span></h3><p class="muted">Loading…</p></div>
    <div class="card glass" id="btcp"><h3><span class="ht" data-g="p_btc">BTC Cycle</span></h3><p class="muted">Loading…</p></div>
    
    <div class="card glass" id="fwc"><h3><span class="ht">Future expectations &amp; sales</span><span class="hzl">long term · 1–3 years</span></h3><div id="fwd"></div></div>
-   <div class="card glass"><h3><span class="ht">Verdict note</span><span class="hzl">long term · 1–3 years</span></h3><div id="gates"></div><p id="note"></p></div>
    <div class="card glass" id="finc"><h3><span class="ht">Revenue, net income &amp; margin</span><span class="chip" id="funit"></span></h3><div id="fin"></div><div class="lgd"><span><i class="d rev"></i>Revenue</span><span><i class="d ni"></i>Net inc.</span><span><i class="d mar"></i>Margin</span><button id="esttog" title="Show or hide estimates"><i></i>Est.</button></div><div id="estnote"></div></div>
   </aside>
  </main>
 </div>
 <div id="toast" class="glass"></div>
 <script src="regime.js"></script>
+<script src="decision.js"></script>
 <script>
 "use strict";
 /* Own relay (a Cloudflare Worker that only fetches the sites StockGlass uses). Format: "https://xxx.workers.dev/?url=". When set, it is
@@ -401,10 +417,10 @@ async function cached(k,ttl,fn){const h=read("sg_"+k,null);if(h&&Date.now()-h.t<
 
 /* ---------- endpoints ---------- */
 const Y="https://query1.finance.yahoo.com";
-const yCh=(s,r,i)=>`${Y}/v8/finance/chart/${encodeURIComponent(s)}?range=${r}&interval=${i}&events=div`;
+const yCh=(s,r,i)=>`${Y}/v8/finance/chart/${encodeURIComponent(s)}?range=${r}&interval=${i}&events=div%2Csplit`;
 const ySr=q=>`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
-const YM={ltd:"LongTermDebt",rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA",dsh:"DilutedAverageShares"};
-const YQ=["TotalRevenue","NetIncome","DilutedEPS","FreeCashFlow","OperatingCashFlow","CapitalExpenditure","OperatingIncome","GrossProfit","TotalDebt","CashCashEquivalentsAndShortTermInvestments","StockholdersEquity","TotalAssets","CurrentAssets","CurrentLiabilities","OrdinarySharesNumber","Inventory","DilutedAverageShares"];
+const YM={ltd:"LongTermDebt",rev:"TotalRevenue",ni:"NetIncome",eps:"DilutedEPS",fcf:"FreeCashFlow",ocf:"OperatingCashFlow",capex:"CapitalExpenditure",assets:"TotalAssets",equity:"StockholdersEquity",debt:"TotalDebt",cash:"CashCashEquivalentsAndShortTermInvestments",ca:"CurrentAssets",cl:"CurrentLiabilities",inv:"Inventory",op:"OperatingIncome",gross:"GrossProfit",pretax:"PretaxIncome",tax:"TaxProvision",div:"CashDividendsPaid",buy:"RepurchaseOfCapitalStock",iss:"IssuanceOfCapitalStock",shares:"OrdinarySharesNumber",ret:"RetainedEarnings",ppe:"NetPPE",recv:"Receivables",sga:"SellingGeneralAndAdministration",dep:"ReconciledDepreciation",int:"InterestExpense",ebitda:"EBITDA",dsh:"DilutedAverageShares",sbc:"StockBasedCompensation"};
+const YQ=["TotalRevenue","NetIncome","DilutedEPS","FreeCashFlow","OperatingCashFlow","CapitalExpenditure","OperatingIncome","GrossProfit","StockBasedCompensation","InterestExpense","ReconciledDepreciation","TotalDebt","CashCashEquivalentsAndShortTermInvestments","StockholdersEquity","TotalAssets","CurrentAssets","CurrentLiabilities","OrdinarySharesNumber","Inventory","DilutedAverageShares"];
 const YF1=["debt","cash","int","ebitda"];
 const yTS=s=>{const n=Math.floor(Date.now()/1e3);return`${Y}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?symbol=${encodeURIComponent(s)}&period1=${n-346e6}&period2=${n}&type=${[...Object.values(YM).map(x=>"annual"+x),...YQ.map(x=>"quarterly"+x)].join(",")}&merge=false`};
 
@@ -729,7 +745,6 @@ const LT_STRONG_VAL=4;
 function ltTierPick(score,level,val,cuts){if(score==null)return[null,null];let i=cuts.findIndex(c=>score>=c);if(i<0)i=cuts.length-1;let why=null;
  if(i===0){if(level!=="full")why="provisional score";else if(val==null)why="no valuation score";else if(val<LT_STRONG_VAL)why="valuation "+val.toFixed(1)+"/10, below 4";if(why)i=1}
  return[i,why]}
-/* (20 Dec 2026, audit of 20 Dec, P1; same as skill price_check) price check next to the long-term score: reverse-DCF FCF growth vs delivered growth; context only */
 /* (20 Dec 2026, audit of 20 Dec; same as skill score.py fwd_eps) forward EPS from fiscal-year consensus estimates: FY1 = first estimated year
    ending after the date, w = share of FY1 still ahead; with FY2 a next-12-month blend w*FY1 + (1-w)*FY2, FY1 alone only when at least half
    of it is ahead, else none (a year almost over is not a forecast). est=[{y,eps}], lastEnd = latest reported fiscal year end (ISO). */
@@ -751,8 +766,6 @@ function fwdEps(est,lastEnd,asOf){const pd=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})
  if(f2)res={eps:w*f1.eps+(1-w)*f2.eps,basis:"next 12 months: "+Math.round(w*100)+"% FY"+f1.y+" + "+(100-Math.round(w*100))+"% FY"+f2.y,fy1:f1.y,fy2:f2.y,w};
  else if(w>=.5)res={eps:f1.eps,basis:"fiscal "+f1.y+" ("+Math.round(w*100)+"% of it ahead)",fy1:f1.y,fy2:null,w};else return null;
  return res.eps>0?res:null}
-function priceCheck(ig,dg,basis){if(ig==null||dg==null)return null;const d=ig-dg,rd=d<=-2?"Positive":d>2?"Negative":"Neutral",f=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1)+"%/yr";
- return{implied:ig,delivered:dg,basis,reading:rd,text:"price implies "+f(ig)+" FCF growth vs "+f(dg)+" delivered ("+basis+") → "+rd}}
 const FIN_NA=["gross","gpa","capexAb","fcfM","conv","ndEbitda","intCov","de","current","quick","evEbitda","pfcf","fcfY","impG","altman","beneish"];
 const LT_T_S=[[7.5,"Strong long-term profile","Business quality, growth and balance sheet are strong, and valuation does not score weak (4/10 or more).","#3ddc97","#0e8a57"],
  [6.2,"Favourable long-term profile","The business case is sound; one or two areas (often valuation) hold the score back.","#a6e22e","#5d8a00"],
@@ -805,6 +818,10 @@ function cikOf(sym){if(CIKP[sym])return CIKP[sym];
 const SM={ltd:["LongTermDebtNoncurrent","LongTermDebt"],rev:["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax","SalesRevenueNet"],ni:["NetIncomeLoss","ProfitLoss"],eps:["EarningsPerShareDiluted","EarningsPerShareBasicAndDiluted","EarningsPerShareBasic"],dsh:["WeightedAverageNumberOfDilutedSharesOutstanding","WeightedAverageNumberOfShareOutstandingBasicAndDiluted","WeightedAverageNumberOfSharesOutstandingBasic"],ocf:["NetCashProvidedByUsedInOperatingActivities"],capex:["PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets"],assets:["Assets"],equity:["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],ca:["AssetsCurrent"],cl:["LiabilitiesCurrent"],inv:["InventoryNet"],op:["OperatingIncomeLoss"],gross:["GrossProfit"],cor:["CostOfRevenue","CostOfGoodsAndServicesSold","CostOfGoodsSold","CostOfServices","CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"],pretax:["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest","IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],tax:["IncomeTaxExpenseBenefit"],div:["PaymentsOfDividendsCommonStock","PaymentsOfDividends"],buy:["PaymentsForRepurchaseOfCommonStock"],iss:["ProceedsFromIssuanceOfCommonStock"],ret:["RetainedEarningsAccumulatedDeficit"],ppe:["PropertyPlantAndEquipmentNet"],recv:["AccountsReceivableNetCurrent","ReceivablesNetCurrent"],sga:["SellingGeneralAndAdministrativeExpense"],dep:["DepreciationDepletionAndAmortization","DepreciationAmortizationAndAccretionNet"]};
 const IM={rev:["Revenue"],ni:["ProfitLossAttributableToOwnersOfParent","ProfitLoss"],eps:["DilutedEarningsLossPerShare","BasicEarningsLossPerShare"],dsh:["AdjustedWeightedAverageShares","WeightedAverageShares"],assets:["Assets"],equity:["Equity"],ca:["CurrentAssets"],cl:["CurrentLiabilities"],inv:["Inventories"],op:["ProfitLossFromOperatingActivities"],gross:["GrossProfit"],cor:["CostOfSales"]};
 const DUR=new Set(["rev","ni","eps","dsh","ocf","capex","op","gross","cor","pretax","tax","div","buy","sga","dep"]),AF=["10-K","20-F","40-F","10-K/A"];
+/* cover-page share count brought to today's basis: a split after its date (SanDisk 10:1) is applied, else price × shares is ten times too small (22 Dec 2026) */
+/* no cover-page total (several share classes: Mastercard): the diluted shares of the latest quarter, else of the latest year */
+const secShares=()=>{const s=S.sec;if(!s)return null;const D_=s.d&&s.d.currency==="USD"?s.d:null,q=D_&&(D_.ttm&&D_.ttm.dsh>0?D_.ttm:last(D_.annual)),v=s.shares>0?s.shares:q&&q.dsh>0?q.dsh:null,e=s.shares>0?s.sharesEnd:q&&q.end;if(!v)return null;return(S.splits||[]).filter(x=>e&&x.date>e).reduce((a,x)=>a*x.ratio,v)};
+const dx=()=>typeof SGDecision!=="undefined"?SGDecision:null;   /* decision.js (22 Dec 2026) */
 /* one series from a list of XBRL concepts. 11 Dec 2026: per period, the first concept in the list that has that period wins (union),
    instead of the first concept with any data: companies switch concepts over the years, and a concept used only in old reports
    left every recent year empty (Fox: revenue, EPS). Same rule as scripts/sec-statements.mjs. */
@@ -818,13 +835,18 @@ function ser(facts,names,unit,dur){const o={};
 /* revenue under the company's own XBRL namespace (tried after every standard concept), as in scripts/sec-statements.mjs */
 const STD_NS=new Set(["us-gaap","ifrs-full","dei","srt","invest"]),OWN_REV=/^(Total)?(Net)?(Sales|Revenues?)(ToThirdParties)?(FromContinuingOperations)?$/;
 const ownRev=F=>Object.keys(F).filter(t=>!STD_NS.has(t)).flatMap(t=>Object.keys(F[t]||{}).filter(c=>OWN_REV.test(c)).sort((a,b)=>a.length-b.length).map(c=>F[t][c]));
+/* (22 Dec 2026) home listings of companies that also file with the SEC (same list as scripts/sec-statements.mjs, checked by the tests): the decision
+   file reads their SEC accounts, converted at a dated rate; the older scores keep their own sources. Yahoo gives no sales figure for these. */
+const SEC_ALIAS={"AZN.ST":"AZN","SAN.PA":"SNY","TTE.PA":"TTE","ABI.BR":"BUD","EQNR.OL":"EQNR","RACE.MI":"RACE","ENI.MI":"E","SAN.MC":"SAN","NOVN.SW":"NVS","GSK.L":"GSK","ABX.TO":"B","RY.TO":"RY","ENB.TO":"ENB","SHOP.TO":"SHOP","CP.TO":"CP","BN.TO":"BN"};
 async function secTask(sym,g){
+ if(SEC_ALIAS[sym]){try{const cik=await cikOf(SEC_ALIAS[sym]),{j}=await siteJSON(`data/edgar/facts/CIK${cik}.json`,j=>j&&j.sg_d);if(g===S.gen){S.secA={d:j.sg_d,alias:SEC_ALIAS[sym]};stat("sec").className="st ok"}}catch(e){if(g===S.gen)stat("sec").className="st nf"}return}
  if(/[.^=]/.test(sym)){stat("sec").className="st nf";return}
- try{const d=await cached("sec7_"+sym,12*36e5,async()=>{
+ try{const d=await cached("sec8_"+sym,12*36e5,async()=>{
    const cik=await cikOf(sym);
    const{j,via}=await siteJSON(`data/edgar/facts/CIK${cik}.json`,j=>j&&j.facts).catch(()=>race(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`,j=>j&&j.facts,{direct:true,t:20000}));
    const us=j.facts["us-gaap"]||{},ifr=j.facts["ifrs-full"]||{},by={};
-   for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));
+   const DX=dx();for(const f in SM){const u=f==="eps"?"USD/shares":f==="dsh"?"shares":"USD";let s=ser(us,SM[f],u,DUR.has(f));
+    if(f==="rev"&&DX&&s.length){const L=SM.rev.map(n=>{const x=ser(us,[n],u,true);return{id:n,x,pts:Object.fromEntries(x.map(p=>[p.end,p.v]))}}),o={};DX.oneSeries(L).forEach(z=>z.x.forEach(p=>{if(!o[p.end])o[p.end]=p}));s=Object.values(o).sort((a,b)=>a.end<b.end?-1:1)}   /* (22 Dec 2026, audit P0-03) one revenue concept per company */if(!s.length&&IM[f])s=ser(ifr,IM[f],u,DUR.has(f));
     if(f==="rev"){const ow=ownRev(j.facts),have=new Set(s.map(x=>x.end));if(ow.length){const x=ser(Object.fromEntries(ow.map((c,i)=>["c"+i,c])),ow.map((c,i)=>"c"+i),u,true).filter(p=>!have.has(p.end));if(x.length)s=[...s,...x].sort((a,b)=>a.end<b.end?-1:1)}}
     s.slice(-9).forEach(p=>{(by[p.end]=by[p.end]||{end:p.end})[f]=p.v})}
    const annual=Object.values(by).filter(x=>x.rev!=null||x.ni!=null).sort((a,b)=>a.end<b.end?-1:1);
@@ -839,7 +861,10 @@ async function secTask(sym,g){
    const rs=Object.values(ro).sort((a,b)=>a.end<b.end?-1:1);let rpo=null;
    if(rs.length){const L=last(rs),pv=rs.filter(e=>{const k=dDiff(L.end,e.end);return k>330&&k<400}).pop();rpo={v:L.val,end:L.end,yoy:pv&&pv.val>0?(L.val/pv.val-1)*100:null}}
    const saved=/saved daily/.test(via)?await savedAt("data/edgar/index.json"):null;
-   return{annual,shares:sh?sh.val:null,name:j.entityName,rpo,via,saved,fetched:Date.now()}});
+   /* (22 Dec 2026, audit P0-04/06) sg_d: rows, last 12 months and newest balance sheet built by the daily job with cash, interest, pay in shares,
+      software and debt due. They complete the page's own yearly rows (same filings) and give the 12-month figures. */
+   const D_=j.sg_d||null;if(D_&&D_.currency==="USD"){const by2=Object.fromEntries(D_.annual.map(r=>[r.end,r]));annual.forEach(x=>{const r=by2[x.end];if(!r)return;if(r.rev!=null)x.rev=r.rev;for(const f of["op","ni","ocf","capex","dep","pretax","tax","int","cash","debt","div","buy","sbc","intang"])if(x[f]==null&&r[f]!=null)x[f]=r[f]})}
+   return{annual,d:D_,shares:sh?sh.val:null,sharesEnd:sh?sh.end:null,name:j.entityName,rpo,via,saved,fetched:Date.now()}});
   if(g!==S.gen)return;S.sec=d;S.via.sec=d.via;if(!S.name)S.name=d.name;stat("sec").className="st ok"}
  catch(e){if(g===S.gen)stat("sec").className="st nf"}soon()}
 
@@ -903,14 +928,16 @@ async function yahooTask(sym,g){
   if(m.longName||m.shortName)S.name=m.longName||m.shortName;S.via.yahoo=via;stat("yahoo").className="st ok"}
  catch(e){if(g===S.gen)stat("yahoo").className="st nf"}soon()}
 async function divTask(sym,g){
- try{const{j}=await cached("yd_"+sym,12*36e5,()=>race(yCh(sym,"10y","3mo"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
-  if(g!==S.gen)return;const e=j.chart.result[0].events;S.divs=e&&e.dividends?Object.values(e.dividends).map(d=>({t:d.date*1e3,a:d.amount})).sort((a,b)=>a.t-b.t):[]}catch(e){}soon()}
+ try{const{j}=await cached("yd2_"+sym,12*36e5,()=>race(yCh(sym,"10y","3mo"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
+  if(g!==S.gen)return;const e=j.chart.result[0].events;S.divs=e&&e.dividends?Object.values(e.dividends).map(d=>({t:d.date*1e3,a:d.amount})).sort((a,b)=>a.t-b.t):[];
+  /* (22 Dec 2026, audit P0-01) splits of the last 10 years, dated: the statements are brought to today's share basis year by year (decision.js splitBasis) */
+  S.splits=e&&e.splits?Object.values(e.splits).filter(x=>x.numerator>0&&x.denominator>0).map(x=>({date:new Date(x.date*1e3).toISOString().slice(0,10),ratio:x.numerator/x.denominator})).sort((a,b)=>a.date<b.date?-1:1):[]}catch(e){}soon()}
 async function fundTask(sym,g){
  try{const{j}=await cached("yf5_"+sym,6*36e5,()=>race(yTS(sym),j=>j.timeseries&&j.timeseries.result));
   if(g!==S.gen)return;S.yfT=Date.now();const o={},cc={};(j.timeseries.result||[]).forEach(it=>{const t=it.meta&&it.meta.type&&it.meta.type[0];if(!t||!Array.isArray(it[t]))return;const m={};it[t].forEach(x=>{if(x&&x.reportedValue&&isN(x.reportedValue.raw)&&x.asOfDate){m[x.asOfDate]={end:x.asOfDate,v:x.reportedValue.raw};if(x.currencyCode&&!NOFX.has(t.replace(/^(annual|quarterly)/,"")))cc[x.currencyCode]=(cc[x.currencyCode]||0)+1}});o[t]=Object.values(m).sort((a,b)=>a.end<b.end?-1:1)});
   S.yf=o;S.yfCur=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||null}catch(e){}soon()}   /* (C04) statement currency = the code on Yahoo's money figures */
 /* exchange rate for statements reported in another currency than the quote (C04): Yahoo's XXXYYY=X daily close, dated */
-async function fxTask(g){const qc=pence(S.cur)?"GBP":S.cur,fc=S.yfCur;if(!fc||fc===qc)return;
+async function fxTask(g){const qc=pence(S.cur)?"GBP":S.cur,fc=S.yfCur&&S.yfCur!==qc?S.yfCur:S.secA?S.secA.d.currency:null;if(!fc||fc===qc)return;   /* one dated rate per page: Yahoo's statement currency, else that of the SEC accounts */
  try{const pair=fc+qc+"=X",{j}=await cached("fx_"+pair,6*36e5,()=>race(yCh(pair,"5d","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta));
   if(g!==S.gen)return;const r=j.chart.result[0],c=(r.indicators.quote[0].close||[]),ts=r.timestamp||[];let i=c.length-1;while(i>=0&&!isN(c[i]))i--;
   const v=i>=0?c[i]:r.meta.regularMarketPrice;if(isN(v)&&v>0)S.fx={from:fc,to:qc,rate:v,date:new Date((ts[i]||r.meta.regularMarketTime)*1e3).toISOString().slice(0,10)}}catch(e){}}
@@ -1078,6 +1105,10 @@ function merge(){
  /* (18 Dec 2026, audit 3) closer to weighted shares: the average of the opening and closing share count when the year before is the
     previous fiscal year (Visa, several share classes and no EPS in SEC's bulk file: 12.58 at year-end shares vs 12.32 reported, 12.42 on the average) */
  A.forEach((x,i)=>{const p=A[i-1];if(x.epsC===2&&p&&p.shares>0&&x.shares>0&&dDiff(x.end,p.end)>=330&&dDiff(x.end,p.end)<=400){x.eps=x.ni/((x.shares+p.shares)/2);x.epsAvg=1}});
+ /* (22 Dec 2026, audit P0-01/05) SEC files mix years filed before a split with restated ones, and some share counts lack their scale: every year is
+    brought to the basis of today's price (Netflix EPS growth +33% a year, not −16%). Only years taken from SEC are touched; vendors adjust their own. */
+ S.splitNotes=[];{const DX=typeof dx==="function"?dx():null,px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,anc=S.nd&&S.nd.mcap>0&&px?S.nd.mcap/px:(typeof secShares==="function"?secShares():null)||(last(yq("OrdinarySharesNumber"))||{}).v||null,U=A.filter(x=>x._src&&x._src.income==="SEC");
+  if(DX&&U.length&&U.length===A.length&&S.cur==="USD"){const R=DX.splitBasis(U,S.splits??null,anc);R.rows.forEach((r,i)=>{U[i].eps=r.eps;U[i].dsh=r.dsh;U[i].shares=r.shares});S.splitNotes=R.notes}}
  /* trailing 12 months (11 Dec 2026, audit M08): four consecutive fiscal quarters (80–100 days apart); every field must have the SAME
     four quarter ends (a series missing the latest quarter used to be summed over another window); never older than the latest
     fiscal year (the year is then used instead) */
@@ -1100,9 +1131,14 @@ function merge(){
     if(c&&p&&y!=null)T[f]=f==="capex"?-(Math.abs(y)+Math.abs(c.v)-Math.abs(p.v)):y+c.v-p.v});
    if(T.ocf!=null&&T.capex!=null)T.fcf=T.ocf+T.capex;
    if(T.ni!=null){const sh=(last(yq("OrdinarySharesNumber"))||{}).v||la.shares;if(sh>0){T.eps=T.ni/sh;T.epsC=2}}}}
+ /* (22 Dec 2026, audit P0-04) US filers: the last 12 months from the company's own quarterly reports (built daily from SEC's file) when they are newer */
+ {const D_=S.sec&&S.sec.d,t=D_&&D_.currency==="USD"&&qc==="USD"&&D_.ttm;if(t&&(!T.end||t.end>=T.end)&&!(la&&la.end>=t.end)){for(const k in T)delete T[k];T.end=t.end;T.basis="quarters";T.src="SEC";
+   for(const f of["rev","ni","op","gross","ocf","int","dep","pretax","tax","sbc","intang"])if(t[f]!=null)T[f]=t[f];if(t.capex!=null)T.capex=-Math.abs(t.capex);if(T.ocf!=null&&T.capex!=null)T.fcf=T.ocf+T.capex;
+   const DX=typeof dx==="function"?dx():null,px=S.price!=null?S.price:null,anc=S.nd&&S.nd.mcap>0&&px?S.nd.mcap/px:(typeof secShares==="function"?secShares():null);let q1=t.dsh;if(DX&&q1>0)q1=DX.splitBasis([{end:t.end,dsh:q1}],S.splits??null,anc).rows[0].dsh;if(T.ni!=null&&q1>0){T.eps=T.ni/q1;T.epsC=1}}}
  /* (18 Dec 2026, audit P01) latest balance sheet = one date: only fields reported on the newest quarter end (B.end) are kept */
  {const bl=[["debt","TotalDebt"],["cash","CashCashEquivalentsAndShortTermInvestments"],["equity","StockholdersEquity"],["assets","TotalAssets"],["ca","CurrentAssets"],["cl","CurrentLiabilities"],["shares","OrdinarySharesNumber"],["inv","Inventory"]].map(([f,n])=>[f,last(yq(n))]).filter(x=>x[1]),be=bl.reduce((m,x)=>x[1].end>m?x[1].end:m,"");
-  bl.forEach(([f,z])=>{if(z.end===be)B[f]=z.v});if(be)B.end=be}
+  bl.forEach(([f,z])=>{if(z.end===be)B[f]=z.v});if(be)B.end=be;
+  const b2=S.sec&&S.sec.d&&S.sec.d.currency==="USD"&&qc==="USD"&&S.sec.d.balance;if(b2&&b2.end>(B.end||"")&&(!la||b2.end>la.end)){for(const k in B)delete B[k];for(const f of["end","debt","cash","equity"])if(b2[f]!=null)B[f]=b2[f]}}
  return{A,T,B}}
 
 /* ---------- statements: one provider per statement and year (11 Dec 2026, audit N05/N06; same rule in the skill's build_input.py) ----------
@@ -1115,7 +1151,7 @@ function merge(){
    (TotalEnergies 2020 operating income: −6.3 bn in the 20-F vs +42.4 bn elsewhere). */
 const ST_G=[["income",["rev","gross","op","pretax","tax","ni","eps","dsh","sga","dep"],["rev","ni"],["rev","op","ni"]],
  ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares","ltd"],["assets","equity"],["equity"]],
- ["cash flow",["ocf","capex","div","buy","iss","fcf"],["ocf"],["ocf","capex"]],
+ ["cash flow",["ocf","capex","div","buy","iss","fcf","sbc","intang","lease","intfin"],["ocf"],["ocf","capex"]],
  ["debt & cash",["debt","cash","int","ebitda"],[],[]]],ST_ORDER={"debt & cash":["Yahoo","SEC","Nasdaq","ESEF"]};
 const NOFX=new Set(["OrdinarySharesNumber","DilutedAverageShares"]);
 function fxRate(from,to){if(!from||from===to)return 1;return S.fx&&S.fx.from===from&&S.fx.to===to&&isN(S.fx.rate)?S.fx.rate:null}
@@ -1289,7 +1325,7 @@ function calc(){
  /* cash-flow items can lag the income statement by a year: take the latest of the last two fiscal years */
  const lat=f=>{for(const r of A.slice(-2).reverse())if(r[f]!=null)return r[f];return null};
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null;
- const sh=(S.sec&&S.sec.shares)||B.shares||L.shares;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;S.qWarn=[];S.mcapSrc=nd.mcap?"Nasdaq":"shares × price";
+ const sh=secShares()||B.shares||L.shares;let mcap=nd.mcap||(sh&&px?sh*px:null);S.clsWarn=null;S.qWarn=[];S.mcapSrc=nd.mcap?"Nasdaq":"shares × price";
  const set=(k,v,o={})=>{const m=RM[k],r={v,s:"nf",...o};if(r.s!=="na"){if(r.force!=null){r.s="ok";r.sc=r.force}else if(isN(v)&&m.st){r.s="ok";r.sc=band(v,m.st)}}r.d=r.dd||(isN(v)?m.f(v):r.s==="na"?"—":"∅");V[k]=r};
  /* 11 Dec 2026 (audit M03): EPS growth compares years on one basis only: diluted (reported, or net income ÷ diluted weighted shares)
     vs net income ÷ year-end shares (epsC 2) */
@@ -1484,8 +1520,7 @@ function calc(){
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  let lt=tierOf(S.score,LT_T);const tm=tierOf(S.tscore,TM_T);S.ltCap=null;
  if(lt&&(!S.kind||S.kind==="equity")){const [ti,why]=ltTierPick(S.score,S.gate.level,S.groups.value.s,LT_T.map(x=>x[0]));if(why){S.ltCap=why;lt=[...LT_T[ti]];lt[2]=lt[2]+" (Held below \u201cStrong\u201d: "+why+".)"}}
- {const vv=k=>V[k]&&isN(V[k].v)?V[k].v:null,dg=[["fcfCagr5","FCF, 5 years"],["revCagr5","revenue, 5 years"],["revCagr3","revenue, 3 years"]].find(([k])=>vv(k)!=null);
-  S.pchk=dg&&(!S.kind||S.kind==="equity")?priceCheck(vv("impG"),vv(dg[0]),dg[1]):null}
+ S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;   /* (22 Dec 2026) decision file v5; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
 }
 
@@ -1830,6 +1865,7 @@ function minerviniCard(T){if(!T)return "";const X=T.X,M=T.ma||{},sg=v=>(v>=0?"+"
   ep.push(row("tt_vol","Volume support",vg,X.upVol!=null&&X.upVol>=1.4?X.upVol.toFixed(1)+"×":X.dry!=null?X.dry.toFixed(2)+"×":X.upVol.toFixed(1)+"×",[X.upVol!=null?`Last up day ${esc(X.upDay)} on ${X.upVol.toFixed(1)} × the 50-day volume`:null,X.dry!=null?`10-day volume ${X.dry.toFixed(2)} × the 50-day`:null].filter(Boolean).join("; ")+`. Passes on a strong up day (≥ 1.4×) or a dry-up (&lt; 0.75×)${S.cur!=="USD"?"; outside the US volume is split across venues":""}.`))}
  if(X.turn!=null)ep.push(row("tt_liq","Enough liquidity",X.turnEur!=null?X.turnEur>=1e6:null,X.turnEur!=null?"€"+(X.turnEur/1e6).toFixed(X.turnEur<1e7?1:0)+"M/day":money(X.turn,S.cur),"Median daily turnover over 50 days; under €1M spreads can cost more than the fee."));
  if(X.sector)ep.push(row("tt_sector","Leading sector",X.sector.w>=0,sg(X.sector.w)+" pt",`${esc(X.sector.n)} vs ${esc(S.mktN||"the market")} on the same weighting.`));
+ /* (22 Dec 2026) the stop-loss guide and the direction note left the stock page: the size limit now comes from the severe case of the decision file */
  const st=T.stop?row("tt_stop","Stop-loss guide",T.stop.over?false:null,`${money(T.stop.level,S.cur)} · −${T.stop.pct.toFixed(1)}%`,T.stop.over?"2 × the 20-day average daily range is above his 10% maximum loss: too volatile for his rules unless a tighter base gives a closer stop.":`2 × the 20-day average daily range, inside his 10% maximum (he aims for 7–8%). His 1.25% risk rule caps the position at ${T.stop.size.toFixed(0)}% of the portfolio, assuming the stop fills at its level (a gap can lose more).`):"";
  const D_=S.dir,dir=D_?row("w_dir","Direction",/^Long/.test(D_.label)?true:/^Short setups|risky/.test(D_.label)?false:null,esc(D_.label),esc(D_.note)+" A trend counts when 12-1 momentum exceeds half its volatility; shorts only in a calm, rising market (Daniel &amp; Moskowitz 2016)."):"";
  const ft=T.full,fc=ft.ratio>=.85?G:ft.ratio>=.6?"var(--warn)":B,m=S.mchk;
@@ -1838,8 +1874,8 @@ function minerviniCard(T){if(!T)return "";const X=T.X,M=T.ma||{},sg=v=>(v>=0?"+"
   <p class="key" style="color:${T.verdict[1]}">${esc(T.verdict[0].replace(/^\S+\s/,""))}</p>
   <h4 class="gsub">Trend template · ${T.passed}/${T.total} blocks</h4><div class="rows">${blocks.join("")}</div>
   ${ep.length?`<h4 class="gsub">Entry points</h4><div class="rows">${ep.join("")}</div>`:""}
-  ${st||dir?`<h4 class="gsub">Risk and direction</h4><div class="rows">${st}${dir}</div>`:""}
-  <div class="src">${m!=null?"Full check = half of the short-term setup score · ":""}${esc(ft.read)}</div></section>`}
+  ${dir&&S.kind==="crypto"?`<h4 class="gsub">Direction</h4><div class="rows">${dir}</div>`:""}
+  <div class="src">Information only: it enters neither the decision nor its timing. ${esc(ft.read)}</div></section>`}
 /* future expectations & sales (equities, 28 Nov 2026): sections of the "Expectations, sales & filings" card: [title, html] */
 function fwdSecs(){const fdt=t=>t?DMY(t):"",parts=[],bn=v=>Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" bn":(v/1e6).toFixed(0)+" m";
   const eq=S.estQ&&S.estQ[0],ey=(S.est||[]).slice(0,2);
@@ -1855,6 +1891,54 @@ function fwdSecs(){const fdt=t=>t?DMY(t):"",parts=[],bn=v=>Math.abs(v)>=1e9?(v/1
   const lr=S.fil&&S.fil.lastRes;
   parts.push(["Company guidance",`<p>${lr?`In the outlook section of the latest results release: <a href="${esc(lr.url)}" target="_blank" rel="noopener">8-K of ${esc(fdt(lr.date))}</a> (exhibit 99.1).`:"In the outlook section of the company's latest results release (investor-relations site)."}${RD("na","guidance figures are not read automatically here; open the release, or run the stock-verdict skill, which rates guidance against analysts' expectations")}</p>`]);
   return parts}
+/* ---------- decision file v5 (22 Dec 2026): input for decision.js and its card ----------
+   Every row says what kind of figure it is: fact (read from a filing or a quote), calculated, estimate, assumption, judgement; and its date. */
+let ROUTES=null;const routesReady=(async()=>{try{const r=await fetch("data/sector-routes.json",{cache:"no-cache"});if(r.ok)ROUTES=await r.json()}catch(e){}})();
+const DSET=[["req_low","Required return, low (% a year)",100],["req_high","Required return, high (% a year)",100],["cap","Largest position (% of portfolio)",100],["loss_budget","Loss accepted in a severe case (% of portfolio)",100]];
+const decSet=()=>{const o=BATCH?{}:read("sg_dec",{})||{},D=dx()?dx().DEFAULTS:{},r={};for(const[k]of DSET)if(isN(o[k])&&o[k]>0&&o[k]<=1)r[k]=o[k];const lo=r.req_low??D.req_low,hi=r.req_high??D.req_high;if(!(lo<hi)||(lo+hi)/2<=D.g_lt+.005){delete r.req_low;delete r.req_high}return r};
+function decInput(){
+ const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,D_=S.sec&&S.sec.d||S.secA&&S.secA.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
+ const MONEY=["rev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","div","buy","due12","due24"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
+ const by=F.B&&F.B.end&&F.B.debt!=null?{...F.B}:null,bs=D_&&k!=null?cv(D_.balance):null,bal=bs&&by?(by.end>bs.end?by:bs):bs||by;   /* the newer balance sheet that has the debt */
+ const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
+ return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapV>0&&px?S.mcapV/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
+  annual:sec?D_.annual.map(cv):F.A.map(ty),ttm:sec?cv(D_.ttm):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
+  currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
+  notes:[sec?"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:"")+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null].filter(Boolean),settings:decSet()}}
+function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};return r}
+const DEC_COL={below:"var(--good)",in_range:"var(--info)",price_high:"var(--warn)",weak:"var(--warn)",unsafe:"var(--bad)",none:"var(--ink3)"},DEC_CHIP={below:"Below range",in_range:"In range",price_high:"Above range",weak:"Low quality",unsafe:"Not safe",none:"No conclusion"};
+const p1=(v,s)=>isN(v)?(s&&v>=0?"+":v<0?"−":"")+Math.abs(v*100).toFixed(1)+"%":"∅",bnS=v=>{if(!isN(v))return"∅";const a=Math.abs(v),t=a>=1e9?(a/1e9).toFixed(a>=1e11?0:1)+" bn":(a/1e6).toFixed(0)+" m";return(v<0?"−":"")+t};
+function decisionCard(d){if(!d)return"";const c=d.when.cur,W=d.when,P=d.price,b=d.base,Q=d.quality,z=d.size,T=d.settings,by=n=>d.scenarios.find(x=>x.name===n)||{};
+ const row=(l,v,kind,note,g)=>`<div class="dr"><span${g?` data-g="${g}"`:""}>${l}</span><b>${v}</b><small><i>${kind}</i>${note?" · "+note:""}</small></div>`,mny=v=>money(v,c),mr=v=>v>=100?money(Math.round(v),c).replace(/\.00$/,""):money(v,c);
+ let H="",X="";const use=["below","in_range","price_high"].includes(d.state);   /* the range is part of the result only when the first tests are passed; otherwise it is folded and marked as not used */
+ if(P){const lo=Math.min(P.low,P.price)*.9,hi=Math.max(P.high,P.price)*1.1,x=v=>Math.min(92,Math.max(8,(v-lo)/(hi-lo)*100)).toFixed(1);
+  H+=`<div class="rg" role="img" aria-label="Price ${esc(mny(P.price))}, required-return range ${esc(mny(P.low))} to ${esc(mny(P.high))}"><b style="left:${x(P.price)}%">${mny(P.price)}</b><u><i style="left:${x(P.low)}%;width:${Math.max(1.5,x(P.high)-x(P.low)).toFixed(1)}%"></i></u><s style="left:${x(P.price)}%"></s><em style="left:${x((P.low+P.high)/2)}%">${mr(P.low)} – ${mr(P.high)}</em></div>`
+  +row("Price today",mny(P.price),"fact",W.price?"quote of "+W.price:"","")
+  +row(`Range for ${p1(T.req_low).replace(".0","")} to ${p1(T.req_high).replace(".0","")} a year`,`${mr(P.low)} – ${mr(P.high)}`,"calculated","for today's run: highest prices that still give this return in the base case; it moves with the price","dec_range")
+  +row("Return a year in the base case",p1(P.expected,1),"estimate",`5 years; bear ${p1(by("bear").ann,1)}, bull ${p1(by("bull").ann,1)}`,"dec_scen")
+  +row("Growth the price assumes",p1(P.implied)+"/yr","calculated",`for 10 years at a ${p1((T.req_low+T.req_high)/2)} return; sales grew ${p1(P.growth_3y??P.growth_5y,1)} a year over ${P.growth_3y!=null?3:5} years${P.rare?". Rare: about 1 firm in 10 has kept such growth for 10 years":""}`,"dec_implied");if(!use){X=H;H=""}}
+ if(b)H+=row("Owner earnings",`${bnS(b.oe_used)} ${esc(c)}`,b.sbc_known?"calculated":"estimate",`${p1(b.margin)} of sales (${esc(b.basis)}), accounts to ${DMY(b.end)}; after investment${b.sbc!=null?` and ${bnS(b.sbc)} pay in shares`:""}`,"dec_oe");
+ if(P)H+=row("Price ÷ owner earnings",P.multiple.toFixed(1)+"×","calculated",`owner-earnings yield ${p1(P.oe_yield)}`,"dec_oe");
+ if(z&&use)H+=row("Largest position",p1(z.max_weight),"assumption",`a severe case takes ${p1(Math.abs(z.stress_loss))} off the price; limits: ${p1(T.loss_budget)} loss, ${p1(T.cap)} per stock`,"dec_size");
+ const mk=v=>v===true?`<b style="color:var(--good)">met</b>`:v===false?`<b style="color:var(--bad)">not met</b>`:`<b style="color:var(--ink3)">unknown</b>`,val=x=>!isN(x.value)?"":x.unit==="×"?x.value.toFixed(1)+"×":x.unit==="money"?bnS(x.value)+" "+esc(c):x.unit&&x.unit.startsWith("%")?p1(x.value,x.unit==="%/yr")+(x.unit==="%/yr"?" a year":""):x.unit==="ratio"?p1(x.value)+" of average":x.value+" "+x.unit;
+ const list=X=>X.map(x=>`<div class="dr"><span>${esc(x.label)}</span>${mk(x.pass)}<small>${[val(x),x.note,!isN(x.value)&&x.unit&&!/^(%|×|money|ratio|of|$)/.test(x.unit)?x.unit:null].filter(Boolean).map(esc).join(" · ")||"no figure"}</small></div>`).join("");
+ if(d.safety.length){const f=d.safety.filter(x=>x.pass===false).length,u=d.safety.filter(x=>x.pass==null).length;H+=`<details${f?" open":""}><summary><span data-g="dec_safety">Safety</span><b>${d.safety.length-f-u} of ${d.safety.length} met${u?`, ${u} unknown`:""}</b></summary>${list(d.safety)}</details>`}
+ if(Q)H+=`<details><summary><span data-g="dec_quality">Business quality</span><b>${Q.level||"not enough facts"} · ${Q.passed} of ${Q.known}</b></summary><p class="muted">Judgement by fixed rules on six facts; read the business yourself.${d.route?" Look at: "+esc(d.route.look):""}</p>${list(Q.facts)}</details>`;
+ if(X)H+=`<details><summary>Price calculation<b>not used for this result</b></summary>${X}</details>`;
+ if(d.scenarios.length&&use)H+=`<details><summary><span data-g="dec_scen">Four scenarios</span><b>5 years</b></summary>${d.scenarios.map(s=>`<div class="dr"><span>${{severe:"Severe",bear:"Bear",base:"Base",bull:"Bull"}[s.name]}</span><b>${p1(s.ann,1)} a year</b><small><i>assumption</i> · sales ${p1(s.growth[0],1)} in year 1, ${p1(s.growth[4],1)} in year 5; ${p1(s.margin_end)} of sales kept; sold at ${s.exit_multiple.toFixed(1)}×</small></div>`).join("")}</details>`;
+ if(d.tests.length&&use){const L={growth:["Sales growth below","sales grew"],margin:["Owner earnings below","now"],debt:["Net debt above","now"],cover:["Interest cover below","now"],dilution:["Share count growing faster than","now"]},f=t=>v=>t.k==="debt"||t.k==="cover"?v.toFixed(1)+"×":p1(v,t.k==="growth"&&1);
+  H+=`<details><summary><span data-g="dec_tests">What would change the view</span><b>${d.tests.length} tests</b></summary>${d.tests.map(t=>`<div class="dr"><span>${L[t.k][0]}</span><b>${f(t)(t.limit)}${t.k==="margin"?" of sales":t.k==="growth"||t.k==="dilution"?" a year":""}</b><small>${L[t.k][1]} ${isN(t.now)?f(t)(t.now):"∅"}; check at the next annual report</small></div>`).join("")}</details>`}
+ const nt=[...d.gaps.map(x=>"Gap: "+x),...d.notes,...(S.splitNotes||[]).filter(x=>!d.notes.includes(x))];if(nt.length)H+=`<details><summary>Gaps and notes<b>${nt.length}</b></summary><ul>${nt.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
+ H+=`<details id="decs"><summary>Your limits<b>${p1(T.req_low).replace(".0","")}–${p1(T.req_high).replace(".0","")} · ${p1(T.cap).replace(".0","")} · ${p1(T.loss_budget).replace(".0","")}</b></summary><div class="dset">${DSET.map(([k,l,m])=>`<label for="ds_${k}">${l}</label><input id="ds_${k}" data-k="${k}" inputmode="decimal" value="${+(T[k]*m).toFixed(2)}">`).join("")}</div><p class="muted">Saved in this browser only. The weekly run uses 8–10%, 5% and 2%.</p></details>`;
+ return`<section class="card glass dec" style="--dc:${DEC_COL[d.state]}"><h3><span class="ht" data-g="dec_file">Decision file</span><span class="chip" style="color:${DEC_COL[d.state]};border-color:color-mix(in srgb,${DEC_COL[d.state]} 45%,transparent)">${DEC_CHIP[d.state]}</span>${d.route?`<span class="hzl">${esc(d.route.name)}</span>`:""}</h3><p class="st8">${esc(d.label)}</p>${d.reasons.length?`<p class="why">${esc(d.reasons.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(". "))}.</p>`:""}${H}<p class="src">The price state is not proven to predict returns. Rule-based screen, not investment advice.</p></section>`}
+function decWire(){const w=$("decw");w.querySelectorAll(".dset input").forEach(i=>i.onchange=()=>{const v=parseFloat(String(i.value).replace(",",".")),o=read("sg_dec",{})||{};if(isN(v)&&v>0&&v<=100)o[i.dataset.k]=v/100;else delete o[i.dataset.k];store("sg_dec",o);DOPEN.add("decs");draw()});
+ w.querySelectorAll("details").forEach((e,i)=>{const k=e.id||"d"+i+(e.querySelector("summary span")||{}).textContent;if(DOPEN.has(k))e.open=true;if(DOPEN.has("!"+k))e.open=false;e.ontoggle=()=>{DOPEN.delete(k);DOPEN.delete("!"+k);DOPEN.add(e.open?k:"!"+k)}})}
+const DOPEN=new Set();   /* folds stay as the reader left them when live data redraws the card */
+/* compact form kept in the weekly run (data/runs, forward test, history, weekly review) */
+function decSnap(d){if(!d)return undefined;const r4=v=>isN(v)?+v.toPrecision(6):null,P=d.price,b=d.base,z=d.size;return{engine:d.engine,state:d.state,label:d.label,reasons:d.reasons,route:d.route?d.route.key:null,route_name:d.route?d.route.name:null,cur:d.when.cur,
+ quality:d.quality?{level:d.quality.level,passed:d.quality.passed,known:d.quality.known}:null,safety:Object.fromEntries(d.safety.map(x=>[x.k,[x.pass,r4(x.value)]])),
+ price:P?{price:r4(P.price),low:r4(P.low),high:r4(P.high),implied:r4(P.implied),expected:r4(P.expected),growth:r4(P.growth_used),multiple:r4(P.multiple),oe_yield:r4(P.oe_yield)}:null,
+ scen:Object.fromEntries(d.scenarios.map(s=>[s.name,r4(s.ann)])),base:b?{end:b.end,rev:r4(b.rev),oe:r4(b.oe_used),margin:r4(b.margin),basis:b.basis,sbc_known:b.sbc_known}:null,size:z?{max_weight:r4(z.max_weight),stress_loss:r4(z.stress_loss)}:null,gaps:d.gaps,notes:d.notes}}
 function render(){try{renderRegime()}catch(e){}
  $("cname").textContent=S.name||S.sym;$("ctk").textContent=S.sym;wlChip();$("lg").style.background=logoG(S.sym);$("lg").textContent=S.sym.replace(/[^A-Z0-9]/g,"").slice(0,4);
  $("csec").textContent=S.sector||"sector ∅";$("csec").title=S.industry&&S.industry!==S.sector?S.industry:"";$("cex").textContent=S.ex||"listed"
@@ -1870,7 +1954,8 @@ function render(){try{renderRegime()}catch(e){}
  S.tt=trendTemplate();
  S.au=S.auIn?aurelionCheck({...S.auIn,above50:S.tt&&S.tt.ma&&S.tt.ma.p!=null&&S.tt.ma.s50!=null?S.tt.ma.p>S.tt.ma.s50:null,rising200:S.tt?S.tt.blocks[1][1]:null,
   mratio:S.tt&&S.tt.full&&S.tt.full.total?S.tt.full.passed/S.tt.full.total:null}):null;
- $("aucw").innerHTML=aurelionCard(S.au);
+ $("aucw").innerHTML=aurelionCard(S.au);$("decw").innerHTML=decisionCard(S.dec);decWire();
+ {const eq=!S.kind||S.kind==="equity",o=$("oldw");$("olds").textContent=eq?"Descriptive, not a forecast: in our test over 5.7 years it did not rank returns.":"";$("gridn").hidden=!eq;$("oldt").textContent=eq?"Older 0–10 scores, for comparison":"Scores";if(o.dataset.k!==String(eq)){o.dataset.k=String(eq);o.open=!eq}}
  $("grid").innerHTML=GR.map(([k,name,c])=>{const G=S.groups[k]||{};
   /* 12 Dec 2026: a group with no long-term weight shows the score it does count in: Technicals = the technicals half of the short-term
      setup score (same number as the "Technicals" bar in Score by group); a group of context lines only shows "context" */
@@ -1889,9 +1974,7 @@ function render(){try{renderRegime()}catch(e){}
  const ringSet=(fgId,a,b,numId,sc)=>{const fg=$(fgId);fg.style.strokeDasharray=C;fg.style.strokeDashoffset=sc!=null?C*(1-sc/10):C;const p=ringPair(sc);$(a).setAttribute("stop-color",p[0]);$(b).setAttribute("stop-color",p[1]);$(numId).textContent=sc!=null?sc.toFixed(1):"∅"};
  const pill=(id,t)=>{const e=$(id);if(t){e.textContent=t[0];e.style.color=t[1];e.style.background=`color-mix(in srgb,${t[1]} 14%,transparent)`}else{e.textContent="not enough data";e.style.color="var(--ink3)";e.style.background="var(--field)"}};
  ringSet("rfg","r1","r2","snum",S.score);pill("sent",S.sent);
- /* (20 Dec 2026, audit of 20 Dec, P1) price check under the long-term label: what the price asks vs what was delivered; context, not scored */
- {const P=S.pchk,f=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1)+"%/yr",k=P?{Positive:"pos",Negative:"neg"}[P.reading]||"neu":null;
-  $("pck").innerHTML=P?`<span data-g="price_check">Price check</span> ${f(P.implied)} implied vs ${f(P.delivered)} delivered <small>(${esc(P.basis)})</small>${RD(k,{pos:"the price asks for less growth than delivered",neg:"the price asks for more growth than delivered",neu:"about what was delivered"}[k])}`:""}if(!S.sent&&S.gate&&!S.gate.ok)$("sent").textContent=S.gate.sector?"not scored (sector model)":"insufficient data";
+ if(!S.sent&&S.gate&&!S.gate.ok)$("sent").textContent=S.gate.sector?"not scored (sector model)":"insufficient data";
  /* (12 Dec 2026) provisional score: grey ring, the label kept word for word plus "provisional", the data % in the explanation */
  {const pv=!!(S.score!=null&&S.gate&&S.gate.provisional);["r1","r2"].forEach(id=>$(id).style.stopColor=pv?"var(--ink3)":"");if(pv&&S.sent){const e=$("sent");e.textContent=S.sent[0]+" · provisional";e.style.color="var(--ink2)";e.style.background="var(--field)"}}const ltot=Object.values(LW).reduce((a,b)=>a+b,0),lv=LW.value||0,vsL=Math.round(100*lv*S.vmL/(ltot-lv+lv*S.vmL));
  $("lmean").textContent=S.sent?(S.gate&&S.gate.provisional?`Provisional score, built on ${S.covPct}% of the data. Short of a full score: ${S.gate.reasons.join("; ")}. `:"")+S.sent[2]+(S.vmL>1&&lv?` Valuation is weak (${S.groups.value.s.toFixed(1)}), so its weight rises from ${Math.round(100*lv/ltot)}% to about ${vsL}%.`:"")+` Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`:S.gate&&!S.gate.ok?(S.gate.sector?`No long-term score: ${S.gate.reasons[0]}. The indicators below are shown for reference.`:`Withheld: ${S.gate.reasons.join("; ")}. A score built on so little would mostly reflect what is missing.`):"";
@@ -2076,9 +2159,9 @@ function chart(){
 
 /* ---------- orchestration ---------- */
 async function load(sym,fresh){
- sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
+ sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],sec:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
+ Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{}});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
  store("sg_last",sym);$("banner").classList.remove("show");$("cname").textContent="Loading "+sym+"…";
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
@@ -2101,7 +2184,7 @@ function batchFiles(){
  const day=(t,off)=>new Date(t+(off||0)*1e3).toISOString().slice(0,10),wd=x=>new Date(x.t+12*36e5).toISOString().slice(0,10),r=v=>isN(v)?Math.round(v*1e4)/1e4:null;
  const daily=(S.closes||[]).slice(-320).map(x=>({d:day(x.t,S.gmtOff),o:r(x.o),h:r(x.h),l:r(x.l),c:r(x.c),v:isN(x.v)?x.v:null}));
  const weekly=(S.wk||[]).map(x=>({d:wd(x),c:r(x.c)}));
- const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,daily,weekly,weekly_adjusted:S.wkAdj??null,
+ const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,splits:S.splits??null,daily,weekly,weekly_adjusted:S.wkAdj??null,
   sector:S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk}:null}:null;
  const fund=S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk,weekly:S.secWk.map(x=>({d:wd(x),c:r(x.c)}))}:null;
  const nd=S.nd||{},ne=S.nextEarn;
@@ -2125,12 +2208,12 @@ function snap(){
  const crypto=S.cr?{phase:S.cr.ph,phase_label:S.cr.lab,own_data:S.cr.own,mvrv:S.cr.r?S.cr.r.mvrv:null,realized_price:S.cr.r?S.cr.r.realized_price:null,mvrv_pct_4y:S.cr.r?S.cr.r.mvrv_pct_4y:null,date:S.cr.r?S.cr.r.date:null,phase_since:S.cr.age?S.cr.age.since:null,phase_days:S.cr.age?S.cr.age.days:null,change_since_phase_start:S.cr.age?S.cr.age.change_since_start:null,fng:S.cr.fng?S.cr.fng.value:null}:null;
  return{sym:S.sym,kind:S.kind||"equity",name:S.name||S.sym,cur:S.cur,exchange:S.ex,sector:S.sector||null,industry:S.industry||null,fin:S.isFin?1:0,crypto,price:r2(S.price,4),
   chg_1d:ret(1),chg_1w:ret(5),chg_1m:ret(21),chg_1y:ret(252),
-  long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,price_check:S.pchk||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
+  long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
-   engine:"2026-12-20 audit v4",   /* (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
+   engine:"2026-12-22 v4 repaired",   /* (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
    group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
-  lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
+  decision:decSnap(S.dec),lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
   aurelion:S.au?(S.au.na?{na:S.au.na}:{met:S.au.met,total:S.au.total,stage:S.au.stage_key}):null,
   trend_template:S.tt?{version:2,passed:S.tt.passed,total:S.tt.total,met:S.tt.met,verdict:S.tt.verdict[0].slice(0,2).trim(),falling_200:S.tt.fall,missing:S.tt.missing,rs_proxy:r2(S.tt.rsW,1),rs_w:S.tt.rsParts?{w:r2(S.tt.rsParts.w,1),r3:r2(S.tt.rsParts.r3,1),r6:r2(S.tt.rsParts.r6,1),r9:r2(S.tt.rsParts.r9,1),r12:r2(S.tt.rsParts.r12,1)}:null,stop_pct:S.tt.stop?r2(S.tt.stop.pct,1):null,stop_over_10:S.tt.stop?S.tt.stop.over:null,stress:S.tt.why,rs_line_high:S.tt.X.rsHigh??null,ext_atr:r2(S.tt.X.ext,1),max_1d:r2(S.tt.X.max1d,1),up_vol:r2(S.tt.X.upVol,2),vol_dry:r2(S.tt.X.dry,2),turnover_eur:S.tt.X.turnEur!=null?Math.round(S.tt.X.turnEur):null,sector_rs:S.tt.X.sector?r2(S.tt.X.sector.w,1):null,full_passed:S.tt.full.passed,full_total:S.tt.full.total,full_not_measured:S.tt.full.notMeasured,max_position_pct:S.tt.stop&&S.tt.stop.size!=null?Math.round(S.tt.stop.size):null,entry_missing:S.tt.full.entryMissing}:null,
   groups:g,metrics:m,coverage:S.cov||null,conflicts:S.conflicts&&S.conflicts.length?S.conflicts:undefined,fx_note:S.curNote||undefined,filing_check:S.fil&&S.fil.lab||null,
@@ -2144,9 +2227,9 @@ async function watchlist(){
  const t=await (await fetch("watchlist.txt",{cache:"no-store"})).text();
  return[...new Set(t.split(/\r?\n/).map(l=>l.replace(/#.*/,"").trim().split(/\s+/)[0]).filter(Boolean).map(x=>x.toUpperCase()))]}
 function dl(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function toCSV(R){const GK=[...new Set(R.flatMap(r=>Object.keys(r.groups||{})))],H=["sym","kind","name","cur","price","chg_1d","chg_1w","chg_1m","chg_1y","lt_score","lt_label","tm_score","tm_label",...GK.map(k=>"g_"+k),"next_earnings","status"];
+function toCSV(R){const GK=[...new Set(R.flatMap(r=>Object.keys(r.groups||{})))],H=["sym","kind","name","cur","price","chg_1d","chg_1w","chg_1m","chg_1y","state","range_low","range_high","base_return","implied_growth","quality","max_weight","lt_score","lt_label","tm_score","tm_label",...GK.map(k=>"g_"+k),"next_earnings","status"];
  const q=v=>v==null?"":/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v);
- return[H.join(","),...R.map(r=>[r.sym,r.kind,r.name,r.cur,r.price,r.chg_1d,r.chg_1w,r.chg_1m,r.chg_1y,r.long_term.score,r.long_term.label,r.timing.score,r.timing.label,...GK.map(k=>r.groups[k]?r.groups[k].lt:null),r.next_earnings&&r.next_earnings.date,r.status].map(q).join(","))].join("\n")}
+ return[H.join(","),...R.map(r=>[r.sym,r.kind,r.name,r.cur,r.price,r.chg_1d,r.chg_1w,r.chg_1m,r.chg_1y,r.decision&&r.decision.label,...["low","high","expected","implied"].map(k=>r.decision&&r.decision.price?r.decision.price[k]:null),r.decision&&r.decision.quality&&r.decision.quality.level,r.decision&&r.decision.size&&r.decision.size.max_weight,r.long_term.score,r.long_term.label,r.timing.score,r.timing.label,...GK.map(k=>r.groups[k]?r.groups[k].lt:null),r.next_earnings&&r.next_earnings.date,r.status].map(q).join(","))].join("\n")}
 async function runBatch(){
  const box=document.createElement("section");box.id="batch";box.className="glass";
  box.style.cssText="position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px 12px;z-index:50;overflow:auto;padding:16px;border-radius:18px;background:var(--bg1);border:1px solid var(--ln)";
@@ -2154,10 +2237,10 @@ async function runBatch(){
  let list=[];try{list=await watchlist()}catch(e){box.innerHTML="<p>Could not read watchlist.txt.</p>";window.SG_BATCH={done:true,error:"watchlist"};return}
  const R=[],t0=Date.now();window.SG_BATCH={done:false,total:list.length,results:R};
  const row=r=>{const sc=v=>v==null?"<td>∅</td>":`<td style="color:${col(v)};font-weight:700">${v.toFixed(1)}</td>`;
-  return`<tr><td><a href="?s=${encodeURIComponent(r.sym)}" style="color:inherit">${esc(r.sym)}</a></td><td style="color:var(--ink2)">${esc(r.name)}</td>${sc(r.long_term.score)}${sc(r.timing.score)}<td style="color:var(--ink3)">${esc(r.long_term.label||r.status)}</td></tr>`};
+  return`<tr><td><a href="?s=${encodeURIComponent(r.sym)}" style="color:inherit">${esc(r.sym)}</a></td><td style="color:var(--ink2)">${esc(r.name)}</td><td style="color:${r.decision?DEC_COL[r.decision.state]:"var(--ink3)"};font-weight:600">${esc(r.decision?DEC_CHIP[r.decision.state]:r.long_term.label||r.status)}</td>${sc(r.long_term.score)}${sc(r.timing.score)}</tr>`};
  const paint=(cur)=>{box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;font-size:16px">Watchlist batch</h2><span style="color:var(--ink3);font-size:12px">${R.length}/${list.length}${cur?" · running "+esc(cur):" · done in "+Math.round((Date.now()-t0)/1000)+" s"}</span>
   <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" id="bj" ${cur?"disabled":""}>JSON</button><button class="btn" id="bc" ${cur?"disabled":""}>CSV</button><a class="btn" href="history.html" style="text-decoration:none;color:inherit">History</a></span></div>
-  <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--ink3)"><th>Ticker</th><th>Name</th><th>Long-term</th><th>Timing</th><th>Label</th></tr></thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
+  <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--ink3)"><th>Ticker</th><th>Name</th><th>Decision file</th><th>Older long-term</th><th>Older setup</th></tr></thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
   const d=new Date().toISOString().slice(0,10);
   if(!cur){$("bj").onclick=()=>dl(`stockglass-${d}.json`,JSON.stringify(window.SG_BATCH,null,1),"application/json");$("bc").onclick=()=>dl(`stockglass-${d}.csv`,toCSV(R),"text/csv")}};
  for(const sym of list){paint(sym);

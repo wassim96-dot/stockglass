@@ -318,10 +318,10 @@
         }
       }
       // every other "x/10" score in a line (summary lines, saved readings) takes the score-bar scale too
-      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: x => /\d\/10\b/.test(x.data) && !x.parentElement.closest(".tv,script,style,svg,.ring,.sc,.br,.src,.gs,.chip,button,#gpop,[data-g]:not(p)") ? 1 : 3 });   // counts ("6/10 scored", "4/10 checks") stay as they are
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: x => /\d\/10\b(?!\/)/.test(x.data) && !x.parentElement.closest(".tv,script,style,svg,.ring,.sc,.br,.src,.gs,.chip,button,#gpop,[data-g]:not(p)") ? 1 : 3 });   // counts ("6/10 scored", "4/10 checks") stay as they are
       const hits = []; let q; while ((q = tw.nextNode())) hits.push(q);
       for (const x of hits) { let node = x, m;
-        while (node && (m = node.data.match(/(?<![\w.])(\d{1,2}(?:\.\d)?)\/10\b/))) {
+        while (node && (m = node.data.match(/(?<![\w.])(\d{1,2}(?:\.\d)?)\/10\b(?!\/)/))) {
           const sp = document.createElement("span"); sp.className = "tv"; sp.textContent = m[0]; sp.style.cssText = `color:${scale(+m[1])};font-weight:650`;
           const rest = node.splitText(m.index); rest.data = rest.data.slice(m[0].length); node.parentNode.insertBefore(sp, rest); node = rest; }
       }

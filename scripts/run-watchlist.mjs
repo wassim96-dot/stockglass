@@ -74,7 +74,7 @@ const out = { date: day, run_at: new Date().toISOString(), seconds: batch.second
 if (process.env.RUN_FILE) {   // Discovery job: its own file only, the watchlist history stays untouched
   fs.mkdirSync(path.dirname(path.resolve(process.env.RUN_FILE)), { recursive: true });
   fs.writeFileSync(path.resolve(process.env.RUN_FILE), JSON.stringify({ ...out, market: null }));
-  for (const r of batch.results) console.log(`${r.sym.padEnd(12)} LT ${r.long_term?.score ?? "∅"}  ST ${r.timing?.score ?? "∅"}  ${r.status}`);
+  for (const r of batch.results) console.log(`${r.sym.padEnd(12)} ${r.decision?.state || "∅"}  LT ${r.long_term?.score ?? "∅"}  ST ${r.timing?.score ?? "∅"}  ${r.status}`);
   process.exit(0);
 }
 const dir = path.join(ROOT, "data", "runs");
@@ -90,4 +90,4 @@ console.log(`Saved price history for ${saved.bars} and analyst snapshots for ${s
 const scored = batch.results.filter(r => r.status === "scored").length;
 const priced = batch.results.filter(r => r.status !== "no data" && !String(r.status).startsWith("error")).length;
 console.log(`Done: ${batch.results.length} tickers, ${scored} scored, ${priced} with data, in ${batch.seconds}s → data/runs/${day}.json`);
-for (const r of batch.results) console.log(`${r.sym.padEnd(12)} ${String(r.kind || "").padEnd(7)} LT ${r.long_term?.score ?? "∅"}  TM ${r.timing?.score ?? "∅"}  ${r.status}  via ${JSON.stringify(r.sources || {})}`);
+for (const r of batch.results) console.log(`${r.sym.padEnd(12)} ${String(r.kind || "").padEnd(7)} ${(r.decision?.state || "∅").padEnd(10)} LT ${r.long_term?.score ?? "∅"}  TM ${r.timing?.score ?? "∅"}  ${r.status}  via ${JSON.stringify(r.sources || {})}`);
