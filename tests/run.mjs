@@ -561,7 +561,7 @@ section("SEC bulk files");
   const sub = B.trimSubs({ cik: "1", name: "Test Co", category: "Large accelerated filer", filings: { recent: { form: ["10-K", "4", "8-K", "10-Q"], filingDate: ["2026-02-10", "2026-02-11", "2026-01-30", "2022-11-01"], reportDate: ["2025-12-31", "", "", "2022-09-30"], items: ["", "", "2.02", ""], accessionNumber: ["a", "b", "c", "d"], primaryDocument: ["x", "y", "z", "w"] } } }, new Date("2026-12-11T00:00:00Z"));
   ok(sub.filings.recent.form.join() === "10-K,8-K" && sub.filings.recent.items[1] === "2.02" && !sub.filings.recent.primaryDocument && sub.category, "filing lists: report forms and 8-Ks of the last 3 years, filing-check fields only");
   const U = B.universe();
-  ok(U.all.has("AAPL") && U.all.has("SNY") && U.all.has("BRK-B") && U.watch.has("SNY") && U.all.size > 800, "universe: watchlist SEC tickers (aliases included) + S&P 500/400, BRK.B → BRK-B");
+  ok(U.all.has("AAPL") && U.all.has("TTE") && U.all.has("BRK-B") && U.watch.has("TTE") && U.all.size > 800, "universe: watchlist SEC tickers (aliases included) + S&P 500/400, BRK.B → BRK-B");
 }
 
 // 6f3. ESEF statements (scripts/esef-statements.mjs, 11 Dec 2026): xBRL-JSON facts → page fields (totals only, full years,
