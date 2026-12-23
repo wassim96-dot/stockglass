@@ -244,6 +244,11 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
 - Scheduled jobs never save an unfinished US session: `lastUsClose()` (lib/net.mjs; 16:15 New York) cuts later bars in
   market-fear and daily-minervini. A manual market-fear run (`MANUAL_RUN=1` from workflow_dispatch) keeps the live session
   on purpose and marks it `intraday` (the pages say "intraday hh:mm (manual run)", never "close").
+- Profit per share in ESEF files (23 Dec 2026): some companies tag it in thousandths, cents or millions. `epsScale` (esef-statements.mjs, in `mergeFilings`) compares it with net income ÷ the usual share
+  count: a power of ten (≥ 100) is corrected, anything else 50 times off or with the wrong sign is left out; real splits up to 1:50 stay. The raw value stays in `filings[].rows`, the file lists the change
+  in `eps_scale`. A wrong newest year read as a "share-class mismatch" and blocked the decision (Maire).
+- Saved bars never hold an unfinished day (23 Dec 2026): `sesOpen` (Yahoo's `currentTradingPeriod`, + 15 min for the closing auction; never for coins) → `batchFiles` leaves out that day and its week
+  for the stock, the sector fund and the index (`unfinished_day_left_out`). Files saved before that: the skill's `sg_bars.py` applies the same rule from the time of saving.
 - Credit spreads (FRED, end of day, 1–2 days late) are estimated live: `creditLive` (regime.js) = `credit_live` (regime.py)
   moves FRED's last value by HYG / LQD vs IEF since that date (needs `credit_check.fund_closes`, saved by market-fear).
 - Never clear a fetch timeout before reading the body (`clearTimeout` then `await r.text()` hung the daily job for 30 min).

@@ -112,8 +112,25 @@ export function parseXbrlJson(j) {
   return { currency, rows, cand: Object.fromEntries(Object.keys(GAP_RX).map(g => [g, top(cand[g])])) };
 }
 
+// (23 Dec 2026) Some reports tag profit per share in thousandths, cents or millions (Sivers -830 for -0.83, DNB 15,740,000 for 15.74, TotalEnergies -0.029 for -2.90).
+// Net income ÷ profit per share is a share count: the median of the plausible ones (500,000 shares or more) is the yardstick. A year 50 times or more away from it is
+// moved by the power of ten (100 or more) that brings it back within a factor of 2, else left out: a missing figure stays missing. A real split of up to 1 to 50 is
+// never touched. Profit and profit per share of opposite signs, more than a tenth of the yardstick year's size apart: left out too.
+export function epsScale(rows, log = []) {
+  const n = r => r.eps && r.ni ? r.ni / r.eps : null, c = rows.map(n).filter(v => v >= 5e5).sort((a, b) => a - b);
+  if (!c.length) return rows;
+  const ref = c.length % 2 ? c[(c.length - 1) / 2] : Math.sqrt(c[c.length / 2 - 1] * c[c.length / 2]);
+  for (const r of rows) { const v = n(r); if (v == null) continue; const was = r.eps, y = r.end.slice(0, 4);
+    if (v < 0) { if (Math.abs(was * ref) > .1 * Math.abs(r.ni) && Math.abs(r.ni) > 0) { delete r.eps; log.push(`${y}: ${was} left out (sign against net income)`); } continue; }
+    const e = Math.log10(v / ref); if (Math.abs(e) < Math.log10(50)) continue;
+    const k = Math.round(e);
+    if (Math.abs(k) >= 2 && Math.abs(e - k) <= Math.log10(2)) { r.eps = +(was * 10 ** k).toPrecision(8); log.push(`${y}: ${was} → ${r.eps}`); }
+    else { delete r.eps; log.push(`${y}: ${was} left out (does not fit net income and the share count)`); } }
+  return rows;
+}
+
 // several filings (newest last) → annual rows, newest filing wins per year and field; keeps years with revenue or net income
-export function mergeFilings(parsed) {
+export function mergeFilings(parsed, log) {
   const out = new Map();
   for (const p of parsed) for (const [end, r] of p.rows) { const o = out.get(end) || { end }; Object.assign(o, r); out.set(end, o); }
   for (const r of out.values()) {   // borrowings → debt (reported total, else both parts), long-term debt = the non-current part
@@ -125,7 +142,7 @@ export function mergeFilings(parsed) {
     delete r.capexall;
     delete r.bor; delete r.bcur; delete r.bnc;
   }
-  return [...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS);
+  return epsScale([...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS), log);
 }
 
 // names → comparable token lists (accents, punctuation, legal forms and articles removed)
@@ -268,11 +285,11 @@ async function main() {
           parsed.push({ ...f, rows, currency });
         }
       } catch (e) { console.log(`${sym}: ${e.message}; previous file kept`); failed++; continue; }
-      const annual = mergeFilings(parsed), currency = parsed.at(-1)?.currency || null;
+      const epsLog = [], annual = mergeFilings(parsed, epsLog), currency = parsed.at(-1)?.currency || null;
       if (!annual.length) { console.log(`${sym}: no annual figures in ${parsed.length} filings`); unmatched.push(sym); continue; }
       if (prev && prev.annual && prev.annual.length > annual.length) { console.log(`${sym}: fewer years than the saved file; kept`); same++; continue; }
       const out = { symbol: sym, lei: m.lei, entity: m.name, currency, source: "ESEF annual reports via filings.xbrl.org (XBRL International); IFRS tags, consolidated totals",
-        annual, filings: parsed.map(p => ({ id: p.id, period_end: p.period_end, json_url: p.json_url, currency: p.currency, pv: PARSER_V, rows: Object.fromEntries(p.rows) })) };
+        annual, ...(epsLog.length ? { eps_scale: epsLog } : {}), filings: parsed.map(p => ({ id: p.id, period_end: p.period_end, json_url: p.json_url, currency: p.currency, pv: PARSER_V, rows: Object.fromEntries(p.rows) })) };
       const s = JSON.stringify(out); let old = null; try { old = fs.readFileSync(file, "utf8"); } catch {}
       if (old !== s) { fs.writeFileSync(file, s); saved++; } else same++;
       ix.symbols[sym] = { lei: m.lei, entity: m.name, currency, years: annual.length, last: annual.at(-1).end, matched: manual[sym] ? "manual" : "name" };

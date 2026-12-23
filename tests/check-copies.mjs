@@ -265,7 +265,8 @@ export function gateFixtures() {
   const C = [{}, { ltvol: 0 }, { ltvol: 0, growth: .25 }, { profit: .49 }, { profit: .5 }, { value: .39 }, { health: 0, tw_health: 0 }, { health: 0 },
     { growth: .1, profit: .1, health: .1, value: .1, quality: .1, div: .1, ltvol: .1, mkt: .1 }, { growth: .3, profit: .3, value: .3, quality: .3 },
     { growth: .5, profit: .5, health: .5, value: .5, quality: .5, div: .5, ltvol: .5, mkt: .5 }, { growth: .7, profit: .7, health: .7, value: .7, quality: .7, div: .7, ltvol: .7, mkt: .7 },
-    { growth: .69, profit: .69, health: .69, value: .69, quality: .69, div: .69, ltvol: .69, mkt: .69 }, { mkt: 0, ltvol: 0, div: 0 }, { quality: .41, ltvol: .41 }];
+    { growth: .69, profit: .69, health: .69, value: .69, quality: .69, div: .69, ltvol: .69, mkt: .69 },
+    ...[.6957, .69996, .3962, .39996].map(v => ({ growth: v, profit: Math.max(v, .41), health: v, value: Math.max(v, .41), quality: v, div: v, ltvol: v, mkt: v })), ...[.6957, .69996].map(v => ({ growth: v, profit: v, health: v, value: v, quality: v, div: v, ltvol: v, mkt: v })), { mkt: 0, ltvol: 0, div: 0 }, { quality: .41, ltvol: .41 }];
   const out = [];
   for (const c of C) for (const [wn, kind] of [[20, "equity"], [11, "equity"], [12, "equity"], [9, "fund"], [10, "fund"], [8, "crypto"], [7, "crypto"], [20, "financial"], [20, "reit"], [20, "lender"]]) out.push([mk(c), LW, wn, kind]);
   return out;
