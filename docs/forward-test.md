@@ -72,3 +72,7 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
 - 22/12/2026, accounts added (no rule, limit or weight changed; no matured return). Stocks that ended in "Cannot conclude" for want of accounts get them from the
   companies' own reports (`data/reports/`), from SEC accounts of the same company (Logitech) or from an ESEF copy in another currency (Aker BP). They enter the test
   from the first weekly run after the merge. The v4 comparison scores do not read these figures.
+- 23/12/2026, engine `2026-12-23 v6 decision file` replaces v5 (one run logged, on 22/12/2026; no return had matured, so no result was known). Owner's rule: always the
+  newest report. The debt tests read the profit, depreciation and interest of the newest 12 months even when that report lacks sales or cash flow; before, one missing line sent the
+  whole file back to the last full year (Sonoco: 2.7× and "below the range" instead of 5.6× and "Fails the safety screen"). No limit or weight changed. The test
+  starts again with v6; the v5 rows stay in the log as they were.

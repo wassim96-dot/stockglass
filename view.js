@@ -117,7 +117,7 @@
 
   /* ---------- decision file ---------- */
   const CHIP = { below: ["Below range", "s"], in_range: ["In range", "a"], price_high: ["Above range", "w"], weak: ["Low quality", "w"], unsafe: ["Not safe", "d"], none: ["No conclusion", "n"] };
-  const SAFE = { oe: ["Earns cash", () => "Over 3 years, after stock pay"], cover: ["Can pay its interest", c => `At least ${num(c.cover_min, 0)}×, or more cash than debt`], debt: ["Debt is small", c => `At most ${num(c.debt_max, 0)} years of profit`],
+  const SAFE = { oe: ["Earns cash", () => "Over 3 years, after stock pay"], cover: ["Can pay its interest", c => `At least ${num(c.cover_min, 0)}×, or more cash than debt`], debt: ["Debt within the limit", c => `At most ${num(c.debt_max, 0)} years of profit`],
     due: ["Near debt is covered", () => "Cash against debt due in 24 months"], dilution: ["No dilution", c => `Shares may grow at most ${num(c.dilution_max * 100, 0)}% a year`], filings: ["Clean filings", () => "No late report or warning"] };
   const QUAL = { roic: ["Return on capital", "At least 10%, middle of 5 years"], steady: ["Steady margin", "Worst year at least 60% of average"], cash: ["Cash every year", "Years with positive owner earnings"], conversion: ["Profit becomes cash", "At least 80% over 3 years"], growth: ["Sales growth", "More than 2.5% a year"], shares: ["Share count", "At most +0.5% a year"] };
   const TEST = { growth: ["Sales growth", t => `Review below ${pct(t.limit)} a year`, t => pct(t.now, 1), t => t.now >= t.limit], margin: ["Cash kept from sales", t => `Review below ${pct(t.limit)}`, t => pct(t.now), t => t.now >= t.limit],
@@ -126,7 +126,7 @@
   /* o: {cur, price_date, filed, edit: can change the limits, editing: [labels]} */
   function decision(d, o) {
     if (!d) return null; o = o || {};
-    const c = o.cur || (d.when && d.when.cur), P = d.price, b = d.base, z = d.size, T = d.settings || {}, use = ["below", "in_range", "price_high"].includes(d.state), pd = o.price_date || "", ad = b ? DMY(b.end) : "";
+    const c = o.cur || (d.when && d.when.cur), P = d.price, b = d.base, z = d.size, T = d.settings || {}, use = ["below", "in_range", "price_high"].includes(d.state), pd = o.price_date || "", ad = b ? DMY(b.end) : "", iv = d.inputs || {}, sd = k => ({ cover: iv.end && DMY(iv.end), debt: iv.end && DMY(iv.end), due: iv.bal_end && DMY(iv.bal_end) }[k] || ad);
     const [chip, cc] = CHIP[d.state] || CHIP.none, sc = n => (d.scenarios || []).find(s => s.name === n) || {};
     const ret = v => !isN(v) ? "n" : v >= T.req_high ? "s" : v >= T.req_low ? "a" : "w", g = P && (P.growth_3y ?? P.growth_5y), rows = [];
     if (P && use) {
@@ -136,12 +136,14 @@
     }
     if (b && isN(b.oe_used)) { const every = ((d.quality || {}).facts || []).find(f => f.k === "cash");
       rows.push(row("Owner earnings", `Cash for owners: ${big(b.oe_used, c)} a year`, pct(b.margin), b.oe_used <= 0 ? "w" : every && every.pass ? "s" : "a", ad, "dec_oe", `${pct(b.margin)} of sales (${b.basis}). Green when positive every year.${b.sbc_known === false ? " Pay in shares is an estimate." : ""}`)); }
+    const N = d.latest, V = N && N.prev; if (V) { const n = isN(N.op) && isN(V.op) ? "op" : "rev", a = N[n], p = V[n], per = N.months === 6 ? "half-year" : "quarter", w = n === "op" ? "Operating profit" : "Sales";
+      if (isN(a) && isN(p)) rows.push(row(`Newest ${per}`, `${w}; year ago ${big(p, c)}`, big(a, c), a < 0 ? "w" : a >= p ? "s" : "a", DMY(N.end), null, `${w} as reported in the newest ${per} against the same ${per} a year earlier${n === "op" && N.rev > 0 && V.rev > 0 ? `; sales ${pct(N.rev / V.rev - 1, 1)}` : ""}. One-off items such as write-downs are included. Shown for information: no test reads one ${per} alone, because seasons would distort it.`)); }
     if (z && use) { const q = z.max_weight / T.cap; rows.push(row("Largest position", `Of your portfolio; your cap is ${pct(T.cap, 0, 0)}`, pct(z.max_weight), q >= .8 ? "s" : q >= .4 ? "a" : "w", pd, "dec_size", `The severe case takes ${pct(Math.abs(z.stress_loss))} off the price; the position is sized so this costs at most ${pct(T.loss_budget)} of the portfolio.`)); }
     const folds = [], guess = b && b.sbc_known === false && d.state === "none" && isN(b.sbc_allowance);   /* the result depends on pay in shares that the company does not publish */
     if ((d.safety || []).length) {
       const sure = x => !(guess && x.pass === false && x.k === "oe");
       const r = d.safety.map(x => { const S = SAFE[x.k] || [x.label, () => ""], v = factValue(x, c);
-        return row(S[0], sure(x) ? S[1](T) : `If pay in shares is ${pct(b.sbc_allowance, 0, 0)} of sales`, x.pass == null ? "Unknown" : v != null && x.k !== "filings" ? v : x.pass ? (x.k === "filings" ? "Clean" : "Met") : x.k === "filings" ? "Warning" : "Not met", x.pass ? "s" : x.pass === false && sure(x) ? "d" : "a", x.k === "filings" ? o.filed || ad : ad, null, [`Test: ${x.label}.`, x.note ? x.note.charAt(0).toUpperCase() + x.note.slice(1) + "." : "", x.critical ? "Critical test: a failure ends the file." : ""]); });
+        return row(S[0], sure(x) ? S[1](T) : `If pay in shares is ${pct(b.sbc_allowance, 0, 0)} of sales`, x.pass == null ? "Unknown" : v != null && x.k !== "filings" ? v : x.pass ? (x.k === "filings" ? "Clean" : "Met") : x.k === "filings" ? "Warning" : "Not met", x.pass ? "s" : x.pass === false && sure(x) ? "d" : "a", x.k === "filings" ? o.filed || ad : sd(x.k), null, [`Test: ${x.label}.`, x.note ? x.note.charAt(0).toUpperCase() + x.note.slice(1) + "." : "", x.critical ? "Critical test: a failure ends the file." : ""]); });
       const bad = d.safety.filter(x => x.pass === false && sure(x)), un = d.safety.filter(x => x.pass == null || !sure(x)).length;
       folds.push({ id: "safety", n: "Safety checks", s: `${d.safety.length - bad.length - un} of ${d.safety.length}`, c: bad.length ? "d" : un ? "a" : "s", t: bad.length ? `${bad.length} failed: ${(SAFE[bad[0].k] || [""])[0].toLowerCase()}` : un ? `${un} unknown, none failed` : "No direct cause of a permanent loss", rows: r, op: 1 });
     }
@@ -159,6 +161,7 @@
     const lims = isN(T.req_low) ? (o.edit ? `<button class="v-lm" data-f="limits" aria-expanded="{limits}"><span>${lim}</span><b>{limword}</b></button><div class="v-ls" data-b="limits" {limhid}>${[["req_low", "Lowest return you accept", "% a year, sets the top of the range", T.req_low], ["req_high", "Return you aim for", "% a year, sets the bottom", T.req_high], ["cap", "Most in one stock", "% of your portfolio", T.cap], ["loss_budget", "Loss you accept, severe case", "% of your portfolio", T.loss_budget]].map(([k, n, t, v]) => `<label><span><b>${n}</b>${t}</span><input data-k="${k}" inputmode="decimal" value="${+(v * 100).toFixed(2)}"></label>`).join("")}<p>They change the range and the size, never the safety and quality checks. Saved in this browser only; the weekly run uses 8–10%, 5% and 2%.</p></div>` : `<div class="v-lm"><span>${lim}</span></div>`) : "";
     let head = `<p class="v-st">${esc(d.label)}</p>`;
     if ((d.reasons || []).length) head += `<p class="v-why">${esc(d.reasons.map(x => (x.charAt(0).toUpperCase() + x.slice(1)).replace(/\.$/, "")).join(". "))}.</p>`;
+    const old = (d.gaps || []).filter(x => /^old data/.test(x)); if (old.length) head += `<p class="v-why">${old.map(x => esc(x.charAt(0).toUpperCase() + x.slice(1))).join(". ")}.</p>`;
     if (P && use) {
       const lo = Math.min(P.low, P.price) * .85, hi = Math.max(P.high, P.price) * 1.12, x = v => (v - lo) / (hi - lo) * 100, a = x(P.low), e = x(P.high), p = x(P.price), m = (a + e) / 2, k = cc, lab = v => Math.min(76, Math.max(24, v));
       head += `<div class="v-ru" role="img" aria-label="Range ${price(P.low, c)} to ${price(P.high, c)}. Price ${money(P.price, c)}, ${{ below: "below", in_range: "inside", price_high: "above" }[d.state]} the range."><b class="c${k}" style="left:${lab(p).toFixed(1)}%">${money(P.price, c)} today</b><u style="left:${p.toFixed(1)}%"></u><div><i style="width:${a.toFixed(1)}%"></i><i style="width:${Math.max(1.5, e - a).toFixed(1)}%"></i><i></i></div>${m > 32 ? `<span class="cs" style="left:0">below</span>` : ""}<em class="ca" style="left:${lab(m).toFixed(1)}%">${price(P.low, c)} – ${price(P.high, c)}</em>${m < 68 ? `<span class="cw" style="right:0">above</span>` : ""}</div>`;

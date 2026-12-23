@@ -185,8 +185,15 @@ export function decisionRows(st) {
   if (balance) { const raw = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].find(r => r.fiscalDateEnding === balance.end) || {};
     for (const [k, f] of [["assets", "totalAssets"], ["ca", "totalCurrentAssets"], ["cl", "totalCurrentLiabilities"], ["inv", "inventory"]]) if (N(raw[f]) != null) balance[k] = N(raw[f]); }
   if (balance && la && la.due24 != null) { balance.due24 = la.due24; balance.due24_end = la.end; }
+  /* (23 Dec 2026) the newest quarter beside the same quarter a year earlier: shown on the card, read by no test.
+     A quarter older than the last annual report is not the newest: then nothing is shown */
+  /* the fourth quarter is not filed on its own: the year minus its three quarters */
+  const Q4 = annual.map(y => { const s = Q.filter(r => days(r.end, y.end) > 60 && days(r.end, y.end) < 300); if (Q.some(r => r.end === y.end) || s.length !== 3) return null;
+    return { end: y.end, ...Object.fromEntries(["rev", "op", "ni"].map(k => [k, y[k] == null || s.some(r => r[k] == null) ? null : y[k] - s.reduce((m, r) => m + r[k], 0)])) }; }).filter(Boolean), QA = [...Q, ...Q4].sort((x, y) => x.end < y.end ? -1 : 1);
+  const nq = QA[QA.length - 1], pq = nq && QA.find(r => Math.abs(days(r.end, nq.end) - 364) <= 20), few = r => Object.fromEntries(["end", "rev", "op", "ni"].filter(k => r[k] != null).map(k => [k, r[k]]));
+  const latest = pq && (nq.op != null || nq.rev != null) && !(la && la.end > nq.end) ? { ...few(nq), months: 3, prev: few(pq) } : null;
   const lost = lostSecurities(st);
-  return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance, ...(lost ? { securities_lost: lost } : {}) };
+  return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance, ...(latest ? { latest } : {}), ...(lost ? { securities_lost: lost } : {}) };
 }
 
 const S = v => v == null || !isFinite(v) ? "None" : String(Math.round(v));
@@ -210,7 +217,10 @@ export function toStatements(cf, symbol) {
   // one revenue concept per company (22 Dec 2026, audit P0-03): the concept with the newest year, then the most years, then the larger latest value.
   // Another concept fills a missing period only where both agree within 2% in every year they share (Mastercard 5-year growth: 16.5%, not 6.8%).
   const revOne = oneSeries(revChain.map(([tx, c]) => { const v = get(tx, c); return { id: tx + ":" + c, v, pts: Object.fromEntries([...v.annual].map(([e, p]) => [e, p.val])) }; }), annualDates);
-  const pickRev = (end, kind) => { for (const x of revOne) { const p = x.v[kind].get(end); if (p) return p.val; } return null; };
+  /* (23 Dec 2026) quarters only: a second concept that gives the same sales as the chosen one in the latest year (within 0.5%) may fill a quarter even if an
+     older year differs (Sonoco: the two tags agree in 2025, not in 2022, and the quarterly reports use only the second one; its last 12 months had no sales) */
+  const y0 = annualDates[0], r0 = revOne[0]?.v.annual.get(y0)?.val, revNow = r0 > 0 ? revChain.map(([tx, c]) => ({ v: get(tx, c) })).filter(x => { const p = x.v.annual.get(y0); return p && Math.abs(p.val / r0 - 1) <= .005; }) : [];
+  const pickRev = (end, kind) => { for (const x of kind === "quarter" ? [...revOne, ...revNow] : revOne) { const p = x.v[kind].get(end); if (p) return p.val; } return null; };
   const pickDur = (chain, end, kind) => { for (const [tx, c] of chain) { const p = get(tx, c)[kind].get(end); if (p) return p.val; } return null; };
   // shares on the cover page (dei, dated a few weeks after the period end) when the balance sheet gives none
   const coverShares = end => { let best = null; for (const [e, p] of get("dei", "EntityCommonStockSharesOutstanding").ix.inst) { const n = days(end, e); if (n >= 0 && n <= 120 && (!best || n < best.n)) best = { n, v: p.val }; } return best ? best.v : null; };
