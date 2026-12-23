@@ -1,0 +1,126 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "CAD",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-10-31",
+   "ni": 15781000000,
+   "equity": 91983000000,
+   "intang": 15325000000,
+   "shares": 1424525000,
+   "dps": 4.32
+  },
+  {
+   "end": "2022-10-31",
+   "ni": 15547000000,
+   "equity": 100746000000,
+   "intang": 18360000000,
+   "shares": 1382911000,
+   "dps": 4.96,
+   "cor": 0.0006
+  },
+  {
+   "end": "2023-10-31",
+   "ni": 14369000000,
+   "equity": 107734000000,
+   "intang": 18497000000,
+   "shares": 1400511000,
+   "dps": 5.34,
+   "ci": 0.599,
+   "cor": 0.0029
+  },
+  {
+   "end": "2024-10-31",
+   "ni": 15908000000,
+   "equity": 118058000000,
+   "intang": 27084000000,
+   "shares": 1414504000,
+   "dps": 5.6,
+   "ci": 0.597,
+   "cor": 0.0035
+  },
+  {
+   "end": "2025-10-31",
+   "ni": 19868000000,
+   "equity": 127417000000,
+   "intang": 26807000000,
+   "shares": 1400114000,
+   "dps": 6.04,
+   "ci": 0.549388184070265,
+   "cor": 0.0043,
+   "prov": 4362000000,
+   "ppop": 30013000000
+  },
+  {
+   "end": "2026-10-31",
+   "ni": 22545000000,
+   "equity": 133811000000,
+   "intang": 26685000000,
+   "shares": 1376206000,
+   "dps": 6.8,
+   "ci": 0.5357914565903928,
+   "cor": 0.0036,
+   "prov": 3915000000,
+   "ppop": 33514000000
+  }
+ ],
+ "ytd": null,
+ "ytd_prev": null,
+ "balance": null,
+ "reg": {
+  "end": "2026-10-31",
+  "cet1": 0.133,
+  "cet1_req": 0.111,
+  "npl": 0.0088,
+  "lcr": 1.25
+ },
+ "sources": [
+  {
+   "title": "Royal Bank of Canada, results of the year to 31/10/2026",
+   "url": "https://www.sec.gov/Archives/edgar/data/0001000275/000119312526485872/d103278dex991.htm",
+   "date": "2026-12-03"
+  },
+  {
+   "title": "Royal Bank of Canada, supplementary information Q4 2026",
+   "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/26q4supp.pdf",
+   "date": "2026-12-03"
+  },
+  {
+   "title": "Royal Bank of Canada, balance sheet 31/10/2025",
+   "url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312525305927/R2.htm",
+   "date": "2025-12-03"
+  },
+  {
+   "title": "Royal Bank of Canada, balance sheet 31/10/2024",
+   "url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312524270294/R2.htm",
+   "date": "2024-12-04"
+  },
+  {
+   "title": "Royal Bank of Canada, financial review 2024",
+   "url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312524270294/d848219dex2.htm",
+   "date": "2024-12-04"
+  },
+  {
+   "title": "Royal Bank of Canada, investor presentation Q4 2024 (profit for common shareholders since 2020)",
+   "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/irdeck2024q4.pdf",
+   "date": "2024-12-05"
+  },
+  {
+   "title": "Royal Bank of Canada, financial review 2023",
+   "url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312523285639/d519293dex2.htm",
+   "date": "2023-11-30"
+  },
+  {
+   "title": "Royal Bank of Canada, supplementary information Q4 2022",
+   "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/22q4supp.pdf",
+   "date": "2022-11-25"
+  }
+ ],
+ "notes": [
+  "its year ends on 31 October",
+  "profit and equity of the common shareholders, without preferred shares",
+  "equity and profit of 2023 are the restated ones (IFRS 17)"
+ ]
+}

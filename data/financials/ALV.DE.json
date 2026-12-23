@@ -1,0 +1,95 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2022-12-31",
+   "ni": 6302000000,
+   "equity": 49334000000,
+   "shares": 401589162,
+   "dps": 11.4,
+   "cr": 0.933,
+   "pyd": 0.042
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 8399000000,
+   "equity": 53475000000,
+   "shares": 391458589,
+   "dps": 13.8,
+   "cr": 0.938,
+   "pyd": 0.032
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 9788000000,
+   "equity": 55372000000,
+   "shares": 385919437,
+   "dps": 15.4,
+   "cr": 0.934,
+   "pyd": 0.021
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 10603000000,
+   "equity": 58093000000,
+   "shares": 380242198,
+   "dps": 17.1,
+   "cr": 0.922,
+   "pyd": 0.019
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 8917000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 7948000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 55232000000,
+  "shares": 374000000
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "solvency": 2.19,
+  "solvency_basis": "Solvency II",
+  "cr": 0.922,
+  "pyd": 0.027
+ },
+ "sources": [
+  {
+   "title": "Allianz, financial supplement Q3 2026",
+   "url": "https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results/2026-3q/3q-2026-financial-supplement-allianz.pdf",
+   "date": "2026-11-10"
+  },
+  {
+   "title": "Allianz, analyst presentation Q3 2026",
+   "url": "https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results/2026-3q/3q-2026-analyst-presentation-allianz.pdf",
+   "date": "2026-11-11"
+  },
+  {
+   "title": "Allianz, financial supplement 2025",
+   "url": "https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results/2025-fy/fy-2025-financial-supplement-allianz.pdf",
+   "date": "2026-02-24"
+  },
+  {
+   "title": "Allianz, financial supplement 2023",
+   "url": "https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results/2023-fy/en-allianz-financial-supplement-fy-2023.pdf",
+   "date": "2024-02-14"
+  },
+  {
+   "title": "Allianz, annual report 2023",
+   "url": "https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results-reports/annual-report/ar-2023/en-Allianz-Group-Annual-Report-2023.pdf",
+   "date": "2024-03-06"
+  }
+ ],
+ "notes": [
+  "profit after the interest on undated subordinated bonds; equity without those bonds",
+  "the first quarter of 2026 holds a gain of 1.3 billion EUR before tax on the Indian joint ventures, with measures of 0.8 billion EUR against it; the after-tax amount is not published, so nothing was left out"
+ ]
+}

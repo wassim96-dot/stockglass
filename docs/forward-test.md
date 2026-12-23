@@ -76,3 +76,6 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
   newest report. The debt tests read the profit, depreciation and interest of the newest 12 months even when that report lacks sales or cash flow; before, one missing line sent the
   whole file back to the last full year (Sonoco: 2.7× and "below the range" instead of 5.6× and "Fails the safety screen"). No limit or weight changed. The test
   starts again with v6; the v5 rows stay in the log as they were.
+- 23/12/2026, engine `2026-12-23 v7 decision file` replaces v6 (no v6 run was logged; no return had matured, so no result was known). Banks and insurers get their own models: price to
+  (tangible) book against the return on it, with capital, loan-loss, solvency and claims tests (`docs/decision-file.md`). Before, they all read "Cannot conclude", so they were in no group of
+  this test; they enter it from the first weekly run after the merge. No rule, limit or weight changed for any other company. The limits were set before the companies were run.

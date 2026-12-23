@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Decision file v5 (22 Dec 2026): the same engine as StockGlass decision.js (change both together; StockGlass tests/check-copies.mjs compares them).
+"""Decision file (engine string below; banks and insurers since 23 Dec 2026): the same engine as StockGlass decision.js (change both together; StockGlass tests/check-copies.mjs compares them).
 The stock-verdict skill ships this file as scripts/decision.py. Reasons, conventions and limits: header of decision.js and docs/decision-file.md.
 Usage: python3 decision.py input.json [--routes sector-routes.json] [--out decision.json]     (input = the object `decide` reads)
 Money in one currency and full units, flows as positive amounts, rates as decimals, dates ISO. Rule-based screen, not investment advice."""
 import datetime as dt, json, math, os, re, sys
 
-ENGINE = "2026-12-23 v6 decision file"
+ENGINE = "2026-12-23 v7 decision file"
 DEFAULTS = {"req_low": .08, "req_high": .10, "g_lt": .04, "g_cap": .20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
-            "max_age": 200, "max_age_flows": 400, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150}
+            "max_age": 200, "max_age_flows": 400, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150,
+            "cet1_min": .01, "npl_max": .05, "loss_max": .5, "lcr_min": 1.1, "solv_min": 1.5, "solv_us": 2, "combined_max": 1}
 STATES = {"none": "Cannot conclude", "unsafe": "Fails the safety screen", "weak": "Business quality too low for this method",
           "price_high": "Sound business, price above the required-return range", "in_range": "Sound business, price inside the required-return range",
           "below": "Sound business, price below the required-return range"}
@@ -231,6 +232,165 @@ def quality(A, oe_of, guess=False):
     return {"level": level, "passed": p, "known": len(K), "facts": F}
 
 
+# ---------- banks and insurers (v7, 23 Dec 2026): reasons, limits and sources in docs/decision-file.md ----------
+def pb_of(ret, r, g, p): return max(1 + (ret - r) * p / (1 + r) / (1 - p * (1 + g) / (1 + r)), .1)   # price to book that pays r when the return starts at ret and drifts to r, keeping p of the gap each year
+
+
+FIN_LIMITS = {"cet1": (0, 1), "cet1_req": (0, 1), "npl": (0, 1), "lcr": (0, 20), "solvency": (0, 20), "cr": (.2, 3), "pyd": (-1, 1), "ci": (0, 3), "cor": (-.2, .2), "ret": (-1, 1)}   # possible values, not limits of a test
+
+
+def fin_path(price, shares, book, payout, s, g, cost):
+    m0 = price * shares / book; n = len(s["returns"]); out = []; B, N, cash = book, shares, 0.0
+    for i, ret in enumerate(s["returns"]):
+        t = i + 1; ni = B * ret; dist = max(ni - B * g, 0) if ni > 0 else 0; dv = min(payout * max(ni, 0), dist); B = B + ni - dist
+        val = B * (m0 + (s["exit_multiple"] - m0) * t / n); left = dist - dv; cash += dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; p = val / N   # shares are bought back at the price before the payout leaves
+        tot = (p + cash) * (1 - cost) / (price * (1 + cost)); out.append({"year": t, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
+    return out
+
+
+def fin_scenarios(ret, mult, r, g):
+    way = lambda a, p: [r + (a - r) * p ** t for t in range(1, 6)]; bear = ret * .88
+    return [{"name": "severe", "returns": [0, ret * .3, ret * .5, ret * .6, ret * .7], "exit_multiple": min(mult, .5)},
+            {"name": "bear", "returns": way(bear, .8), "exit_multiple": min(mult, pb_of(r + (bear - r) * .8 ** 5, r, g, .8))},
+            {"name": "base", "returns": way(ret, .9), "exit_multiple": min(mult, (min(mult, 4) + pb_of(r + (ret - r) * .9 ** 5, r, g, .9)) / 2)},
+            {"name": "bull", "returns": way(ret * 1.04, .95), "exit_multiple": min(mult, 4)}]
+
+
+def financial(d, c, kind, out, end):
+    F = d.get("financial"); bank = kind == "bank"; gaps, notes = out["gaps"], out["notes"]; mid = (c["req_low"] + c["req_high"]) / 2; today = d["today"]; price = d["price"]; g = c["g_lt"]
+    need = "own capital requirement, capital ratio and loan losses" if bank else "solvency ratio, combined ratio and reserve development"
+    if not F or F.get("kind") != kind: return end("none", f"no {'bank' if bank else 'insurer'} figures for this company yet: {need} are only in its own reports")
+    A = sorted([dict(r) for r in F.get("annual") or [] if r and r.get("end")], key=lambda r: r["end"]); ytd, old, G = F.get("ytd"), F.get("ytd_prev"), F.get("reg") or {}
+    if not A: return end("none", "no annual statements")
+    # figures typed by hand: a block without its date or a ratio typed as a percentage stops the file
+    undated = next((n for b, n in ((F.get("balance"), "balance sheet"), (ytd, "profit of this year"), (old, "profit of the same months a year earlier"), (F.get("reg"), "capital figures")) if b and not b.get("end") and any(map(ok, b.values()))), None)
+    if undated: return end("none", f"no date on the {undated}")
+    odd = next((k for k, (lo, hi) in FIN_LIMITS.items() if any(ok(r.get(k)) and not lo <= r[k] <= hi for r in [*A, G])), None)
+    if odd: return end("none", f"a ratio in the figures is not possible ({odd}): wrong unit")
+    if ytd and not ytd.get("end"): ytd = None
+    if old and not old.get("end"): old = None
+    L = A[-1]; own = lambda r: None if not r else r["tangible"] if bank and ok(r.get("tangible")) else None if not ok(r.get("equity")) else r["equity"] if not bank else r["equity"] - abs(r["intang"]) if ok(r.get("intang")) else None
+    late = lambda e: math.prod([1.0] + [s["ratio"] for s in d.get("splits") or [] if s["date"] > e])
+    cnt = lambda r: r["shares"] * late(r["end"]) if r and pos(r.get("shares")) else None
+    bal = F.get("balance") if own(F.get("balance")) is not None and F["balance"]["end"] >= L["end"] else L; book = own(bal); N = cnt(bal) or cnt(L)
+    gain = lambda r: r["gain"] if ok(r.get("gain")) else 0   # after-tax gain on businesses sold inside the profit: left out of the return, because it comes once
+    # last 12 months = year + this year to date - the same months a year earlier, only when they line up
+    line = bool(ytd and old and ytd["end"] > L["end"] and abs(days(old["end"], ytd["end"]) - 365) <= 8 and days(L["end"], ytd["end"]) < 360)
+    T = {"end": ytd["end"], **{k: L[k] + ytd[k] - old[k] if ok(L.get(k)) and ok(ytd.get(k)) and ok(old.get(k)) else None for k in ("ni", "prov", "ppop")}, "gain": gain(L) + gain(ytd) - gain(old)} if line else L
+    if not ok(T.get("ni")): T = L
+    new = max(bal["end"], T["end"]); ce = G.get("end")
+    if days(new, today) > c["max_age"] or days(T["end"], today) > c["max_age_flows"]: return end("none", f"accounts too old: profit to {dmy(T['end'])}, balance sheet {dmy(bal['end'])}")
+    if ce and days(ce, today) > (c["max_age"] if bank else c["max_age_flows"]): return end("none", f"accounts too old: capital figures of {dmy(ce)}")
+    if ce and days(ce, today) > c["max_age"]: gaps.append(f"old data: the solvency figure is of {dmy(ce)}, published once a year")
+    if days(T["end"], today) > c["max_age"]: gaps.append(f"old data: profit only to {dmy(T['end'])}")
+    if not pos(book): return end("none", "book value of the shareholders is missing or negative")
+    if d.get("per_adr"): N = d["shares"]
+    elif not N: return end("none", "no share count in the company's reports")
+    elif not .8 <= N / d["shares"] <= 1.25 and not (pos(d.get("mcap_ref")) and .8 <= price * N / d["mcap_ref"] <= 1.25): return end("none", "the reports' share count and today's differ by more than 25% and no split explains it")
+    # return on (tangible) equity of each year: profit / average of opening and closing equity, else the figure the company publishes
+    def ret_of(i):
+        a, b = own(A[i - 1]) if i else None, own(A[i])
+        if ok(A[i].get("ni")) and pos(a) and pos(b) and abs(days(A[i - 1]["end"], A[i]["end"]) - 365.25) <= 10: return (A[i]["ni"] - max(gain(A[i]), 0)) / ((a + b) / 2)
+        return A[i]["ret"] if ok(A[i].get("ret")) else None
+    R5 = [ret_of(i) for i in range(len(A))][-5:]; Y = [x for x in R5 if x is not None]; o1 = own(L); word = "tangible equity" if bank else "equity"
+    rT = (T["ni"] - max(gain(T), 0)) / ((o1 + book) / 2) if T is not L and pos(o1) else R5[-1]; avg = sum(Y) / len(Y) if Y else None
+    ret = None if len(Y) < 3 or R5[-1] is None else min(avg, rT); basis = None if ret is None else f"average of {len(Y)} years" if avg <= rT + 1e-12 else "latest 12 months, lower than the average"
+    if ret is not None and len(Y) < 5: gaps.append(f"only {len(Y)} years of return on {word}: no full cycle")
+    mcap = price * N; mult = mcap / book
+    if not .05 <= mult <= 15 or (pos(o1) and not 1 / 3 <= book / o1 <= 3) or any(ok(x) and abs(x) > 1 for x in [*Y, rT]): return end("none", "price, book value and profit do not fit together: wrong unit or currency in the figures")
+    loose = ytd if ytd and ytd["end"] > L["end"] and T is L and ok(ytd.get("ni")) else None   # a newer profit that cannot be turned into 12 months: a loss still fails the test
+    if loose: gaps.append(f"profit to {dmy(loose['end'])} not used: the same months a year earlier are missing")
+    if any(gain(r) > 0 for r in [*A[-5:], T]): notes.append("one-time gains on businesses sold are left out of the return, not out of the profit shown")
+    out["base"] = {"end": T["end"], "bal_end": bal["end"], "reg_end": ce, "kind": kind, "book": book, "profit": T.get("ni"), "ret_latest": rT, "ret_avg": avg, "years": len(Y), "ret": ret, "basis": basis, "shares": N, "mcap": mcap}
+    # safety
+    S = out["safety"]
+    def add(k, label, critical, p, value, limit, unit, note=None): S.append({"k": k, "label": label, "critical": critical, "pass": p, "value": value if ok(value) else None, "limit": limit, "unit": unit, "note": note})
+    p3 = [r["ni"] for r in A[-3:] if ok(r.get("ni"))] + ([T["ni"]] if T is not L else [loose["ni"]] if loose and loose["ni"] <= 0 else []); full = len([r for r in A[-3:] if ok(r.get("ni"))]) == 3
+    dl = None; dN = [cnt(r) for r in A]; q = next((i for i, r in enumerate(A) if abs(days(r["end"], L["end"]) - 1095.75) <= 40), None)
+    jump = any(a and b and not .7 < b / a < 1.4 for a, b in zip(dN[-4:], dN[-3:])) and d.get("splits") is None
+    if q is not None and dN[q] and dN[-1] and not jump: dl = (dN[-1] / dN[q]) ** (1 / 3) - 1
+    def recent(k): return [r[k] for r in A[-3:] if ok(r.get(k))] + ([G[k]] if ok(G.get(k)) else [])
+    if bank:
+        room = G["cet1"] - G["cet1_req"] if ok(G.get("cet1")) and ok(G.get("cet1_req")) else None
+        add("capital", "Core capital at least 1 point above the bank's own requirement", True, None if room is None else room >= c["cet1_min"], room, c["cet1_min"], "pt", None if room is None else f"CET1 {r1(G['cet1'] * 100)}% against {r1(G['cet1_req'] * 100)}% required")
+    else:
+        us = G.get("solvency_basis") == "US statutory"; lim = c["solv_us"] if us else c["solv_min"]; v = G.get("solvency")
+        add("solvency", f"Own funds at least {_num(lim)} times the legal requirement", True, lim <= v if ok(v) else None, v, lim, "×", G.get("solvency_basis"))
+    add("profit", "Profit for shareholders in each of the last 3 years", True, False if any(v <= 0 for v in p3) else True if full else None, sum(v > 0 for v in p3) if p3 else None, len(p3), f"of {len(p3)}")
+    if bank:
+        P = next((r for r in (T, ytd, L) if r and ok(r.get("prov")) and ok(r.get("ppop"))), None); v = P["prov"] / P["ppop"] if P and P["ppop"] > 0 else None
+        add("losses", "Loan losses take at most half of the profit before them", True, None if not P else P["ppop"] > 0 and v <= c["loss_max"], v, c["loss_max"], "%")
+        v = G.get("npl"); add("npl", "Bad loans at most 5% of loans", False, v <= c["npl_max"] if ok(v) else None, v, c["npl_max"], "%")
+        v = G.get("lcr"); add("lcr", "Liquid assets at least 110% of a 30-day outflow", False, v >= c["lcr_min"] if ok(v) else None, v, c["lcr_min"], "%")
+    else:
+        cr = recent("cr"); v = sum(cr) / len(cr) if len(cr) >= 2 else None
+        add("combined", "Claims and costs below premiums (combined ratio under 100%)", True, None if v is None else v < c["combined_max"], v, c["combined_max"], "%")
+        rd = recent("pyd"); v = sum(rd) / len(rd) if len(rd) >= 2 else None
+        add("reserves", "Old claims did not cost more than was set aside", True, None if v is None else v >= 0, v, 0, "%", None if v is None else "share of premiums released from earlier years" if v >= 0 else "share of premiums added for earlier years")
+    add("dilution", "Share count grows at most 3% a year (3 years)", False, None if dl is None else dl <= c["dilution_max"], dl, c["dilution_max"], "%/yr", "share counts jump and no split explains it" if jump else None)
+    fg = d.get("filing_flags"); add("filings", "No restatement, going-concern or late-filing warning", False, None if fg is None else len(fg) == 0, None, None, "", "; ".join(fg) if fg else None)
+    low1 = lambda s: s[0].lower() + s[1:]
+    gaps.extend("not checked: " + low1(x["label"]) for x in S if x["pass"] is None and not x["critical"])
+    # quality
+    Q = []
+    def fact(k, label, p, value, unit): Q.append({"k": k, "label": label, "pass": None if p is None else bool(p), "value": value if ok(value) else None, "unit": unit})
+    fact("ret", f"Return on {word} at least 10% (average of 3 to 5 years)", None if len(Y) < 3 else avg >= .10, avg, "%")
+    fact("steady", f"Return steady: worst year at least 60% of the average", None if len(Y) < 4 else avg > 0 and min(Y) >= .6 * avg, min(Y) / avg if len(Y) >= 4 and avg > 0 else None, "ratio")
+    if bank:
+        v = [r["ci"] for r in A[-3:] if ok(r.get("ci"))]; v = sum(v) / len(v) if v else None; fact("cost", "Costs at most 55% of income (3-year average)", None if v is None else v <= .55, v, "%")
+        v = [r["cor"] for r in A[-5:] if ok(r.get("cor"))]; v = sum(v) / len(v) if len(v) >= 3 else None; fact("risk", "Loan losses at most 0.5% of loans a year (average of 3 to 5 years)", None if v is None else v <= .005, v, "%2")
+    else:
+        v = [r["cr"] for r in A[-5:] if ok(r.get("cr"))]; v = sum(v) / len(v) if len(v) >= 3 else None; fact("under", "Combined ratio at most 95% (average of 3 to 5 years)", None if v is None else v <= .95, v, "%")
+        v = [r["pyd"] for r in A[-5:] if ok(r.get("pyd"))]; fact("release", "Old claims cost no more than set aside, every year", None if len(v) < 3 else all(x >= 0 for x in v), sum(x >= 0 for x in v) if v else None, f"of {len(v)}")
+    ps = [own(r) / n if n and own(r) is not None else None for r, n in zip(A, dN)]; gb = None
+    for n in (5, 4, 3):
+        i = next((i for i, r in enumerate(A) if abs(days(r["end"], L["end"]) - 365.25 * n) <= 40), None)
+        if gb is None and i is not None and pos(ps[i]) and pos(ps[-1]) and not jump: gb = (ps[-1] / ps[i]) ** (1 / n) - 1
+    fact("book", f"{'Tangible book' if bank else 'Book'} value a share grows at least 2.5% a year", None if gb is None else gb >= .025, gb, "%/yr")
+    fact("shares", "Share count not rising (at most 0.5% a year)", None if dl is None else dl <= .005, dl, "%/yr")
+    K = [x for x in Q if x["pass"] is not None]; p = sum(x["pass"] for x in K); q0 = Q[0]["pass"]
+    lv = None if len(K) < 4 else "low" if (q0 is False and avg < .06) or (p <= len(K) // 3 and not q0) else "high" if q0 and p >= len(K) - 1 else "normal"
+    out["quality"] = {"level": lv, "passed": p, "known": len(K), "facts": Q}; qv = d.get("quality_view") or {}
+    if qv.get("level") in ("high", "normal", "low") and qv.get("why"): out["quality"].update(rule_level=lv, level=qv["level"], why=qv["why"])
+    # price
+    if ret is not None and ret > 0:
+        pay = [r["dps"] * r["shares"] / (r["ni"] - max(gain(r), 0)) for r in A[-3:] if ok(r.get("dps")) and pos(r.get("shares")) and ok(r.get("ni")) and r["ni"] - max(gain(r), 0) > 0]; pay = min(sum(pay) / len(pay), 1) if pay else 0
+        if not pay: gaps.append("dividends not found: all payouts are counted as buybacks")
+        sc = fin_scenarios(ret, mult, mid, g); base = sc[2]
+        def top(target):
+            lo, hi = .01 * book / N, 40 * book / N
+            for _ in range(80):
+                m = (lo + hi) / 2
+                if fin_path(m, N, book, pay, base, g, c["cost"])[-1]["ann"] > target: lo = m
+                else: hi = m
+            return (lo + hi) / 2
+        for s in sc:
+            w = fin_path(price, N, book, pay, s, g, c["cost"]); out["scenarios"].append({**s, "ann": w[-1]["ann"], "price_end": w[-1]["price"], "low": min(x["price"] for x in w) / price - 1})
+        # the return on book with which the base case pays the middle of the two limits at today's price
+        lo, hi = 0, 5
+        for _ in range(80):
+            m = (lo + hi) / 2
+            if fin_path(price, N, book, pay, fin_scenarios(m, mult, mid, g)[2], g, c["cost"])[-1]["ann"] < mid: lo = m
+            else: hi = m
+        need1 = (lo + hi) / 2
+        out["price"] = {"price": price, "low": top(c["req_high"]), "high": top(c["req_low"]), "multiple": mult, "oe_yield": None, "growth_used": None, "growth_3y": None, "growth_5y": None, "implied": None, "implied_low": None, "implied_high": None,
+                        "kind": kind, "need": need1, "delivered": ret, "earn_yield": ret * book / mcap, "payout": pay, "rare": need1 > max(Y), "expected": out["scenarios"][2]["ann"]}
+        ls = out["scenarios"][0]["low"]; out["size"] = {"max_weight": c["cap"] if ls >= 0 else min(c["cap"], c["loss_budget"] / abs(ls)), "stress_loss": ls}
+        out["tests"] = [{"k": "ret", "limit": sc[1]["returns"][0], "now": rT}, *({"k": x["k"], "limit": x["limit"], "now": x["value"]} for x in S if x["k"] in ("capital", "losses", "solvency", "combined"))]
+    notes.append(("US rules book expected loan losses for the whole life of a loan at once, European rules do so only after the risk has risen: do not compare the two directly" if bank else "US rules and IFRS 17 measure an insurer's equity and profit differently: do not compare the two directly") if F.get("standard") == "US GAAP"
+                 else ("tangible book, return and loan losses come from the bank's own reports" if bank else "book value under IFRS 17 leaves out the unearned profit of life contracts (CSM): the return on book looks higher for a life insurer"))
+    # verdict
+    bad = [x for x in S if x["pass"] is False]
+    if bad: return end("unsafe", [x["label"] + ": not met" + (f" ({x['note']})" if x["note"] else "") for x in bad])
+    un = [x for x in S if x["critical"] and x["pass"] is None]
+    if un: return end("none", ["not enough data: " + low1(x["label"]) for x in un])
+    q = out["quality"]
+    if not q["level"]: return end("none", f"only {q['known']} of the 6 quality facts are known (4 needed)")
+    if q["level"] == "low": return end("weak", q.get("why") or f"{q['passed']} of {q['known']} quality facts met")
+    if not out["price"]: return end("none", f"fewer than 3 years of return on {word}" if len(Y) < 3 else f"the return on {word} of the last year is not known" if ret is None else f"the return on {word} is zero or negative without one-time gains: no price range")
+    return end("below" if price < out["price"]["low"] else "price_high" if price > out["price"]["high"] else "in_range")
+
+
 # ---------- the file ----------
 def decide(d, table):
     c = {**DEFAULTS, **(d.get("settings") or {})}; today = d["today"]; why, gaps, notes = [], [], list(d.get("notes") or []); mid = (c["req_low"] + c["req_high"]) / 2
@@ -243,6 +403,12 @@ def decide(d, table):
     R0 = route(table, d.get("ticker"), d.get("sector"), d.get("industry"))   # a sector that needs its own model is said first
     if R0 and R0["model"] == "needs" and not R0.get("if_profitable"):
         out["route"] = {"key": R0["key"], "name": R0["name"], "model": R0["model"], "cyclical": R0["cyclical"], "look": R0["look"], "caution": R0.get("caution")}; return end("none", R0["caution"])
+    if R0 and R0["model"] in ("bank", "insurer"):   # their own model: equity only, no cash flow and no debt ratio
+        out["route"] = {"key": R0["key"], "name": R0["name"], "model": R0["model"], "cyclical": R0["cyclical"], "look": R0["look"], "caution": R0.get("caution")}
+        if not pos(d.get("price")): why.append("no price")
+        if not pos(d.get("shares")): why.append("no share count")
+        if d.get("currency_ok") is False: why.append("accounts and price are in different currencies and no dated rate was found")
+        return end("none") if why else financial(d, c, R0["model"], out, end)
     fok = lambda r: bool(r) and pos(r.get("rev")) and ok(r.get("ocf")) and ok(r.get("capex"))
     N0 = A0[-1] if A0 else None   # the newest annual report as published, also when it lacks sales or cash flow
     if any(map(fok, A0)):

@@ -1,0 +1,124 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "USD",
+ "standard": "US GAAP",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "ni": 14566000000,
+   "tangible": 72492520000,
+   "shares": 1772000000,
+   "dps": 2.1,
+   "ci": 0.67,
+   "prov": 4000000,
+   "ppop": 19672000000
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 10540000000,
+   "tangible": 67100500000,
+   "shares": 1675000000,
+   "dps": 2.95,
+   "ci": 0.73,
+   "prov": 280000000,
+   "ppop": 14369000000
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 8530000000,
+   "tangible": 66528030000,
+   "shares": 1627000000,
+   "dps": 3.25,
+   "ci": 0.77,
+   "prov": 532000000,
+   "ppop": 12345000000
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 12800000000,
+   "tangible": 71623990000,
+   "shares": 1607000000,
+   "dps": 3.55,
+   "ci": 0.71,
+   "prov": 264000000,
+   "ppop": 17860000000
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 16249000000,
+   "tangible": 79150000000,
+   "shares": 1583000000,
+   "dps": 3.85,
+   "ci": 0.68,
+   "prov": 349000000,
+   "ppop": 22303000000
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 15598000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 11999000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "tangible": 84447400000,
+  "shares": 1565000000
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.149,
+  "cet1_req": 0.118,
+  "lcr": 1.33
+ },
+ "sources": [
+  {
+   "title": "Morgan Stanley, results Q3 2026",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000895421/000089542126000288/a3q26msearningsrelease.htm",
+   "date": "2026-10-14"
+  },
+  {
+   "title": "Morgan Stanley, 10-Q Q3 2026 (capital requirement)",
+   "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000293/R41.htm",
+   "date": "2026-11-05"
+  },
+  {
+   "title": "Morgan Stanley, liquidity report Q3 2026",
+   "url": "https://www.morganstanley.com/content/dam/msdotcom/en/about-us-ir/pdf/US_LCR_Disclosures_09_30_26.pdf",
+   "date": "2026-10-23"
+  },
+  {
+   "title": "Morgan Stanley, 10-K 2025",
+   "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000086/ms-20251231.htm",
+   "date": "2026-02-19"
+  },
+  {
+   "title": "Morgan Stanley, results 2025",
+   "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000007/a4q25msearningsrelease.htm",
+   "date": "2026-01-15"
+  },
+  {
+   "title": "Morgan Stanley, results 2024",
+   "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542125000079/a4q24msearningsrelease.htm",
+   "date": "2025-01-16"
+  },
+  {
+   "title": "Morgan Stanley, 10-K 2023",
+   "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542124000300/ms-20231231.htm",
+   "date": "2024-02-22"
+  },
+  {
+   "title": "Morgan Stanley, financial supplement Q4 2022",
+   "url": "https://www.morganstanley.com/content/dam/msdotcom/en/about-us-ir/finsup4q2022/finsup4q2022.pdf",
+   "date": "2023-01-15"
+  }
+ ],
+ "notes": [
+  "tangible equity = tangible book value a share × share count, both published",
+  "profit after dividends on preferred shares",
+  "an investment bank and wealth manager: loans are a small part, so the loan tests say less than for a retail bank"
+ ]
+}

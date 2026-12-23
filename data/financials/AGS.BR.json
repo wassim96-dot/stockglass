@@ -1,0 +1,111 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2022-12-31",
+   "ret": 0.173,
+   "equity": 6975000000,
+   "shares": 184000000,
+   "dps": 3.0,
+   "cr": 0.977,
+   "pyd": 0.049
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 953000000,
+   "equity": 7422000000,
+   "shares": 184000000,
+   "dps": 3.25,
+   "cr": 0.933,
+   "pyd": 0.051
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 1118000000,
+   "equity": 7752000000,
+   "shares": 182000000,
+   "dps": 3.5,
+   "cr": 0.933,
+   "pyd": 0.012
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 1712000000,
+   "equity": 9441000000,
+   "shares": 191000000,
+   "dps": 3.75,
+   "cr": 0.925,
+   "pyd": 0.012
+  }
+ ],
+ "ytd": {
+  "end": "2026-06-30",
+  "ni": 846000000
+ },
+ "ytd_prev": {
+  "end": "2025-06-30",
+  "ni": 677000000
+ },
+ "balance": {
+  "end": "2026-06-30",
+  "equity": 10223000000,
+  "shares": 209000000
+ },
+ "reg": {
+  "end": "2026-06-30",
+  "solvency": 1.95,
+  "solvency_basis": "Solvency II",
+  "cr": 0.952,
+  "pyd": 0.038
+ },
+ "sources": [
+  {
+   "title": "Ageas, results half-year 2026",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/jsIannFgcsMGy3NXmTtwF/360babc1751208cc7a83f95cb4e1a4a7/EN_Results_HY2026_FINAL.pdf",
+   "date": "2026-08-26"
+  },
+  {
+   "title": "Ageas, presentation half-year 2026 (claims of earlier years)",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/5X63J4JOHLz1LR8IVM1Dvg/0285698a54b6b255f1c07a39a335b8e2/2026_H1_Results_presentation_vFINAL.pdf",
+   "date": "2026-08-26"
+  },
+  {
+   "title": "Ageas, results 2025",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/6IkQRHbSSfbgMvoZ4dhrSE/aea6df1a2dea4e552f5aca8ef368d802/EN_Results_FY25_003_25022026.pdf",
+   "date": "2026-02-24"
+  },
+  {
+   "title": "Ageas, results 2024",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/43QSEmtC9DAoorU6vzpcaL/796206da18ba48254d182f00424cc6ed/EN_2024_Results_27022025_008.pdf",
+   "date": "2025-02-26"
+  },
+  {
+   "title": "Ageas, results 2023",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/66UBoemDitEFoZGOLCvvQU/ca72e7c9d88e2963949bf614e320719b/EN_FY2023_Results_28022024_002_0.pdf",
+   "date": "2024-02-28"
+  },
+  {
+   "title": "Ageas, presentation 2025 (claims of earlier years)",
+   "url": "https://assets.ctfassets.net/o6mf177wvfka/1GhhS7XQne7Ldhsx6uETcw/8f4fee23ee29b33c1f5c1f77b860af11/2025_FY_Results_presentation.pdf",
+   "date": "2026-02-25"
+  },
+  {
+   "title": "Ageas, presentation 2024 (claims of earlier years)",
+   "url": "https://img.ageas.com/files/file/1_2024%20FY%20Results%20presentation.pdf",
+   "date": "2025-02-26"
+  },
+  {
+   "title": "Ageas, presentation 2023 (claims of earlier years)",
+   "url": "https://img.ageas.com/files/file/2023%20FY%20Results%20presentation.pdf",
+   "date": "2024-02-28"
+  }
+ ],
+ "notes": [
+  "share counts are published rounded to the million",
+  "return of 2022 = the figure Ageas publishes, on its operating result",
+  "claims of earlier years: the share Ageas shows in its yearly results slides"
+ ]
+}

@@ -2,7 +2,7 @@
 // Runs each copy on the same inputs (the saved data files plus synthetic variants that reach every branch) and lists
 // every input where two copies disagree. In the repo (CI):
 //   regime.js  ↔ scripts/regime.py        fearZone, creditZone, ratesRead, inflationRead, btcCycle, onchainFlows, spxStats, liveFear, fearAt
-//   decision.js ↔ scripts/decision.py    decide (decision file v5, 22 Dec 2026)
+//   decision.js ↔ scripts/decision.py    decide (decision file, with the bank and insurer models)
 //   creditRead in today.html ↔ scripts/weekly_review.py credit_read
 // With --skill <stock-verdict folder> (local check before a release; the skill is not in this repo), also:
 //   scripts/regime.py = skill scripts/regime.py (same file, and same answers), data/glossary.json = skill assets/glossary.json,
@@ -158,6 +158,43 @@ export function decisionFixtures(n = 260) {
   out.push(base, S(x => { x.annual = B(.25); x.annual.forEach(r => { r.equity = 6e9; }); }), S(x => { x.annual.at(-1).ocf = x.annual.at(-1).capex * 1.3; }), S(x => { x.annual.at(-1).ocf = 0; }), S(x => { x.annual.forEach(r => delete r.sbc); }), S(x => { x.annual.forEach(r => delete r.int); }),
     S(x => { x.annual.at(-1).debt = 4e9; }), S(x => { x.annual.forEach((r, i) => { r.dsh = 1e8 * Math.pow(1.05, i); }); }), S(x => { x.today = "2026-12-22"; }), S(x => { x.today = "2027-04-01"; }), S(x => { x.splits = null; x.annual.slice(0, 5).forEach(r => { r.dsh /= 10; r.eps *= 10; r.shares /= 10; }); }),
     S(x => { x.price = 400; }), S(x => { x.price = 14; }), S(x => { x.quality_view = { level: "low", why: "main patent expires in 2028" }; }), S(x => { x.quality_view = { level: "high" }; }), S(x => { x.ifrs = true; }), S(x => { x.sector = "Healthcare"; x.industry = "Biotechnology"; }), S(x => { delete x.annual.at(-1).debt; x.annual.at(-1).cash = null; }));
+  return out.concat(financialFixtures());
+}
+
+// banks and insurers (23 Dec 2026): random companies, then a steady bank and a steady insurer with one change at a time, both sides of every limit
+export const steady = kind => { const bank = kind === "bank", eq = i => 5e10 * Math.pow(1.04, i);
+  return { ticker: bank ? "BK" : "IN", sector: "Financial Services", industry: bank ? "Banks—Diversified" : "Insurance—Diversified", today: "2026-12-23", price: bank ? 62 : 70, shares: 1e9, splits: [], filing_flags: [], currency_ok: true,
+    financial: { kind, currency: "EUR", standard: "IFRS", read: "2026-12-23", annual: Array.from({ length: 6 }, (_, i) => ({ end: `${2020 + i}-12-31`, ni: eq(i) * .12, equity: eq(i), intang: bank ? eq(i) * .1 : undefined, shares: 1e9, dps: eq(i) * .06 / 1e9, ...(bank ? { prov: 1e9, ppop: 9e9, ci: .5, cor: .003 } : { cr: .93, pyd: .02 }) })),
+      ytd: { end: "2026-09-30", ni: 5.6e9, prov: 8e8, ppop: 7e9 }, ytd_prev: { end: "2025-09-30", ni: 5.4e9, prov: 7e8, ppop: 6.8e9 }, balance: { end: "2026-09-30", equity: 6.3e10, intang: bank ? 6.3e9 : undefined, shares: 1e9 },
+      reg: bank ? { end: "2026-09-30", cet1: .145, cet1_req: .105, npl: .02, lcr: 1.5 } : { end: "2026-09-30", solvency: 2.1, solvency_basis: "Solvency II" }, sources: [] } }; };
+export function financialFixtures(n = 160) {
+  let z = 20261223; const rnd = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648, u = (a, b) => Math.round((a + (b - a) * rnd()) * 1e4) / 1e4, pick = a => a[Math.floor(rnd() * a.length)], maybe = (p, v) => rnd() < p ? null : v, out = [];
+  for (let i = 0; i < n; i++) {
+    const bank = rnd() < .5, x = steady(bank ? "bank" : "insurer"), F = x.financial, ny = pick([1, 3, 4, 6, 6]), ro = u(-.02, .24), gr = u(-.03, .09), dl = u(-.05, .05), miss = u(0, .1), n0 = u(2e8, 4e9), e0 = u(5e9, 1.5e11), us = rnd() < .3;
+    F.standard = us ? "US GAAP" : "IFRS"; F.annual = F.annual.slice(-ny).map((r, k) => { const eq = e0 * Math.pow(1 + gr, k), ni = eq * (ro + u(-.03, .03)), sh = n0 * Math.pow(1 + dl, k); return { end: r.end, ni: maybe(miss / 4, ni), equity: maybe(miss / 3, eq), shares: maybe(miss, sh), dps: maybe(miss, Math.max(ni, 0) * u(.1, .9) / sh), ret: maybe(.6, ro),
+      ...(bank ? { intang: maybe(miss / 3, eq * u(0, .3)), prov: maybe(miss, eq * u(0, .05)), ppop: maybe(miss, eq * u(.02, .25)), ci: maybe(miss, u(.3, .8)), cor: maybe(miss, u(0, .014)) } : { cr: maybe(miss, u(.85, 1.06)), pyd: maybe(miss, u(-.02, .05)) }) }; });
+    if (rnd() < .2) { F.annual.at(-1).gain = e0 * u(-.02, .04); if (F.ytd && rnd() < .5) { F.ytd.gain = e0 * u(0, .02); F.ytd_prev.gain = maybe(.5, e0 * u(0, .02)); } }
+    if (bank && rnd() < .2) F.annual.forEach(r => { if (r.equity) r.tangible = r.equity * .8; });
+    const L = F.annual.at(-1), sh = n0 * Math.pow(1 + dl, ny - 1), eq = L.equity || e0;
+    if (rnd() < .3) F.balance = null; else F.balance = { end: "2026-09-30", equity: eq * u(.95, 1.1), intang: maybe(miss, eq * .1), shares: maybe(miss, sh * u(.97, 1.01)) };
+    if (rnd() < .3) { F.ytd = null; F.ytd_prev = null; } else { F.ytd.ni = eq * ro * u(.5, 1); F.ytd_prev.ni = maybe(miss, eq * ro * .7); if (rnd() < .1) F.ytd_prev.end = "2025-06-30"; }
+    F.reg = bank ? { end: "2026-09-30", cet1: maybe(miss, u(.1, .18)), cet1_req: maybe(miss, u(.08, .12)), npl: maybe(.2, u(0, .08)), lcr: maybe(.2, u(.9, 2)) } : { end: pick(["2026-09-30", "2026-06-30", "2025-12-31"]), solvency: maybe(miss, u(1, 3)), solvency_basis: us ? "US statutory" : "Solvency II" };
+    x.price = Math.max(eq, 1e9) / sh * u(.4, 3.2); x.shares = rnd() < .05 ? sh / 10 : sh * u(.9, 1.1); x.mcap_ref = maybe(.5, x.price * sh); x.splits = pick([null, [], [{ date: "2024-06-15", ratio: 2 }]]); x.filing_flags = pick([null, [], [], ["late annual report"]]); x.per_adr = rnd() < .05; x.currency_ok = rnd() < .03 ? false : true;
+    x.today = pick(["2026-12-23", "2026-12-23", "2026-12-23", "2027-02-20", "2027-06-01"]); if (rnd() < .15) x.settings = { req_low: .07, req_high: .12, cap: .1, loss_budget: .01 }; out.push(x);
+  }
+  for (const k of ["bank", "insurer"]) {
+    const S = f => { const x = JSON.parse(JSON.stringify(steady(k))); f(x, x.financial, x.financial.annual); out.push(x); };
+    S(() => {}); for (const p of [10, 30, 45, 50, 55, 80, 100, 140, 300]) S(x => { x.price = p; });
+    S(x => { delete x.financial; }); S((x, F) => { F.kind = k === "bank" ? "insurer" : "bank"; }); S((x, F) => { F.annual = []; }); S((x, F, A) => { A.at(-1).ni = -1e9; }); S((x, F, A) => { A.forEach(r => { r.ni /= 4; r.ci = .8; r.cr = .99; r.pyd = -.001; }); F.ytd.ni /= 4; F.ytd_prev.ni /= 4; });
+    S((x, F, A) => { A.forEach(r => { r.ni /= 3; r.ci = .8; r.cor = .02; r.cr = .99; }); F.ytd.ni /= 3; F.ytd_prev.ni /= 3; }); S((x, F, A) => { A.forEach((r, i) => { r.shares = 1e9 * Math.pow(1.04, i); }); F.balance.shares = 1.22e9; x.shares = 1.22e9; }); S((x, F, A) => { A.forEach((r, i) => { r.ret = .1 + i / 100; if (i < 5) r.equity = null; }); });
+    S(x => { x.quality_view = { level: "low", why: "a dated reason" }; }); S((x, F) => { F.annual = F.annual.slice(-3); }); S((x, F) => { F.balance = null; F.ytd = null; }); S((x, F) => { F.reg.end = "2025-12-31"; }); S((x, F) => { F.reg.end = "2025-10-01"; }); S((x, F) => { F.reg = {}; }); S((x, F, A) => { A.forEach(r => { r.dps = null; }); });
+    S((x, F, A) => { delete A.at(-1).ni; }); S((x, F) => { delete F.ytd.ni; }); S((x, F) => { F.ytd_prev = null; }); S((x, F) => { F.ytd_prev = null; F.ytd.ni = -3e9; }); S((x, F) => { F.ytd.gain = 5e10; }); S((x, F) => { F.reg.cet1 = 14.6; F.reg.solvency = 211; }); S(x => { x.price = 1000; });
+    for (const q of ["balance", "ytd", "ytd_prev", "reg"]) { S((x, F) => { delete F[q].end; }); S((x, F) => { for (const z of ["ni", "equity", "intang"]) if (F[q][z] != null) F[q][z] /= 1e3; }); }
+    S((x, F, A) => { A.forEach(r => { delete r.pyd; }); F.reg.pyd = .02; });
+    const near = k === "bank" ? [["cet1", .115], ["cet1", .1149], ["npl", .05], ["npl", .0501], ["lcr", 1.1], ["lcr", 1.0999]] : [["solvency", 1.5], ["solvency", 1.4999]]; for (const [f, v] of near) S((x, F) => { F.reg[f] = v; });
+    if (k === "insurer") for (const v of [2, 1.9999]) S((x, F) => { F.reg = { ...F.reg, solvency: v, solvency_basis: "US statutory" }; F.standard = "US GAAP"; });
+    if (k === "bank") for (const v of [3.6e9, 3.7e9, 8e9]) S((x, F) => { F.ytd.prov = v; }); else for (const v of [.95, .9999, 1, 1.01]) S((x, F, A) => { A.forEach(r => { r.cr = v; }); }); if (k === "insurer") S((x, F, A) => { A.slice(-3).forEach(r => { r.pyd = -.001; }); });
+  }
   return out;
 }
 

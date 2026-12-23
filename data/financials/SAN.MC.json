@@ -1,0 +1,113 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "ni": 7558000000,
+   "tangible": 70346000000,
+   "shares": 17063000000
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 9076000000,
+   "tangible": 70459000000,
+   "shares": 16551000000,
+   "ci": 0.458,
+   "cor": 0.0099
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 10584000000,
+   "tangible": 75552000000,
+   "shares": 15886000000,
+   "dps": 0.176,
+   "ci": 0.441,
+   "cor": 0.0118
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 11955000000,
+   "tangible": 79342000000,
+   "shares": 15137000000,
+   "dps": 0.21,
+   "ci": 0.418,
+   "cor": 0.0115
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 13479000000,
+   "tangible": 84527000000,
+   "shares": 14678000000,
+   "dps": 0.24,
+   "ci": 0.412,
+   "cor": 0.0115
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 11915250000,
+  "prov": 10060000000,
+  "ppop": 26882000000,
+  "gain": 1229000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 9880250000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "tangible": 85377000000,
+  "shares": 14429000000
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.1269,
+  "cet1_req": 0.0985,
+  "npl": 0.029,
+  "lcr": 1.4
+ },
+ "sources": [
+  {
+   "title": "Santander, financial report January-September 2026",
+   "url": "https://www.santander.com/content/dam/santander-com/en/documentos/resultados-trimestrales/2026/q3/rt-q3-2026-banco-santander-financial-report-en.pdf",
+   "date": "2026-10-27"
+  },
+  {
+   "title": "Santander, 6-K with the capital requirement for 2026 and 2027",
+   "url": "https://www.sec.gov/Archives/edgar/data/891478/000095010326016265/dp255629_6k.htm",
+   "date": "2026-10-28"
+  },
+  {
+   "title": "Santander, Pillar 3 report Q3 2026",
+   "url": "https://www.santander.com/content/dam/santander-com/en/documentos/informe-con-relevancia-prudencial/2026/irp-2026-Informe-3Q26-en.pdf",
+   "date": "2026-11-30"
+  },
+  {
+   "title": "Santander, financial report January-December 2025",
+   "url": "https://www.sec.gov/Archives/edgar/data/891478/000089147826000009/financieroq425ingles.htm",
+   "date": "2026-02-03"
+  },
+  {
+   "title": "Santander, financial report January-December 2023",
+   "url": "https://www.santander.com/content/dam/santander-com/en/documentos/informacion-privilegiada/2024/01/hr-2024-01-31-2023-results-financial-report-en.pdf",
+   "date": "2024-01-30"
+  },
+  {
+   "title": "Santander, financial report January-December 2022",
+   "url": "https://www.santander.com/content/dam/santander-com/en/documentos/resultados-trimestrales/2022/4q/rt-4q-2022-banco-santander-financial-report-en.pdf",
+   "date": "2023-02-01"
+  },
+  {
+   "title": "Santander, 20-F 2023, earnings per share",
+   "url": "https://www.sec.gov/Archives/edgar/data/891478/000089147824000038/R11.htm",
+   "date": "2024-02-21"
+  }
+ ],
+ "notes": [
+  "profit after the coupons of the AT1 bonds; for nine months the coupons are three quarters of the yearly amount the bank publishes",
+  "one-time items of 1,229 million EUR after tax in 2026: gain on the Polish bank, less impairments and integration costs"
+ ]
+}

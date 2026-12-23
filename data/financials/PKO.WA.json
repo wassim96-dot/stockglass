@@ -1,0 +1,129 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "PLN",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "ni": 4874000000,
+   "equity": 37693000000,
+   "intang": 3443000000,
+   "shares": 1250000000,
+   "dps": 1.83,
+   "ci": 0.404,
+   "cor": 0.0055
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 3312000000,
+   "equity": 35721000000,
+   "intang": 3512000000,
+   "shares": 1250000000,
+   "dps": 0,
+   "ci": 0.45,
+   "cor": 0.0052
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 5502000000,
+   "equity": 45238000000,
+   "intang": 3918000000,
+   "shares": 1250000000,
+   "dps": 3.87,
+   "ci": 0.316,
+   "cor": 0.005
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 9304000000,
+   "equity": 52381000000,
+   "intang": 4153000000,
+   "shares": 1250000000,
+   "dps": 5.48,
+   "ci": 0.295,
+   "cor": 0.0039
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 10682000000,
+   "equity": 58514000000,
+   "intang": 4184000000,
+   "shares": 1250000000,
+   "dps": 6.14,
+   "ci": 0.311,
+   "cor": 0.003
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 8223000000,
+  "prov": 666000000,
+  "ppop": 13597000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 7967000000,
+  "prov": 692000000,
+  "ppop": 11336000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 57149000000,
+  "intang": 4167000000,
+  "shares": 1250000000
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.1528,
+  "cet1_req": 0.1243,
+  "npl": 0.0339,
+  "lcr": 2.523
+ },
+ "sources": [
+  {
+   "title": "PKO Bank Polski, report Q3 2026",
+   "url": "https://www.pkobp.pl/api/public/9c05ed7a-d075-48e5-9220-cccd94f1e17a.pdf",
+   "date": "2026-11-04"
+  },
+  {
+   "title": "PKO Bank Polski, presentation Q3 2026",
+   "url": "https://www.pkobp.pl/api/public/924c564d-4093-431d-a492-1ad9285a0fdd.pdf",
+   "date": "2026-11-05"
+  },
+  {
+   "title": "PKO Bank Polski, capital adequacy at 30/09/2026",
+   "url": "https://www.pkobp.pl/api/public/c58a50cc-cfa2-4848-8145-e55d5756f402.pdf",
+   "date": "2026-11-04"
+  },
+  {
+   "title": "PKO Bank Polski, dividends",
+   "url": "https://www.pkobp.pl/en/investor-relations/investor",
+   "date": "2026-12-23"
+  },
+  {
+   "title": "PKO Bank Polski, directors' report 2025",
+   "url": "https://www.pkobp.pl/api/public/b87ee713-e22e-4067-8265-a1bc819a860a.pdf",
+   "date": "2026-03-12"
+  },
+  {
+   "title": "PKO Bank Polski, financial statements 2024",
+   "url": "https://www.pkobp.pl/media_files/5808f57a-0062-4018-ae80-adc6aba80ec5.pdf",
+   "date": "2025-03-12"
+  },
+  {
+   "title": "PKO Bank Polski, directors' report 2024",
+   "url": "https://www.pkobp.pl/media_files/b249796c-3039-4196-9e99-8f405e9ac31e.pdf",
+   "date": "2025-03-19"
+  },
+  {
+   "title": "PKO Bank Polski, financial statements 2022",
+   "url": "https://www.pkobp.pl/media_files/54dad1d0-c78f-45fc-9517-8f43006fb1fd.pdf",
+   "date": "2023-03-14"
+  }
+ ],
+ "notes": [
+  "all its core capital also has to cover the Tier 1 requirement, because it has no AT1 bonds: 6% plus buffers of 6.43% = 12.43%",
+  "legal costs of Swiss-franc loans (1,055 million PLN in nine months of 2026) lower the profit; they are not counted as loan losses"
+ ]
+}

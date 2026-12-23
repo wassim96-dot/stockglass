@@ -1,0 +1,124 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "NOK",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "ni": 24407000000,
+   "equity": 216836000000,
+   "intang": 5804000000,
+   "shares": 1550320000,
+   "dps": 9.75,
+   "ci": 0.43,
+   "cor": -0.0005
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 32587000000,
+   "equity": 233524000000,
+   "intang": 10273000000,
+   "shares": 1550240000,
+   "dps": 12.5,
+   "ci": 0.39,
+   "cor": -0.0001
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 38165000000,
+   "equity": 247124000000,
+   "intang": 10456000000,
+   "shares": 1516800000,
+   "dps": 16,
+   "ci": 0.35,
+   "cor": 0.0013
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 43870000000,
+   "equity": 261191000000,
+   "intang": 10735000000,
+   "shares": 1482640000,
+   "dps": 16.75,
+   "ci": 0.352,
+   "cor": 0.0006
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 41944000000,
+   "equity": 271770000000,
+   "intang": 22178000000,
+   "shares": 1460960000,
+   "dps": 18,
+   "ci": 0.38,
+   "cor": 0.0012
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 28241000000,
+  "prov": 1511000000,
+  "ppop": 39745000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 30752000000,
+  "prov": 1950000000,
+  "ppop": 41979000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 259475000000,
+  "intang": 20672000000,
+  "shares": 1421840000
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.173,
+  "cet1_req": 0.153,
+  "npl": 0.0086
+ },
+ "sources": [
+  {
+   "title": "DNB, report Q3 2026",
+   "url": "https://www.ir.dnb.no/sites/default/files/pr/202610207179-3.pdf",
+   "date": "2026-10-20"
+  },
+  {
+   "title": "DNB, factbook Q3 2026",
+   "url": "https://www.ir.dnb.no/sites/default/files/pr/202610207179-2.pdf",
+   "date": "2026-10-20"
+  },
+  {
+   "title": "DNB, presentation Q3 2026 (capital requirement)",
+   "url": "https://www.ir.dnb.no/sites/default/files/pr/202610207179-1.pdf",
+   "date": "2026-10-20"
+  },
+  {
+   "title": "DNB, bond investor presentation, October 2026 (ratios since 2020)",
+   "url": "https://www.ir.dnb.no/sites/default/files/261022%20DNBBank%20-%20DNB%20Boligkreditt.pdf",
+   "date": "2026-10-22"
+  },
+  {
+   "title": "DNB, annual report 2025",
+   "url": "https://www.ir.dnb.no/sites/default/files/Annual%20Report%202025_0.pdf",
+   "date": "2026-03-11"
+  },
+  {
+   "title": "DNB, annual report 2024",
+   "url": "https://www.ir.dnb.no/sites/default/files/Annual%20Report%202024.pdf",
+   "date": "2025-03-19"
+  },
+  {
+   "title": "DNB, annual report 2023",
+   "url": "https://www.ir.dnb.no/sites/default/files/pr/202403145630-1.pdf",
+   "date": "2024-03-15"
+  }
+ ],
+ "notes": [
+  "profit after the interest of the AT1 bonds; equity of the shareholders without those bonds",
+  "share count = share capital ÷ 12.50 NOK a share",
+  "the core capital ratio is compared with the supervisor's current requirement of 15.3%; with its expected extra margin it is 16.3%"
+ ]
+}
