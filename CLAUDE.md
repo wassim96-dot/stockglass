@@ -69,7 +69,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     selected. Price line on top with five period buttons (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover the period or does not agree with the change shown).
   - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
     folds, tiles, html, note, shut}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every card and fold has a +/− button; the
-    viewer's choices stay in localStorage `sg_view_<ns>` (`shut` = closed at first). The weakest score group starts open.
+    viewer's choices stay in localStorage `sg_view_<ns>` (`shut` = closed at first; since 23 Dec 2026, owner's pick: Market backdrop and Bitcoin cycle start closed, Previous scores starts open). The weakest score group starts open.
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
   - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,

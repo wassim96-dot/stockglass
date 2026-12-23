@@ -264,7 +264,7 @@
     const by = i => folds.find(f => f.id === i) || {}, bad = F && F.score <= 4.5 || by("credit").c === "w" || by("trend").c === "w", good = F && F.score >= 6.5 && by("credit").c !== "a" && by("trend").c === "s";
     const danger = ["fear", "trend", "recession"].some(i => by(i).c === "d") || by("credit").s === "Stress";
     folds.forEach(f => { if (f.rows.some(r => r.c === "d")) f.op = 1; });
-    return { id: "market", t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
+    return { id: "market", shut: 1, t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
   }
 
   /* ---------- bitcoin ---------- */
@@ -284,7 +284,7 @@
     if (f && isN(f.bal30)) more.push(row("On exchanges, 30 days", f.bal30 < 0 ? "Falling: less supply to sell" : "Rising: more supply to sell", sgn(f.bal30) + "%", f.bal30 <= -2 ? "s" : f.bal30 >= 2 ? "w" : "a", fd, "oc_exbal"));
     if (f && isN(f.stable30)) more.push(row("Stablecoins, 30 days", "Money waiting in crypto", sgn(f.stable30) + "%", f.stable30 <= -2 ? "w" : "a", DMY(x.flows.stables_date) || fd, "oc_stable"));
     if (x.eth) more.push(row("Ether", "Cycle state", x.eth.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), BC[x.eth.state] || "a", DMY(x.eth.date), "btc_state"));
-    return { id: "btc", t: "Bitcoin cycle", s: `${price(B.price, "USD")}, ${D}`, chip: B.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), c: BC[B.state] || "a", rows, k: "p_btc",
+    return { id: "btc", shut: 1, t: "Bitcoin cycle", s: `${price(B.price, "USD")}, ${D}`, chip: B.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), c: BC[B.state] || "a", rows, k: "p_btc",
       folds: [{ id: "more", n: "More bitcoin data", s: `${more.length} lines`, c: "n", t: "Swings, mood, coins, ether", rows: more, note: B.note }, ...(x.folds || [])] };
   }
 
