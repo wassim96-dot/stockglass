@@ -201,7 +201,7 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   - Every date reads dd/mm/yyyy. Avoid apostrophes in comments inside copied functions (`extract()` in check-copies reads them as quotes).
 - Clean-up audit, second part (22 Dec 2026): the weekly run's 1 week, 1 month and 1 year are calendar days (`perfOf`, as the tiles); scored momentum keeps trading days (`barWin`). One share
   class on the cover page → the diluted count of the accounts (`classShares`, Heico); the decision file still gets the published count (`S.mcapD`). Relative strength names its yardstick
-  (`S.bench.s`): sector fund for US and Canadian listings, STOXX 600 for Europe, same in the skill. Old interest cover and net debt / EBITDA rows say when the decision reads another figure.
+  (`S.bench.s`): sector fund for US and Canadian listings, STOXX 600 for Europe, same in the skill. Since 23 Dec 2026 the old interest cover, net debt / EBITDA, EV/EBITDA and debt / equity read the figures the decision tested (`S.dec.inputs`; skill: `DI_` in score.py).
   `load()` must reset every `S` field that only some kinds of asset set (funds and coins once kept the previous stock's). Alerts tell what followed in the past, never what to do.
 - Saved data for the skill (12 Dec 2026): the weekly batch exports per stock `batchFiles()` (index.html: ~320 daily bars with the exchange
   trading day from `S.gmtOff`, weekly closes `S.wk`, sector fund `S.secWk`, analyst snapshot from `S.est`/`S.nd`/`S.rev`/`S.surp`/`S.nextEarn`)

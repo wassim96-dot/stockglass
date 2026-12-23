@@ -886,7 +886,7 @@ function merge(){
  if(T.end&&T.op!=null){let d=T.dep;if(d==null&&T.basis==="quarters"&&T.src!=="SEC"){const z=yq("ReconciledDepreciation").slice(-4),o=yq("OperatingIncome").slice(-4);if(z.length===4&&z.map(p=>p.end).join()===o.map(p=>p.end).join()&&last(z).end===T.end)d=sum(z.map(p=>p.v))}if(d!=null)T.ebitda=T.op+Math.abs(d)}
  /* (23 Dec 2026) newest quarter (or half-year) beside the same one a year earlier, for companies without a SEC copy */
  let Q=null;{const f=(n,e)=>(yq(n).find(p=>p.end===e)||{}).v,z=yq("OperatingIncome").length?yq("OperatingIncome"):yq("TotalRevenue"),n=last(z),D2=(a,b)=>Math.abs(new Date(a)-new Date(b))/864e5,p=n&&z.find(x=>Math.abs(D2(n.end,x.end)-365)<=20),b4=n&&z[z.length-2];
-  if(p&&b4){const g=e=>({end:e,rev:f("TotalRevenue",e),op:f("OperatingIncome",e)});Q={...g(n.end),months:D2(n.end,b4.end)>150?6:3,prev:g(p.end)}}}
+  if(p&&b4){const g=e=>({end:e,rev:f("TotalRevenue",e),op:f("OperatingIncome",e)});Q={...g(n.end),months:D2(n.end,b4.end)>150&&D2(n.end,b4.end)<215?6:3,prev:g(p.end)}}}
  return{A,T,B,Q}}
 
 /* ---------- statements: one provider per statement and year (11 Dec 2026, audit N05/N06; same rule in the skill's build_input.py) ----------
