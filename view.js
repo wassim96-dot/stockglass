@@ -1,4 +1,4 @@
-/* StockGlass page view, "Calendar tiles" (22 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
+/* StockGlass page view, "No cards" (23 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
    by the stock-verdict skill (assets/view.js + view.css, inlined in its page). The caller gives data, this file makes the cards:
      SGView.identity(x)        name, price, price line with five periods, one-year range, 200-week average
      SGView.decision(d, o)     decision file (decide() of decision.js / decision.py) with its folds
@@ -6,7 +6,7 @@
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
      SGView.bitcoin(x)         bitcoin cycle and on-chain data
      SGView.minervini / aurelion   the two older checks, as folds
-     SGView.scores(x)          score tiles; a tap opens the group's indicators
+     SGView.scores(x)          score tiles; a tap opens the group's indicators under its row
      SGView.create(root, o)    draws sections, keeps what is open (localStorage), opens explanations
    Colours are a reading, never advice: s strong, a average, w weak, d danger (purple), n no reading.
    Danger rules (owner's OK, 22 Dec 2026): a failed safety test, the severe scenario when it loses money, Altman Z under 1.8, Beneish M above −1.78,
@@ -92,15 +92,24 @@
     if (i < 0 || to - L[i][0] > (days < 10 ? 5 : 12) * 864e5) return null; let v = L.slice(i).map(p => [p[0], p[1]]); if (isN(now)) v[v.length - 1][1] = now;
     if (!isN(chg)) return null; const own = (v[v.length - 1][1] / v[0][1] - 1) * 100;
     if (Math.abs(own - chg) > (days < 10 ? 1 : 5) || (own * chg < 0 && Math.abs(chg) >= .5)) return null;
-    const st = Math.max(1, Math.ceil(v.length / 130)), t0 = v[0][0]; v = v.filter((_, j) => j === 0 || (v.length - 1 - j) % st === 0); const c = v.map(p => p[1]), lo = Math.min(...c), hi = Math.max(...c);
-    return "M" + v.map(([t, y]) => `${((t - t0) / (end - t0) * 358).toFixed(1)} ${(8 + 62 * (1 - (hi > lo ? (y - lo) / (hi - lo) : .5))).toFixed(1)}`).join(" L");
+    const st = Math.max(1, Math.ceil(v.length / 130)), t0 = v[0][0]; v = v.filter((_, j) => j === 0 || (v.length - 1 - j) % st === 0); return { v, t0, end };
+  }
+  /* price chart (23 Dec 2026): one line, a dot on the last price, dates underneath, one contour; no grid, no level line, no fill.
+     The line is drawn in a 100 x 100 box and stretched; the dot and the dates are HTML so they never stretch */
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function chart(w, label) {
+    const c = w.v.map(p => p[1]), lo = Math.min(...c), hi = Math.max(...c), sp = w.end - w.t0, days = sp / 864e5;
+    const X = t => 3 + (t - w.t0) / sp * 93, Y = v => 12 + 70 * (1 - (hi > lo ? (v - lo) / (hi - lo) : .5)), at = w.v.map(([t, y]) => X(t).toFixed(2) + " " + Y(y).toFixed(2)).join(" L"), T = [];
+    if (days > 100) { const st = days > 250 ? 3 : 1, d = new Date(w.t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); for (; d.getTime() <= w.end; d.setUTCMonth(d.getUTCMonth() + st)) T.push([d.getTime(), MON[d.getUTCMonth()]]); }
+    else { const n = days > 10 ? 4 : Math.min(4, w.v.length - 1); for (let k = 0; k <= n; k++) { const q = w.v[Math.round(k * (w.v.length - 1) / n)][0]; T.push([q, new Date(q).toISOString().slice(5, 10).split("-").reverse().join("/")]); } }
+    return `<div class="v-gr"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${label}"><path d="M${at}"/></svg><i style="left:96%;top:${Y(c[c.length - 1]).toFixed(2)}%"></i></div><div class="v-dt" aria-hidden="true">${T.filter(([t]) => X(t) > 2 && X(t) < 97).reduceRight((k, q) => k.length && X(k[0][0]) - X(q[0]) < 19 ? k : [q, ...k], []).map(([t, n]) => `<span style="left:${Math.min(93, Math.max(7, X(t))).toFixed(1)}%">${n}</span>`).join("")}</div>`;
   }
   function identity(x) {
     const c = x.cur, tone = v => !isN(v) ? "n" : Math.abs(v) < .5 ? "a" : v > 0 ? "s" : "w";
     const tw = (n, v) => `${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b>`, P = x.perf || [], L = (x.line || []).filter(p => isN(p[0]) && isN(p[1])), wv = new Map(P.map(([n, v]) => [n, wave(L, x.price, DAYS[n], v)]));
     /* the price line of each period; {p:1Y} and {h:1Y} are filled in when the card is drawn (the period last tapped, else the longest one with a line) */
     const pf = !P.length ? "" : ![...wv.values()].some(Boolean) ? `<div class="v-pf">${P.map(([n, v]) => `<div>${tw(n, v)}</div>`).join("")}</div>`
-      : `<div class="v-ch" data-long="${esc(P.map(p => p[0]).filter(n => wv.get(n)).pop())}">${P.map(([n, v]) => { const w = wv.get(n); return `<div class="c${tone(v)}" {h:${n}}><div class="h"><span>${LONG[n] || esc(n)}</span><b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b></div>${w ? `<svg viewBox="0 0 358 88" preserveAspectRatio="none" role="img" aria-label="Price line, ${(LONG[n] || n).toLowerCase()}"><path class="f" d="${w} L358 88 L0 88 Z"/><path class="k" d="${w}"/></svg>` : `<div class="e">No price line for this period</div>`}</div>`; }).join("")}<div class="v-pf">${P.map(([n, v]) => `<button data-p="${esc(n)}" aria-pressed="{p:${n}}">${tw(n, v)}</button>`).join("")}</div></div>`;
+      : `<div class="v-ch" data-long="${esc(P.map(p => p[0]).filter(n => wv.get(n)).pop())}">${P.map(([n, v]) => { const w = wv.get(n); return `<div class="c${tone(v)}" {h:${n}}>${w ? chart(w, `Price line, ${(LONG[n] || n).toLowerCase()}`) : `<div class="e">No price line for this period</div>`}</div>`; }).join("")}<div class="v-pf">${P.map(([n, v]) => `<button data-p="${esc(n)}" aria-pressed="{p:${n}}">${tw(n, v)}</button>`).join("")}</div></div>`;
     let bars = "";
     if (isN(x.lo) && isN(x.hi) && x.hi > x.lo && isN(x.price)) {
       const p = Math.min(100, Math.max(0, (x.price - x.lo) / (x.hi - x.lo) * 100)).toFixed(1);
@@ -117,8 +126,8 @@
 
   /* ---------- decision file ---------- */
   const CHIP = { below: ["Below range", "s"], in_range: ["In range", "a"], price_high: ["Above range", "w"], weak: ["Low quality", "w"], unsafe: ["Not safe", "d"], none: ["No conclusion", "n"] };
-  const SAFE = { oe: ["Earns cash", () => "Over 3 years, after stock pay"], cover: ["Can pay its interest", c => `At least ${num(c.cover_min, 0)}×, or more cash than debt`], debt: ["Debt within the limit", c => `At most ${num(c.debt_max, 0)} years of profit`],
-    due: ["Near debt is covered", () => "Cash against debt due in 24 months"], dilution: ["No dilution", c => `Shares may grow at most ${num(c.dilution_max * 100, 0)}% a year`], filings: ["Clean filings", () => "No late report or warning"],
+  const SAFE = { oe: ["Cash generated", () => "3 years after stock pay"], cover: ["Interest coverage", c => `At least ${num(c.cover_min, 0)}× or net cash`], debt: ["Debt to profit", c => `At most ${num(c.debt_max, 0)}×`],
+    due: ["Debt coverage", () => "Debt due within 24 months"], dilution: ["Share count", c => `Growth capped at ${num(c.dilution_max * 100, 0)}% a year`], filings: ["Filings", () => "No late reports or warnings"],
     /* banks and insurers */
     capital: ["Capital above its minimum", c => `At least ${num(c.cet1_min * 100, 0)} point above its own rule`], losses: ["Bad loans are absorbed", c => `At most ${pct(c.loss_max, 0, 0)} of profit before them`], npl: ["Few bad loans", c => `At most ${pct(c.npl_max, 0, 0)} of all loans`], lcr: ["Cash for a bank run", c => `At least ${pct(c.lcr_min, 0, 0)} of a 30-day outflow`],
     profit: ["Profit every year", () => "Last 3 years and last 12 months"], solvency: ["Capital above its minimum", () => "Own funds against the legal minimum"], combined: ["Premiums cover the claims", () => "Claims and costs under 100%"], reserves: ["Enough set aside", () => "Old claims, share of premiums"] };
@@ -159,7 +168,7 @@
       const r = d.safety.map(x => { const S = SAFE[x.k] || [x.label, () => ""], v = factValue(x, c);
         return row(S[0], sure(x) ? S[1](T) : `If pay in shares is ${pct(b.sbc_allowance, 0, 0)} of sales`, x.pass == null ? "Unknown" : v != null && x.k !== "filings" ? v : x.pass ? (x.k === "filings" ? "Clean" : "Met") : x.k === "filings" ? "Warning" : "Not met", x.pass ? "s" : x.pass === false && sure(x) ? "d" : "a", x.k === "filings" ? o.filed || ad : sd(x.k), null, [`Test: ${x.label}.`, x.note ? x.note.charAt(0).toUpperCase() + x.note.slice(1) + "." : "", x.critical ? "Critical test: a failure ends the file." : ""]); });
       const bad = d.safety.filter(x => x.pass === false && sure(x)), un = d.safety.filter(x => x.pass == null || !sure(x)).length;
-      folds.push({ id: "safety", n: "Safety checks", s: `${d.safety.length - bad.length - un} of ${d.safety.length}`, c: bad.length ? "d" : un ? "a" : "s", t: bad.length ? `${bad.length} failed: ${(SAFE[bad[0].k] || [""])[0].toLowerCase()}` : un ? `${un} unknown, none failed` : "No direct cause of a permanent loss", rows: r, op: 1 });
+      folds.push({ id: "safety", n: "Safety checks", s: `${d.safety.length - bad.length - un} of ${d.safety.length}`, c: bad.length ? "d" : un ? "a" : "s", t: bad.length ? `${bad.length} failed: ${(SAFE[bad[0].k] || [""])[0].toLowerCase()}` : un ? `${un} unknown, none failed` : "No direct cause of a permanent loss", rows: r });
     }
     const Q = d.quality;
     if (Q) folds.push({ id: "quality", n: "Business quality", s: `${Q.passed} of ${Q.known}`, c: Q.level === "high" ? "s" : Q.level === "low" ? "w" : "a", t: Q.level ? `${Q.level.charAt(0).toUpperCase() + Q.level.slice(1)}, by six fixed rules` : "Not enough facts",
@@ -263,7 +272,6 @@
     /* one word for the whole market: danger first, then the same rule as before (fear, credit, trend) */
     const by = i => folds.find(f => f.id === i) || {}, bad = F && F.score <= 4.5 || by("credit").c === "w" || by("trend").c === "w", good = F && F.score >= 6.5 && by("credit").c !== "a" && by("trend").c === "s";
     const danger = ["fear", "trend", "recession"].some(i => by(i).c === "d") || by("credit").s === "Stress";
-    folds.forEach(f => { if (f.rows.some(r => r.c === "d")) f.op = 1; });
     return { id: "market", shut: 1, t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
   }
 
@@ -331,29 +339,33 @@
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window: not remembered */ } };
     root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"><div class="v-m"></div><div class="v-e"></div></div>';
-    const [top, left, right] = root.children, [mid, end] = right.children, isOpen = (id, def) => id in st ? !!st[id] : def;
+    const [top, left, right] = root.children, [mid, end] = right.children, NEWS = /^(card\.)?news(\.|$)/, ses = {}, box = id => NEWS.test(id) ? ses : st, isOpen = (id, def) => id in box(id) ? !!box(id)[id] : def;   /* news opens in full on every visit: its folds are not remembered */
     const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
-      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${(r.h ? HOLLOW : MARK)[r.c] || ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
-    /* the indexes of one title stand on one ground, without a tile each */
+      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${r.h ? HOLLOW[r.c] || "" : r.c === "d" ? MARK.d : ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
+    /* the indexes of one title: thin lines between them */
     const drawRows = (rows, id) => (rows || []).length ? `<div class="v-rg">${rows.map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("")}</div>` : "";
     const drawFold = (f, id) => { const k = id + "." + f.id, open = isOpen(k, !!f.op);
       return `<div class="v-g"><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
-    const groupOpen = (c, g) => { if ("scores." + g.k in st) return !!st["scores." + g.k]; if (c.openFirst === false) return false; const w = c.tiles.filter(t => isN(t.s) && t.rows.length).sort((a, b) => a.s - b.s)[0]; return !!w && w.k === g.k; };   // the weakest group starts open
+    /* tabs (23 Dec 2026): a tap opens one group under its row of names, a second tap closes it, another name replaces it */
+    const TABN = { "Safety checks": "Safety", "Business quality": "Quality", "Four scenarios": "Scenarios", "What would change it": "Limits", "Gaps and notes": "Notes", "Price calculation": "Price", "What the company says": "Company", "Outlook, last reports": "Outlook", "Reports filed": "Reports", "What it means": "Meaning", "Recent news": "News", "Coming up": "Ahead",
+      "Open stories": "Stories", "Sector and market": "Sector", "Dates ahead": "Dates", "The business": "Business", "Technical analysis": "Technical", "Technical signals": "Signals", "Next 2 to 12 weeks": "Weeks ahead", "Main risks": "Risks", "Notes of this run": "Notes", "Minervini check": "Minervini", "Aurelion check": "Aurelion", "Screening gates": "Gates", "Interest rates": "Rates", "Recession watch": "Recession", "More bitcoin data": "More data" };
+    const tabOf = (c, L) => L.some(f => f.id === st["tab." + c.id]) ? st["tab." + c.id] : "";   /* all closed at first */
+    const tabs = (c, L) => { const on = tabOf(c, L), n = L.length, w = c.tiles ? 2 : n <= 4 ? n : 3; let h = "";
+      for (let i = 0; i < n; i += w) { const R = L.slice(i, i + w), f = R.find(f => f.id === on); h += c.tiles ? `<div class="v-tg">${R.map(f => { const v = parseFloat(f.s); return `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}"><span class="a"><span>${esc(SHORT[f.n] || f.n)}</span><b class="c${f.c}">${esc(f.s)}</b></span><span class="u"><i class="b${f.c}" style="width:${isN(v) ? Math.max(2, v * 10) : 0}%"></i></span></button>`; }).join("")}</div>` : `<div class="v-tb" style="--cols:${w}">${R.map(f => `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}" class="u${f.c || "n"}"><span>${esc(TABN[f.n] || SHORT[f.n] || f.n)}</span><b class="${f.s ? "c" + (f.c || "n") : "cl"}">${esc(f.s || "Read")}</b></button>`).join("")}</div>`;
+        if (f) h += `<div class="v-tp">${f.t ? `<p class="v-ti">${esc(f.t)}</p>` : ""}${drawRows(f.rows, c.id + "." + f.id)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>`; }
+      return `<div class="v-ta">${h}</div>`; };
+    const scoreTabs = c => c.tiles.map(t => ({ id: t.k, n: t.n, s: isN(t.s) ? num(t.s) : t.alt || "∅", c: t.c || band(t.s), t: t.sub, rows: t.rows, note: t.note }));
     function draw(c) {
       const open = isOpen("card." + c.id, !c.shut), on = "card." + c.id;
       let h = `<button class="v-h" data-o="${on}" data-def="${c.shut ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
       if (!open) return c.head ? `<div class="v-j v-jd">${h}</div>` : h;
-      const own = (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it are one card */
+      const own = (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it */
       if (c.head) { const l = !!st["limits"]; h += `<div class="v-dc">${c.head.replace("{limits}", l).replace("{limword}", l ? "Close" : "Change").replace("{limhid}", l ? "" : "hidden")}</div>`; }
-      if (c.head) h = `<div class="${join}">${h}</div>${drawRows(c.rows, c.id)}`; else if (own) h = `<div class="${join}">${h}${drawRows(c.rows, c.id)}</div>`;
-      if (c.tiles) {
-        const T = c.tiles, all = T.every(t => groupOpen(c, t));
-        h += `<div class="v-tl"><button class="v-all" data-all="${all ? 0 : 1}">${all ? "Close all groups" : "Open all groups"}</button><div class="v-tg">${T.map(t => { const b = t.c || band(t.s); return `<button data-g="${esc(t.k)}" aria-pressed="${groupOpen(c, t)}"><span class="a"><span>${esc(SHORT[t.n] || t.n)}</span><b class="c${b}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</b></span><span class="u"><i class="b${b}" style="width:${isN(t.s) ? Math.max(2, t.s * 10) : 0}%"></i></span></button>`; }).join("")}</div><div class="v-lg"><span><span class="cs">▲</span> strong</span><span><span class="ca">●</span> average</span><span><span class="cw">▼</span> weak</span><span><span class="cd">◆</span> danger</span><span>△ ○ ▽ hollow: shown, not in the score</span></div></div>`;
-        h += T.filter(t => groupOpen(c, t)).map(t => `<div class="v-g" id="v-g-${esc(t.k)}"><button class="v-f" data-g="${esc(t.k)}" aria-expanded="true"><span class="a"><b>${esc(t.n)}</b><span class="s c${t.c || band(t.s)}">${isN(t.s) ? num(t.s) : esc(t.alt || "∅")}</span>${PM(true)}</span>${t.sub ? `<span class="t"><span>${esc(t.sub)}</span></span>` : ""}</button>${drawRows(t.rows, "scores." + t.k)}${t.note ? `<p class="v-p">${esc(t.note)}</p>` : ""}</div>`).join("");
-      }
-      h += (c.folds || []).map(f => drawFold(f, c.id)).join("");
+      if (c.head) { const o2 = isOpen("rows." + c.id, false); h = `<div class="${join}">${h}</div>${own ? `<div class="v-j v-kf"><button class="v-h" data-o="rows.${c.id}" data-def="0" aria-expanded="${o2}"><h2>Key figures<small>Return, growth, price and size</small></h2>${PM(o2)}</button>${o2 ? drawRows(c.rows, c.id) : ""}</div>` : ""}`; } else if (own) h = `<div class="${join}">${h}${drawRows(c.rows, c.id)}</div>`;
+      if (c.tiles) h += tabs(c, scoreTabs(c)) + `<div class="v-lg"><span class="cs">strong</span><span class="ca">average</span><span class="cw">weak</span><span class="cd">danger</span><span>△ ○ ▽ shown, not in the score</span></div>`;
+      if (c.id === "news") h += (c.folds || []).map(f => drawFold({ ...f, op: 1 }, c.id)).join(""); else if (["market", "btc", "memory"].includes(c.id)) h += (c.folds || []).map(f => drawFold({ ...f, op: 0 }, c.id)).join(""); else if ((c.folds || []).length) h += tabs(c, c.folds);
       if (c.html) h += `<div class="v-t">${c.html}</div>`;
       if (c.note) h += `<p class="v-p">${esc(c.note)}</p>`;
       return h;
@@ -368,20 +380,18 @@
         const next = order.slice(i + 1).map(([k]) => host.querySelector(`section[data-c="${k}"]`)).find(Boolean) || null; if (el.parentElement !== host) host.insertBefore(el, next);
         el.style.order = i; if (c.identity != null) el.className = "v-id";
         if (el.contains(D.activeElement) && D.activeElement.tagName === "INPUT") return;   // never redraw a card while a limit is being typed
-        const f = el.contains(D.activeElement) ? D.activeElement : null, sel = f && ["data-i", "data-o", "data-g", "data-f", "data-p", "data-all"].map(a => f.getAttribute(a) != null ? `[${a}="${a === "data-all" ? "" : CSS.escape(f.getAttribute(a))}"]` : null).find(Boolean);
-        put(el, c.identity != null ? period(c.identity) : draw(c)); if (sel) { const b = el.querySelector(sel.replace('[data-all=""]', "[data-all]")); if (b) b.focus({ preventScroll: true }); } });
+        const f = el.contains(D.activeElement) ? D.activeElement : null, sel = f && ["data-i", "data-t", "data-o", "data-f", "data-p"].map(a => f.getAttribute(a) != null ? `[${a}="${CSS.escape(f.getAttribute(a))}"]` : null).find(Boolean);
+        put(el, c.identity != null ? period(c.identity) : draw(c)); if (sel) { const b = el.querySelector(sel); if (b) b.focus({ preventScroll: true }); } });
     }
     root.addEventListener("click", ev => {
-      const b = ev.target.closest("button"); if (!b || !root.contains(b)) return; const id = (b.closest("section") || {}).dataset?.c, d = b.dataset;
+      const b = ev.target.closest("button"); if (!b || !root.contains(b)) return; const id = (b.closest("section") || {}).dataset?.c, d = b.dataset, at = b.getBoundingClientRect().top, me = ["t", "o", "i"].filter(k => d[k] != null).map(k => `[data-${k}="${CSS.escape(d[k])}"]`)[0];
       if (d.i != null) info = info === d.i ? null : d.i;
       else if (d.p != null) { st.per = d.p; save(); }
       else if (d.f === "limits") { st.limits = !st.limits; save(); }
-      else if (d.o != null) { st[d.o] = !(d.o in st ? st[d.o] : d.def === "1"); save(); }
-      else if (d.g != null) { const c = cards[id], g = c.tiles.find(t => t.k === d.g), was = groupOpen(c, g), tile = !!b.closest(".v-tg"); c.tiles.forEach(t => { st["scores." + t.k] = groupOpen(c, t); }); st["scores." + d.g] = !was; save(); paint(id);
-        if (tile && !was) { const e = D.getElementById("v-g-" + d.g); if (e) e.scrollIntoView({ block: "nearest", behavior: W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } return; }
-      else if (d.all != null) { cards[id].tiles.forEach(t => { st["scores." + t.k] = d.all === "1"; }); save(); }
+      else if (d.o != null) { const S = box(d.o); S[d.o] = !(d.o in S ? S[d.o] : d.def === "1"); save(); }
+      else if (d.t != null) { const c = cards[id], L = c.tiles ? scoreTabs(c) : c.folds; st["tab." + id] = tabOf(c, L) === d.t ? "" : d.t; info = null; save(); }
       else return;
-      paint(id);
+      paint(id); if (me) { const e = root.querySelector(`section[data-c="${id}"] ${me}`), dy = e ? e.getBoundingClientRect().top - at : 0; if (Math.abs(dy) > 1) W.scrollBy({ top: dy, behavior: "instant" }); }
     });
     if (o.onLimit) root.addEventListener("change", ev => { const i = ev.target.closest("input[data-k]"); if (!i) return; i.blur(); o.onLimit(i.dataset.k, parseFloat(String(i.value).replace(",", "."))); });
     return {
@@ -391,7 +401,7 @@
       update(id, card) { cards[id] = card; paint(id); },
       gloss(g) { G = g || {}; paint(); },
       /* fold or open every card (the button in the page's top bar) */
-      toggleAll() { const ids = order.map(x => x[0]).filter(i => cards[i] && cards[i].identity == null), any = ids.some(i => isOpen("card." + i, !cards[i].shut)); ids.forEach(i => { st["card." + i] = !any; }); save(); paint(); return !any; },
+      toggleAll() { const ids = order.map(x => x[0]).filter(i => cards[i] && cards[i].identity == null), any = ids.some(i => isOpen("card." + i, !cards[i].shut)); ids.forEach(i => { box("card." + i)["card." + i] = !any; }); save(); paint(); return !any; },
       anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && isOpen("card." + i, !cards[i].shut)), cards: () => cards
     };
   }
