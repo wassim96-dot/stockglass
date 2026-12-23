@@ -633,7 +633,9 @@ function reportAccounts(R,E,qc){
   if(part.length)notes.push(`Only the part since ${DMY(c.start)} is known, not the full 12 months: ${part.join(", ")}`);
   if(kept.length)notes.push(`Not in the ${DMY(c.end)} report, taken from the last full year: ${kept.join(", ")}`);
   if(c.dsh!=null)ttm.dsh=c.dsh;if(ttm.ni!=null&&ttm.dsh>0)ttm.eps=ttm.ni/ttm.dsh}
- return{d:{currency:R.currency,ifrs:R.standard==="IFRS",annual:A,ttm,balance:B?flat(B):null},src,notes}}
+ /* (23 Dec 2026) the newest half-year (or nine months, or quarter) beside the same one a year earlier, as for SEC filers: shown, read by no test */
+ let latest=null;if(ttm){const m=Math.round(dd(c.end,c.start)/30.4),few=r=>Object.fromEntries(["end","rev","op","ni"].filter(f=>r[f]!=null).map(f=>[f,r[f]]));if((c.op!=null&&p.op!=null||c.rev!=null&&p.rev!=null)&&[3,6,9].includes(m))latest={...few(c),months:m,prev:few(p)}}
+ return{d:{currency:R.currency,ifrs:R.standard==="IFRS",annual:A,ttm,balance:B?flat(B):null,...(latest?{latest}:{})},src,notes}}
 
 /* ---------- SEC filing check (context, not scored): were the last three reports filed on time? ---------- */
 /* Deadlines after period end: 10-Q 40 d (45 small filers), 10-K 60/75/90 d, 20-F/40-F 120 d; a weekend deadline moves to Monday. */
@@ -1498,7 +1500,7 @@ const repSrc=rp=>{if(rp.src==="ESEF")return"Statements: ESEF annual report"+(S.e
 function newerBal(f,v){const gap=(Date.parse(v.end)-Date.parse(f.end))/864e5;return !(gap>0)||gap<=20&&f.debt!=null?f:v.due24==null&&f.due24!=null?{...v,due24:f.due24}:v}
 function decInput(){
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,rp=!(S.sec&&S.sec.d)&&!S.secA&&S.rep||null,D_=S.sec&&S.sec.d||S.secA&&S.secA.d||rp&&rp.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
- const MONEY=["rev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","div","buy","due12","due24","wd","gain","disc"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
+ const MONEY=["rev","rev_prev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","div","buy","due12","due24","wd","gain","disc"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
  const by=F.B&&F.B.end&&F.B.debt!=null?{...F.B}:null,bs=D_&&k!=null?cv(D_.balance):null,bal=bs&&by?newerBal(bs,by):bs||by;
  const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!rp&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
  const cxA=sec?vendorFill(D_.annual.map(cv),F.A):null,cxT=sec&&D_.ttm?vendorFill([cv(D_.ttm)],F.T&&F.T.end?[F.T]:[]):null,vN=(g,u)=>[...new Set(F.A.filter(r=>r.end&&u.includes(r.end.slice(0,4))).map(r=>r._src&&r._src[g]).filter(Boolean))].join(", ")||"the vendor",yrs=u=>{const y=u.filter(x=>/^\d/.test(x)&&x.length===4),t=u.includes("12 months");return[y.length?y[0]+(y.length>1?"–"+last(y):""):null,t?"last 12 months":null].filter(Boolean).join(", ")},
@@ -1512,7 +1514,7 @@ function decInput(){
   annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,latest:sec&&D_.latest?{...cv(D_.latest),prev:cv(D_.latest.prev)}:F.Q&&(F.Q.op!=null||F.Q.rev!=null)?F.Q:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
   currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
   notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
-function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};return r}
+function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};r.now=SGView.decNow(x);return r}
 const DEC_COL=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[,c]])=>[k,`var(--${c})`])),DEC_CHIP=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[t]])=>[k,t]));
 /* a limit changed on the page: kept in this browser, the decision is computed again */
 function decLimit(k,v){const o=read("sg_dec",{})||{};if(isN(v)&&v>0&&v<=100)o[k]=v/100;else delete o[k];store("sg_dec",o);draw()}
@@ -1529,7 +1531,7 @@ function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null
 function idCard(){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
  return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:wlHTML(),
   perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.map(x=>[x.t,x.c]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
-function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
+function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",year:perfOf("1Y"),filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
 function nextCard(){const E=S.nextEarn,q=S.estQ&&S.estQ[0],iso=t=>new Date(t).toISOString().slice(0,10),FL=S.fil,folds=[],cs=S.anaT?dOnly(S.anaT):"",rp=S.sec&&S.sec.rpo;
  const ey=(S.est||[]).slice(0,2),up=S.v.upside&&S.v.upside.s==="ok"?S.v.upside.v:null;
  if(ey.length)folds.push({id:"years",n:"Yearly forecasts",s:`${ey.length} year${ey.length>1?"s":""}`,c:"n",t:"Analysts’ profit per share",rows:ey.map((r,i)=>{const g=i&&ey[i-1].eps>0?(r.eps/ey[i-1].eps-1)*100:null;return row_(`Fiscal ${r.y}`,g!=null?`${SGView.sgn(g,0)}% against the year before`:"Per share",money(r.eps,S.cur),g==null?"n":g>=10?"s":g>=0?"a":"w",cs,"fw_est")})});

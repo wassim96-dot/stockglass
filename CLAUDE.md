@@ -20,6 +20,9 @@ The main reading of a stock is a state, not a score: data → sector route → s
   report a session updates the file (bank figures over 200 days old → "Cannot conclude"). A figure not seen in an official document stays out. Page: `finTask` → `finInput` (currency); skill: `financial_statements.py`.
 - One-off items (23 Dec 2026, owner's pick: a warning, never a rule): `oneoff` in the decision's output shows write-downs and gains on businesses sold when they are at least 10% of
   operating profit or change a debt test. No test, state or price reads them, so the engine string stays. SEC filers only (`one_offs` in sec-statements.mjs).
+- "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
+  count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
+  12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
 - Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-23 v8 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
@@ -27,7 +30,7 @@ The main reading of a stock is a state, not a score: data → sector route → s
   group per state with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 6, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  format is older (`sg_v` 7, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
   investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
 - Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
   what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.

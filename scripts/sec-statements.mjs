@@ -185,6 +185,8 @@ export function decisionRows(st) {
   const all = kind => st.income[kind].map((x, q) => row(x, st.balance[kind][q] || {}, st.cashflow[kind][q] || {})).reverse();
   const annual = all("annualReports"), Q = all("quarterlyReports"), t = ttm(Q, ["rev", "gross", "op", "ni", "ocf", "capex", "intang", "sbc", "int", "dep", "div", "buy", "pretax", "tax"]), b = Q[Q.length - 1], la = annual[annual.length - 1];
   if (t) { for (const k in t) if (t[k] == null) delete t[k]; if (b.dsh > 0) t.dsh = b.dsh; if (la && t.end <= la.end) t.end = null; }
+  /* (23 Dec 2026) sales of the 12 months before those: eight quarters in a row, else left out. Shown beside the decision ("now"), read by no test */
+  if (t && t.end && t.rev != null) { const p = Q.slice(-8, -4), z = p.length === 4 && ttm(p, ["rev"]); if (z && z.rev > 0 && days(z.end, t.end) >= 355 && days(z.end, t.end) <= 375) t.rev_prev = z.rev; }
   const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "cash", "equity", "shares", "due12"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
   /* (22 Dec 2026, item 3) the rest of the same balance sheet, so the page can put 12-month profit over capital of the same dates */
   if (balance) { const raw = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].find(r => r.fiscalDateEnding === balance.end) || {};
