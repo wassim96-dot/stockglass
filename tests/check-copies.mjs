@@ -333,7 +333,8 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
 
   // decision file v5 (22 Dec 2026): decision.js = scripts/decision.py on random companies around every threshold
   const DX = require(P("decision.js")), RT = J("data/sector-routes.json"), dc = [];
-  const FX = decisionFixtures(); for (const x of [...FX]) { const o = DX.decide(x, RT); if (o.price && !x.mcap_ref) FX.push({ ...x, price: (o.price.low + o.price.high) / 2 }); }   // the same companies priced inside their range
+  const FX = decisionFixtures(); FX.forEach((x, i) => { if (x.ttm && i % 3) Object.assign(x.ttm, { wd: i % 3 === 1 ? Math.abs(x.ttm.op || 1e8) * .6 : 0, gain: i % 2 ? x.ttm.rev * .05 : -x.ttm.rev * .02, disc: i % 5 ? null : x.ttm.rev * .04 }); });   // one-off items
+  for (const x of [...FX]) { const o = DX.decide(x, RT); if (o.price && !x.mcap_ref) FX.push({ ...x, price: (o.price.low + o.price.high) / 2 }); }   // the same companies priced inside their range
   FX.forEach((x, i) => dc.push([`decide #${i}`, DX.decide(x, RT), { fn: "decision.decide", args: [norm(x), RT] }]));
   compare("decision.js ↔ scripts/decision.py", dc, python(dc.map(c => c[2])));
   { const n = {}; dc.forEach(c => n[c[1].state] = (n[c[1].state] || 0) + 1); const miss = Object.keys(DX.STATES).filter(k => !n[k]); log(`${miss.length ? "FAIL" : "ok  "} decision fixtures reach every state (${JSON.stringify(n)})`); if (miss.length) problems.push("decision fixtures never reach: " + miss.join(", ")); }
