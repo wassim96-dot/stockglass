@@ -311,41 +311,22 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name"
+  },
+  "RACE.MI": {
+   "lei": "984500Y7F9EB3DRC4406",
+   "entity": "FERRARI GROUP PLC",
+   "currency": null,
+   "years": 3,
+   "last": "2025-12-31",
+   "matched": "name"
   }
  },
  "unmatched": [
-  "AL2SI.PA",
-  "ALTAI.PA",
-  "ASY.PA",
-  "C50.PA",
-  "EUDV.PA",
-  "MEUD.PA",
-  "VIE.PA"
+  "ESSITY-B.ST"
  ],
  "stale": [],
- "left_for_next_run": [
-  "EQNR.OL",
-  "DNB.OL",
-  "KOG.OL",
-  "AKRBP.OL",
-  "TEL.OL",
-  "RACE.MI",
-  "UCG.MI",
-  "ENEL.MI",
-  "ENI.MI",
-  "G.MI",
-  "MAIRE.MI",
-  "DLG.MI",
-  "PKN.WA",
-  "PKO.WA",
-  "ALE.WA",
-  "PZU.WA",
-  "LPP.WA",
-  "GSK.L",
-  "CTEC.L",
-  "ROR.L"
- ],
- "updated": "2026-12-22T19:48:11.991Z",
+ "left_for_next_run": [],
+ "updated": "2026-12-23T14:22:14.458Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
@@ -521,6 +502,25 @@
     "ifrs-full:ProceedsFromNoncurrentBorrowings",
     "ifrs-full:DisclosureOfBorrowingCostsExplanatory",
     "ifrs-full:DisclosureOfDetailedInformationAboutBorrowingsExplanatory"
+   ]
+  },
+  "SIVE.ST": {
+   "debt": [
+    "ifrs-full:NoncurrentPortionOfOtherNoncurrentBorrowings",
+    "ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "RACE.MI": {
+   "debt": [
+    "ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory"
    ]
   }
  }
