@@ -1,7 +1,7 @@
-# Decision file v6 (23/12/2026)
+# Decision file v7 (23/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-23 v6 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-23 v7 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -16,7 +16,7 @@ It answers four questions in order and stops at the first one that fails. **Rule
    larger is used as it is (the cautious side) with a printed gap, more than that stops the file. A newer report without sales or cash flow
    still gives its profit, depreciation and interest to the debt tests; the price range then uses the last complete period, with an "old data" warning.
 2. **Sector route** (`data/sector-routes.json`, 34 routes): the model that fits, what to look at, a cautious allowance for pay in shares.
-   Banks, insurers, lenders, property companies, holdings, utilities, renewables and loss-making biotech need their own model: "Cannot conclude" with the reason.
+   Banks and insurers have their own models since v7 (section below). Lenders, property companies, holdings, utilities, renewables and loss-making biotech still need one: "Cannot conclude" with the reason.
 3. **Safety**, 6 tests, the first 3 critical: cash earned over 3 years; more cash than debt, or operating profit ≥ 3× interest; net debt ≤ 4 years of EBITDA; debt due
    covered; share count ≤ +3% a year; no filing warning. A failed test = "Fails the safety screen"; an unknown critical test = "Cannot conclude".
 4. **Business quality**, 6 facts → high, normal or low (4 known facts needed). A judgement by fixed rules, not a measure of the moat. In the skill
@@ -71,6 +71,62 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 - **Quality low** = return on capital known and under 6%, or at most a third of the facts met and the return fact not met.
   **High** = return fact met and at most one fact missed.
 
+## Banks and insurers (v7, 23/12/2026)
+A bank's debt is its raw material and its cash flow says little, so owner earnings, net debt and interest cover do not apply. The question is the same (what return does this price
+give), asked on the shareholders' book value: **tangible equity** for a bank (equity without goodwill and other intangibles), **equity** for an insurer. Same steps, same states, same limits.
+
+**Figures**: `data/financials/<SYMBOL>.json`, read by hand in the company's own reports, each file with its documents and dates. Free data sources have none of the capital, solvency or
+claims figures. No file, or a critical figure the company does not publish → "Cannot conclude". **No job refreshes these files**: after each new report a session reads it. A bank's
+figures over 200 days old stop the file; an insurer's solvency may be 400 days old (some publish it once a year), with an "old data" line. Accounts in another currency: one dated rate.
+**Typing errors**: a block without its date, a ratio that is not possible (14.6 for 14.6%), a price to book outside 0.05–15, equity that jumps threefold in a few months or a return over 100% → "Cannot conclude",
+wrong unit. This year's profit without the same months a year earlier is not used and the card says so, but a loss in it still fails the profit test.
+
+**Safety** (critical tests in bold)
+| Bank | Insurer |
+|---|---|
+| **Core capital (CET1) at least 1 point above the bank's own requirement** | **Own funds at least 1.5× the legal requirement** (Solvency II; 2× for a US statutory ratio) |
+| **Profit for shareholders in each of the last 3 years and in the last 12 months** | the same |
+| **Loan losses take at most half of the profit before them** | **Combined ratio under 100%** (average of 3 years and this year) |
+| Bad loans at most 5% of loans | **Claims of earlier years did not cost more than was set aside** (average of 3 years and this year, 2 figures needed) |
+| Liquid assets at least 110% of a 30-day outflow (LCR) | |
+| Share count at most +3% a year; no filing warning | the same |
+
+**Quality**, 6 facts, 4 needed: return on (tangible) equity ≥ 10% on average over 3 to 5 years · worst year at least 60% of that average (4 years needed) · book value a share ≥ +2.5% a year ·
+share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of loans a year · insurer: combined ratio ≤ 95%, no year with a reserve shortfall. High, normal and low as in the general model.
+
+**Price range**
+- **Return used** = the lower of the 3- to 5-year average and the last 12 months, on average equity. One good year never sets it. After-tax one-time gains that the company reports outside its
+  own underlying profit are taken out (`gain`), because they come once; losses stay in.
+- **Base case**: the return drifts toward 9% (the middle of the 8–10% limits) and keeps 90% of the gap each year. Capital grows 4% a year, the rest is paid out: dividends in the usual share of
+  profit, buybacks for the remainder, at the price before the payout leaves. Sold after 5 years halfway between today's price to book and the one that the faded return is worth, never above today's.
+- **Price to book a return is worth** (`pb_of`): exactly 1.0 when the return equals the required one. Hand check in the tests: a bank earning 9% bought at its book value returns 9% a year less costs.
+- **Bear**: return 12% lower, keeps 80% of the gap. **Bull**: 4% higher, keeps 95%, same multiple. **Severe**: no profit in year 1, then 30, 50, 60 and 70% of the usual return, sold at 0.5× book.
+- **"Return the price needs"**: the return on book that, put in the base case instead of the one used, makes it pay 9% a year at today's price. Same calculation as the range, so the two
+  cannot contradict each other.
+
+**Where the limits come from**
+- What sinks banks is thin capital, bad loans, weak earnings and liquidity (Chicago Fed 2003 and the CAMELS literature); insurers fail mostly on reserves and prices set too low, then on fast
+  growth (A.M. Best). Price to book rises with the return on equity and with capital above the requirement: [BIS working paper 1144](https://www.bis.org/publ/work1144.htm),
+  [Damodaran, ch. 21](https://pages.stern.nyu.edu/~adamodar/pdfiles/val3ed/c21.pdf).
+- 1 point of capital: close to the ECB's own guidance on top of the requirement (about 1.1%). 5% bad loans: from there the
+  [EBA guidelines](https://www.eba.europa.eu/publications-and-media/press-releases/eba-publishes-final-guidance-management-non-performing-and-forborne-exposures) ask a bank for a reduction plan.
+- 1.5× solvency is well under the European median (218% for groups, EIOPA October 2026): it finds a thin insurer, not an average one.
+- 0.5× book in the severe case: European and US banks fell from about 2 to 0.5 between 2007 and March 2009
+  ([Banco de España](https://www.bde.es/f/webbde/Secciones/Publicaciones/InformesBoletinesRevistas/InformesEstabilidadFinancera/19/ficheros/fsr_2019_2_Box2_1.pdf)); euro-area banks reached just over
+  0.3 in spring 2020 ([ECB](https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202005~1b75555f66.en.html)). For insurers the same number is a judgement, without a source.
+- **Judgements, not findings**: 10%, 60%, 55%, 0.5%, 2.5%, half of the profit, the 90% a year kept, 4% growth, the bear and bull steps. They were set before the 13 companies were run and were not changed after. One
+  calculation was corrected after the first runs, when a hand check failed: buybacks at the price before the payout (ranges moved by under 1%, no state changed).
+  The independent review of 23/12/2026 then changed the definition of "return the price needs", asked for 2 figures on old claims instead of 1, and added the typing checks; no range and no state changed.
+
+**Limits of these models**
+- After several very good years for banks, a return that drifts back toward 9% makes most of them look dear. If today's returns last, the range is too low; the bull case shows that reading.
+- US rules book expected loan losses for the whole life of a loan, European rules only once the risk has risen; IFRS 17 keeps the unearned profit of life contracts (CSM) outside equity, so a life
+  insurer's return on book looks high. The card says so. Do not compare the two sides of the Atlantic directly.
+- Loan concentration, bond losses not yet booked, uninsured deposits and the quality of an insurer's own model are not measured. A bank can pass every test and fail in days (2023).
+- Morgan Stanley uses the bank model, which says less about an investment bank. PZU owns two banks whose loans are not tested. PKO's Tier 1 requirement stands in for its CET1 one, because it has no
+  other Tier 1 capital. Berkshire Hathaway stays a holding, without a model.
+- Chubb publishes no solvency ratio for the group: "Cannot conclude" until it does.
+
 ## What is not proven
 - The state has not been shown to predict returns. In the audit's backtest the gap between "below" and "above" was 3.3 points a year with t = 1.6,
   which can be luck. The forward test (`docs/forward-test.md`) follows it from 22/12/2026, with looks after 104 and 156 weeks.
@@ -85,4 +141,5 @@ known on each date. Never rewrite it. Runs before v5 are kept, but their scores 
 ## Copies and tests
 Changing a rule = both engines, the fixtures in `tests/check-copies.mjs` (`decisionFixtures`), `tests/fixtures/decision-cases.json` (real SEC rows of
 8 companies), the skill's `scripts/decision.py` and `assets/sector-routes.json` (byte-equal), this file, and a **new engine string**: the forward
-test is frozen on the current one, so a change starts a new series.
+test is frozen on the current one, so a change starts a new series. Banks and insurers: `financialFixtures` there, and the section "Banks and insurers" of `tests/run.mjs`
+(results worked out by hand, and a check of every file in `data/financials/`).

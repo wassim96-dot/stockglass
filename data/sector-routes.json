@@ -1,7 +1,7 @@
 {
  "v": 1,
  "date": "2026-12-22",
- "note": "Sector routes of the decision file. First match wins: ticker list, then the pattern on Yahoo/Nasdaq industry, then on sector. model needs = a dedicated model is required, the generic owner-earnings method is not used. sbc_allowance = cautious share of sales used for pay in shares when a company does not publish it: a judgement near the 90th percentile of US companies of its broad sector (SEC data, 22/12/2026).",
+ "note": "Sector routes of the decision file. First match wins: ticker list, then the pattern on Yahoo/Nasdaq industry, then on sector. model needs = a dedicated model is required, the generic owner-earnings method is not used; bank and insurer = their own models in the engine (23/12/2026), fed by data/financials/. sbc_allowance = cautious share of sales used for pay in shares when a company does not publish it: a judgement near the 90th percentile of US companies of its broad sector (SEC data, 22/12/2026).",
  "routes": [
   {
    "key": "payments",
@@ -114,7 +114,7 @@
   {
    "key": "insurance",
    "name": "Insurance",
-   "model": "needs",
+   "model": "insurer",
    "cyclical": false,
    "sbc_allowance": 0.02,
    "rx": "insur",
@@ -122,18 +122,18 @@
     "CB"
    ],
    "look": "Combined ratio, reserve development, Solvency II or RBC coverage, investment yield.",
-   "caution": "Needs the insurer model: price to book against sustainable return on equity."
+   "caution": "Insurer model: price to book against the return on equity it can keep."
   },
   {
    "key": "banks",
    "name": "Banks and brokers",
-   "model": "needs",
+   "model": "bank",
    "cyclical": false,
    "sbc_allowance": 0.03,
    "rx": "\\bbanks?\\b|bank(s|ing)?[—-]|investment bankers|brokers?|capital markets|savings institution|thrift",
    "tickers": [],
    "look": "CET1 ratio and buffer, non-performing loans, cost of risk, return on tangible equity, net interest margin.",
-   "caution": "Needs the bank model: price to tangible book against sustainable return minus cost of equity."
+   "caution": "Bank model: price to tangible book against the return it can keep."
   },
   {
    "key": "reit",

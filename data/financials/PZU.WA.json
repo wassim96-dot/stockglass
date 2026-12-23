@@ -1,0 +1,109 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "PLN",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "equity": 22072000000,
+   "shares": 863523000,
+   "dps": 1.94
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 3781000000,
+   "equity": 26162000000,
+   "shares": 863523000,
+   "dps": 2.4,
+   "cr": 0.865
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 5780000000,
+   "equity": 30037000000,
+   "shares": 863523000,
+   "dps": 4.34,
+   "cr": 0.86
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 5342000000,
+   "equity": 32111000000,
+   "shares": 863523000,
+   "dps": 4.47,
+   "cr": 0.919,
+   "pyd": 0.006627468307106686
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 6699000000,
+   "equity": 35471000000,
+   "shares": 863523000,
+   "dps": 4.8,
+   "cr": 0.863,
+   "pyd": 0.016741143708309047
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 4452000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 5225000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 35594000000,
+  "shares": 863523000
+ },
+ "reg": {
+  "end": "2026-06-30",
+  "solvency": 2.41,
+  "solvency_basis": "Solvency II",
+  "pyd": 0.00748891306166848
+ },
+ "sources": [
+  {
+   "title": "PZU, report for nine months 2026",
+   "url": "https://www.pzu.pl/_fileserver/item/1579870",
+   "date": "2026-11-18"
+  },
+  {
+   "title": "PZU, presentation Q3 2026 (solvency)",
+   "url": "https://www.pzu.pl/_fileserver/item/1579871",
+   "date": "2026-11-19"
+  },
+  {
+   "title": "PZU, annual report 2025",
+   "url": "https://www.pzu.pl/_fileserver/item/1567946",
+   "date": "2026-03-02"
+  },
+  {
+   "title": "PZU, data file 2025 (equity and profit since 2022)",
+   "url": "https://annualreport2025.pzu.pl/en/wp-content/uploads/sites/2/2026/06/PZU_2025.xlsx",
+   "date": "2026-06-30"
+  },
+  {
+   "title": "PZU, half-year report 2026 (dividends)",
+   "url": "https://www.pzu.pl/_fileserver/item/1574496",
+   "date": "2026-08-18"
+  },
+  {
+   "title": "PZU, annual report 2022 (dividend for 2021)",
+   "url": "https://www.pzu.pl/_fileserver/item/1567950",
+   "date": "2026-02-20"
+  },
+  {
+   "title": "PZU, consolidated accounts 2025 (claims of earlier years, note 11)",
+   "url": "https://pzu.pl/_fileserver/item/1567945",
+   "date": "2026-02-25"
+  }
+ ],
+ "notes": [
+  "equity at the end of 2021 is the opening figure of 01/01/2022 under IFRS 17",
+  "claims of earlier years, all segments, against insurance revenue: released 195 of 29,423 million PLN in 2024, 517 of 30,882 in 2025, 179 of 23,902 in nine months of 2026",
+  "PZU also holds the banks Pekao and Alior: this model does not test their loans"
+ ]
+}

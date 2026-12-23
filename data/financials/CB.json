@@ -1,0 +1,90 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "USD",
+ "standard": "US GAAP",
+ "annual": [
+  {
+   "end": "2022-12-31",
+   "ni": 5246000000,
+   "equity": 50519000000,
+   "shares": 414594856,
+   "cr": 0.876,
+   "pyd": 0.025
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 9028000000,
+   "equity": 59507000000,
+   "shares": 405269637,
+   "dps": 3.41,
+   "cr": 0.865,
+   "pyd": 0.019
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 9272000000,
+   "equity": 64021000000,
+   "shares": 400703663,
+   "dps": 3.59,
+   "cr": 0.866,
+   "pyd": 0.02
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 10310000000,
+   "equity": 73757000000,
+   "shares": 391101227,
+   "dps": 3.82,
+   "cr": 0.857,
+   "pyd": 0.025
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 8018000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 7100000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 73227000000,
+  "shares": 382530069
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cr": 0.84
+ },
+ "sources": [
+  {
+   "title": "Chubb, 10-Q Q3 2026 (balance sheet)",
+   "url": "https://www.sec.gov/Archives/edgar/data/896159/000089615926000021/cb-20260930.htm",
+   "date": "2026-10-28"
+  },
+  {
+   "title": "Chubb, results Q3 2026",
+   "url": "https://www.sec.gov/Archives/edgar/data/896159/000119312526426866/d160822dex991.htm",
+   "date": "2026-10-20"
+  },
+  {
+   "title": "Chubb, 10-K 2025",
+   "url": "https://www.sec.gov/Archives/edgar/data/896159/000089615926000005/cb-20251231.htm",
+   "date": "2026-02-27"
+  },
+  {
+   "title": "Chubb, 10-K 2024",
+   "url": "https://www.sec.gov/Archives/edgar/data/896159/000089615925000004/cb-20241231.htm",
+   "date": "2025-02-27"
+  },
+  {
+   "title": "Chubb, 10-K 2022 (share count)",
+   "url": "https://www.sec.gov/Archives/edgar/data/896159/000089615923000007/R4.htm",
+   "date": "2023-02-24"
+  }
+ ],
+ "notes": [
+  "Chubb publishes no solvency ratio for the group: only the sum of its insurers' statutory capital and a legal minimum whose basis it does not give, so the solvency test cannot be done"
+ ]
+}

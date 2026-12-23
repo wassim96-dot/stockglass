@@ -1,0 +1,103 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2022-12-31",
+   "ni": 2235000000,
+   "equity": 26650000000,
+   "shares": 1547295904,
+   "dps": 1.16,
+   "cr": 0.954,
+   "pyd": 0.018
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 3747000000,
+   "equity": 28968000000,
+   "gain": 304000000,
+   "shares": 1542221589,
+   "dps": 1.28,
+   "cr": 0.94,
+   "pyd": 0.03
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 3724000000,
+   "equity": 30389000000,
+   "gain": 27000000,
+   "shares": 1521425051,
+   "dps": 1.43,
+   "cr": 0.94,
+   "pyd": 0.021
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 4172000000,
+   "equity": 32064000000,
+   "gain": 17000000,
+   "shares": 1503178000,
+   "dps": 1.64,
+   "cr": 0.926,
+   "pyd": 0.011
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 3597000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 3215000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 32173000000,
+  "shares": 1511868413
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "solvency": 2.11,
+  "solvency_basis": "Solvency II",
+  "cr": 0.928,
+  "pyd": 0.036
+ },
+ "sources": [
+  {
+   "title": "Generali, financial information at 30/09/2026",
+   "url": "https://www.emarketstorage.it/sites/default/files/comunicati/2026-11/20261113_191838.pdf",
+   "date": "2026-11-13"
+  },
+  {
+   "title": "Generali, financial supplement half-year 2026 (share count)",
+   "url": "https://www.generali.com/doc/jcr:520c05f8-7ab7-4e59-93dc-dfba861e2597/Generali%20Financial%20Supplement%201H26.2026-08-06-17-50-56.pdf/lang:en/Generali_Financial_Supplement_1H26.pdf",
+   "date": "2026-08-04"
+  },
+  {
+   "title": "Generali, financial supplement 2025",
+   "url": "https://www.generali.com/doc/jcr:387558e8-0600-4ce4-a820-6683797a4626/Generali%20Financial%20Supplement%20FY25.pdf/lang:en/Generali_Financial_Supplement_FY25.pdf",
+   "date": "2026-03-11"
+  },
+  {
+   "title": "Generali, financial supplement 2024",
+   "url": "https://www.generali.com/doc/jcr:72468ffb-3795-4463-b316-77ccd55c3b0a/Generali%20Financial%20Supplement%20FY24.pdf/lang:it/Generali_Financial_Supplement_FY24.pdf",
+   "date": "2025-03-28"
+  },
+  {
+   "title": "Generali, results 2023",
+   "url": "https://www.generali.com/doc/jcr:fb6c310f-ad47-46d5-9255-84ae36407f2a/03.12_PR_Generali%20consolidated%20results%2031%20dec%202023.pdf/lang:en/03.12_PR_Generali_consolidated_results_31_dec_2023.pdf",
+   "date": "2024-03-12"
+  },
+  {
+   "title": "Generali, dividends",
+   "url": "https://www.generali.com/investors/share-information-analysts/dividends",
+   "date": "2026-12-23"
+  }
+ ],
+ "notes": [
+  "the newest share count is of 30/06/2026; a share buyback of 500 million EUR started afterwards",
+  "one-time gains on businesses bought and sold as Generali publishes them: 304 million EUR in 2023"
+ ]
+}

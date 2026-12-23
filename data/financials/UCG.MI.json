@@ -1,0 +1,118 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "tangible": 52800000000,
+   "shares": 2211000000,
+   "dps": 0.538
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 5227000000,
+   "tangible": 54885000000,
+   "shares": 1935000000,
+   "dps": 0.987,
+   "ci": 0.47,
+   "cor": 0.0041
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 8189000000,
+   "tangible": 56944000000,
+   "shares": 1712000000,
+   "dps": 1.803,
+   "ci": 0.397,
+   "cor": 0.0012
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 8872000000,
+   "tangible": 55254000000,
+   "shares": 1551000000,
+   "dps": 2.4025,
+   "ci": 0.378,
+   "cor": 0.0015
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 10083000000,
+   "tangible": 59818709000,
+   "gain": 653000000,
+   "shares": 1512865680,
+   "dps": 3.149,
+   "ci": 0.385,
+   "cor": 0.0015
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 9076000000,
+  "prov": 587000000,
+  "ppop": 13440000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 8436000000,
+  "prov": 305000000,
+  "ppop": 11946000000,
+  "gain": 653000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "tangible": 65598434000,
+  "shares": 1507953015
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.15,
+  "cet1_req": 0.1021,
+  "npl": 0.025,
+  "lcr": 1.4
+ },
+ "sources": [
+  {
+   "title": "UniCredit, press release Q3 2026",
+   "url": "https://www.unicreditgroup.eu/content/dam/unicreditgroup-eu/documents/en/investors/group-results/2026/3Q26/3Q26_UniCredit_PR_ENG.pdf",
+   "date": "2026-11-08"
+  },
+  {
+   "title": "UniCredit, divisional database Q3 2026",
+   "url": "https://www.unicreditgroup.eu/content/dam/unicreditgroup-eu/documents/en/investors/group-results/2026/3Q26/3Q26_Divisional_Database.xlsx",
+   "date": "2026-11-08"
+  },
+  {
+   "title": "UniCredit, bond investor presentation Q3 2026 (capital requirement)",
+   "url": "https://www.unicreditgroup.eu/content/dam/unicreditgroup-eu/documents/en/investors/group-results/2026/3Q26/3Q26_Fixed-income_and_ESG_presentation.pdf",
+   "date": "2026-11-08"
+  },
+  {
+   "title": "UniCredit, dividends",
+   "url": "https://www.unicreditgroup.eu/en/investors/equity-investors/dividends.html",
+   "date": "2026-11-09"
+  },
+  {
+   "title": "UniCredit, divisional database Q1 2025",
+   "url": "https://www.emarketstorage.it/sites/default/files/comunicati/2025-05/20250512_166793.pdf",
+   "date": "2025-05-09"
+  },
+  {
+   "title": "UniCredit, divisional database Q4 2023",
+   "url": "https://www.emarketstorage.it/sites/default/files/comunicati/2024-02/20240205_141905.pdf",
+   "date": "2024-02-01"
+  },
+  {
+   "title": "UniCredit, annual report 2024 (share counts)",
+   "url": "https://www.unicreditgroup.eu/content/dam/unicreditgroup-eu/documents/en/investors/financial-reports/2024/4Q24/2024-Annual-Reports-and-Accounts.pdf",
+   "date": "2025-02-18"
+  }
+ ],
+ "notes": [
+  "profit after the coupons of the AT1 bonds and CASHES, without the value written up on tax losses",
+  "one-time gain of 653 million EUR in 2025: insurance joint ventures valued again",
+  "share count at the end of 2025 = tangible equity ÷ tangible book value a share, both published"
+ ]
+}

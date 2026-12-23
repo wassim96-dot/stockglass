@@ -433,7 +433,8 @@ def short(n, sym):   # a name that fits one line: legal forms and "Holdings" lef
 def wk1(t):   # 1-week price change from the price source, else against the previous run
     v = t["px"].get("w1"); R_ = t["px"]["runs"]
     return v if num(v) else (R_[-1][1] / R_[-2][1] - 1) * 100 if len(R_) >= 2 and R_[-2][1] else None
-FAIL = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "debt due", "dilution": "share count", "filings": "late or flagged filing"}
+FAIL = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "debt due", "dilution": "share count", "filings": "late or flagged filing",
+        "capital": "capital", "solvency": "capital", "profit": "yearly profit", "losses": "loan losses", "npl": "bad loans", "lcr": "cash reserve", "combined": "combined ratio", "reserves": "claim reserves"}
 def rng(t): q = (t.get("decision") or {}).get("price") or {}; return f'<span class="nw">{rpx(q["low"])}–{rpx(q["high"])}</span>' if num(q.get("low")) else None
 def line(t, sub, tag="summary", dot=False, mark=True):   # name and one detail · price · 1 week: the same three columns everywhere on the page
     dc = t.get("decision"); w = wk1(t); own = '<em class="own">owned</em>' if mark and t["sym"].upper() in OWNED else ""
@@ -475,11 +476,11 @@ def mcard(t):
     out = [] if dc else [labs]
     if dc:
         kv = lambda k, v: f'<div class="kv"><i>{k}</i><b>{v}</b></div>'; bs, sz, ql = dc.get("base") or {}, dc.get("size") or {}, dc.get("quality") or {}; sf = dc.get("safety") or {}
-        nm_ = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "debt due", "dilution": "share count", "filings": "filings"}
+        nm_ = {**FAIL, "filings": "filings"}; fin_ = dp.get("kind"); bk_ = "tangible book" if fin_ == "bank" else "book"
         bad_ = [nm_[k] for k, v in sf.items() if v[0] is False]; unk_ = [nm_[k] for k, v in sf.items() if v[0] is None]
         out.append(sec("Decision file", f'<p class="ds" style="color:{DCOL[dc["state"]]}">{e(dc["label"])}</p>' + (f'<p class="leg">{e(". ".join(dc["reasons"]))}.</p>' if dc.get("reasons") else "") + '<div class="kg">'
-            + kv("Base case, a year", pct(dp.get("expected"))) + kv("Growth the price assumes", pct(dp.get("implied"))) + kv("Sales growth delivered", pct(dp.get("growth")))
-            + kv("Price ÷ owner earnings", f'{dp["multiple"]:.1f}×' if num(dp.get("multiple")) else "∅") + kv("Quality", f'{e(ql.get("level") or "∅")} ({ql.get("passed", 0)} of {ql.get("known", 0)})' if ql else "∅")
+            + kv("Base case, a year", pct(dp.get("expected"))) + (kv("Return the price needs", pct(dp.get("need"))) + kv(f"Return on {bk_} used", pct(dp.get("delivered"))) if fin_ else kv("Growth the price assumes", pct(dp.get("implied"))) + kv("Sales growth delivered", pct(dp.get("growth"))))
+            + kv(f"Price ÷ {bk_}" if fin_ else "Price ÷ owner earnings", (f'{dp["multiple"]:.2f}×' if fin_ else f'{dp["multiple"]:.1f}×') if num(dp.get("multiple")) else "∅") + kv("Quality", f'{e(ql.get("level") or "∅")} ({ql.get("passed", 0)} of {ql.get("known", 0)})' if ql else "∅")
             + kv("Safety", (f'{sum(v[0] is True for v in sf.values())} of {len(sf)} met' + (f'; not met: {", ".join(bad_)}' if bad_ else "") + (f'; unknown: {", ".join(unk_)}' if unk_ else "")) if sf else "∅")
             + kv("Largest position", f'{sz["max_weight"] * 100:.1f}%' if num(sz.get("max_weight")) else "∅") + kv("Accounts to", e(fd(bs["end"])) if bs.get("end") else "∅") + "</div>"))
     if it: out.append(sec("This week", f'<p class="note">{e(it)}</p>'))
@@ -560,7 +561,7 @@ if STK:
                 else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>')
 def why_none(t):   # the no-conclusion stocks by the reason that would have to be solved
     r0 = (t["decision"]["reasons"] or ["?"])[0]
-    return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual")) else "Accounts too old" if r0.startswith("accounts too old")
+    return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
             else "Pay in shares decides the result" if r0.startswith("pay in shares") else "Heavy investment decides the result" if r0.startswith(("a year of heavy", "owner earnings")) else "Other: too few facts or figures that disagree")
 WHY = {"Needs its own sector model": "sector model needed", "A figure is missing in the free sources": "a figure is missing", "Accounts too old": "accounts too old", "Pay in shares decides the result": "pay in shares unknown",
        "Heavy investment decides the result": "heavy investment"}
@@ -595,7 +596,7 @@ if COV:
                     + (f'; <b>{len(_p)}</b> of them provisional (40–70% of the data, listed after full scores)' if _p else "")
                     + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
                     + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else "")
-                    + (f'<p class=sub>Banks, insurers and REITs without a long-term score (sector model not built): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
+                    + (f'<p class=sub>Banks, insurers and REITs get no older long-term score (the decision file has its own models for banks and insurers): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
                     + ("<p class=sub>Scored indicators that rank alike across these stocks (rank correlation above 0.8): " + e("; ".join(f"{a} / {b} {c:+.2f}" for a, b, c in COV["correlated"])) + ".</p>" if COV.get("correlated") else ""),
                     "A full long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators; from 40% (with profitability and valuation present) it is shown as provisional.")
 # forward test (20 Dec 2026, audit P2, docs/forward-test.md): the pre-registered tests from data/forward/report.json, "not yet" until enough weeks matured

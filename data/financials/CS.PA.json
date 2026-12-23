@@ -1,0 +1,103 @@
+{
+ "read": "2026-12-23",
+ "kind": "insurer",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2022-12-31",
+   "ret": 0.1,
+   "ni": 4879000000,
+   "equity": 40372000000,
+   "dps": 1.7,
+   "cr": 0.974,
+   "pyd": -0.015
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 7004000000,
+   "equity": 44179000000,
+   "shares": 2226000000,
+   "dps": 1.98,
+   "cr": 0.932,
+   "pyd": 0.011
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 7685000000,
+   "equity": 45143000000,
+   "shares": 2175000000,
+   "dps": 2.15,
+   "cr": 0.91,
+   "pyd": 0.016
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 9623000000,
+   "equity": 42571000000,
+   "gain": 2386000000,
+   "shares": 2055372364,
+   "dps": 2.32,
+   "cr": 0.906,
+   "pyd": 0.011
+  }
+ ],
+ "ytd": {
+  "end": "2026-06-30",
+  "ni": 4096000000
+ },
+ "ytd_prev": {
+  "end": "2025-06-30",
+  "ni": 3836000000
+ },
+ "balance": {
+  "end": "2026-06-30",
+  "equity": 40892000000,
+  "shares": 2022857868
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "solvency": 2.13,
+  "solvency_basis": "Solvency II",
+  "cr": 0.901,
+  "pyd": 0.01
+ },
+ "sources": [
+  {
+   "title": "AXA, half-year financial report 2026",
+   "url": "https://www-axa-com.cdn.prismic.io/www-axa-com/Gd6eTms3B95XoDni_AXA_Half_year_2026_financial_report.pdf",
+   "date": "2026-07-31"
+  },
+  {
+   "title": "AXA, activity indicators for nine months 2026 (solvency)",
+   "url": "https://www.axa.com/en/press/press-releases/9m26-activity-indicators",
+   "date": "2026-10-30"
+  },
+  {
+   "title": "AXA, financial supplement half-year 2026",
+   "url": "https://www-axa-com.cdn.prismic.io/www-axa-com/0jLH7CVV3WFHZbjZ_AXA_Financial_Supplement_HY2026.pdf",
+   "date": "2026-07-31"
+  },
+  {
+   "title": "AXA, universal registration document 2025",
+   "url": "https://www-axa-com.cdn.prismic.io/www-axa-com/aeigScBOoF08xM_E_axa_urd2025_accessibleb_va.pdf",
+   "date": "2026-03-23"
+  },
+  {
+   "title": "AXA, full-year results 2024, slides",
+   "url": "https://www-axa-com.cdn.prismic.io/www-axa-com/aN0dTp5xUNkB1XD8_AXA_Full_Year_Results_2024.pdf",
+   "date": "2025-02-27"
+  },
+  {
+   "title": "AXA, financial supplement 2023",
+   "url": "https://www-axa-com.cdn.axa-contento-118412.eu/www-axa-com/bc8622a0-a06b-4d9b-ac43-e13cc5d07254_AXA_Financial_Supplement_2023.pdf",
+   "date": "2024-02-22"
+  }
+ ],
+ "notes": [
+  "profit after the interest on undated subordinated debt; equity without that debt, which AXA publishes rounded to 0.1 billion EUR",
+  "one-time gain of 2,386 million EUR in 2025, mainly the sale of AXA Investment Managers",
+  "the share count at the end of 2022 was not found",
+  "solvency is of 30/09/2026; the combined ratio and the claims of earlier years are of the half-year to 30/06/2026"
+ ]
+}

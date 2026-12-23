@@ -9,14 +9,17 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v6 (23 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v7 (23 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
 - The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- Banks and insurers (v7, 23 Dec 2026): own models (`financial()` in both engines; routes with `model` bank / insurer): price to (tangible) book against the return on it. Input `data/financials/<SYMBOL>.json`
+  (`kind`, `annual`, `ytd` / `ytd_prev` = year to date, `balance`, `reg` = capital / solvency, `sources`, `notes`; full units, ratios as decimals), read by hand in the company's reports. **No job refreshes them**: after each new
+  report a session updates the file (bank figures over 200 days old → "Cannot conclude"). A figure not seen in an official document stays out. Page: `finTask` → `finInput` (currency); skill: `financial_statements.py`.
 - One-off items (23 Dec 2026, owner's pick: a warning, never a rule): `oneoff` in the decision's output shows write-downs and gains on businesses sold when they are at least 10% of
   operating profit or change a debt test. No test, state or price reads them, so the engine string stays. SEC filers only (`one_offs` in sec-statements.mjs).
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-23 v6 decision file`.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-23 v7 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded

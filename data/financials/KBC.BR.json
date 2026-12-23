@@ -1,0 +1,117 @@
+{
+ "read": "2026-12-23",
+ "kind": "bank",
+ "currency": "EUR",
+ "standard": "IFRS",
+ "annual": [
+  {
+   "end": "2021-12-31",
+   "ni": 2564000000,
+   "equity": 20904000000,
+   "intang": 1749000000,
+   "shares": 416884000,
+   "cor": -0.0018
+  },
+  {
+   "end": "2022-12-31",
+   "ni": 2768000000,
+   "equity": 20319000000,
+   "intang": 2331000000,
+   "shares": 417169412,
+   "dps": 4.0,
+   "ci": 0.49,
+   "cor": 0.0008
+  },
+  {
+   "end": "2023-12-31",
+   "ni": 3352000000,
+   "equity": 22010000000,
+   "intang": 2355000000,
+   "shares": 408508807,
+   "dps": 4.15,
+   "ci": 0.49,
+   "cor": 0
+  },
+  {
+   "end": "2024-12-31",
+   "ni": 3331000000,
+   "equity": 22447000000,
+   "intang": 2475000000,
+   "shares": 396563328,
+   "dps": 4.85,
+   "ci": 0.47,
+   "cor": 0.001
+  },
+  {
+   "end": "2025-12-31",
+   "ni": 3454000000,
+   "equity": 25404000000,
+   "intang": 2699000000,
+   "shares": 396681919,
+   "dps": 5.1,
+   "ci": 0.46,
+   "cor": 0.0013
+  }
+ ],
+ "ytd": {
+  "end": "2026-09-30",
+  "ni": 2748000000,
+  "prov": 345000000,
+  "ppop": 4050000000
+ },
+ "ytd_prev": {
+  "end": "2025-09-30",
+  "ni": 2480000000,
+  "prov": 200000000,
+  "ppop": 3491000000
+ },
+ "balance": {
+  "end": "2026-09-30",
+  "equity": 26239000000,
+  "intang": 3088000000,
+  "shares": 396681960
+ },
+ "reg": {
+  "end": "2026-09-30",
+  "cet1": 0.146,
+  "cet1_req": 0.1099,
+  "npl": 0.018,
+  "lcr": 1.57
+ },
+ "sources": [
+  {
+   "title": "KBC, quarterly report Q3 2026",
+   "url": "https://www.kbc.com/content/dam/kbccom/doc/investor-relations/Results/3q2026/3q2026-quarterly-report-en.pdf",
+   "date": "2026-11-10"
+  },
+  {
+   "title": "KBC, quarterly report Q4 2025",
+   "url": "https://www.kbc.com/content/dam/kbccom/doc/investor-relations/Results/4q2025/4q2025-quarterly-report-en.pdf",
+   "date": "2026-02-11"
+  },
+  {
+   "title": "KBC, quarterly report Q4 2024",
+   "url": "https://www.kbc.com/content/dam/kbccom/doc/investor-relations/Results/4q2024/4q2024-quarterly-report--en.pdf",
+   "date": "2025-02-12"
+  },
+  {
+   "title": "KBC, quarterly report Q4 2023",
+   "url": "https://www.kbc.com/content/dam/kbccom/doc/investor-relations/Results/4q2023/4q2023-quarterly-report-en.pdf",
+   "date": "2024-02-07"
+  },
+  {
+   "title": "KBC, our financial performance",
+   "url": "https://www.kbc.com/en/about-us/our-financial-performance.html",
+   "date": "2026-06-08"
+  },
+  {
+   "title": "KBC, annual report 2023 (dividends, intangible assets)",
+   "url": "https://www.kbc.com/content/dam/kbccom/doc/investor-relations/Results/jvs-2023/jvs-2023-grp-en.pdf",
+   "date": "2024-03-21"
+  }
+ ],
+ "notes": [
+  "profit after the coupons of the AT1 bonds; equity of the shareholders without those bonds",
+  "about a sixth of the group is an insurer: its capital is tested through the bank's ratio (Danish compromise)"
+ ]
+}
