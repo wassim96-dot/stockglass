@@ -74,6 +74,8 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
   - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
     `prevCard` (older scores, Minervini, Aurelion, gates), `scoresCard` + `scoreRows`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
+  - PC layout from 1000 px (23 Dec 2026, owner's pick): left (`"l"`) = the decision and the next report; right = the older scores (`"r"`), then market, bitcoin and other context (`"e"`, always under every
+    `"r"` card). The list handed to `set()` stays in the phone's reading order. The top bar uses the same two columns. The skill's `page.js` uses the same sides.
   - Text ≥ 13 px, contrast ≥ 4.5:1 in dark and light, one line per name at 390 px, no overflow from 320 px (tests check sizes, contrast, names and glossary keys). Every row has a date and an explanation.
 - `regime.js`: shared module for both pages: `liveFear` (today's quotes on the saved history, same rules as
   market-fear.mjs), `fearAt`, `fearZone`/`creditZone` (history phrases), `creditLive`, `ratesRead`, `inflationRead`, `btcCycle`, `spxStats` (S&P 500 trend figures), and `glossInit` / `foldInit` for the older pages.

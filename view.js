@@ -330,8 +330,8 @@
     o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument; let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window: not remembered */ } };
-    root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"></div>';
-    const [top, left, right] = root.children, isOpen = (id, def) => id in st ? !!st[id] : def;
+    root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"><div class="v-m"></div><div class="v-e"></div></div>';
+    const [top, left, right] = root.children, [mid, end] = right.children, isOpen = (id, def) => id in st ? !!st[id] : def;
     const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
@@ -364,7 +364,7 @@
       order.forEach(([id, side], i) => { if (only && id !== only) return; const c = cards[id]; let el = root.querySelector(`section[data-c="${id}"]`);
         if (!c) { if (el) el.remove(); return; }
         if (!el) { el = D.createElement("section"); el.dataset.c = id; }
-        const host = c.identity != null ? top : side === "r" ? right : left;
+        const host = c.identity != null ? top : side === "r" ? mid : side === "e" ? end : left;
         const next = order.slice(i + 1).map(([k]) => host.querySelector(`section[data-c="${k}"]`)).find(Boolean) || null; if (el.parentElement !== host) host.insertBefore(el, next);
         el.style.order = i; if (c.identity != null) el.className = "v-id";
         if (el.contains(D.activeElement) && D.activeElement.tagName === "INPUT") return;   // never redraw a card while a limit is being typed
@@ -385,7 +385,8 @@
     });
     if (o.onLimit) root.addEventListener("change", ev => { const i = ev.target.closest("input[data-k]"); if (!i) return; i.blur(); o.onLimit(i.dataset.k, parseFloat(String(i.value).replace(",", "."))); });
     return {
-      /* list: [[id, side "l" | "r", card or {identity: html} or null], …] in reading order; cards left out are removed */
+      /* list: [[id, side, card or {identity: html} or null], …] in the phone's reading order; cards left out are removed. On a wide screen side "l" = left column,
+         "r" = right column, "e" = right column, under every "r" card (market and bitcoin stand below the older scores there, above them on a phone) */
       set(list) { const ids = new Set(list.map(l => l[0])); root.querySelectorAll("section[data-c]").forEach(e => { if (!ids.has(e.dataset.c)) e.remove(); }); order = list.map(l => [l[0], l[1]]); cards = Object.fromEntries(list.map(l => [l[0], l[2]])); paint(); },
       update(id, card) { cards[id] = card; paint(id); },
       gloss(g) { G = g || {}; paint(); },
