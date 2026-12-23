@@ -259,6 +259,8 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
   in `eps_scale`. A wrong newest year read as a "share-class mismatch" and blocked the decision (Maire).
 - Saved bars never hold an unfinished day (23 Dec 2026): `sesOpen` (Yahoo's `currentTradingPeriod`, + 15 min for the closing auction; never for coins) → `batchFiles` leaves out that day and its week
   for the stock, the sector fund and the index (`unfinished_day_left_out`). Files saved before that: the skill's `sg_bars.py` applies the same rule from the time of saving.
+- 1-day change (23 Dec 2026): Yahoo can leave the previous session empty in the daily chart while the market is open. `dayHole` sees it, `prevTask` takes the previous close from the day's quote (`S.prevC`; 0 = unknown → ∅).
+  Never compare with the bar before the hole: SanDisk read −5.9% over two days.
 - Credit spreads (FRED, end of day, 1–2 days late) are estimated live: `creditLive` (regime.js) = `credit_live` (regime.py)
   moves FRED's last value by HYG / LQD vs IEF since that date (needs `credit_check.fund_closes`, saved by market-fear).
 - Never clear a fetch timeout before reading the body (`clearTimeout` then `await r.text()` hung the daily job for 30 min).

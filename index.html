@@ -675,6 +675,14 @@ async function filingTask(sym,g){
  catch(e){if(g===S.gen){S.fil=null;stat("fil").className="st nf"}}soon()}
 
 /* ---------- Yahoo: prices (2y daily), dividends (10y), fundamentals ---------- */
+/* (23 Dec 2026) Yahoo sometimes leaves the previous session empty in the daily chart while the market is open: the 1-day change then covered two days (SanDisk −5.9% instead of
+   +0.1%). dayHole: is a session missing just before the newest bar? "empty" = its row has no price, "gap" = a weekday without a row (often a holiday), null = nothing missing.
+   prevTask: the previous close Yahoo gives with the quotes of the day; without it an empty session shows ∅, never a two-day change */
+function dayHole(ts,cl,off,kind){let i=ts.length-1;while(i>0&&cl[i]==null)i--;if(i<1)return null;if(cl[i-1]==null)return"empty";if(kind==="crypto")return null;
+ const D=t=>Math.floor((t+off)/86400);for(let d=D(ts[i-1])+1;d<D(ts[i]);d++){const w=(d+4)%7;if(w>0&&w<6)return"gap"}return null}
+async function prevTask(sym,g,hole){if(hole==="empty")S.prevC=0;
+ try{const{j}=await cached("yp1_"+sym,20*6e4,()=>race(yCh(sym,"1d","5m"),j=>isN(j?.chart?.result?.[0]?.meta?.regularMarketPrice)));if(g!==S.gen)return;
+  const m=j.chart.result[0].meta,v=m.chartPreviousClose??m.previousClose,day=t=>Math.floor((t+(S.gmtOff||0))/86400),L=last(S.closes);if(isN(v)&&v>0&&L&&day(m.regularMarketTime)===day(L.t/1e3))S.prevC=v}catch(e){}}
 async function yahooTask(sym,g){
  try{const{j,via}=await cached("yc2_"+sym,20*6e4,()=>race(yCh(sym,"2y","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const r=j.chart.result[0],m=r.meta||{},q=(r.indicators.quote||[{}])[0],ts=r.timestamp||[];
@@ -685,7 +693,8 @@ async function yahooTask(sym,g){
   S.cur=/^(?:[A-Z]{3}|GBp|GBX)$/.test(m.currency)?m.currency:"USD";   // ISO code only: the relay answer is not trusted as HTML
   S.ex=m.fullExchangeName||m.exchangeName||"";S.hi52=m.fiftyTwoWeekHigh??null;
   {const it=String(m.instrumentType||"").toUpperCase();S.kind=it==="ETF"||it==="MUTUALFUND"?"fund":it==="INDEX"||sym.startsWith("^")?"index":it==="CRYPTOCURRENCY"?"crypto":"equity"}
-  if(m.longName||m.shortName)S.name=m.longName||m.shortName;S.via.yahoo=via;stat("yahoo").className="st ok"}
+  if(m.longName||m.shortName)S.name=m.longName||m.shortName;S.via.yahoo=via;stat("yahoo").className="st ok";
+  const h=dayHole(ts,q.close||[],S.gmtOff||0,S.kind);if(h)await prevTask(sym,g,h)}
  catch(e){if(g===S.gen)stat("yahoo").className="st nf"}soon()}
 async function divTask(sym,g){
  try{const{j}=await cached("yd2_"+sym,12*36e5,()=>race(yCh(sym,"10y","3mo"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
@@ -1527,10 +1536,10 @@ function decSnap(d){if(!d)return undefined;const r4=v=>isN(v)?+v.toPrecision(6):
 let GLO={},VW=null;const GXK=k=>k==="e200"?"s200":k,row_=(...a)=>SGView.row(...a);
 const dOnly=t=>DMY(t),hm=t=>{const x=DMYT(t).split(" ");return x[1]||x[0]},liveTag=t=>t&&nyDate(t)===nyDate(Date.now())?"live "+hm(t):t?dOnly(t):"";
 /* change over a period: null (shown ∅) when the price history is shorter than the period */
-function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null;let b=null;if(p==="1D")b=c[c.length-2];else{const tg=last(c).t-PER[p]*864e5;for(const x of c){if(x.t<=tg)b=x;else break}}return b?(S.price/b.c-1)*100:null}
+function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null;let b=null;if(p==="1D")b=S.prevC===0?null:S.prevC>0?{c:S.prevC}:c[c.length-2];else{const tg=last(c).t-PER[p]*864e5;for(const x of c){if(x.t<=tg)b=x;else break}}return b?(S.price/b.c-1)*100:null}
 function idCard(){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
  return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:wlHTML(),
-  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.map(x=>[x.t,x.c]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
+  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.flatMap((x,i)=>i===c.length-1&&S.prevC>0&&S.prevC!==c[i-1].c?[[x.t-864e5,S.prevC],[x.t,x.c]]:[[x.t,x.c]]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
 function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",year:perfOf("1Y"),filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
 function nextCard(){const E=S.nextEarn,q=S.estQ&&S.estQ[0],iso=t=>new Date(t).toISOString().slice(0,10),FL=S.fil,folds=[],cs=S.anaT?dOnly(S.anaT):"",rp=S.sec&&S.sec.rpo;
  const ey=(S.est||[]).slice(0,2),up=S.v.upside&&S.v.upside.s==="ok"?S.v.upside.v:null;
@@ -1660,7 +1669,7 @@ function note(pass,tot){
 async function load(sym,fresh){
  sym=clsSym(sym);if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{openDay:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
+ Object.assign(S,{openDay:null,prevC:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
   tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
