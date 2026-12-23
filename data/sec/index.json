@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-22T15:56:11.663Z",
+ "updated": "2026-12-23T08:22:08.568Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -617,6 +617,14 @@
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
    "updated": "2026-12-22T11:52:11.242Z"
+  },
+  "LOGN.SW": {
+   "sec": "LOGI",
+   "file": "LOGI.json",
+   "currency": "USD",
+   "last_annual": "2026-03-31",
+   "last_quarter": "2026-09-30",
+   "updated": "2026-12-23T08:22:08.497Z"
   }
  }
 }
