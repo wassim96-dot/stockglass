@@ -943,7 +943,7 @@ section("Page design A 22 Dec 2026");
     scenarios: [{ name: "severe", ann: -.244, growth: [-.1, 0, .02, .03, .03], margin_end: .17, exit_multiple: 12 }, { name: "base", ann: .015, growth: [.05, .05, .05, .04, .04], margin_end: .24, exit_multiple: 32.2 }], tests: [{ k: "growth", limit: .026, now: .055 }] };
   const D = V.decision(dc, { cur: "USD", edit: true, price_date: "21/12/2026", filed: "03/11/2026" }), row = (c, n) => [...c.rows, ...c.folds.flatMap(f => f.rows || [])].find(r => r.n === n) || {};
   ok(D.c === "w" && D.chip === "Above range" && row(D, "Expected return").c === "w" && row(D, "Expected return").v === "+1.5%" && row(D, "Growth the price needs").c === "w" && row(D, "Owner earnings").c === "s" && row(D, "Largest position").c === "a", "decision card: state chip and row colours follow the rules (below 8% red, sales growth under the growth needed red, half of the cap amber)");
-  ok(row(D, "Debt within the limit").c === "d" && row(D, "Debt within the limit").v === "6.2×" && row(D, "Severe").c === "d" && row(D, "Clean filings").v === "Unknown" && D.folds.find(f => f.id === "safety").c === "d" && D.folds.find(f => f.id === "safety").op, "decision card: a failed safety test and a losing severe case are purple; the safety checks start open");
+  ok(row(D, "Debt to profit").c === "d" && row(D, "Debt to profit").v === "6.2×" && row(D, "Severe").c === "d" && row(D, "Filings").v === "Unknown" && D.folds.find(f => f.id === "safety").c === "d" && !D.folds.some(f => f.op), "decision card: a failed safety test and a losing severe case are purple; no group starts open");
   ok(["below", "in_range", "price_high", "weak", "unsafe", "none"].map(k => V.CHIP[k][1]).join("") === "sawwdn" && D.head.includes("{limits}") && D.head.includes('data-k="req_low"') && D.head.includes("$234 – $255") && !V.decision(dc, { cur: "USD" }).head.includes("<input"), "decision card: six states, the limits above the result, editable only on the page");
   ok(V.decision({ ...dc, state: "unsafe" }, {}).folds.some(f => f.id === "calc") && !V.decision({ ...dc, state: "unsafe" }, {}).rows.some(r => r.n === "Expected return"), "decision card: after a failed first test the price calculation is folded and marked as not used");
   // market: danger rules
@@ -953,7 +953,7 @@ section("Page design A 22 Dec 2026");
   const ccc = v => fo(mk({ cc: { date: "2026-12-21", spreads: { ccc: { value: v, date: "2026-12-18", chg_1w: 0, chg_4w: 0, pct_3y: 50 } } } }), "credit");
   ok(ccc(12).c === "d" && ccc(12).s === "Weak tail" && ccc(11.9).c === "a", "market card: CCC spread purple from 12%, and alone it reads Weak tail, not a general stress");
   const rec = (a, b, c) => fo(mk({ RG: { updated: "2026-12-22T10:00:00Z", recession: { t10y3m: { value: a, date: "2026-12-21" }, sahm: { value: b, date: "2026-11-01", month: "Nov 2026" }, prob: { value: c, date: "2026-10-01", month: "Oct 2026" } } } }), "recession");
-  ok(rec(.57, -.03, 1.2).s === "No signal" && rec(.57, -.03, 1.2).c === "s" && rec(-.1, .5, 55).s === "3 signals" && rec(-.1, .5, 55).c === "d" && rec(-.1, .5, 55).op === 1 && rec(.5, .3, 1).c === "w", "recession watch: inverted 10-year minus 3-month, Sahm rule from 0.50 and probability from 50% are purple, and the fold opens by itself");
+  ok(rec(.57, -.03, 1.2).s === "No signal" && rec(.57, -.03, 1.2).c === "s" && rec(-.1, .5, 55).s === "3 signals" && rec(-.1, .5, 55).c === "d" && !rec(-.1, .5, 55).op && rec(.5, .3, 1).c === "w", "recession watch: inverted 10-year minus 3-month, Sahm rule from 0.50 and probability from 50% are purple; the group stays closed like the others");
   // bitcoin
   const bt = (st, dd) => V.bitcoin({ B: { state: st, price: 50000, date: "2026-12-21", note: "", n: { ath: 1e5, dd, ma200: 6e4, ret30: -.1, mom90: -1, vol: 50, volP: .5, mvrv: .9, mvrvP: .05, funding: 4, fng: 20 } } });
   ok(bt("Capitulation", -50).c === "d" && bt("Capitulation", -50).rows[0].c === "d" && bt("Bull expansion", -5).c === "s" && bt("Bull expansion", -5).rows[0].c === "s" && V.bitcoin({ B: null }) === null, "bitcoin card: stress states and 40% under the record are purple; no data, no card");
@@ -969,16 +969,23 @@ section("Page design A 22 Dec 2026");
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   for (const [nm, blk] of [["dark", CSS.slice(CSS.indexOf(":root{"), CSS.indexOf("html[data-theme"))], ["light", CSS.slice(CSS.indexOf('html[data-theme="light"]{'), CSS.indexOf(".v,.v *"))]]) {
     const t = Object.fromEntries([...blk.matchAll(/--([a-z0-9]+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]])), low = [];
-    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["page", "card", "head", "band", "dec"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
+    for (const c of ["ink", "ink2", "ink3", "link", "s", "a", "w", "d", "n"]) for (const b of ["page", "card", "band"]) if (cr(t[c], t[b]) < 4.5) low.push(`${c} on ${b} ${cr(t[c], t[b]).toFixed(1)}`);
     if (cr(t.ong, t.gold) < 4.5) low.push("text on the selected gold");
-    ok(lum(t.head) < lum(t.band) && lum(t.band) < lum(t.card) && lum(t.head) < lum(t.page) && lum(t.dec) < lum(t.card) && lum(t.dec) > lum(t.band), `${nm} theme: card titles are the darkest, then fold titles, then the index tiles`);
+    ok(!t.dec && lum(t.head) < Math.min(lum(t.page), lum(t.card), lum(t.plot), lum(t.band)), `${nm} theme: the contour of the price chart is the darkest ground`);
+    if (nm === "dark") ok(lum(t.plot) > lum(t.card), "dark theme: the inside of the chart is lighter than its tile");
     for (const c of ["s", "a", "w", "d", "n"]) if (cr(t.onc, t[c]) < 4.5) low.push(`chip ${c}`);
     ok(!low.length, `${nm} theme: every text colour reads at 4.5:1 or more on its surfaces${low.length ? ": " + low.join(", ") : ""}`);
   }
-  /* owner's look of 22 Dec 2026: rounded shapes and gaps, no straight lines or outlines */
-  const FR = IX.slice(IX.indexOf("/* page frame and top bar"), IX.indexOf("</style>\n</head>"));
-  ok(!/border(?:-(?:top|bottom|left|right))?:\s*1px/.test(CSS + FR) && !/box-shadow:inset 0 -?1px/.test(CSS + FR), "look: no hairlines or outlines in view.css and the top bar");
-  ok(/<div class="v-rg">\$\{rows\.map/.test(VS) && !/\.v-r_\{[^}]*background/.test(CSS) && /\.v-jd,\.v \.v-jd \.v-h\{background:var\(--dec\)\}/.test(CSS), "look: the indexes of one title share one ground; the decision title and its sentence share theirs");
+  /* owner's look of 23 Dec 2026, "No cards": titles and indexes stand on the page, thin lines separate; only tiles, buttons and the chart have a ground */
+  { const rule = k => (CSS.match(new RegExp("(?:^|\\})" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}", "m")) || [])[1];
+    const own = [".v .v-h", ".v .v-f", ".v-r_", ".v-rg", ".v-t", ".v-g", ".v-kf", ".v-dc", ".v section", ".v-tp"].filter(k => rule(k) === undefined || /background/.test(rule(k)));
+    ok(!own.length, `look: no title, index or text has a ground of its own${own.length ? ": " + own : ""}`);
+    ok(/\.v-r_\+\.v-r_\{border-top:1px solid var\(--sep\)\}/.test(CSS) && /class="v-i"[^`]*aria-label="Explain/.test(VS), "look: thin line between two indexes, info button on each");
+    ok(!/linearGradient|class="g"/.test(VS) && /\.v-gr\{[^}]*border:3px solid var\(--head\)/.test(CSS) && /fill:none/.test(rule(".v-gr path")), "price chart: one line and one contour; no grid, no level line, no fill");
+    ok(/isOpen\("rows\." \+ c\.id, false\)/.test(VS) && /const tabOf = \(c, L\) => L\.some\(f => f\.id === st\["tab\." \+ c\.id\]\)/.test(VS) && /drawFold\(\{ \.\.\.f, op: 0 \}/.test(VS) && /c\.id === "news"\) h \+= [^;]*op: 1/.test(VS), "opening state: key figures and every group closed, news in full");
+    ok(/st\["tab\." \+ id\] = tabOf\(c, L\) === d\.t \? "" : d\.t/.test(VS) && /W\.scrollBy\(\{ top: dy/.test(VS), "a tap opens one group, a second tap closes it, another replaces it; what was tapped keeps its place on the screen");
+    const sizes = [...new Set([...CSS.replace(/@media\(max-width:374px\)[^\n]*/, "").matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)].map(m => +m[1]))].sort((a, b) => a - b).join();
+    ok(sizes === "13,15,17,20,22,28", `look: only Apple's text sizes (${sizes})`); }
   /* PC layout (23 Dec 2026, owner's pick A): the decision on the left; the older scores first on the right, market and bitcoin under them; the phone keeps its reading order */
   { const eq = (IX.match(/else if\(eq\)L\.push\((.*)\);/) || [])[1] || "", o = [...eq.matchAll(/\["(\w+)","(\w)"/g)].map(m => m[1] + ":" + m[2]).join();
     ok(o === "dec:l,next:l,market:e,btc:e,prev:r,scores:r" && /class="v-r"><div class="v-m"><\/div><div class="v-e"><\/div><\/div>/.test(VS) && /\.v-l,\.v-r,\.v-m,\.v-e\{display:contents\}/.test(CSS), `PC layout: decision left, older scores right, market and bitcoin below them; phone order unchanged (${o})`); }
