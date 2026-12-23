@@ -1,7 +1,7 @@
-# Decision file v5 (22/12/2026)
+# Decision file v6 (23/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-22 v5 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-23 v6 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -13,8 +13,8 @@ It answers four questions in order and stops at the first one that fails. **Rule
 ## The steps
 1. **Data.** Price, share count, annual accounts, one currency. A statement at most 200 days old (cash flow at most 400, with a printed gap).
    `shares × price` within 10% of an independent market value, unless a split or several share classes explain it; a share count up to two thirds
-   larger is used as it is (the cautious side) with a printed gap, more than that stops the file. A newer year without sales or cash flow is skipped
-   and the last complete one decides by its age.
+   larger is used as it is (the cautious side) with a printed gap, more than that stops the file. A newer report without sales or cash flow
+   still gives its profit, depreciation and interest to the debt tests; the price range then uses the last complete period, with an "old data" warning.
 2. **Sector route** (`data/sector-routes.json`, 34 routes): the model that fits, what to look at, a cautious allowance for pay in shares.
    Banks, insurers, lenders, property companies, holdings, utilities, renewables and loss-making biotech need their own model: "Cannot conclude" with the reason.
 3. **Safety**, 6 tests, the first 3 critical: cash earned over 3 years; more cash than debt, or operating profit ≥ 3× interest; net debt ≤ 4 years of EBITDA; debt due
@@ -41,6 +41,12 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 - **Interest** is interest expense, else interest on borrowings, else interest paid; never the gross "finance costs" of IFRS accounts, which hold currency
   and derivative losses (22/12/2026). For IFRS filers, interest under 1% of the year-end debt (debt raised late in the year, Genmab 2025) counts as unknown. **Interest unknown**: passes only if it would pass at 10% interest on all debt. **Cash unknown**: counted as 0. **No debt**: only when no
   borrowing concept is tagged in the latest year and interest is at most 0.5% of sales.
+- **One source for debt (23/12/2026)**: the older scores' net debt / EBITDA, interest cover, EV/EBITDA and debt / equity read the debt, cash, operating profit,
+  depreciation and interest this file tested (`inputs`). Before, Sonoco showed 6.0× on one card and 2.7× on the other.
+- **Newest report first (23/12/2026, owner's rule, v6)**: debt, cash and share count from the newest report; profit, depreciation and interest from the 12 months
+  ending with it (four quarters, or two half-years); the last full year only when nothing newer is usable, with an "old data" line on the card. One missing line
+  never sends the whole file back to an older report. The 3- and 5-year averages and growth rates stay on full years. The card also shows the newest quarter (or
+  half-year) beside the same one a year earlier; no test reads it. One-off items (write-downs, gains on sales) are NOT removed from profit.
 - **Not tagged in the filing** (TotalEnergies: investment, operating and pre-tax profit): the vendor's figure of the same year, only when both sources agree
   within 5% on operating cash flow (for investment) or net income (for pre-tax profit); named in the notes.
 - **Splits**: every year brought to today's basis (`splitBasis`) with the price source's list, else, only when the source gave no list at all, with usual ratios

@@ -884,7 +884,10 @@ function merge(){
  /* (22 Dec 2026, clean-up item 2) EBITDA of the same 12 months as the other figures: operating profit + depreciation. Before, the last fiscal year's EBITDA stood
     under a "12 months to …" date (NVIDIA EV/EBITDA 25.5× instead of 14.0×) */
  if(T.end&&T.op!=null){let d=T.dep;if(d==null&&T.basis==="quarters"&&T.src!=="SEC"){const z=yq("ReconciledDepreciation").slice(-4),o=yq("OperatingIncome").slice(-4);if(z.length===4&&z.map(p=>p.end).join()===o.map(p=>p.end).join()&&last(z).end===T.end)d=sum(z.map(p=>p.v))}if(d!=null)T.ebitda=T.op+Math.abs(d)}
- return{A,T,B}}
+ /* (23 Dec 2026) newest quarter (or half-year) beside the same one a year earlier, for companies without a SEC copy */
+ let Q=null;{const f=(n,e)=>(yq(n).find(p=>p.end===e)||{}).v,z=yq("OperatingIncome").length?yq("OperatingIncome"):yq("TotalRevenue"),n=last(z),D2=(a,b)=>Math.abs(new Date(a)-new Date(b))/864e5,p=n&&z.find(x=>Math.abs(D2(n.end,x.end)-365)<=20),b4=n&&z[z.length-2];
+  if(p&&b4){const g=e=>({end:e,rev:f("TotalRevenue",e),op:f("OperatingIncome",e)});Q={...g(n.end),months:D2(n.end,b4.end)>150&&D2(n.end,b4.end)<215?6:3,prev:g(p.end)}}}
+ return{A,T,B,Q}}
 
 /* ---------- statements: one provider per statement and year (11 Dec 2026, audit N05/N06; same rule in the skill's build_input.py) ----------
    For each fiscal year and statement (income, balance sheet, cash flow, and Yahoo's debt / cash / interest / EBITDA group) the first source
@@ -1080,7 +1083,7 @@ function calc(){
  /* (M07) growth from the fiscal year-end dates: the span must match its label (± 1 month) with no missing year in between; (M03) one EPS basis */
  const serF=f=>{const s0=A.filter(x=>x[f]!=null),b2=f==="eps"&&s0.length?last(s0).epsC===2:null;return A.map(x=>[x.end,x[f]!=null&&(b2==null||(x.epsC===2)===b2)?x[f]:null])};
  const cgS={},cg=(f,n)=>{const o=spanCagr(serF(f),n);if(!o)return null;cgS[f+n]=o.years;return o.v},cgD=(f,n,v)=>v!=null&&cgS[f+n]<n?{dd:v.toFixed(1)+"% ("+cgS[f+n]+"y)"}:{};
- const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebL=[...A].slice(-2).reverse().find(r=>r.ebitda!=null),ebitda=T.ebitda!=null?T.ebitda:ebL?ebL.ebitda:null,ebS=T.end&&T.ebitda==null&&ebL?{src:`EBITDA of the fiscal year to ${DMY(ebL.end)} (no 12-month depreciation)`}:T.ebitda!=null?{src:"EBITDA = operating profit + depreciation, 12 months to "+DMY(T.end)}:{};
+ const rev=g("rev"),ni=g("ni"),eps0=g("eps"),fcf=g("fcf"),op=g("op"),gross=g("gross"),ebL=[...A].slice(-2).reverse().find(r=>r.ebitda!=null);let ebitda=T.ebitda!=null?T.ebitda:ebL?ebL.ebitda:null,ebS=T.end&&T.ebitda==null&&ebL?{src:`EBITDA of the fiscal year to ${DMY(ebL.end)} (no 12-month depreciation)`}:T.ebitda!=null?{src:"EBITDA = operating profit + depreciation, 12 months to "+DMY(T.end)}:{};
  /* ADR ratio (11 Dec 2026): a foreign filer's EPS is per ordinary share, the US quote per ADR (Genmab: P/E 3.6× instead of ~36×).
     With an independent market value (Nasdaq), market value ÷ net income gives the P/E on the quote's basis; when price ÷ EPS is
     off from it by more than ×1.8 (diluted vs outstanding shares never differ that much), EPS is rescaled to the quoted share. */
@@ -1100,7 +1103,12 @@ function calc(){
  const debt=L.debt,cash=L.cash,eq=L.equity,as=L.assets,ca=L.ca,cl=L.cl,inv=L.inv;   /* 11 Dec 2026 (M06): missing inventory is not 0 */
  const bNew=!!(B.end&&(!L.end||B.end>L.end));S.bal={end:bNew?B.end:null,used:[]};
  const bal=(...fs)=>bNew&&fs.every(f=>B[f]!=null)?(fs.forEach(f=>S.bal.used.includes(f)||S.bal.used.push(f)),fs.map(f=>B[f])):fs.map(f=>L[f]);
- const[debtN,cashN]=bal("debt","cash"),[eqN]=bal("equity"),[debtE,eqE]=bal("debt","equity");let[caN,clN,invN]=bal("ca","cl","inv");if(caN==null||clN==null)[caN,clN]=bal("ca","cl");
+ let[debtN,cashN]=bal("debt","cash"),[debtE,eqE]=bal("debt","equity");const[eqN]=bal("equity");
+ /* (23 Dec 2026) one source for debt: the decision file is computed first, and debt, cash, operating profit, depreciation and interest are the ones it
+    tested, so both cards show one figure (Sonoco: 6.0× here against 2.7× there). Without a safety test (banks, missing accounts) the page's own rows are used. */
+ S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;const DI=(S.dec||{}).inputs||null,DX_=DI&&DI.debt!=null&&DI.op!=null?DI:null;
+ if(DX_){debtN=DX_.debt;if(DX_.cash!=null)cashN=DX_.cash;if(debtE!=null&&DX_.bal_end&&Math.abs(new Date(DX_.bal_end)-new Date((bNew&&B.debt!=null&&B.equity!=null?B:L).end))/864e5<=20)debtE=DX_.debt;
+  if(DX_.dep!=null){ebitda=DX_.op+DX_.dep;ebS={src:`EBITDA = operating profit + depreciation to ${DMY(DX_.end)}, debt at ${DMY(DX_.bal_end)}: the figures the decision file tests`}}}let[caN,clN,invN]=bal("ca","cl","inv");if(caN==null||clN==null)[caN,clN]=bal("ca","cl");
  for(const[k,f,n]of[["revCagr5","rev",5],["revCagr3","rev",3],["epsCagr5","eps",5],["fcfCagr5","fcf",5]]){const v=cg(f,n);set(k,v,cgD(f,n,v))}
  set("revYoY",yoyGrowth(serF("rev")));set("epsYoY",yoyGrowth(serF("eps")));   /* (M07) the fiscal year just before; (M03) same EPS basis only */
  [["gross","gross"],["op","op"],["net","ni"],["fcfM","fcf"]].forEach(([k,f])=>{const[a,d]=same(f);set(k,a!=null&&d>0?a/d*100:null)});
@@ -1131,7 +1139,8 @@ function calc(){
     (N10) interest cover: operating profit and interest from the same period (trailing 12 months when both exist) */
  const ndOk=debtN!=null&&cashN!=null;
  if(ebitda!=null&&ebitda<=0)set("ndEbitda",null,{dd:"n/m (EBITDA ≤ 0)"});else if(ebitda>0&&ndOk)set("ndEbitda",(debtN-cashN)/ebitda,ebS);else if(ndOk&&cashN>debtN&&op>0)set("ndEbitda",null,{dd:"net cash",force:9});else set("ndEbitda",null);
- {const[oi,ii]=same("op","int");if(debtN===0)set("intCov",null,{s:"na",src:"no debt: interest cover does not apply"});else if(debtN>0&&ii>0&&oi!=null)set("intCov",oi/ii);else set("intCov",null)}
+ {const[oi,ii]=DX_?[DX_.op,DX_.int]:same("op","int"),dv=DX_&&DX_.int==null?((S.dec.safety||[]).find(x=>x.k==="cover")||{}).value:null;   /* interest not in the accounts: the decision's cautious figure (10% interest on all debt), never the vendor's */
+  if(dv!=null)set("intCov",dv,{src:"interest not published: operating profit over 10% interest on all debt, as in the decision file"});else if(debtN===0)set("intCov",null,{s:"na",src:"no debt: interest cover does not apply"});else if(debtN>0&&ii>0&&oi!=null)set("intCov",oi/ii);else set("intCov",null)}
  set("de",eqE>0&&debtE!=null?debtE/eqE*100:null,eqE<=0&&debtE>0?{dd:"neg. equity",force:0}:{});
  set("current",caN!=null&&clN>0?caN/clN:null);set("quick",caN!=null&&invN!=null&&clN>0?(caN-invN)/clN:null);
  const peOwn=eps>0&&px&&!S.clsWarn?px/eps:null,pe=peOwn||nd.pe   /* (18 Dec 2026, P02) price ÷ EPS first; Nasdaq P/E only without EPS, else a cross-check */,epsC=T.eps!=null?T.epsC:L.epsC,adrNote=S.adrK?`per quoted share: the filing's EPS is per ordinary share, rescaled by ×${(1/S.adrK).toFixed(S.adrK<1?1:2)} so that P/E = market value ÷ net income (ADR ratio)`:null;
@@ -1270,10 +1279,7 @@ function calc(){
  S.tconf=clab(Object.entries(TIMING).reduce((a,[k,wt])=>a+(S.groups[k].covT>=MIN_COV?wt*S.groups[k].covT:0),0)/100);
  let lt=tierOf(S.score,LT_T);const tm=tierOf(S.tscore,TM_T);S.ltCap=null;
  if(lt&&(!S.kind||S.kind==="equity")){const [ti,why]=ltTierPick(S.score,S.gate.level,S.groups.value.s,LT_T.map(x=>x[0]));if(why){S.ltCap=why;lt=[...LT_T[ti]];lt[2]=lt[2]+" (Held below \u201cStrong\u201d: "+why+".)"}}
- S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;   /* (22 Dec 2026) decision file v5; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
- /* (22 Dec 2026, item 13) debt and interest come from the vendor first here and from the filing in the decision: a gap above 10% is said on the row */
- {const sf=((S.dec||{}).safety||[]),dc=S.sec&&S.sec.d||S.secA&&S.secA.d||S.rep&&S.rep.d;for(const[k,j,n]of[["intCov","cover","interest cover"],["ndEbitda","debt","net debt / EBITDA"]]){const a=V[k],b=(sf.find(x=>x.k===j)||{}).value;
-  if(dc&&a&&isN(a.v)&&isN(b)&&Math.abs(a.v-b)>.1*Math.max(Math.abs(a.v),Math.abs(b))){a.alt=`The decision file reads ${xf(b)}`;a.src=[a.src,`the decision file reads ${n} ${xf(b)}: it takes debt and interest from the filing first, this older ratio from the vendor first`].filter(Boolean).join("; ")}}}
+ /* (22 Dec 2026) decision file; the price check of 20 Dec is withdrawn (56 of 69 readings were positive: it did not discriminate) */
  const tc=t=>isLight()?t[4]:t[3];S.sent=lt?[lt[1],tc(lt),lt[2]]:null;S.tsent=tm?[tm[1],tc(tm),tm[2]]:null;applyFear();
 }
 
@@ -1487,7 +1493,7 @@ function decInput(){
   cxU=cxA?{capex:cxA.used.capex.concat(cxT&&cxT.used.capex.length?["12 months"]:[]),pretax:cxA.used.pretax.concat(cxT&&cxT.used.pretax.length?["12 months"]:[])}:null,
   cxN=cxU?[cxU.capex.length?`investment ${yrs(cxU.capex)} (${vN("cash flow",cxU.capex)})`:null,cxU.pretax.length?`pre-tax profit ${yrs(cxU.pretax)} (${vN("income",cxU.pretax)})`:null].filter(Boolean):[];
  return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
-  annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
+  annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,latest:sec&&D_.latest?{...cv(D_.latest),prev:cv(D_.latest.prev)}:F.Q&&(F.Q.op!=null||F.Q.rev!=null)?F.Q:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
   currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
   notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
 function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};return r}
