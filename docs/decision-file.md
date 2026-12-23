@@ -1,7 +1,7 @@
-# Decision file v7 (23/12/2026)
+# Decision file v8 (23/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-23 v7 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-23 v8 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -34,6 +34,8 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   interest booked under financing.
 - **Margin** = the lower of the latest 12 months and the 3-year average. Cyclical sectors: 5-year average (4 years at least) and the lower of
   3- and 5-year sales growth.
+- **Buybacks (23/12/2026, v8)**: what is left of owner earnings after dividends buys shares at the price before that money leaves the company, at most 15% of the shares a year. Up to v7 the
+  price after it was used: too many shares disappeared and returns came out slightly too high. Hand check in the tests: a flat business at 10 times its earnings returns exactly 10% a year.
 - **Heavy investment year** (latest margin under half of the 3-year average, not cyclical): tried on both margins. It concludes only if both agree
   or if the kinder one already says the price is above the range. The figures shown use the average.
 - **Pay in shares unknown**: tried at 0 and at the route's allowance (near the 90th percentile of its US sector); concludes only if both agree.

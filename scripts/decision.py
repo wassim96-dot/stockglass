@@ -5,7 +5,7 @@ Usage: python3 decision.py input.json [--routes sector-routes.json] [--out decis
 Money in one currency and full units, flows as positive amounts, rates as decimals, dates ISO. Rule-based screen, not investment advice."""
 import datetime as dt, json, math, os, re, sys
 
-ENGINE = "2026-12-23 v7 decision file"
+ENGINE = "2026-12-23 v8 decision file"
 DEFAULTS = {"req_low": .08, "req_high": .10, "g_lt": .04, "g_cap": .20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
             "max_age": 200, "max_age_flows": 400, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150,
             "cet1_min": .01, "npl_max": .05, "loss_max": .5, "lcr_min": 1.1, "solv_min": 1.5, "solv_us": 2, "combined_max": 1}
@@ -177,7 +177,7 @@ def path(price, shares, rev, margin, dps0, s, cost):
     m0 = price * shares / (rev * margin); n = len(s["growth"]); out = []; R, N, D, cash = rev, shares, dps0, 0.0
     for i, g in enumerate(s["growth"]):
         t = i + 1; R *= 1 + g; mg = margin + (s["margin_end"] - margin) * t / n; oe = max(R * mg, 0); mult = m0 + (s["exit_multiple"] - m0) * t / n; val = oe * mult
-        dv = min(D * N * (1 + g), oe); left = oe - dv; p0 = val / N; nb = left / p0 if p0 > 0 else 0; dps = dv / N; N = max(N - nb, N * .85); D = dps; p = val / N; cash += dps
+        dv = min(D * N * (1 + g), oe); left = oe - dv; dps = dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; D = dps; p = val / N; cash += dps
         tot = (p + cash) * (1 - cost) / (price * (1 + cost)); out.append({"year": t, "oe": oe, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
     return out
 

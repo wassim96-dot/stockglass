@@ -79,3 +79,6 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
 - 23/12/2026, engine `2026-12-23 v7 decision file` replaces v6 (no v6 run was logged; no return had matured, so no result was known). Banks and insurers get their own models: price to
   (tangible) book against the return on it, with capital, loan-loss, solvency and claims tests (`docs/decision-file.md`). Before, they all read "Cannot conclude", so they were in no group of
   this test; they enter it from the first weekly run after the merge. No rule, limit or weight changed for any other company. The limits were set before the companies were run.
+- 23/12/2026, engine `2026-12-23 v8 decision file` replaces v7 (no v7 run was logged; no return had matured, so no result was known). A calculation error is corrected: in the general model, buybacks
+  now happen at the price before the money leaves the company, as in the bank and insurer models. On the rows of 22/12/2026 (70 stocks whose saved range could be reproduced) both ends of the range move
+  down by 0% to 3.1% (median 0.3%) and the base-case return by 0 to 1.1 points a year (median 0.05); one stock changes side of its range (AB InBev, from inside to just above). No limit or weight changed.
