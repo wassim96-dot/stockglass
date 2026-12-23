@@ -1036,6 +1036,13 @@ section("Audit 20 Dec 2026");
   const DM = fs.readFileSync(P("scripts/daily-minervini.mjs"), "utf8");
   ok(/max_position_pct: T\.stop\.size == null \? null : Math\.round\(T\.stop\.size\)/.test(DM), "daily Minervini: no position size above a 10% stop");
   // follow-up: forward EPS as a next-12-month blend, no market-bottom wording
+  {   // (23 Dec 2026) BRK.B was read as an insurer: the hyphen symbol finds the saved files and the holding route
+    let C = null; try { C = vm.runInNewContext(fn("function clsSym(") + ";clsSym", {}); } catch (x) { C = null; }
+    const T = J("data/sector-routes.json").routes.find(r => r.tickers.includes("BRK-B"));
+    ok(C && C("brk.b") === "BRK-B" && C("BF/B") === "BF-B" && C("TTE.PA") === "TTE.PA" && C("III.L") === "III.L" && C("BTC-USD") === "BTC-USD" && T.key === "holding" && / sym=clsSym\(sym\);/.test(IX),
+      "share class typed with a dot (BRK.B) → Yahoo symbol BRK-B (holding route); exchange suffixes untouched");
+    const W = await import(P("scripts/watchlist-edit.mjs")); ok(W.parseTitle("Watchlist: add brk.b").sym === "BRK-B" && W.parseTitle("Watchlist: add TTE.PA").sym === "TTE.PA", "watchlist edit: BRK.B saved as BRK-B");
+  }
   let FW = null; try { FW = vm.runInNewContext(fn("function fwdEps(") + ";fwdEps", {}); } catch (x) { FW = null; }
   const f1 = FW && FW([{ y: 2026, eps: 5 }, { y: 2027, eps: 6 }], "2025-12-31", "2026-12-20"), f2 = FW && FW([{ y: 2026, eps: 5 }], "2025-12-31", "2026-12-20");
   ok(f1 && Math.abs(f1.eps - (11 / 365 * 5 + 354 / 365 * 6)) < 1e-9 && f2 === null, "fwdEps: in late December the forward EPS is next year's (11/365 of FY2026 + 354/365 of FY2027); a year almost over alone gives none");

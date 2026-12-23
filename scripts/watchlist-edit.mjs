@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 export const parseTitle = t => {
   const m = /^\s*Watchlist:\s*(add|remove)\s+([A-Za-z0-9^][A-Za-z0-9.\-=^]{0,19})\s*$/.exec(t || "");
-  return m ? { op: m[1].toLowerCase(), sym: m[2].toUpperCase() } : null;
+  return m ? { op: m[1].toLowerCase(), sym: m[2].toUpperCase().replace(/^([A-Z]{1,5})\.([AB])$/, "$1-$2") } : null;   // BRK.B → BRK-B, as clsSym in index.html
 };
 const SECTION = "# --- Added from the page ---";
 const first = l => l.replace(/#.*/, "").trim().split(/\s+/)[0].toUpperCase();

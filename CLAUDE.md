@@ -173,6 +173,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
 | Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `fwd_eps`); fixtures in `auditFixtures()` |
+| US share-class symbol (`clsSym`: BRK.B or BRK/B → BRK-B; also `parseTitle` in watchlist-edit.mjs) | `index.html` ↔ skill `scripts/symbols.py` (`cls_sym`); fixtures in `auditFixtures()` |
 | 200-week average context line (`w200Core`, `W200_SC`; weight 0) | `index.html` ↔ skill `scripts/score.py` (`w200_core`); fixtures in `auditFixtures()` (synthetic + saved bars) |
 | Decision file (`decide`, `splitBasis`, `shareBasis`, `ttm`, `route`…) | `decision.js` ↔ `scripts/decision.py` = skill `scripts/decision.py` (byte-equal); fixtures in `decisionFixtures()` |
 | Sector routes | `data/sector-routes.json` = skill `assets/sector-routes.json` (byte-equal) |
