@@ -82,3 +82,6 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
 - 23/12/2026, engine `2026-12-23 v8 decision file` replaces v7 (no v7 run was logged; no return had matured, so no result was known). A calculation error is corrected: in the general model, buybacks
   now happen at the price before the money leaves the company, as in the bank and insurer models. On the rows of 22/12/2026 (70 stocks whose saved range could be reproduced) both ends of the range move
   down by 0% to 3.1% (median 0.3%) and the base-case return by 0 to 1.1 points a year (median 0.05); one stock changes side of its range (AB InBev, from inside to just above). No limit or weight changed.
+- 23/12/2026, shorter watchlist (no rule, limit or weight changed; no v8 run was logged and no 52-week return had matured, so no result was known). The owner cut the list from 155 to 37 lines
+  (32 stocks) before the first v8 run. On the saved run of 22/12/2026, 9 of them are below their range and 7 above it; the price-state test needs at least 5 in each, so a week with
+  fewer does not count. Fewer stocks a week make a real effect harder to detect. The rows of removed stocks stay in the log; their later returns stay empty once their prices are no longer saved.
