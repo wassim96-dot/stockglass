@@ -479,6 +479,9 @@ function w200Core(c,p){c=(c||[]).filter(v=>typeof v==="number"&&isFinite(v)&&v>0
 const W200_SC={Positive:7.5,Mixed:5,Negative:2.5};   /* colour of the row only (weight 0) */
 function w200Set(set,p){const W=w200Core((S.wk||[]).map(x=>x.c),p);
  set("w200",W?W.dist:null,W?{force:W200_SC[W.reading],dd:W.slope!=null?`${W.dist>=0?"+":""}${W.dist.toFixed(1)}% · avg ${W.slope>=0?"↑":"↓"}${Math.abs(W.slope).toFixed(1)}%`:`${W.dist>=0?"+":""}${W.dist.toFixed(1)}%`}:{})}
+/* (23 Dec 2026) US share classes typed with a dot or a slash (BRK.B, BF/B) → Yahoo writes them with a hyphen. Only A and B: no exchange suffix is ".A" or ".B".
+   Without it BRK.B missed its saved files and its own sector route (holding) and was read as an insurer. Same in the skill (symbols.py cls_sym) */
+function clsSym(s){return String(s==null?"":s).trim().toUpperCase().replace(/^([A-Z]{1,5})[.\/]([AB])$/,"$1-$2")}
 function fwdEps(est,lastEnd,asOf){const pd=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x||""));return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null};
  const le=pd(lastEnd),ad=pd(asOf);if(le==null||ad==null)return null;const L=new Date(le),mo=L.getUTCMonth(),dy=mo===1?Math.min(L.getUTCDate(),28):L.getUTCDate();
  const endOf=y=>Date.UTC(y,mo,dy),isn=v=>typeof v==="number"&&isFinite(v);
@@ -1653,7 +1656,7 @@ function note(pass,tot){
 
 /* ---------- orchestration ---------- */
 async function load(sym,fresh){
- sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
+ sym=clsSym(sym);if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
  Object.assign(S,{openDay:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */

@@ -248,7 +248,8 @@ export function auditFixtures() {
   const w2 = [];
   for (const n of [0, 199, 200, 212, 213, 260]) for (const [f, p] of [[i => 50 + i * 0.37, null], [i => 300 - i * 0.61, 140.25], [i => 80 + Math.abs(i - 150) * 0.9 + Math.sin(i / 7) * 3, 101.5]]) w2.push([ser(n, f), p]);
   w2.push([[...ser(205, i => 40 + i * 0.2), null, "x", -3, 0], 61.75]);
-  return { stops, texts, tiers, pc, fe, w2 };
+  const syms = ["BRK.B", "brk/b", " BRK-B ", "BF.B", "MOG.A", "MA", "TTE.PA", "III.L", "ABX.TO", "SIVE.ST", "BTC-USD", "^GSPC", "ABCDEF.B", "7203.T", "X.AB", "", null];   // share classes and what must stay as it is
+  return { stops, texts, tiers, pc, fe, w2, syms };
 }
 
 export function roicFixtures() {
@@ -447,18 +448,19 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     {
       const line = k => html.slice(html.indexOf(k), html.indexOf("\n", html.indexOf(k)));
       const AX = vm.runInNewContext(extract(html, "function stopGuide(") + ";" + line("const FIN_RX=") + ";" + line("const LENDER_RX=").replace(/,\s*$/, "") + ";" + line("const NOT_FIN_RX=") + ";" + line("const LT_STRONG_VAL=")
-        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function fwdEps(") + ";" + extract(html, "function w200Core(") + ";({stopGuide,finKindCore,ltTierPick,fwdEps,w200Core})", {});
+        + ";" + extract(html, "function finKindCore(") + ";" + extract(html, "function ltTierPick(") + ";" + extract(html, "function fwdEps(") + ";" + extract(html, "function clsSym(") + ";" + extract(html, "function w200Core(") + ";({stopGuide,finKindCore,ltTierPick,fwdEps,clsSym,w200Core})", {});
       const F = auditFixtures(), ac = [];
       F.stops.forEach((x, i) => ac.push([`stopGuide #${i}`, AX.stopGuide(x), { fn: "skill_score.stop_guide", args: [x] }]));
       F.texts.forEach((x, i) => ac.push([`finKindCore #${i}`, AX.finKindCore(x), { fn: "skill_score.fin_kind_core", args: [x] }]));
       F.tiers.forEach((x, i) => ac.push([`ltTierPick #${i}`, AX.ltTierPick(...x), { fn: "skill_score.lt_tier_pick", args: x }]));
       F.fe.forEach((x, i) => ac.push([`fwdEps #${i}`, AX.fwdEps(...x), { fn: "skill_score.fwd_eps", args: x }]));
+      F.syms.forEach(x => ac.push([`clsSym ${x}`, AX.clsSym(x), { fn: "skill_score.cls_sym", args: [x] }]));
       F.w2.forEach((x, i) => ac.push([`w200Core #${i}`, AX.w200Core(...x), { fn: "skill_score.w200_core", args: x }]));
       for (const sym of ["AAPL", "MSFT", "SPY", "TTE.PA", "GTT.PA"]) {   // saved weekly closes of the site
         try { const B = JSON.parse(fs.readFileSync(new URL(`../data/bars/${sym}.json`, import.meta.url), "utf8")); const c = (Array.isArray(B.weekly) ? B.weekly : []).map(w => w.c);
           if (c.length) ac.push([`w200Core ${sym}`, AX.w200Core(c, null), { fn: "skill_score.w200_core", args: [c, null] }]); } catch (e) { }
       }
-      compare("index.html stopGuide / finKindCore / ltTierPick / fwdEps / w200Core ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
+      compare("index.html stopGuide / finKindCore / ltTierPick / fwdEps / clsSym / w200Core ↔ skill score.py (audit 20 Dec)", ac, python(ac.map(c => c[2]), ["--score", S("scripts/score.py")]));
     }
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});
