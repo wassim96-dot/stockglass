@@ -1,0 +1,220 @@
+{
+ "date": "2026-12-24",
+ "run_at": "2026-12-23T23:38:10.097Z",
+ "rule": "decision state below or in_range",
+ "results": [
+  {
+   "sym": "LIN",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Linde plc",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.0031988,
+   "over": 0.4736,
+   "why": null,
+   "lt": 6.4,
+   "st": 6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $231.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "STX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Seagate Technology Holdings plc",
+   "status": "scored",
+   "state": "unsafe",
+   "exp": -0.105967,
+   "over": 1.5127,
+   "why": "Share count grows at most 3% a year (3 years): not met",
+   "lt": 6.9,
+   "st": 4.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $139.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CSCO",
+   "region": "us",
+   "slot": "new",
+   "sector": "Telecommunications",
+   "name": "Cisco Systems, Inc.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.00858805,
+   "over": 0.394,
+   "why": null,
+   "lt": 6.5,
+   "st": 5.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $516.8 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ECL",
+   "region": "us",
+   "slot": "new",
+   "sector": "Consumer Discretionary",
+   "name": "Ecolab Inc.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.00440358,
+   "over": 0.4856,
+   "why": null,
+   "lt": 5.8,
+   "st": 7.3,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $85.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CFG",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Citizens Financial Group, Inc.",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "HLMA.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Halma plc",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "Needs a sum of the parts: consolidated cash flow mixes unrelated businesses.",
+   "lt": 6.2,
+   "st": 3.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $17.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "MRK.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Merck KGaA",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6.3,
+   "st": 7.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $72.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "BKT.MC",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Bankinter, S.A.",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "AUTO.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Autotrader Group plc",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 8.2,
+   "st": 7.2,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "met": 5,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CPG.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Compass Group PLC",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.1,
+   "st": 7.5,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $62.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
