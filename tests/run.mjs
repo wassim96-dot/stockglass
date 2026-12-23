@@ -979,6 +979,9 @@ section("Page design A 22 Dec 2026");
   const FR = IX.slice(IX.indexOf("/* page frame and top bar"), IX.indexOf("</style>\n</head>"));
   ok(!/border(?:-(?:top|bottom|left|right))?:\s*1px/.test(CSS + FR) && !/box-shadow:inset 0 -?1px/.test(CSS + FR), "look: no hairlines or outlines in view.css and the top bar");
   ok(/<div class="v-rg">\$\{rows\.map/.test(VS) && !/\.v-r_\{[^}]*background/.test(CSS) && /\.v-jd,\.v \.v-jd \.v-h\{background:var\(--dec\)\}/.test(CSS), "look: the indexes of one title share one ground; the decision title and its sentence share theirs");
+  /* PC layout (23 Dec 2026, owner's pick A): the decision on the left; the older scores first on the right, market and bitcoin under them; the phone keeps its reading order */
+  { const eq = (IX.match(/else if\(eq\)L\.push\((.*)\);/) || [])[1] || "", o = [...eq.matchAll(/\["(\w+)","(\w)"/g)].map(m => m[1] + ":" + m[2]).join();
+    ok(o === "dec:l,next:l,market:e,btc:e,prev:r,scores:r" && /class="v-r"><div class="v-m"><\/div><div class="v-e"><\/div><\/div>/.test(VS) && /\.v-l,\.v-r,\.v-m,\.v-e\{display:contents\}/.test(CSS), `PC layout: decision left, older scores right, market and bitcoin below them; phone order unchanged (${o})`); }
   /* the same balance sheet from two sources: the filing stays (it says when the debt is due) */
   const nb = new Function(IX.slice(IX.indexOf("function newerBal("), IX.indexOf("function decInput(")) + "return newerBal")(), FB = { end: "2026-09-26", debt: 80, due12: 12, due24: 21 };
   ok(nb(FB, { end: "2026-09-30", debt: 79 }) === FB && nb(FB, { end: "2026-06-30", debt: 79 }) === FB && nb({ end: "2026-09-26" }, { end: "2026-09-30", debt: 79 }).debt === 79, "balance sheet: a vendor's month-end date does not replace the filing; it does when the filing has no debt total");

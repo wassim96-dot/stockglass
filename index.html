@@ -33,7 +33,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{out
 #banner{display:none;align-items:center;gap:12px;margin:10px 10px 0;padding:10px 10px 10px 16px;border-radius:22px;background:var(--band);color:var(--a)}#banner.show{display:flex}#banner .btn{margin-left:auto}
 #disc{margin:0;padding:16px;font-size:14px;color:var(--ink3);text-align:center}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:none;padding:12px 20px;border-radius:24px;background:var(--ink);color:var(--page);font-weight:600;white-space:nowrap}
-@media(min-width:1000px){#top{display:flex;align-items:center;gap:12px}.searchwrap{flex:1}.tools{flex:none;width:500px;margin-top:0}#page{margin-top:10px}}
+@media(min-width:1000px){#top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px}.searchwrap{min-width:0}.tools{min-width:0;margin-top:0}#page{margin-top:10px}}
 @media(max-width:350px){.tools>*{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1585,7 +1585,7 @@ const safe=f=>{try{return f()}catch(e){console.log("card",e);return null}};
 function compose(){if(!VW)return;const eq=!S.kind||S.kind==="equity",has=S.sym&&!S.loading&&(S.price!=null||S.F&&S.F.A&&S.F.A.length);
  const a=safe(idCard),m=safe(mktCard),b=safe(btcCard),z=safe(srcCard),L=[["id","l",a]];
  if(!has)L.push(["market","l",m],["btc","r",b]);
- else if(eq)L.push(["dec","l",safe(decCard)],["next","l",safe(nextCard)],["market","r",m],["btc","r",b],["prev","l",safe(prevCard)],["scores","r",safe(scoresCard)]);
+ else if(eq)L.push(["dec","l",safe(decCard)],["next","l",safe(nextCard)],["market","e",m],["btc","e",b],["prev","r",safe(prevCard)],["scores","r",safe(scoresCard)]);
  else L.push(["scores","l",safe(scoresCard)],["about","l",safe(aboutCard)],["market","r",m],["btc","r",b]);
  L.push(["src",eq?"l":"r",z]);VW.set(L);foldWord()}
 const foldWord=()=>{const b=$("folds");if(b&&VW)b.textContent=VW.anyOpen()?"Close all":"Open all"};
