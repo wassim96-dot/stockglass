@@ -10,7 +10,7 @@
    returns (audit: gap 3.3 points a year between "below" and "above", t 1.6). Rule-based screen, not investment advice. */
 (function (W) {
   "use strict";
-  const ENGINE = "2026-12-23 v7 decision file";
+  const ENGINE = "2026-12-23 v8 decision file";
   const DEFAULTS = { req_low: .08, req_high: .10, g_lt: .04, g_cap: .20, years: 5, cap: .05, loss_budget: .02, cost: .001,
     max_age: 200, max_age_flows: 400, cover_min: 3, debt_max: 4, dilution_max: .03, max_multiple: 150,
     cet1_min: .01, npl_max: .05, loss_max: .5, lcr_min: 1.1, solv_min: 1.5, solv_us: 2, combined_max: 1 };
@@ -120,11 +120,11 @@
     if (!(oe0 > 0) || !(mcap > 0)) return null; let lo = -.30, hi = .60; const f = g => dcf(oe0, new Array(years).fill(g), r, lt) - mcap;
     if (f(lo) > 0) return lo; if (f(hi) < 0) return hi; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
   }
-  /* year by year: sales, owner earnings, dividends, buybacks with what is left, price on a straight line in the multiple */
+  /* year by year: sales, owner earnings, dividends, buybacks with what is left (at the price before that money leaves), price on a straight line in the multiple */
   function path(price, shares, rev, margin, dps0, s, cost) {
     if (!(Math.min(rev, shares, price, margin) > 0)) return null; const m0 = price * shares / (rev * margin), n = s.growth.length, out = []; let R = rev, N = shares, D = dps0, cash = 0;
     s.growth.forEach((g, i) => { const t = i + 1; R *= 1 + g; const mg = margin + (s.margin_end - margin) * t / n, oe = Math.max(R * mg, 0), mult = m0 + (s.exit_multiple - m0) * t / n, val = oe * mult;
-      const dv = Math.min(D * N * (1 + g), oe), left = oe - dv, p0 = val / N, nb = p0 > 0 ? left / p0 : 0, dps = dv / N; N = Math.max(N - nb, N * .85); D = dps; const p = val / N; cash += dps;
+      const dv = Math.min(D * N * (1 + g), oe), left = oe - dv, dps = dv / N; N = val > 0 ? Math.max(N * val / (val + left), N * .85) : N; D = dps; const p = val / N; cash += dps;
       const tot = (p + cash) * (1 - cost) / (price * (1 + cost)); out.push({ year: t, oe, price: p, ann: tot > 0 ? Math.pow(tot, 1 / t) - 1 : -1 }); });
     return out;
   }
