@@ -1,0 +1,43 @@
+{
+ "symbol": "SIVE.ST",
+ "name": "Sivers Semiconductors AB",
+ "currency": "SEK",
+ "standard": "IFRS",
+ "read": "2026-12-23",
+ "annual": [
+  {"end": "2023-12-31", "filed": "2026-05-13", "rev": 236334000, "op": -158623000, "pretax": -175783000, "tax": -18399000, "ni": -157384000, "eps": -0.68, "dep": 124969000, "ocf": -105865000, "capex": 7103000, "dsh": 231964922, "shares": 233549894, "intang": 46733000, "lease": 8608000, "sbc": 763000, "assets": 1487545000, "ca": 191353000, "cl": 85389000, "inv": 34554000, "equity": 1173348000, "cash": 25525000, "debt": 71905000, "src": 2},
+  {"end": "2024-12-31", "filed": "2026-05-13", "rev": 219207000, "gross": 4192000, "op": -194324000, "pretax": -203618000, "tax": -19741000, "ni": -183877000, "eps": -0.78, "dsh": 235615000, "shares": 237646796, "int": 23844000, "dep": 97208000, "ocf": -48169000, "capex": 8571000, "intang": 33776000, "sbc": 5704000, "lease": 7506000, "assets": 1502329000, "ca": 203323000, "cl": 238594000, "inv": 24929000, "equity": 1091064000, "cash": 17767000, "debt": 150033000, "src": 1},
+  {"end": "2025-12-31", "filed": "2026-11-30", "src": 0, "rev": 270300000, "gross": 16900000, "op": -199400000, "pretax": -258800000, "tax": -14600000, "ni": -244100000, "eps": -0.89, "dsh": 274860000, "shares": 311333572, "int": 19000000, "dep": 74100000, "ocf": -50500000, "capex": 12100000, "intang": 42300000, "sbc": 7800000, "lease": 4600000, "assets": 1312600000, "ca": 207700000, "cl": 266200000, "inv": 11000000, "equity": 912300000, "cash": 29700000, "debt": 102700000}
+ ],
+ "half": {
+  "cur": {"start": "2026-01-01", "end": "2026-09-30", "filed": "2026-11-30", "src": 0, "rev": 140300000, "gross": -25400000, "op": -268500000, "pretax": -248300000, "tax": -10500000, "ni": -237700000, "eps": -0.76, "dsh": 311833000, "int": 15400000, "dep": 53600000, "ocf": -202900000, "capex": 5800000, "intang": 23600000, "sbc": 36500000, "lease": 4900000},
+  "prev": {"start": "2025-01-01", "end": "2025-09-30", "filed": "2026-11-30", "src": 0, "rev": 230300000, "gross": 12600000, "op": -108500000, "pretax": -157700000, "tax": -11100000, "ni": -146600000, "eps": -0.55, "dsh": 267932000, "int": 18900000, "dep": 55700000, "ocf": -20800000, "capex": 1000000, "intang": 38400000, "sbc": 5800000, "lease": 3400000}
+ },
+ "balance": {"end": "2026-09-30", "filed": "2026-11-30", "src": 0, "shares": 343867416, "assets": 1982800000, "ca": 836600000, "cl": 173200000, "inv": 14200000, "equity": 1679200000, "cash": 631100000, "debt": 0},
+ "sources": [
+  {
+   "title": "Sivers interim report Q3 2026",
+   "url": "https://www.sivers-semiconductors.com/wp-content/uploads/2026/11/Sivers-Interim-report-Q326-261130.pdf",
+   "published": "2026-11-30"
+  },
+  {
+   "title": "Sivers Annual Report 2025",
+   "url": "https://www.sivers-semiconductors.com/wp-content/uploads/2026/05/Sivers_annualreport_2025_final.pdf",
+   "published": "2026-05-13"
+  },
+  {
+   "title": "Sivers Annual Report 2024",
+   "url": "https://www.sivers-semiconductors.com/wp-content/uploads/2025/04/Sivers_AnnualReport_2024.pdf",
+   "published": "2025-04-25"
+  }
+ ],
+ "notes": [
+  "'half' holds the nine months to 30/09 (newest interim).",
+  "2025 and the nine months of 2025 are the figures restated in the Q3 2026 report (note 8, errors under IAS 8): sales of 2025 first published as 304.1, then 306.6, now 270.3 SEK m. The Q3 report restates 2025 only: 2024 is the restated column of the 2025 annual report, before the later corrections.",
+  "2023: income and cash flow as in the 2024 annual report and its ESEF file, balance sheet as restated in the 2025 annual report; pay in shares from the statement of changes in equity. Shares at the end of 2023 = 234,649,894 in total less 1,100,000 class C shares.",
+  "int = interest paid (statement of cash flows). dep 2025 = statement of cash flows, without impairments of 12.6; dep 2023 (ESEF) and 2024 include impairments.",
+  "intang = capitalised development and other intangibles bought. debt = credit institutions and convertible loans; lease debt shown apart (17.7 at 30/09/2026, 19.4 at the end of 2025) and excluded.",
+  "shares at 30/09/2026 = 356,740,332 registered less 12,872,916 held by the group for incentive plans. eps uses the weighted average.",
+  "Date of the 2024 annual report as shown by a web search index (607 days before 23/12/2026)."
+ ]
+}

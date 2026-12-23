@@ -610,6 +610,43 @@ section("ESEF statements");
 }
 
 // 6d9. saved price history and analyst snapshot for the skill (12 Dec 2026)
+section("Bug fixes of 23 Dec 2026: profit per share in the wrong unit, unfinished day, coverage text");
+{
+  const E = await import(P("scripts/esef-statements.mjs")), Y = (y, ni, eps) => ({ end: `${y}-12-31`, rev: 1, ni, ...(eps == null ? {} : { eps }) }), e = rows => { const L = []; return [E.epsScale(rows, L).map(r => r.eps ?? null), L]; };
+  // figures as filed: Sivers, Maire (the two newest years wrong), DNB, TotalEnergies, Generali
+  const [sv, l1] = e([Y(2020, -195782000, -1.37), Y(2021, -133704000, -830), Y(2022, -86384000, -410), Y(2023, -157384000, -.68), Y(2024, -183877000, -.78)]);
+  ok(sv.join() === "-1.37,-0.83,-0.41,-0.68,-0.78" && l1.length === 2, `Sivers: -830 and -410 become -0.83 and -0.41 (${sv.join(", ")})`);
+  const mt = e([Y(2021, 83301000, .254), Y(2022, 89892000, .274), Y(2023, 125356000, .382), Y(2024, 198682000, 605), Y(2025, 260267000, 798)])[0], dn = e([Y(2020, 18712e6, 12040000), Y(2021, 24407e6, 15740000), Y(2022, 32587e6, 21.02), Y(2023, 38166e6, 24.83)])[0], tt = e([Y(2020, -7242e6, -.029), Y(2021, 16032e6, 5.92), Y(2022, 20526e6, 7.85)])[0];
+  ok(mt[3] === .605 && mt[4] === .798 && dn[0] === 12.04 && dn[1] === 15.74 && tt[0] === -2.9, "Maire (thousandths, newest years), DNB (millions) and TotalEnergies (hundredths) are brought back to one unit");
+  const kg = e([Y(2022, 2773e6, 15.64), Y(2023, 3712e6, 21.08), Y(2024, 5126e6, 5.82), Y(2025, 7953e6, 9.04)]), an = e([Y(2023, 1631e6, 10.87), Y(2024, 1934e6, 12.89), Y(2025, 2137e6, 1.42)]);
+  ok(!kg[1].length && !an[1].length, "real splits (Kongsberg 1 to 5, Aena 1 to 10) are left alone");
+  const g = e([Y(2020, 1744e6, 1500000), Y(2021, 2847e6, .99), Y(2022, 2912e6, -6.94)])[0], none = e([Y(2024, 10, 5000), Y(2025, 12, 1)]);
+  ok(g[0] === null && g[1] === .99 && g[2] === null && !none[1].length, "a figure no power of ten explains, or with the wrong sign, is left out; without a plausible share count nothing is changed");
+  const saved = fs.readdirSync(P("data/esef")).filter(f => !/^(index|lei-manual)/.test(f)).map(f => [f, J("data/esef/" + f)]).filter(([, j]) => { const L = []; if (j.annual) E.epsScale(structuredClone(j.annual), L); return L.length; }).map(x => x[0]);
+  ok(!saved.length, `no saved ESEF file keeps a profit per share in the wrong unit${saved.length ? ": " + saved.join(", ") : ""}`);
+
+  // the whole page on Airbus: the clock of the fixture is moved inside, then after, the session of the last saved bar
+  const { runPage, fixture } = await import("./page.mjs"), F = fixture(), IX = fs.readFileSync(P("index.html"), "utf8"), K = Object.keys(F.answers).filter(k => /^chart (AIR\.PA|\^STOXX|EX\S+) /.test(k)), last = F.answers["chart AIR.PA 2y 1d"].chart.result[0].timestamp.at(-1), day0 = new Date(last * 1e3).toISOString().slice(0, 10), at = s => Date.parse(day0 + "T" + s + ":00Z") / 1e3;
+  const at_ = async t => { const A = structuredClone(F.answers); for (const k of K) A[k].chart.result[0].meta.currentTradingPeriod = { regular: { start: at("08:00"), end: at("16:30") } }; return (await runPage({ html: IX, symbols: ["AIR.PA"], answers: A, now: `${day0}T${t}:00.000Z` })).batch; };
+  const mid = await at_("12:21"), auc = await at_("16:40"), end = await at_("17:00"), B = b => b.files["AIR.PA"].bars, wk = d => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
+  ok(B(end).daily.at(-1).d === day0 && B(end).unfinished_day_left_out === null && B(end).weekly.at(-1).d >= wk(day0), `after the close the day is saved (${day0})`);
+  ok([mid, auc].every(b => B(b).daily.at(-1).d < day0 && B(b).daily.length >= B(end).daily.length - 1 && B(b).unfinished_day_left_out === day0), "during the session and the closing auction the unfinished day is not saved as a close");
+  ok(B(mid).weekly.at(-1).d < wk(day0) && (!mid.files["AIR.PA"].fund || mid.files["AIR.PA"].fund.weekly.at(-1).d < wk(day0)) && (!mid.bench?.["^STOXX"] || mid.bench["^STOXX"].weekly.at(-1).d < wk(day0)), "the stock, its sector fund and the index leave out the same unfinished week");
+  const CO = vm.runInNewContext(IX.match(/const sesOpen=.*\n/)[0].replace("const sesOpen=", "globalThis.f=") + "f", { isN: v => typeof v === "number" && isFinite(v), Date }), n = Date.now() / 1e3;
+  ok(CO({ currentTradingPeriod: { regular: { start: n - 60, end: n + 60 } } }) && !CO({ currentTradingPeriod: { regular: { start: n - 6e4, end: n + 2e4 } } }) && !CO({ currentTradingPeriod: { regular: { start: n + 60, end: n + 6e3 } } }) && !CO({}), "coins (all-day trading), a session that has not opened and a missing timetable count as closed");
+
+  const src = IX.slice(IX.indexOf("const GATE="), IX.indexOf("\n", IX.indexOf("const GATE="))) + "\n" + IX.slice(IX.indexOf("function gateCore("), IX.indexOf("\nfunction ltGate("));
+  const GC = vm.runInNewContext("const MIN_COV=.4;" + src + ";gateCore", {}), G = c => Object.fromEntries(["profit", "value", "health"].map(k => [k, { cov: c, tw: 1, name: k }])), txt = c => GC(G(c), { profit: 21, value: 22, health: 9 }, 30, "equity").reasons.join();
+  ok(/coverage 69\.6% \(needs 70%\)/.test(txt(.6957)) && /coverage 69\.9% \(needs 70%\)/.test(txt(.69996)) && /coverage 62% \(needs 70%\)/.test(txt(.62)) && !/coverage/.test(txt(.7)), "coverage just under the limit shows its decimal, never \"70% (needs 70%)\"");
+}
+
+section("Sivers' accounts from its own reports (23 Dec 2026)");
+{
+  const R = J("data/reports/SIVE.ST.json"), h = R.half, y = R.annual.at(-1), IX = fs.readFileSync(P("index.html"), "utf8"), RA = vm.runInNewContext("const last=a=>a[a.length-1],DMY=s=>s;" + IX.slice(IX.indexOf("function reportAccounts("), IX.indexOf("/* ---------- SEC filing check")) + ";reportAccounts", {}), t = RA(R, null, "SEK").d.ttm;
+  // by hand from the Q3 2026 report, SEK m: sales 270.3 + 140.3 − 230.3 = 180.3; operating result −199.4 − 268.5 + 108.5 = −359.4; cash flow −50.5 − 202.9 + 20.8 = −232.6
+  ok(Math.round(t.rev / 1e5) === 1803 && Math.round(t.op / 1e5) === -3594 && Math.round(t.ocf / 1e5) === -2326 && t.end === "2026-09-30", `12 months to 30/09/2026: sales ${t.rev / 1e6}, operating result ${t.op / 1e6}, cash flow ${t.ocf / 1e6} SEK m, as worked out by hand`);
+}
+
 section("Saved price history and analyst snapshot");
 {
   const { saveFiles } = await import(P("scripts/lib/save-files.mjs"));

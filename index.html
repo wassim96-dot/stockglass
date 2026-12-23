@@ -318,14 +318,15 @@ function gateCore(G,LW,wn,kind){
  /* (M15, 12 Dec 2026) the generic model does not fit these businesses; their key figures stay on the page, no score until a sector model exists */
  if(GATE.sector[kind])return{ok:false,level:"none",provisional:false,coverage:Math.round(eff*1e4)/1e4,weighted_indicators:wn,missing_core:[],reasons:[GATE.sector[kind]],sector:true};
  if(kind==="equity")GATE.core.forEach(k=>{const g=G[k];if(g&&g.tw>0&&g.cov<GATE.coreCov)miss.push(g.name)});
- if(eff<GATE.cov)why.push(`data coverage ${Math.round(eff*100)}% (needs ${Math.round(GATE.cov*100)}%)`);
+ const pc=l=>Math.round(eff*100)===Math.round(l*100)?Math.min(Math.round(eff*1000)/10,Math.round(l*100)-.1):Math.round(eff*100);   // 69.6% reads 69.6%, not "70% (needs 70%)"
+ if(eff<GATE.cov)why.push(`data coverage ${pc(GATE.cov)}% (needs ${Math.round(GATE.cov*100)}%)`);
  if(miss.length)why.push("too little data in "+miss.join(", "));
  if(wn<nMin)why.push(`${wn} scored indicators (needs ${nMin})`);
  const cov=Math.round(eff*1e4)/1e4;
  if(!why.length)return{ok:true,level:"full",provisional:false,coverage:cov,weighted_indicators:wn,missing_core:miss,reasons:why};
  /* (12 Dec 2026) provisional floor: why = what keeps it from a full score; hard = what keeps it from any score */
  const hard=[],nP=Math.ceil(nMin/2),empty=kind==="equity"?GATE.provCore.filter(k=>G[k]&&G[k].tw>0&&G[k].cov<MIN_COV).map(k=>G[k].name):[];
- if(eff<GATE.prov)hard.push(`data coverage ${Math.round(eff*100)}% (needs ${Math.round(GATE.prov*100)}% for a provisional score)`);
+ if(eff<GATE.prov)hard.push(`data coverage ${pc(GATE.prov)}% (needs ${Math.round(GATE.prov*100)}% for a provisional score)`);
  if(empty.length)hard.push("no usable data in "+empty.join(", "));
  if(wn<nP)hard.push(`${wn} scored indicators (needs ${nP} for a provisional score)`);
  const ok=!hard.length;
@@ -673,6 +674,7 @@ async function yahooTask(sym,g){
  try{const{j,via}=await cached("yc2_"+sym,20*6e4,()=>race(yCh(sym,"2y","1d"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const r=j.chart.result[0],m=r.meta||{},q=(r.indicators.quote||[{}])[0],ts=r.timestamp||[];
   S.gmtOff=isN(m.gmtoffset)?m.gmtoffset:null;   /* 12 Dec 2026: exchange UTC offset, so the saved daily bars carry the trading day */
+  S.openDay=sesOpen(m)?new Date((m.currentTradingPeriod.regular.start+(S.gmtOff||0))*1e3).toISOString().slice(0,10):null;
   S.closes=[];ts.forEach((t,i)=>{if(q.close&&q.close[i]!=null)S.closes.push({t:t*1e3,c:q.close[i],h:q.high[i]??q.close[i],l:q.low[i]??q.close[i],v:q.volume?q.volume[i]:null,o:q.open?q.open[i]??null:null})});
   S.price=m.regularMarketPrice??last(S.closes)?.c??null;S.qt=m.regularMarketTime?m.regularMarketTime*1e3:last(S.closes)?.t??null;   // time of the price shown
   S.cur=/^(?:[A-Z]{3}|GBp|GBX)$/.test(m.currency)?m.currency:"USD";   // ISO code only: the relay answer is not trusted as HTML
@@ -809,7 +811,7 @@ async function secWkTask(sym,g){
  else if(us){const m=SECTOR_ETF.find(([rx])=>rx.test(txt));b=m?m[1]:"SPY";n=!m?"S&P 500 (market)":b==="GDX"?"Gold miners (GDX)":b;fb="SPY";fn="S&P 500 (market)"}
  else{const m=SECTOR_ETF_EU.find(([rx])=>rx.test(txt));b=m?m[1]:"^STOXX";n=m?`STOXX 600 ${m[2]} (${m[1].replace(".DE","")})`:"STOXX Europe 600 (market)";fb="^STOXX";fn="STOXX Europe 600 (market)"}
  const get=async x=>{const{j}=await cached("ysw_"+x,12*36e5,()=>race(yCh(x,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]));const r=j.chart.result[0],ts=r.timestamp||[],q=(r.indicators.quote||[{}])[0],ad=((r.indicators.adjclose||[])[0]||{}).adjclose,o=[];
-  const A_=adjOrRaw(ad,q.close);o.adj=A_.adj;ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)o.push({t:t*1e3,c})});return wkDedupe(o)};   /* (M18) one price basis */
+  const A_=adjOrRaw(ad,q.close);o.adj=A_.adj;ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)o.push({t:t*1e3,c})});o.open=sesOpen(r.meta);return wkDedupe(o)};   /* (M18) one price basis */
  let w=null;try{w=await get(b)}catch(e){}
  if((!w||w.length<LV_MIN3)&&b!==fb){try{w=await get(fb);n=fn;b=fb}catch(e){}}
  if(g!==S.gen)return;if(w&&w.length>=LV_MIN1){S.secWk=w;S.secWkN=n;S.via.secwk=b}soon()}
@@ -971,6 +973,9 @@ const sma=(a,n)=>a.length<n?null:sum(a.slice(-n))/n;
 /* (18 Dec 2026, audit 10) Yahoo's weekly chart adds the latest quote as an extra point in the current week (162 of 169 saved files ended
    with the same close twice, dated Monday and Saturday): keep one point per Monday-based week, the later one. tf(x) = time in ms. */
 const monK=ms=>{const t=new Date(ms+432e5);return new Date(t-((t.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10)};
+/* (23 Dec 2026) a session still trading, or closed less than 15 minutes ago (closing auction): its last bar is not a close. Coins trade all day: never "open" here. */
+const sesOpen=m=>{const p=m&&m.currentTradingPeriod&&m.currentTradingPeriod.regular,n=Date.now()/1e3;return!!(p&&isN(p.start)&&isN(p.end)&&p.end-p.start<432e2&&n>=p.start&&n<p.end+900)};
+const cutWeek=(w,open)=>open&&w.length&&monK(Date.parse(w[w.length-1].d))===monK(Date.now())?w.slice(0,-1):w;   // saved weekly closes without the unfinished week
 function wkDedupe(w,tf){tf=tf||(x=>x.t);while(w.length>1&&monK(tf(w[w.length-1]))===monK(tf(w[w.length-2])))w.splice(w.length-2,1);return w}
 /* (M18, 12 Dec 2026) one price basis per series: dividend-adjusted closes when the provider gives them for every bar, else raw closes for
    every bar, flagged (adj:false). Mixing the two inside one series made a return out of a dividend. */
@@ -1650,7 +1655,7 @@ function note(pass,tot){
 async function load(sym,fresh){
  sym=sym.trim().toUpperCase();if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
- Object.assign(S,{fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
+ Object.assign(S,{openDay:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
   tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
@@ -1672,11 +1677,11 @@ const r2=(v,d=2)=>isN(v)?+v.toFixed(d):null;
    run-watchlist.mjs) so the stock-verdict skill can read them where its own connectors cannot reach Yahoo (European listings). */
 function batchFiles(){
  const day=(t,off)=>new Date(t+(off||0)*1e3).toISOString().slice(0,10),wd=x=>new Date(x.t+12*36e5).toISOString().slice(0,10),r=v=>isN(v)?Math.round(v*1e4)/1e4:null;
- const daily=(S.closes||[]).slice(-320).map(x=>({d:day(x.t,S.gmtOff),o:r(x.o),h:r(x.h),l:r(x.l),c:r(x.c),v:isN(x.v)?x.v:null}));
- const weekly=(S.wk||[]).map(x=>({d:wd(x),c:r(x.c)}));
- const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,splits:S.splits??null,daily,weekly,weekly_adjusted:S.wkAdj??null,
+ const daily=(S.closes||[]).map(x=>({d:day(x.t,S.gmtOff),o:r(x.o),h:r(x.h),l:r(x.l),c:r(x.c),v:isN(x.v)?x.v:null})).filter(x=>!S.openDay||x.d<S.openDay).slice(-320);   /* never an unfinished day saved as a close */
+ const weekly=cutWeek((S.wk||[]).map(x=>({d:wd(x),c:r(x.c)})),!!S.openDay);
+ const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,splits:S.splits??null,unfinished_day_left_out:S.openDay||null,daily,weekly,weekly_adjusted:S.wkAdj??null,
   sector:S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk}:null}:null;
- const fund=S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk,weekly:S.secWk.map(x=>({d:wd(x),c:r(x.c)}))}:null;
+ const fund=S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk,weekly:cutWeek(S.secWk.map(x=>({d:wd(x),c:r(x.c)})),!!S.secWk.open)}:null;
  const nd=S.nd||{},ne=S.nextEarn;
  const analyst=S.est&&S.est.length||nd.target!=null||nd.fpe!=null||S.surp!=null||ne||S.rev?{symbol:S.sym,currency:S.cur||null,price:r(S.price),
   as_of:S.anaT?new Date(S.anaT).toISOString():null,source:S.estSrc||(S.via&&S.via.yAnalyst)||"Nasdaq consensus",
@@ -1740,7 +1745,7 @@ async function runBatch(){
  /* broad benchmarks, weekly closes for 5 years (market regime and relative strength in the skill) */
  for(const b of ["SPY","^STOXX","^GSPTSE"])try{const{j}=await race(yCh(b,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]);const r0=j.chart.result[0],ts=r0.timestamp||[],
    A_=adjOrRaw(((r0.indicators.adjclose||[])[0]||{}).adjclose,(r0.indicators.quote||[{}])[0].close),w=[];ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)w.push({d:new Date(t*1e3+12*36e5).toISOString().slice(0,10),c:Math.round(c*1e4)/1e4})});wkDedupe(w,x=>Date.parse(x.d));
-   if(w.length>100)(window.SG_BATCH.bench=window.SG_BATCH.bench||{})[b]={symbol:b,weekly:w,weekly_adjusted:A_.adj}}catch(e){}
+   if(w.length>100)(window.SG_BATCH.bench=window.SG_BATCH.bench||{})[b]={symbol:b,weekly:cutWeek(w,sesOpen(r0.meta)),weekly_adjusted:A_.adj}}catch(e){}
  Object.assign(window.SG_BATCH,{done:true,date:new Date().toISOString(),seconds:Math.round((Date.now()-t0)/1000)});paint(null)}
 
 /* ---------- search ---------- */
