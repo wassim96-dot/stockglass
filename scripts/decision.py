@@ -234,7 +234,7 @@ def quality(A, oe_of, guess=False):
 # ---------- the file ----------
 def decide(d, table):
     c = {**DEFAULTS, **(d.get("settings") or {})}; today = d["today"]; why, gaps, notes = [], [], list(d.get("notes") or []); mid = (c["req_low"] + c["req_high"]) / 2
-    out = {"engine": ENGINE, "state": "none", "label": STATES["none"], "reasons": why, "gaps": gaps, "notes": notes, "route": None, "base": None, "safety": [], "inputs": None, "latest": d.get("latest"), "quality": None,
+    out = {"engine": ENGINE, "state": "none", "label": STATES["none"], "reasons": why, "gaps": gaps, "notes": notes, "route": None, "base": None, "safety": [], "inputs": None, "oneoff": None, "latest": d.get("latest"), "quality": None,
            "price": None, "scenarios": [], "size": None, "settings": c, "tests": []}
     def end(s, r=None):
         if r: why.extend(r if isinstance(r, list) else [r])
@@ -302,6 +302,7 @@ def decide(d, table):
         return [a, core(d, c, R, A, P, bal, shares, mid, oe_at(m), guess, True, E)] if heavy else [a]
     W0 = [one(m) for m in bound]; V0 = W0[0]; X = V0[-1]; run = [v[-1] for v in W0]
     for k in ("base", "safety", "inputs", "quality", "price", "scenarios", "size", "tests"): out[k] = X[k]
+    out["oneoff"] = X.get("oneoff")
     gaps.extend(X["gaps"]); X["base"]["sbc_known"] = not unknown; X["base"]["sbc_allowance"] = hi_s if unknown else None
     if unknown:
         if known: notes.append(f"pay in shares missing in some years: the highest known share of sales used ({r1(hi_s * 100)}%)")
@@ -354,6 +355,14 @@ def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
     add("debt", "Net debt at most 4 years of profit before depreciation", True, dp, dv, c["debt_max"], "×", dn)
     # (23 Dec 2026) the figures behind the two debt tests: the older scores read these too, one source for both
     o["inputs"] = {"end": E["end"], "bal_end": bal.get("end") if bal else None, "debt": debt if ok(debt) else None, "cash": bal["cash"] if bal and ok(bal.get("cash")) else None, "op": op if ok(op) else None, "dep": dep, "int": ir}
+    # (23 Dec 2026, owner's pick) one-off items: a warning only. What the two debt tests would read without write-downs and gains on businesses sold; no test,
+    # state or price uses it. A gain beside a discontinued business is probably outside operating profit: shown, not taken off
+    wd = E["wd"] if ok(E.get("wd")) and E["wd"] > 0 else 0; gain = E["gain"] if ok(E.get("gain")) else 0; outside = gain != 0 and ok(E.get("disc")) and abs(E["disc"]) > .1 * abs(gain); net1 = (0 if outside else gain) - wd
+    if ok(op) and ok(E.get("op")) and (wd or gain):
+        op2 = op - net1; e2 = op2 + (dep or 0); T1 = ok(nd) and nd > 0; v1 = op2 / ir if T1 and pos(ir) else None; v2 = nd / e2 if T1 and e2 > 0 else None; chg = []
+        if v1 is not None and cov is not None and (v1 >= c["cover_min"]) != cov: chg.append("cover")
+        if T1 and dp is not None and (v2 is not None and v2 <= c["debt_max"]) != dp: chg.append("debt")
+        if chg or abs(net1) >= .1 * abs(op): o["oneoff"] = {"end": E["end"], "wd": wd, "gain": gain, "gain_outside": outside, "net": net1, "op": op2, "cover": v1, "debt": v2, "changes": chg}
     d1 = bal["due12"] if bal and ok(bal.get("due12")) else 0 if debt == 0 else None; d2 = bal["due24"] if bal and ok(bal.get("due24")) else None; oeY = max(margin * P["rev"], 0)
     need = d2 if d2 is not None else d1; yrs = 2 if d2 is not None else 1
     add("due", "Debt due in 24 months covered by cash and owner earnings" if need is None or d2 is not None else "Debt due in 12 months covered by cash and owner earnings", False,

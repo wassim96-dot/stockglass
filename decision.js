@@ -167,7 +167,7 @@
   /* ---------- the file ---------- */
   function decide(d, table) {
     const c = { ...DEFAULTS, ...(d.settings || {}) }, today = d.today, why = [], gaps = [], notes = [...(d.notes || [])], mid = (c.req_low + c.req_high) / 2;
-    const out = { engine: ENGINE, state: "none", label: STATES.none, reasons: why, gaps, notes, route: null, base: null, safety: [], inputs: null, latest: d.latest || null, quality: null, price: null, scenarios: [], size: null, settings: c, tests: [] };
+    const out = { engine: ENGINE, state: "none", label: STATES.none, reasons: why, gaps, notes, route: null, base: null, safety: [], inputs: null, oneoff: null, latest: d.latest || null, quality: null, price: null, scenarios: [], size: null, settings: c, tests: [] };
     const end = (s, r) => { if (r) why.push(...[].concat(r)); out.state = s; out.label = STATES[s]; return out; };
     /* 1. data */
     const A0 = (d.annual || []).filter(r => r && r.end).map(r => ({ ...r })).sort((a, b) => a.end < b.end ? -1 : 1), L0 = A0[A0.length - 1];
@@ -214,7 +214,7 @@
     const y3 = String(+L.end.slice(0, 4) - 3), guess = B.guessed.some(y => y >= y3) || (!B.ok && !d.per_adr);   // an unconfirmed split in the last 3 years: dilution cannot be read
     /* a year of unusually heavy investment (latest margin under half of the 3-year average): tried on both margins as well */
     const one = m => { const a = core(d, c, R, A, P, bal, shares, mid, oeAt(m), guess, false, E), b = a.base, heavy = !R.cyclical && b.margin_3y > 0 && b.margin_latest < .5 * b.margin_3y; return heavy ? [a, core(d, c, R, A, P, bal, shares, mid, oeAt(m), guess, true, E)] : [a]; };
-    const W0 = bound.map(one), V0 = W0[0], X = V0[V0.length - 1], run = W0.map(v => v[v.length - 1]); Object.assign(out, { base: X.base, safety: X.safety, inputs: X.inputs, quality: X.quality, price: X.price, scenarios: X.scenarios, size: X.size, tests: X.tests });
+    const W0 = bound.map(one), V0 = W0[0], X = V0[V0.length - 1], run = W0.map(v => v[v.length - 1]); Object.assign(out, { base: X.base, safety: X.safety, inputs: X.inputs, oneoff: X.oneoff || null, quality: X.quality, price: X.price, scenarios: X.scenarios, size: X.size, tests: X.tests });
     gaps.push(...X.gaps); if (X.base) { X.base.sbc_known = !unknown; X.base.sbc_allowance = unknown ? hiS : null; }
     if (unknown) (known.length ? notes : gaps).push(known.length ? `pay in shares missing in some years: the highest known share of sales used (${r1(hiS * 100)}%)` : `pay in shares not published in the data: tried at 0 and at ${r1(hiS * 100)}% of sales`);
     if (R.caution) notes.push(R.caution);
@@ -246,6 +246,12 @@
     add("debt", "Net debt at most 4 years of profit before depreciation", true, dp, dv, c.debt_max, "×", dn);
     /* (23 Dec 2026) the figures behind the two debt tests: the older scores read these too, one source for both */
     o.inputs = { end: E.end, bal_end: bal ? bal.end || null : null, debt: ok(debt) ? debt : null, cash: bal && ok(bal.cash) ? bal.cash : null, op: ok(op) ? op : null, dep, int: ir };
+    /* (23 Dec 2026, owner's pick) one-off items: a warning only. What the two debt tests would read without write-downs and gains on businesses sold; no test,
+       state or price uses it. A gain beside a discontinued business is probably outside operating profit: shown, not taken off */
+    { const wd = ok(E.wd) && E.wd > 0 ? E.wd : 0, gain = ok(E.gain) ? E.gain : 0, out = gain !== 0 && ok(E.disc) && Math.abs(E.disc) > .1 * Math.abs(gain), net = (out ? 0 : gain) - wd;
+      if (ok(op) && ok(E.op) && (wd || gain)) { const op2 = op - net, e2 = op2 + (dep || 0), T = ok(nd) && nd > 0, v1 = T && ir > 0 ? op2 / ir : null, v2 = T && e2 > 0 ? nd / e2 : null, chg = [];
+        if (v1 != null && cov != null && v1 >= c.cover_min !== cov) chg.push("cover"); if (T && dp != null && (v2 != null && v2 <= c.debt_max) !== dp) chg.push("debt");
+        if (chg.length || Math.abs(net) >= .1 * Math.abs(op)) o.oneoff = { end: E.end, wd, gain, gain_outside: out, net, op: op2, cover: v1, debt: v2, changes: chg }; } }
     const d1 = bal && ok(bal.due12) ? bal.due12 : debt === 0 ? 0 : null, d2 = bal && ok(bal.due24) ? bal.due24 : null, oeY = Math.max(margin * P.rev, 0), need = d2 ?? d1, yrs = d2 != null ? 2 : 1;
     add("due", need == null || d2 != null ? "Debt due in 24 months covered by cash and owner earnings" : "Debt due in 12 months covered by cash and owner earnings", false, need == null ? null : cash + yrs * oeY >= need, need > 0 ? (cash + yrs * oeY) / need : null, 1, "×", need === 0 ? "nothing due" : null);
     const dl = growth(A, "dsh", 3) ?? growth(A, "shares", 3); add("dilution", "Share count grows at most 3% a year (3 years)", false, dl == null || guess ? null : dl <= c.dilution_max, dl, c.dilution_max, "%/yr", guess ? "share counts jump and no split explains it" : null);

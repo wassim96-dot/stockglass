@@ -51,7 +51,7 @@ jobs:
           UA="${SEC_UA:-StockGlass personal research wassim96-dot@users.noreply.github.com}"
           URL=https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
           lm=$(curl -sSIL --max-time 60 -A "$UA" "$URL" | tr -d '\r' | grep -i '^last-modified:' | tail -1 | cut -d' ' -f2-)
-          saved=$(node -e 'try{const j=require("./data/edgar/index.json");console.log((j.facts||{}).v>=5?(j.facts||{}).bulk_last_modified||"":"")}catch(e){console.log("")}')
+          saved=$(node -e 'try{const j=require("./data/edgar/index.json");console.log((j.facts||{}).v>=6?(j.facts||{}).bulk_last_modified||"":"")}catch(e){console.log("")}')
           # files written by an older version of the job (facts.v below 5) are rebuilt even if SEC has nothing newer
           echo "SEC bulk file: ${lm:-no answer} · saved copy from: ${saved:-none}"
           echo "lm=$lm" >> "$GITHUB_OUTPUT"

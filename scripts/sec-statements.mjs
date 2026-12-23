@@ -38,6 +38,11 @@ const DSH_C = [["us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding"], [
 // Alpha Vantage field → XBRL concepts, first match wins for each period (companies switch concepts over the years).
 const G = "us-gaap", I = "ifrs-full";
 export const MAP = {
+  oneoff: {
+    wd: [[G, "AssetImpairmentCharges"], [G, "GoodwillAndIntangibleAssetImpairment"], [G, "GoodwillImpairmentLoss"], [G, "ImpairmentOfIntangibleAssetsExcludingGoodwill"], [G, "ImpairmentOfLongLivedAssetsHeldForUse"], [I, "ImpairmentLossRecognisedInProfitOrLossGoodwill"], [I, "ImpairmentLossRecognisedInProfitOrLoss"]],
+    gain: [[G, "GainLossOnSaleOfBusiness"], [G, "DisposalGroupNotDiscontinuedOperationGainLossOnDisposal"]],
+    disc: [[G, "IncomeLossFromDiscontinuedOperationsNetOfTax"], [G, "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"], [I, "ProfitLossFromDiscontinuedOperations"]],
+  },
   income: {
     totalRevenue: [[G, "Revenues"], [G, "RevenueFromContractWithCustomerExcludingAssessedTax"], [G, "RevenueFromContractWithCustomerIncludingAssessedTax"],
       [G, "SalesRevenueNet"], [G, "RevenuesNetOfInterestExpense"], [I, "Revenue"], [I, "RevenueFromContractsWithCustomers"], [I, "RevenueFromSaleOfGoods"]],
@@ -192,6 +197,7 @@ export function decisionRows(st) {
     return { end: y.end, ...Object.fromEntries(["rev", "op", "ni"].map(k => [k, y[k] == null || s.some(r => r[k] == null) ? null : y[k] - s.reduce((m, r) => m + r[k], 0)])) }; }).filter(Boolean), QA = [...Q, ...Q4].sort((x, y) => x.end < y.end ? -1 : 1);
   const nq = QA[QA.length - 1], pq = nq && QA.find(r => Math.abs(days(r.end, nq.end) - 364) <= 20), few = r => Object.fromEntries(["end", "rev", "op", "ni"].filter(k => r[k] != null).map(k => [k, r[k]]));
   const latest = pq && (nq.op != null || nq.rev != null) && !(la && la.end > nq.end) ? { ...few(nq), months: 3, prev: few(pq) } : null;
+  for (const o of st.one_offs || []) { const r = [t, ...annual].find(x => x && x.end === o.end); if (r) Object.assign(r, o); }   // write-downs, gain on businesses sold, discontinued businesses
   const lost = lostSecurities(st);
   return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance, ...(latest ? { latest } : {}), ...(lost ? { securities_lost: lost } : {}) };
 }
@@ -270,10 +276,21 @@ export function toStatements(cf, symbol) {
   // fields the latest annual report leaves empty (so a run knows what to take from elsewhere), and the revenue concept used
   const latest = { ...(ia[0] || {}), ...(ba[0] || {}), ...(ca[0] || {}) };
   const missing = Object.keys(latest).filter(k => latest[k] === "None" && !["shortLongTermDebtTotal", "grossProfit", "inventory", "capitalExpenditures", "dilutedEPS", "dilutedAverageShares"].includes(k));
+  /* (23 Dec 2026) one-off items, shown beside the decision and read by no test: write-downs (the largest of the tags, which overlap), gain on businesses sold, and
+     the result of discontinued businesses, which says that a gain may sit outside operating profit. Each year, and the 12 months to the newest quarter =
+     year + year to date − same months a year earlier. A period without the tag counts as zero: companies tag these lines only when there is an amount */
+  const flow = ([tx, c]) => { const v = get(tx, c), D = [...v.ix.dur.values()], y0 = annualDates[0], y1 = annualDates[1], q0 = quarterDates.find(d => iq.some(r => r.fiscalDateEnding === d && (r.netIncome !== "None" || r.operatingIncome !== "None")));
+    const span = (from, to) => { const p = D.find(x => Math.abs(days(from, x.start) - 1) <= 7 && Math.abs(days(x.end, to)) <= 10); if (p) return p.val; return [...v.quarter].filter(([e]) => days(from, e) > 60 && days(e, to) >= -10).reduce((s, x) => s + x[1].val, 0); };
+    const out = Object.fromEntries(annualDates.map(d => [d, v.annual.get(d)?.val ?? 0]));
+    if (y0 && y1 && q0 > y0 && days(y0, q0) < 300) { const b = new Date(Date.parse(q0) - 364 * DAY).toISOString().slice(0, 10); out[q0] = out[y0] + span(y0, q0) - span(y1, b); }
+    return out; };
+  const oneOff = (chain, pick) => { const F = chain.filter(([tx, c]) => facts[tx]?.[c]).map(flow), o = {}; for (const f of F) for (const d in f) if (o[d] == null || pick(f[d], o[d])) o[d] = f[d]; return o; };
+  const big = (a, b) => Math.abs(a) > Math.abs(b), wd = oneOff(MAP.oneoff.wd, (a, b) => a > b), gn = oneOff(MAP.oneoff.gain, big), dc = oneOff(MAP.oneoff.disc, big);
+  const one_offs = [...new Set([...Object.keys(wd), ...Object.keys(gn)])].sort().reverse().map(end => ({ end, ...(wd[end] > 0 ? { wd: wd[end] } : {}), ...(gn[end] ? { gain: gn[end] } : {}), ...(dc[end] ? { disc: dc[end] } : {}) })).filter(o => o.wd || o.gain);
   const revUsed = annualDates[0] && revOne.find(x => x.v.annual.get(annualDates[0]));
   const since = annualDates[0] || "9999", debtTags = [G, I].flatMap(tx => Object.entries(facts[tx] || {}).filter(([c, o]) => DEBT_RX.test(c) && !DEBT_NO.test(c) && Object.values(o.units || {}).some(l => l.some(f => f.end >= since && f.val > 0))).map(x => x[0])), hasDebt = debtTags.length > 0;
   return {
-    reportedCurrency: cur, missing_latest: missing, revenue_concept: revUsed ? revUsed.id : null, ifrs: !facts[G] || !facts[G].Assets, no_debt_tagged: !hasDebt, debt_tags: debtTags.slice(0, 5),
+    reportedCurrency: cur, missing_latest: missing, revenue_concept: revUsed ? revUsed.id : null, one_offs, ifrs: !facts[G] || !facts[G].Assets, no_debt_tagged: !hasDebt, debt_tags: debtTags.slice(0, 5),
     income: { symbol, annualReports: ia, quarterlyReports: q(iq) },
     balance: { symbol, annualReports: ba, quarterlyReports: q(bq) },
     cashflow: { symbol, annualReports: ca, quarterlyReports: q(cq) },

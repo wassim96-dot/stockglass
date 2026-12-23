@@ -47,6 +47,9 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   ending with it (four quarters, or two half-years); the last full year only when nothing newer is usable, with an "old data" line on the card. One missing line
   never sends the whole file back to an older report. The 3- and 5-year averages and growth rates stay on full years. The card also shows the newest quarter (or
   half-year) beside the same one a year earlier; no test reads it. One-off items (write-downs, gains on sales) are NOT removed from profit.
+- **One-off items (23/12/2026, owner's pick)**: a line to pay attention to, never a rule. Shown when write-downs and gains on businesses sold are at least 10% of operating profit or would
+  change a debt test, with what both tests would read without them. Overlapping write-down tags: the largest one. A gain in a period with a discontinued business (over 10% of the
+  gain) is probably outside operating profit: shown, not taken off (Sonoco 2025: 978 m$, mostly the packaging business already reported apart). SEC filers only. No state changes, so the engine string stays.
 - **Not tagged in the filing** (TotalEnergies: investment, operating and pre-tax profit): the vendor's figure of the same year, only when both sources agree
   within 5% on operating cash flow (for investment) or net income (for pre-tax profit); named in the notes.
 - **Splits**: every year brought to today's basis (`splitBasis`) with the price source's list, else, only when the source gave no list at all, with usual ratios
