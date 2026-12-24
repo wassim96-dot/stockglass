@@ -1,0 +1,224 @@
+{
+ "date": "2026-12-25",
+ "run_at": "2026-12-24T23:19:43.623Z",
+ "rule": "decision state below or in_range",
+ "results": [
+  {
+   "sym": "MCHP",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Microchip Technology Incorporated",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.00328938,
+   "over": 0.4317,
+   "why": null,
+   "lt": 5.5,
+   "st": 3.5,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $36.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "EXP",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Eagle Materials Inc.",
+   "status": "scored",
+   "state": "below",
+   "exp": 0.107597,
+   "over": -0.1058,
+   "why": null,
+   "lt": 6,
+   "st": 3,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 5,
+    "total": 7,
+    "stage": "s1"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "DOW",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Dow Inc.",
+   "status": "scored",
+   "state": "unsafe",
+   "exp": 0.0662082,
+   "over": 0.0653,
+   "why": "More cash than debt, or operating profit at least 3 times interest: not met",
+   "lt": 3.5,
+   "st": 3.3,
+   "lt_label": "Weak long-term profile",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "market cap about $18.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CG",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "The Carlyle Group Inc.",
+   "status": "timing only",
+   "state": "unsafe",
+   "exp": null,
+   "over": null,
+   "why": "Earns cash after investment and stock pay (3 years): not met",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "TDY",
+   "region": "us",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Teledyne Technologies Incorporated",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.0140521,
+   "over": 0.5434,
+   "why": null,
+   "lt": 6.8,
+   "st": 6.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Good trend setup",
+   "aurelion": {
+    "na": "market cap about $30.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SY1.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Symrise AG",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6,
+   "st": 7.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $15.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "AVOL.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Avolta AG",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6.3,
+   "st": 4.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ERF.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Eurofins Scientific SE",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6.7,
+   "st": 7.7,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Strong trend setup",
+   "aurelion": {
+    "na": "market cap about $18.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "VATN.SW",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Valiant Holding AG",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Weak setup",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SAP.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "SAP SE",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.1,
+   "st": 5.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed setup",
+   "aurelion": {
+    "na": "market cap about $238.0 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": [
+  "EXP"
+ ]
+}
