@@ -1,29 +1,29 @@
 {
- "updated": "2026-12-23T12:40:20.096Z",
+ "updated": "2026-12-24T02:56:05.459Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
-   "value": 4.85,
-   "date": "2026-12-22",
-   "chg_1w": 0.18,
-   "chg_4w": 0.22,
+   "value": 4.86,
+   "date": "2026-12-23",
+   "chg_1w": 0.15,
+   "chg_4w": 0.23,
    "pct_3y": 95,
    "source": "US Treasury"
   },
   "y10": {
-   "value": 5.02,
-   "date": "2026-12-22",
-   "chg_1w": 0.18,
-   "chg_4w": 0.1,
+   "value": 5.03,
+   "date": "2026-12-23",
+   "chg_1w": 0.13,
+   "chg_4w": 0.12,
    "pct_3y": 96,
    "source": "US Treasury"
   },
   "real10": {
    "value": 2.86,
-   "date": "2026-12-22",
-   "chg_1w": 0.09,
+   "date": "2026-12-23",
+   "chg_1w": 0.05,
    "chg_4w": 0.07,
-   "pct_3y": 97,
+   "pct_3y": 96,
    "source": "US Treasury"
   }
  },
@@ -88,7 +88,8 @@
     "date": "2026-12-23",
     "chg_1w": 0.25,
     "chg_4w": 0.25,
-    "source": "ECB"
+    "source": "ECB",
+    "stale": true
    },
    "y2": {
     "value": 3,
@@ -125,12 +126,12 @@
  },
  "stress": {
   "us": {
-   "value": -0.224,
-   "date": "2026-12-11",
-   "chg_4w": 0.641,
-   "pct": 48,
+   "value": -0.236,
+   "date": "2026-12-18",
+   "chg_4w": -0.167,
+   "pct": 47,
    "since": "1993-12-31",
-   "n": 1720,
+   "n": 1721,
    "source": "St. Louis Fed Financial Stress Index (FRED STLFSI4; 0 = normal)"
   },
   "ea": {
@@ -146,7 +147,7 @@
  "recession": {
   "t10y3m": {
    "value": 0.57,
-   "date": "2026-12-22",
+   "date": "2026-12-23",
    "source": "US Treasury, 10-year minus 3-month"
   },
   "sahm": {
@@ -164,7 +165,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-23T08:46:02.891Z",
+  "updated": "2026-12-23T12:40:20.096Z",
   "rates": {
    "y2": {
     "value": 4.85,

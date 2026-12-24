@@ -1,13 +1,13 @@
 {
- "date": "2026-12-21",
- "vix": 17,
- "vix3m": 19.89,
- "vix_vix3m": 0.855,
- "rv22": 832.9,
- "rv_expected": 581.1,
- "vrp": -292.1,
+ "date": "2026-12-23",
+ "vix": 15.68,
+ "vix3m": 19.16,
+ "vix_vix3m": 0.818,
+ "rv22": 632.3,
+ "rv_expected": 511.4,
+ "vrp": -265.5,
  "vrp_pct": 2,
- "vix_pct": 49,
+ "vix_pct": 37,
  "window_years": 10,
  "phase": "after",
  "phase_label": "After fear",
@@ -23,7 +23,7 @@
  "market": {
   "index": "S&P 500",
   "above_200d": false,
-  "ret_24m": 21,
+  "ret_24m": 25.7,
   "bear_state": false
  },
  "weights": {
@@ -32,8 +32,8 @@
   "beta_scaled": "5 + (score − 5) × clip(beta, 0.5, 1.5)"
  },
  "credit_spread": {
-  "date": "2026-12-21",
-  "value": 3.57,
+  "date": "2026-12-22",
+  "value": 3.58,
   "pct": 93,
   "high_20d": 3.91
  },
@@ -43,54 +43,54 @@
  },
  "credit_check": {
   "version": 2,
-  "date": "2026-12-21",
+  "date": "2026-12-23",
   "spreads": {
    "source": "ICE BofA option-adjusted spreads (FRED), percentage points",
    "hy": {
-    "value": 3.57,
-    "date": "2026-12-21",
-    "chg_1w": -0.28,
-    "chg_4w": -0.06,
+    "value": 3.58,
+    "date": "2026-12-22",
+    "chg_1w": -0.33,
+    "chg_4w": -0.14,
     "pct_3y": 94
    },
    "ig": {
-    "value": 0.96,
-    "date": "2026-12-21",
-    "chg_1w": -0.05,
+    "value": 0.97,
+    "date": "2026-12-22",
+    "chg_1w": -0.06,
     "chg_4w": -0.01,
-    "pct_3y": 84
+    "pct_3y": 88
    },
    "ccc": {
-    "value": 13.42,
-    "date": "2026-12-21",
-    "chg_1w": -0.32,
-    "chg_4w": -0.45,
-    "pct_3y": 97
+    "value": 13.41,
+    "date": "2026-12-22",
+    "chg_1w": -0.29,
+    "chg_4w": -0.64,
+    "pct_3y": 96
    }
   },
   "hy_adj": {
    "series": "HYG vs IEF, rate-adjusted",
-   "chg_1w": 1.09,
-   "chg_4w": 0.99
+   "chg_1w": 1.05,
+   "chg_4w": 0.89
   },
   "ig_adj": {
    "series": "LQD vs IEF, rate-adjusted",
-   "chg_1w": 0.66,
-   "chg_4w": 0.53
+   "chg_1w": 0.73,
+   "chg_4w": 0.44
   },
   "hy": {
    "series": "HYG/IEF",
-   "chg_1w": 1.71,
-   "chg_4w": 1.17
+   "chg_1w": 1.49,
+   "chg_4w": 1.05
   },
   "ust10": {
-   "value": 5.01,
-   "chg_1w": 0.15,
-   "chg_4w": 0.1
+   "value": 5.03,
+   "chg_1w": 0.13,
+   "chg_4w": 0.12
   },
   "spx": {
-   "chg_1w": 5.22,
-   "chg_4w": 6.35
+   "chg_1w": 5.8,
+   "chg_4w": 2.46
   },
   "durations": {
    "HYG": 3.2,
@@ -99,8 +99,6 @@
   },
   "fund_closes": {
    "dates": [
-    "2026-12-01",
-    "2026-12-02",
     "2026-12-03",
     "2026-12-04",
     "2026-12-07",
@@ -113,11 +111,11 @@
     "2026-12-16",
     "2026-12-17",
     "2026-12-18",
-    "2026-12-21"
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23"
    ],
    "HYG": [
-    75.8191,
-    75.9086,
     75.9086,
     75.9285,
     75.7396,
@@ -130,11 +128,11 @@
     75.66,
     75.839,
     76.04,
-    76.16
+    76.16,
+    76.12,
+    76.2
    ],
    "LQD": [
-    102.3917,
-    102.4514,
     102.5111,
     102.7799,
     102.7501,
@@ -147,11 +145,11 @@
     103.1881,
     102.989,
     103.2,
-    102.97
+    102.97,
+    102.92,
+    103.03
    ],
    "IEF": [
-    90.1884,
-    90.0788,
     90.0589,
     90.5471,
     90.6367,
@@ -164,25 +162,27 @@
     91.4537,
     90.836,
     90.95,
-    90.72
+    90.72,
+    90.76,
+    90.75
    ],
    "raw_last": {
-    "HYG": 76.16,
-    "LQD": 102.97,
-    "IEF": 90.72
+    "HYG": 76.2,
+    "LQD": 103.03,
+    "IEF": 90.75
    }
   }
  },
  "cnn_fear_greed": {
-  "score": 44,
-  "rating": "fear",
+  "score": 49,
+  "rating": "neutral",
   "date": "2026-12-23"
  },
  "vix_source": {
   "VIX": "Cboe",
   "VIX3M": "Cboe"
  },
- "updated": "2026-12-23T12:38:40.767Z",
+ "updated": "2026-12-24T02:52:45.920Z",
  "method": "Fear score = 0.3 × (3 + 4 × HAR variance-risk-premium percentile over 10 years) + 0.7 × fear-phase score (calm 5, early fear 5 + risk flag, peak stress 5.5, fading fear 7.5 if confirmed by credit, no new low and no bear state, else 5.5, after fear 4.5). Per stock: 5 + (score − 5) × clip(beta, 0.5, 1.5), 10% of entry timing. Holdout-tested on 2007–2016.",
  "history": "data/market-history.json"
 }
