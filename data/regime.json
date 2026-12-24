@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24T08:46:47.309Z",
+ "updated": "2026-12-24T12:49:35.893Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -91,10 +91,10 @@
     "source": "ECB"
    },
    "y2": {
-    "value": 3,
-    "date": "2026-12-22",
-    "chg_1w": 0.08,
-    "chg_4w": -0.02,
+    "value": 3.03,
+    "date": "2026-12-23",
+    "chg_1w": 0.16,
+    "chg_4w": 0.06,
     "source": "ECB"
    },
    "y10": {
@@ -102,7 +102,8 @@
     "date": "2026-12-22",
     "chg_1w": 0.12,
     "chg_4w": -0.03,
-    "source": "ECB"
+    "source": "ECB",
+    "stale": true
    }
   },
   "inflation": {
@@ -140,7 +141,8 @@
    "pct": 17,
    "since": "1999-01-01",
    "n": 7304,
-   "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
+   "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)",
+   "stale": true
   }
  },
  "recession": {
@@ -164,7 +166,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-24T02:56:05.459Z",
+  "updated": "2026-12-24T08:46:47.309Z",
   "rates": {
    "y2": {
     "value": 4.86,
