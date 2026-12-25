@@ -9,11 +9,14 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v8 (23 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v9 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
 - The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v9 (25 Dec 2026, after an external audit; full list in `docs/decision-file.md`, "Changes of v9"): `maxPrice` takes a function multiple → base scenario, so the two limits are the prices where the state changes;
+  `newGrowth` caps the starting growth with the newest one (`price.growth_now`, gap "sales have slowed"); debt due within 12 months tested on its own; splits count only after the older year (`later`); `inRow` = three years
+  that follow each other; interest raised with the debt; no size for none / unsafe / weak. 20-F / 40-F deadlines are 4 months (`mAdd`, skill `months_after`).
 - Buybacks (v8, 23 Dec 2026): `path()` buys at the price before the money leaves (`N·val / (val + left)`), as `finPath()` always did; v7 used the price after it and overstated returns.
 - Banks and insurers (v7, 23 Dec 2026): own models (`financial()` in both engines; routes with `model` bank / insurer): price to (tangible) book against the return on it. Input `data/financials/<SYMBOL>.json`
   (`kind`, `annual`, `ytd` / `ytd_prev` = year to date, `balance`, `reg` = capital / solvency, `sources`, `notes`; full units, ratios as decimals), read by hand in the company's reports. **No job refreshes them**: after each new
@@ -23,7 +26,7 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-23 v8 decision file`.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v9 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded

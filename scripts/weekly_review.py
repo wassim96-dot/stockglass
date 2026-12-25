@@ -572,7 +572,7 @@ if OWNED:
 if STK:
     near_ = sorted(((limit(t), t) for t in STK if limit(t) and limit(t)[0] <= 5), key=lambda x: x[0][0])
     pair_ += box("Close to a range limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) if near_ else '<p class="none">No sound business is within 5% of a limit.</p>',
-                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The range moves with the price at each run.' if near_ else "")
+                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the state changes, with the same accounts.' if near_ else "")
 top_ += f'<div class="pair">{pair_}</div>' if pair_ else ""
 def two(L): return f'<div class="two">{"".join(mcard(t) for t in L)}</div>'   # one column on a phone, two on a wide screen
 def grp(k, title, L, body=None): return "" if not L else f'<details class="gp" id="g-{k}"><summary><span class="ht">{title}</span><b>{len(L)}</b><span class="chev" aria-hidden="true"></span></summary>{HD2}{body if body is not None else two(L)}</details>'

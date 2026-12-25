@@ -891,8 +891,31 @@ section("decision file v5");
   const inp = (s, x = {}) => ({ ticker: s, sector: "Technology", industry: "Software", today: "2026-12-22", price: C[s].price, shares: C[s].dei || C[s].balance.shares, annual: C[s].annual, ttm: C[s].ttm, balance: C[s].balance, splits: null, filing_flags: [], currency_ok: true, ...x });
   { const f = p => (fs.readFileSync(P(p), "utf8").match(/SEC_ALIAS ?= ?\{([\s\S]*?)\};/) || [, ""])[1].replace(/\s|,\s*$/g, "").replace(/,$/, ""); ok(f("index.html") && f("index.html") === f("scripts/sec-statements.mjs"), "home listings of SEC filers: same list on the page and in the job"); }
   const ma = D.decide(inp("MA", { shares: 876e6 }), RT);
-  ok(ma.state === "price_high" && Math.round(ma.price.low) === 583 && Math.round(ma.price.high) === 636 && pc(ma.price.implied) === 11.9 && pc(ma.size.max_weight) === 2.7 && Math.round(ma.base.oe / 1e6) === 14793 && ma.route.key === "payments",
-    `Mastercard: owner earnings 14.793 bn, implied growth 11.9%, largest position 2.7% as in the audit; range 583–636 (585–638 before the v8 buyback correction)`);
+  ok(ma.state === "price_high" && Math.round(ma.price.low) === 516 && Math.round(ma.price.high) === 616 && pc(ma.price.implied) === 11.9 && pc(ma.size.max_weight) === 2.7 && Math.round(ma.base.oe / 1e6) === 14793 && ma.route.key === "payments",
+    `Mastercard: owner earnings 14.793 bn, implied growth 11.9%, largest position 2.7% as in the audit; range 516–616 (checked with a second calculation written from the document, 25/12/2026; v8 printed 583–636, where the state did not change)`);
+  { const IX9 = fs.readFileSync(P("index.html"), "utf8"), a = IX9.indexOf("const mAdd="), mAdd = Function(IX9.slice(a, IX9.indexOf("\n", a)) + ";return mAdd")();
+    ok(["2025-12-31", "2026-06-30", "2026-03-15", "2023-10-31"].map(d => mAdd(d, 4)).join() === "2026-04-30,2026-10-31,2026-07-15,2024-02-29" && /"20-F":"4m"/.test(IX9), "20-F and 40-F: due 4 months after the year end, a month end gives a month end"); }
+  // ---- engine v9 (25 Dec 2026, external audit): each fault it found, with the result worked out by hand
+  { const M9 = (x = {}) => inp("MA", { shares: 876e6, splits: [], ...x }), dec = x => D.decide(x, RT), test = (o, k) => o.safety.find(t => t.k === k), at = p => dec(M9({ price: p })), near = (x, y, e = 1e-9) => Math.abs(x - y) < e;
+    const hi = ma.price.high, lo = ma.price.low;
+    ok(at(hi * 1.001).state === "price_high" && at(hi * .999).state === "in_range" && at(lo * 1.001).state === "in_range" && at(lo * .999).state === "below" && near(at(hi).price.expected, .08, 1e-6) && near(at(lo).price.expected, .1, 1e-6) && near(at(hi).price.high, hi, .01),
+      "v9: the state changes exactly at the two printed limits, and the limits do not move with the price");
+    { const y = (e, k) => ({ end: e, rev: 100, op: 30, dsh: k, shares: k }), R = [y("2023-12-31", 10), y("2024-12-31", 100), y("2025-12-31", 100)];
+      ok(D.splitBasis(R, [{ date: "2023-06-01", ratio: 10 }], 100).rows[0].dsh === 10 && D.splitBasis(R, [{ date: "2024-06-01", ratio: 10 }], 100).rows[0].dsh === 100, "v9: a tenfold jump in 2024 is explained by a split of 2024, never by one of 2023"); }
+    { const slow = M9({ ttm: { ...C.MA.ttm, rev_prev: C.MA.ttm.rev / 1.02 } }), o = dec(slow);
+      ok(near(o.price.growth_now, .02) && near(o.price.growth_used, .02) && o.price.high < hi && o.gaps.some(x => /sales have slowed/.test(x)) && near(ma.price.growth_used, ma.price.growth_3y), "v9: sales up 2% over the last 12 months: the scenarios start from 2%, not from the 3-year average, and the card says so"); }
+    { const B = { ...C.MA.balance, debt: 60e9, cash: 5e9, due12: 30e9, due24: 32e9 }, o = dec(M9({ balance: B })), p = dec(M9({ balance: { ...B, due12: 15e9 } }));
+      ok(test(o, "due").pass === false && /within 12 months/.test(test(o, "due").note || test(o, "due").text || JSON.stringify(test(o, "due"))) && test(p, "due").pass === true, "v9: 30 bn due in 12 months against 5 bn of cash and about 15 bn a year fails, although 32 bn in 24 months is covered; 15 bn passes"); }
+    { const o = dec(M9({ balance: null, ttm: { ...C.MA.ttm, int: undefined, debt: 3 * C.MA.annual.at(-1).debt, cash: 0 } })), i0 = Math.abs(C.MA.annual.at(-1).int);
+      ok(near(o.inputs.int / i0, 3, 1e-6) && o.gaps.some(x => /raised as much as the debt/.test(x)), "v9: the newest report has three times the debt and no interest: the last year's interest is tripled, with a printed gap"); }
+    { const A = base0 => base0.filter((r, i, a) => i !== a.length - 2), o = dec(M9({ annual: A(C.MA.annual) }));
+      ok(test(o, "oe").pass === null && o.state === "none" && o.quality?.facts?.find(f => f.k === "conversion")?.pass !== true, "v9: a year missing between the three: the cash test is unknown, so no conclusion"); }
+    { const s = D.scenarios(-.04, .3, 20, .09, D.DEFAULTS || D.C || { ...ma.settings }), e = n => s.find(x => x.name === n);
+      ok(e("bear").growth[4] < e("base").growth[4] && e("base").growth[4] < e("bull").growth[4] && e("bear").exit_multiple <= e("base").exit_multiple, "v9: with sales falling 4% a year the bear case still recovers slower than the base case, and the bull case faster"); }
+    { const p = D.path(100, 1, 100, .5, 0, { growth: [0], margin_end: .5, exit_multiple: 2 }, 0)[0];   // earns 50, value 100: 33% could be bought back, 15% is the limit
+      ok(near(p.price, 100 / .85) && near(p.ann, .5), "v9: 50 earned on a value of 100: 22.5 buys the 15% limit, the other 27.5 stays in cash for the shares left: +50%, nothing is lost"); }
+    ok(dec(M9({ filing_flags: ["restatement"] })).size == null && dec(M9({ settings: { req_low: .045 } })).state === "none" && dec(M9({ settings: { req_low: .1, req_high: .08 } })).state === "none" && dec(M9({ settings: { req_low: .06, req_high: .07 } })).state !== "none",
+      "v9: no position size after a failed safety test; limits that cannot work give no conclusion"); }
   // buybacks at the price before the money leaves (v8), by hand: 100 of value earning 10 a year, no growth, same multiple, no costs. All of it to buybacks: +10% every year (110, 121…).
   // 4 a share as a dividend and 6 for buybacks: 100 / (100 / 106) = 106 plus 4 = +10% in year 1 too: how the money is paid out does not change the return
   { const flat = { growth: [0, 0, 0, 0, 0], margin_end: .1, exit_multiple: 10 }, a = D.path(100, 1, 100, .1, 0, flat, 0), b = D.path(100, 1, 100, .1, 4, flat, 0), near = (x, y) => Math.abs(x - y) < 1e-9;
