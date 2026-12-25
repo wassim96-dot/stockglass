@@ -9,12 +9,16 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v10 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v11 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
-- v10 (25 Dec 2026, the rest of that audit; "Changes of v10"): exit cost only on the selling price; bank and insurer 12-month return on the opening capital; a bank's cost ratio needs 3 years; `price_date` over 10 days old →
+- The 0–10 scores (engine `2026-12-25 v4 corrected`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v11 (25 Dec 2026, a second external audit; "Changes of v11"): `nodebt` (no debt line in the filing: both debt tests must pass with the other long-term liabilities as debt; `sg_v` 9); older debt, interest and profit pass only
+  with a margin (`old_margin`); debt due with a missing date; `nosize` = why there is no largest position (card: "Not given"); exit multiple at `disc` 9%, not at the owner's required return; growth floor −20% (`g_floor`);
+  price dated after the run → none. Same PR, outside the engine: `gateLimit` keeps a second reason and `limited` (no top label for a fund without valuation, a coin on Bitcoin's cycle); unknown fund valuation counts as 5;
+  `SETUP_MIN` (Minervini counts from 8 of 11 points); `week7` needs every day; coin rank needs 95% of its history at any length; 40-F has no deadline here; no ratio against a sector that does not move (`ltVol`).
+- v10 (25 Dec 2026, the rest of the first audit; "Changes of v10"): exit cost only on the selling price; bank and insurer 12-month return on the opening capital; a bank's cost ratio needs 3 years; `price_date` over 10 days old →
   "Cannot conclude"; heavy investment year with only the latest margin unsafe → "Cannot conclude" at any price; `NOT_FIN` in `route()`; input `lender`.
   Same PR, outside the engine: `gateLimit` (a fund without its valuation, a coin on Bitcoin's cycle: provisional at most); `estIn` (forecasts in another currency than the quote are converted at `S.fx` or left out, `eps_currency` in
   `data/analyst`); weekly returns only between weeks that follow each other (`ltVol`, `weeklyBeta`); `week7` (funding = the payments of 7 days, whatever their number); credit rank only from 680 of 756 days; "fading" only when credit
@@ -31,14 +35,14 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v10 decision file`.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v11 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded
   group per state with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 8, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  format is older (`sg_v` 9, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
   investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
 - Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
   what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.

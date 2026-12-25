@@ -5,13 +5,14 @@ Usage: python3 decision.py input.json [--routes sector-routes.json] [--out decis
 Money in one currency and full units, flows as positive amounts, rates as decimals, dates ISO. Rule-based screen, not investment advice."""
 import datetime as dt, json, math, os, re, sys
 
-ENGINE = "2026-12-25 v10 decision file"
-DEFAULTS = {"req_low": .08, "req_high": .10, "g_lt": .04, "g_cap": .20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
-            "max_age": 200, "max_age_flows": 400, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150,
+ENGINE = "2026-12-25 v11 decision file"
+DEFAULTS = {"req_low": .08, "req_high": .10, "disc": .09, "g_lt": .04, "g_cap": .20, "g_floor": -.20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
+            "max_age": 200, "max_age_flows": 400, "old_margin": .25, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150,
             "cet1_min": .01, "npl_max": .05, "loss_max": .5, "lcr_min": 1.1, "solv_min": 1.5, "solv_us": 2, "combined_max": 1}
 STATES = {"none": "Cannot conclude", "unsafe": "Fails the safety screen", "weak": "Business quality too low for this method",
           "price_high": "Sound business, price above the required-return range", "in_range": "Sound business, price inside the required-return range",
           "below": "Sound business, price below the required-return range"}
+NO_ROOT = "no price in the range tried gives the required return: no price range"
 SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50]
 
 
@@ -58,8 +59,10 @@ def split_basis(rows0, known, anchor):
     for a in K:
         for b in K:
             if a != b and a * b not in prod: prod.append(a * b)
+    # a report restates only what it prints, so a split made after the newest annual report was filed cannot be the reason of a jump between two of its years (v11)
+    last_filed = str(rows[-1].get("filed") or (_d(rows[-1]["end"]) + dt.timedelta(days=120)).isoformat())[:10]
     def later(e):   # a split explains a jump only when it came after the older of the two years (v9)
-        l = [s["ratio"] for s in (known or []) if pos(s["ratio"]) and s["ratio"] != 1 and s["date"] > e]; return l + [x * y for x in l for y in l if y != x]
+        l = [s["ratio"] for s in (known or []) if pos(s["ratio"]) and s["ratio"] != 1 and e < s["date"] <= last_filed]; return l + [x * y for x in l for y in l if y != x]
     def cnt(r): return r["dsh"] if pos(r.get("dsh")) else r["shares"] if pos(r.get("shares")) else None
     # usual ratios, for a jump the price source does not explain (only when it gave no list; with a list, a jump is a real share issue): believed only while sales did not jump too, and flagged
     def usual(a, b): return [x for x in SPLITS if x >= 2 and (b["rev"] / a["rev"] < 1.4 or b["rev"] / a["rev"] < .5 * x)] if known is None and pos(a.get("rev")) and pos(b.get("rev")) else []
@@ -135,19 +138,22 @@ def growth(rows, f, n):
 
 # ---------- sector route ----------
 NOT_FIN = re.compile(r"\b(software|technology|internet|semiconductors?|saas|it services|edp services|data processing)\b")
+BLANK = re.compile(r"^(|unknown|n/?a|none|null|other|misc(ellaneous)?|-+|∅)$")   # words that say nothing about the business (v11)
 def route(table, sym, sector, industry, lender=False):
     """A text that names software or technology never opens the bank, insurer or lender route ("insurance software", v10)."""
     T = (table or {}).get("routes") or []; s = str(sym or "").upper()
     if not T: return None
+    if lender: return next((r for r in T if r["key"] == "lenders"), None)   # an explicit flag wins over the ticker list (v11)
     for r in T:
         if s in r["tickers"]: return r
-    if lender: return next((r for r in T if r["key"] == "lenders"), None)
+    def text(t):
+        x = str(t or "").lower().strip(); return "" if BLANK.search(x) else x
     for t in (industry, sector):
-        x = str(t or "").lower()
-        if not x.strip(): continue
+        x = text(t)
+        if not x: continue
         for r in T[:-1]:
             if re.search(r["rx"], x) and not (NOT_FIN.search(x) and (r["model"] in ("bank", "insurer") or r["key"] == "lenders")): return r
-    return T[-1] if str(sector or industry or "").strip() else None
+    return T[-1] if text(sector) or text(industry) else None
 
 
 # ---------- owner earnings, price arithmetic ----------
@@ -195,16 +201,16 @@ def max_price(target, shares, rev, margin, dps, base, cost):
         m = (lo + hi) / 2; s = base(m * shares / oe)
         if path(m, shares, rev, margin, dps, s, cost)[len(s["growth"]) - 1]["ann"] > target: lo = m
         else: hi = m
-    return (lo + hi) / 2
+    m = (lo + hi) / 2; return m if abs(path(m, shares, rev, margin, dps, base(m * shares / oe), cost)[-1]["ann"] - target) <= 1e-6 else None   # no price in the range tried gives this return: say so, never print the edge (v11)
 
 
 def scenarios(g, margin, mult, r, c):
-    lt = c["g_lt"]; g0 = max(min(g, c["g_cap"]), -.05); just = lambda p: dcf(1, fade(g0, lt, p, 15)[5:], r, lt); floor = (1 + lt) / (r - lt); n = c["years"]; bx = min((min(mult, 60) + just(.80)) / 2, mult)
+    lt = c["g_lt"]; g0 = max(min(g, c["g_cap"]), c["g_floor"]); just = lambda p: dcf(1, fade(g0, lt, p, 15)[5:], r, lt); floor = (1 + lt) / (r - lt); n = c["years"]; bx = min((min(mult, 60) + just(.80)) / 2, mult)
     pb, pu = (.50, .95) if g0 >= lt else (.95, .50)   # under the long-run rate, keeping the gap is the bad case (v9): the bear case must never beat the base case
     return [{"name": "severe", "growth": [-.10, 0, .02, .03, .03], "margin_end": margin * .70, "exit_multiple": min(12, mult)},
             {"name": "bear", "growth": fade(g0, lt, pb, n), "margin_end": margin * .88, "exit_multiple": min(floor, bx)},
             {"name": "base", "growth": fade(g0, lt, .80, n), "margin_end": margin, "exit_multiple": bx},
-            {"name": "bull", "growth": fade(g0, lt, pu, n), "margin_end": margin * 1.04, "exit_multiple": min(mult, 60)}]
+            {"name": "bull", "growth": fade(g0, lt, pu, n), "margin_end": margin * 1.04, "exit_multiple": max(min(mult, 60), bx)}]
 
 
 # ---------- quality ----------
@@ -329,8 +335,8 @@ def financial(d, c, kind, out, end):
         room = G["cet1"] - G["cet1_req"] if ok(G.get("cet1")) and ok(G.get("cet1_req")) else None
         add("capital", "Core capital at least 1 point above the bank's own requirement", True, None if room is None else room >= c["cet1_min"] - 1e-9, room, c["cet1_min"], "pt", None if room is None else f"CET1 {r1(G['cet1'] * 100)}% against {r1(G['cet1_req'] * 100)}% required")
     else:
-        sb = G.get("solvency_basis"); known = sb in (None, "Solvency II", "US statutory"); us = sb == "US statutory"; lim = c["solv_us"] if us else c["solv_min"]; v = G.get("solvency")   # a ratio on another basis has no limit here (v9)
-        add("solvency", f"Own funds at least {_num(lim)} times the legal requirement", True, lim <= v if ok(v) and known else None, v, lim, "×", sb if known else f"{sb}: no limit is set for this measure")
+        sb = G.get("solvency_basis"); known = sb in ("Solvency II", "US statutory"); us = sb == "US statutory"; lim = c["solv_us"] if us else c["solv_min"]; v = G.get("solvency")   # a ratio on another basis has no limit here (v9)
+        add("solvency", f"Own funds at least {_num(lim)} times the legal requirement", True, lim <= v if ok(v) and known else None, v, lim, "×", sb if known else "the basis of the ratio is not stated: European and American ratios have different limits" if sb is None else f"{sb}: no limit is set for this measure")
     add("profit", "Profit for shareholders in each of the last 3 years", True, False if any(v <= 0 for v in p3) else True if full else None, sum(v > 0 for v in p3) if p3 else None, len(p3), f"of {len(p3)}")
     if bank:
         P = next((r for r in (T, ytd, L) if r and ok(r.get("prov")) and ok(r.get("ppop"))), None); v = P["prov"] / P["ppop"] if P and P["ppop"] > 0 else None
@@ -371,21 +377,21 @@ def financial(d, c, kind, out, end):
     if ret is not None and ret > 0:
         pay = [r["dps"] * r["shares"] / (r["ni"] - max(gain(r), 0)) for r in A[-3:] if ok(r.get("dps")) and pos(r.get("shares")) and ok(r.get("ni")) and r["ni"] - max(gain(r), 0) > 0]; pay = min(sum(pay) / len(pay), 1) if pay else 0
         if not pay: gaps.append("dividends not found: all payouts are counted as buybacks")
-        sc = fin_scenarios(ret, mult, mid, g)
+        sc = fin_scenarios(ret, mult, c["disc"], g); ann_at = lambda m: fin_path(m, N, book, pay, fin_scenarios(ret, m * N / book, c["disc"], g)[2], g, c["cost"])[-1]["ann"]
         def top(target):
             lo, hi = .01 * book / N, 40 * book / N
             for _ in range(80):
                 m = (lo + hi) / 2
-                if fin_path(m, N, book, pay, fin_scenarios(ret, m * N / book, mid, g)[2], g, c["cost"])[-1]["ann"] > target: lo = m
+                if ann_at(m) > target: lo = m
                 else: hi = m
-            return (lo + hi) / 2
+            m = (lo + hi) / 2; return m if abs(ann_at(m) - target) <= 1e-6 else None
         for s in sc:
             w = fin_path(price, N, book, pay, s, g, c["cost"]); out["scenarios"].append({**s, "ann": w[-1]["ann"], "price_end": w[-1]["price"], "low": min(x["price"] for x in w) / price - 1})
         # the return on book with which the base case pays the middle of the two limits at today's price
         lo, hi = 0, 5
         for _ in range(80):
             m = (lo + hi) / 2
-            if fin_path(price, N, book, pay, fin_scenarios(m, mult, mid, g)[2], g, c["cost"])[-1]["ann"] < mid: lo = m
+            if fin_path(price, N, book, pay, fin_scenarios(m, mult, c["disc"], g)[2], g, c["cost"])[-1]["ann"] < mid: lo = m
             else: hi = m
         need1 = (lo + hi) / 2
         out["price"] = {"price": price, "low": top(c["req_high"]), "high": top(c["req_low"]), "multiple": mult, "oe_yield": None, "growth_used": None, "growth_3y": None, "growth_5y": None, "implied": None, "implied_low": None, "implied_high": None,
@@ -403,22 +409,30 @@ def financial(d, c, kind, out, end):
     if not q["level"]: return end("none", f"only {q['known']} of the 6 quality facts are known (4 needed)")
     if q["level"] == "low": return end("weak", q.get("why") or f"{q['passed']} of {q['known']} quality facts met")
     if not out["price"]: return end("none", f"fewer than 3 years of return on {word}" if len(Y) < 3 else f"the return on {word} of the last year is not known" if ret is None else f"the return on {word} is zero or negative without one-time gains: no price range")
+    if out["price"]["low"] is None or out["price"]["high"] is None: return end("none", NO_ROOT)
     return end("below" if price < out["price"]["low"] else "price_high" if price > out["price"]["high"] else "in_range")
 
 
 # ---------- the file ----------
 def decide(d, table):
-    c = {**DEFAULTS, **(d.get("settings") or {})}; today = d["today"]; why, gaps, notes = [], [], list(d.get("notes") or []); mid = (c["req_low"] + c["req_high"]) / 2
+    c = {**DEFAULTS, **(d.get("settings") or {})}; today = d["today"]; why, gaps, notes = [], [], list(d.get("notes") or []); mid = None
     out = {"engine": ENGINE, "state": "none", "label": STATES["none"], "reasons": why, "gaps": gaps, "notes": notes, "route": None, "base": None, "safety": [], "inputs": None, "oneoff": None, "latest": d.get("latest"), "quality": None,
-           "price": None, "scenarios": [], "size": None, "settings": c, "tests": []}
+           "price": None, "scenarios": [], "size": None, "nosize": None, "settings": c, "tests": []}
+    # no position size without a price state (v9), nor when the result leans on older or incomplete figures than the newest report (v11): the reasons are in nosize
+    doubt = []
     def end(s, r=None):
         if r: why.extend(r if isinstance(r, list) else [r])
         out["state"] = s; out["label"] = STATES[s]
-        if s in ("none", "unsafe", "weak"): out["size"] = None   # no position size without a price state (v9)
+        if s in ("none", "unsafe", "weak"): out["size"] = None
+        elif doubt: out["size"] = None; out["nosize"] = doubt
         return out
-    if not (c["req_low"] - c["g_lt"] >= .01 - 1e-9 and c["req_low"] <= c["req_high"] <= 1 and 0 < c["cap"] <= 1 and 0 <= c["loss_budget"] <= 1 and 0 <= c["cost"] < 1):
+    if any(not ok(c[k]) for k in DEFAULTS) or c["years"] != DEFAULTS["years"]: return end("none", "the limits set by hand must be numbers, over 5 years")
+    mid = (c["req_low"] + c["req_high"]) / 2
+    if not (c["disc"] - c["g_lt"] >= .01 - 1e-9 and c["req_low"] - c["g_lt"] >= .01 - 1e-9 and c["req_low"] <= c["req_high"] <= 1 and 0 < c["cap"] <= 1 and 0 <= c["loss_budget"] <= 1 and 0 <= c["cost"] <= .05):
         return end("none", f"the limits set by hand do not work: the required return must start at {r1((c['g_lt'] + .01) * 100)}% a year or more, the second limit must not be under the first, and the two position limits lie between 0 and 100%")
-    old_price = f"the price is of {dmy(str(d['price_date'])[:10])}: too old to compare with a range" if d.get("price_date") and days(str(d["price_date"])[:10], d["today"]) > 10 else None   # (v10) said once the route is known
+    pday = str(d["price_date"])[:10] if d.get("price_date") else None; page = days(pday, d["today"]) if pday else 0
+    old_price = f"the price is of {dmy(pday)}: too old to compare with a range" if page > 10 else f"the price is dated {dmy(pday)}, after the day of the run" if page < -1 else None   # (v10, v11) said once the route is known
+    if "price_date" in d and not pday: doubt.append("the price has no date")
     A0 = sorted([dict(r) for r in d.get("annual") or [] if r and r.get("end")], key=lambda r: r["end"])
     R0 = route(table, d.get("ticker"), d.get("sector"), d.get("industry"), d.get("lender") is True)   # a sector that needs its own model is said first
     if R0 and R0["model"] == "needs" and not R0.get("if_profitable"):
@@ -434,6 +448,7 @@ def decide(d, table):
     N0 = A0[-1] if A0 else None   # the newest annual report as published, also when it lacks sales or cash flow
     if any(map(fok, A0)):
         while not fok(A0[-1]): A0.pop()   # a newer year that lacks sales or cash flow: the last complete year is used, its age decides
+    if N0 and A0 and A0[-1]["end"] < N0["end"]: gaps.append(f"old data: the report of the year to {dmy(N0['end'])} has no complete sales and cash flow in the free sources, so the 3-year tests stop a year earlier"); doubt.append("the newest annual report is incomplete")
     if not pos(d.get("price")): why.append("no price")
     if not pos(d.get("shares")): why.append("no share count")
     if not A0: why.append("no annual statements")
@@ -442,8 +457,8 @@ def decide(d, table):
     price, shares, ref = d["price"], d["shares"], d.get("mcap_ref"); sb = share_basis(price, shares, ref)
     if sb["ok"] is False:
         if sb["split"]: shares = ref / price; notes.append(f"share count on another split basis ({_num(sb['split'])}:1): market value used")
-        elif sb["ratio"] > 1: shares = ref / price; notes.append("share count lower than the market value implies (other share classes): market value used")
-        elif sb["ratio"] >= .6: gaps.append(f"share count {r1((1 / sb['ratio'] - 1) * 100)}% above the market value's: the larger, more cautious count is used")
+        elif sb["ratio"] > 1: shares = ref / price; gaps.append(f"the market value is {r1((sb['ratio'] - 1) * 100)}% above shares × price (probably other share classes): the larger, more cautious value is used"); doubt.append("shares × price and the market value differ by more than 10%")
+        elif sb["ratio"] >= .6: gaps.append(f"share count {r1((1 / sb['ratio'] - 1) * 100)}% above the market value's: the larger, more cautious count is used"); doubt.append("shares × price and the market value differ by more than 10%")
         else: return end("none", "shares × price and the market value disagree by more than 40%")
     # one share class counted instead of all (Heico: 55 of 139 million): the diluted count of the newest accounts is used when today's count is well under it
     t_ = d.get("ttm"); q = t_ if t_ and pos(t_.get("dsh")) and t_["end"] > A0[-1]["end"] else A0[-1]
@@ -466,13 +481,25 @@ def decide(d, table):
     bal = None   # the newest balance sheet that has the debt, whatever its cash flow lacks (v9)
     for r in (d.get("balance"), P, N0, L):
         if r and r.get("end") and r["end"] <= today and ok(r.get("debt")) and (bal is None or r["end"] > bal["end"]): bal = r
+    # the newest balance sheet without its total debt (v11): what it does say (parts falling due, cash) is kept, and an older total counts only with a margin.
+    # Both reports without any debt line: still no debt line, checked in core against the other long-term liabilities of the newest one
+    NB = d["balance"] if (d.get("balance") or {}).get("end") and d["balance"]["end"] <= today else None; newer = bool(bal and NB and NB["end"] > bal["end"])
+    def most(k): return max((r[k] for r in (NB, bal) if r and ok(r.get(k))), default=None)
+    if bal and days(bal["end"], today) > c["max_age_flows"]: return end("none", f"accounts too old: the newest total debt is of {dmy(bal['end'])}")
+    if newer and bal["debt"] == 0 and not pos(most("due12")) and not pos(most("due24")): bal = {**NB, "debt": 0, "nodebt": bal.get("nodebt")}
+    elif newer or (bal and days(bal["end"], today) > c["max_age"] and days(P["end"], today) <= c["max_age"]):
+        cs = [r["cash"] for r in (bal, NB if newer else bal) if ok(r.get("cash"))]; mg = r1(c["old_margin"] * 100)
+        gaps.append(f"old data: the balance sheet of {dmy(NB['end'])} does not give the total debt; the debt of {dmy(bal['end'])} is used and must pass with {mg}% more" if newer else f"old data: the newest balance sheet is of {dmy(bal['end'])}; its debt must pass with {mg}% more")
+        if newer: bal = {**bal, "due12": most("due12"), "due24": most("due24"), "cash": min(cs) if cs else None, "debt": max(bal["debt"], most("due12") or 0, most("due24") or 0)}
+        bal = {**bal, "stale": True}; doubt.append("the newest report does not give the total debt")
     fl = days(P["end"], today); any_ = min(fl, days(bal["end"], today) if bal and bal.get("end") else 1e9)
     if fl > c["max_age_flows"] or any_ > c["max_age"]: return end("none", f"accounts too old: cash flow to {dmy(P['end'])}, {fl} days")
     if fl > c["max_age"] and E["end"] <= P["end"]: gaps.append(f"old data: sales and cash flow only to {dmy(P['end'])} ({fl} days old), a half-year report should be newer")
+    if fl > c["max_age"] or E["end"] > P["end"]: doubt.append("sales or cash flow are older than the newest report")
     if E["end"] > P["end"]: gaps.append(f"old data in the price range: sales or cash flow stop at {dmy(P['end'])}; the debt tests use profit to {dmy(E['end'])}")
     be = (d.get("balance") or {}).get("end")
     if be and be > E["end"] and (_d(be) - _d(E["end"])).days > 45: gaps.append(f"old data: the balance sheet is of {dmy(be)} but the newest usable profit is to {dmy(E['end'])}")
-    if d.get("ifrs") and not ok(P.get("lease")): gaps.append("lease repayments not found (IFRS books them outside operating cash flow): owner earnings may be too high")
+    if d.get("ifrs") and not ok(P.get("lease")): gaps.append("lease repayments not found (IFRS books them outside operating cash flow): owner earnings may be too high"); doubt.append("lease repayments are not known")
     R = route(table, d.get("ticker"), d.get("sector"), d.get("industry"), d.get("lender") is True)
     if not R: return end("none", "sector unknown: no method can be chosen")
     known = [abs(r["sbc"]) / r["rev"] for r in A + ([T] if T else []) if ok(r.get("sbc")) and pos(r.get("rev"))]; hi_s = max(known) if known else R["sbc_allowance"]
@@ -492,7 +519,7 @@ def decide(d, table):
         return [a, core(d, c, R, A, P, bal, shares, mid, oe_at(m), guess, True, E)] if heavy else [a]
     W0 = [one(m) for m in bound]; V0 = W0[0]; X = V0[-1]; run = [v[-1] for v in W0]
     for k in ("base", "safety", "inputs", "quality", "price", "scenarios", "size", "tests"): out[k] = X[k]
-    out["oneoff"] = X.get("oneoff")
+    out["oneoff"] = X.get("oneoff"); doubt.extend(X["doubt"])
     gaps.extend(X["gaps"]); X["base"]["sbc_known"] = not unknown; X["base"]["sbc_allowance"] = hi_s if unknown else None
     if unknown:
         if known: notes.append(f"pay in shares missing in some years: the highest known share of sales used ({r1(hi_s * 100)}%)")
@@ -519,7 +546,7 @@ def new_growth(d, A):
 
 
 def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
-    why, gaps = [], []; o = {"state": "none", "why": why, "gaps": gaps, "base": None, "safety": [], "quality": None, "price": None, "scenarios": [], "size": None, "tests": []}
+    why, gaps = [], []; o = {"state": "none", "why": why, "gaps": gaps, "base": None, "safety": [], "quality": None, "price": None, "scenarios": [], "size": None, "tests": [], "doubt": []}
     oeP = oe_of(P); Y = [r for r in A if ok(oe_of(r)) and pos(r.get("rev"))]; last3 = Y[-3:]; low1 = lambda s: s[0].lower() + s[1:]; LA = A[-1]; price = d["price"]
     m3 = sum(oe_of(r) for r in last3) / sum(r["rev"] for r in last3) if len(last3) >= 2 else None
     m5 = sum(oe_of(r) / r["rev"] for r in Y[-5:]) / min(len(Y), 5) if len(Y) >= 4 else None; mP = oeP / P["rev"]; cyc = R["cyclical"] and m5 is not None
@@ -535,25 +562,43 @@ def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
     debt = bal["debt"] if bal else None; cash = bal["cash"] if bal and ok(bal.get("cash")) else 0; nd = debt - cash if ok(debt) else None
     op = ebit(E); more = 1 if not pos(debt) or not ok(LA.get("debt")) else max(debt / LA["debt"], 1) if LA["debt"] > 0 else None
     old = not ok(E.get("int")) and ok(LA.get("int")) and more is not None; ir = abs(E["int"]) if ok(E.get("int")) else abs(LA["int"]) * more if old else None
-    if old and pos(nd) and E["end"] > LA["end"]: gaps.append(f"interest not in the newest report: the figure of the year to {dmy(LA['end'])} is used" + (", raised as much as the debt" if more > 1.005 else ""))   # v9: never an old, smaller interest on a larger debt
+    if d.get("ifrs") and pos(debt) and ir is not None and ir < .01 * debt:   # debt raised late in the year, or another line (v11: also in the engine)
+        ir = None
+        if nd > 0: gaps.append("interest under 1% of the debt: read as not published")
+    op_old = ok(op) and days(E["end"], P["end"]) > 45; int_old = old and ir is not None and pos(nd) and E["end"] > LA["end"]; stale = bool(bal and bal.get("stale"))
+    if int_old: gaps.append(f"interest not in the newest report: the figure of the year to {dmy(LA['end'])} is used" + (", raised as much as the debt" if more > 1.005 else ""))   # v9: never an old, smaller interest on a larger debt
+    if op_old and pos(nd): gaps.append(f"old data: operating profit is not in the newest report; the profit to {dmy(E['end'])} is used and must pass {r1(c['old_margin'] * 100)}% lower")
     if bal and not ok(bal.get("cash")): gaps.append("cash not found: debt is read without subtracting any cash")
-    cov = cn = cv = None
-    if debt == 0: cov, cn = True, "no debt"
-    elif ok(nd) and nd <= 0:
-        cov, cn = True, "more cash than debt"
-    elif pos(ir) and ok(op): cv = op / ir; cov = cv >= c["cover_min"]
-    elif ok(op) and ok(debt):
-        cv = op / (.10 * debt)
-        if cv >= c["cover_min"]: cov, cn = True, "interest not published: passes even at 10% interest on all debt"
-        else: cv = None
+    dep = abs(E["dep"]) if ok(E.get("dep")) else abs(LA["dep"]) if ok(LA.get("dep")) else None
+    def debt_tests(D, op, ir):
+        nd = D - cash if ok(D) else None; ebitda = op + (dep or 0) if ok(op) else None; cov = cn = cv = dv = dp = dn = None
+        if D == 0: cov, cn = True, "no debt"
+        elif ok(nd) and nd <= 0: cov, cn = True, "more cash than debt"
+        elif pos(ir) and ok(op): cv = op / ir; cov = cv >= c["cover_min"]
+        elif ok(op) and ok(D):
+            cv = op / (.10 * D)
+            if cv >= c["cover_min"]: cov, cn = True, "interest not published: passes even at 10% interest on all debt"
+            else: cv = None
+        if ok(nd) and nd <= 0: dp, dn = True, "net cash"
+        elif ok(nd) and ok(ebitda):
+            if ebitda <= 0: dp, dn = False, "no operating profit before depreciation"
+            else:
+                dv = nd / ebitda; dp = dv <= c["debt_max"]
+                if not dp and dep is None: dp, dn = None, "depreciation not found"
+        return cov, cn, cv, dp, dv, dn
+    cov, cn, cv, dp, dv, dn = debt_tests(debt, op, ir)
+    # older figures may fail a test; they pass it only with a margin (v11): 25% more debt, 25% less profit, at least 10% interest
+    if (stale or op_old or int_old) and pos(nd):
+        X = debt_tests(debt * (1 + c["old_margin"] if stale else 1), op * (1 - c["old_margin"]) if op_old and op > 0 else op, max(ir or 0, .10 * debt) if int_old or stale else ir); t = "passes on older figures, but not with a margin for what the newest report leaves out"
+        if cov is True and X[0] is not True: cov, cn = None, t
+        if dp is True and X[3] is not True: dp, dn = None, t
+        if not stale: o["doubt"].append("the newest report has no operating profit" if op_old else "the newest report has no interest")
+    # no debt line in the filing is not proof of no debt (Textron and NVR use their own tags): all other long-term liabilities (all liabilities when the short-term part is not given) are counted as debt, and the tests must still pass (v11)
+    if debt == 0 and bal.get("nodebt"):
+        X = debt_tests(max(bal["assets"] - bal["equity"] - (bal["cl"] if ok(bal.get("cl")) else 0), 0), op, None) if all(ok(bal.get(k)) for k in ("assets", "equity")) else None
+        if X and X[0] is True and X[3] is True: cn = dn = "no debt line in the filing; passes even with all other long-term liabilities counted as debt"
+        else: cov = dp = cv = dv = None; cn = dn = "no debt line in the filing, and its other long-term liabilities could hide one" if X else "no debt line in the filing, and nothing to check it with"
     add("cover", "More cash than debt, or operating profit at least 3 times interest", True, cov, cv, c["cover_min"], "×", cn)
-    dep = abs(E["dep"]) if ok(E.get("dep")) else abs(LA["dep"]) if ok(LA.get("dep")) else None; ebitda = op + (dep or 0) if ok(op) else None; dv = dp = dn = None
-    if ok(nd) and nd <= 0: dp, dn = True, "net cash"
-    elif ok(nd) and ok(ebitda):
-        if ebitda <= 0: dp, dn = False, "no operating profit before depreciation"
-        else:
-            dv = nd / ebitda; dp = dv <= c["debt_max"]
-            if not dp and dep is None: dp, dn = None, "depreciation not found"
     add("debt", "Net debt at most 4 years of profit before depreciation", True, dp, dv, c["debt_max"], "×", dn)
     # (23 Dec 2026) the figures behind the two debt tests: the older scores read these too, one source for both
     o["inputs"] = {"end": E["end"], "bal_end": bal.get("end") if bal else None, "debt": debt if ok(debt) else None, "cash": bal["cash"] if bal and ok(bal.get("cash")) else None, "op": op if ok(op) else None, "dep": dep, "int": ir}
@@ -565,10 +610,27 @@ def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
         if v1 is not None and cov is not None and (v1 >= c["cover_min"]) != cov: chg.append("cover")
         if T1 and dp is not None and (v2 is not None and v2 <= c["debt_max"]) != dp: chg.append("debt")
         if chg or abs(net1) >= .1 * abs(op): o["oneoff"] = {"end": E["end"], "wd": wd, "gain": gain, "gain_outside": outside, "net": net1, "op": op2, "cover": v1, "debt": v2, "changes": chg}
-    d1 = bal["due12"] if bal and ok(bal.get("due12")) else 0 if debt == 0 else None; d2 = bal["due24"] if bal and ok(bal.get("due24")) else None; oeY = max(margin * P["rev"], 0)
-    need = d2 if d2 is not None else d1; yrs = 2 if d2 is not None else 1; short1 = d2 is not None and d1 is not None and cash + oeY < d1   # both dates are tested (v9)
-    add("due", "Debt due in 24 months covered by cash and owner earnings" if need is None or d2 is not None else "Debt due in 12 months covered by cash and owner earnings", False,
-        None if need is None else cash + yrs * oeY >= need and not short1, (cash + yrs * oeY) / need if pos(need) else None, 1, "×", "nothing due" if need == 0 else "the part due within 12 months is not covered by cash and one year of owner earnings" if short1 else None)
+    # parts falling due: both dates are tested (v9). One date alone (v11): the 24-month amount passes when one year of cash earnings covers all of it, fails when two do not, and in between the
+    # file cannot conclude; with no date at all, the whole debt covered within a year is a pass. The ratio shown is the tighter one
+    oeY = max(margin * P["rev"], 0); d1 = bal["due12"] if bal and ok(bal.get("due12")) else 0 if debt == 0 else None; d24 = bal["due24"] if bal and ok(bal.get("due24")) else None; d2 = None if d24 is None else max(d24, d1 or 0)
+    one_, two_ = cash + oeY, cash + 2 * oeY; all_ = debt * (1 + c["old_margin"] if stale else 1) if pos(debt) else None
+    label = "Debt due in 24 months covered by cash and owner earnings"; dpass = val = note = None; crit = False
+    if d1 is not None and d2 is not None:
+        dpass = one_ >= d1 and two_ >= d2; val = min(one_ / d1 if d1 > 0 else math.inf, two_ / d2 if d2 > 0 else math.inf)
+        if one_ < d1: note = "the part due within 12 months is not covered by cash and one year of owner earnings"
+        elif d2 == 0: note = "nothing due"
+    elif d2 is not None:
+        dpass = True if d2 <= one_ else False if d2 > two_ else None; val = (one_ if dpass is True else two_) / d2 if d2 > 0 else None
+        if d2 == 0: note = "nothing due"
+        elif dpass is None: crit = True; val = None; note = "the part due within 12 months is not published, and one year of cash earnings does not cover the whole"
+    elif d1 is not None:
+        label = "Debt due in 12 months covered by cash and owner earnings"; dpass = one_ >= d1; val = one_ / d1 if d1 > 0 else None
+        if d1 == 0: note = "nothing due"
+        if debt == 0 and bal.get("nodebt"): label = "Debt due in 24 months covered by cash and owner earnings"; dpass = True if cov is True else None; note = cn
+        elif dpass and all_ is not None and all_ <= two_: label = "Debt due in 24 months covered by cash and owner earnings"
+        elif dpass and all_ is not None: gaps.append("the part of the debt due in the second year is not published"); o["doubt"].append("the debt due in the second year is not known")
+    elif all_ is not None and all_ <= one_: dpass = True; val = one_ / all_; note = "dates not published: all the debt is covered by cash and one year of owner earnings"
+    add("due", label, crit, dpass, val, 1, "×", note)
     dl = growth(A, "dsh", 3); dl = growth(A, "shares", 3) if dl is None else dl
     add("dilution", "Share count grows at most 3% a year (3 years)", False, None if dl is None or guess else dl <= c["dilution_max"], dl, c["dilution_max"], "%/yr",
         "share counts jump and no split explains it" if guess else None)
@@ -577,16 +639,17 @@ def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
     o["quality"] = quality(A, oe_of, guess); qv = d.get("quality_view") or {}
     if o["quality"]["level"] and qv.get("level") in ("high", "normal", "low") and qv.get("why"):   # a reader's own judgement, with its reason; the facts stay as measured, and four known facts are still needed (v9)
         o["quality"].update(rule_level=o["quality"]["level"], level=qv["level"], why=qv["why"])
-    g3, g5 = growth(A, "rev", 3), growth(A, "rev", 5); gl = g5 if g3 is None else min(g3, g5) if R["cyclical"] and g5 is not None else g3; gn = new_growth(d, A); g = min(gl, gn["v"]) if gl is not None and gn else gl; mcap = shares * price
+    g3, g5 = growth(A, "rev", 3), growth(A, "rev", 5); gl = g5 if g3 is None else min(g3, g5) if R["cyclical"] and g5 is not None else g3; gn = new_growth(d, A); g = min(gl, gn["v"]) if gl is not None and gn else gl; g0 = None if g is None else max(min(g, c["g_cap"]), c["g_floor"]); mcap = shares * price
     if margin > 0 and g is not None:
         if g < gl - .005: gaps.append(f"sales have slowed: the price range starts from {r1(g * 100)}% growth ({gn['p']}), not from the {r1(gl * 100)}% a year of the last {5 if g3 is None else 3 if gl == g3 else 5} years")
+        if g < c["g_floor"] - .005: gaps.append(f"sales fell by {r1(-g * 100)}%: the calculation starts from a fall of {r1(-c['g_floor'] * 100)}%, so the range may still be too kind"); o["doubt"].append("sales fell faster than the calculation allows for")
         oe = margin * P["rev"]; mult = mcap / oe; dps = abs(P["div"]) / shares if ok(P.get("div")) else abs(LA["div"]) / shares if ok(LA.get("div")) else 0
-        at = lambda m: scenarios(g, margin, m, mid, c); sc = at(mult); base = sc[2]; mp = lambda t: max_price(t, shares, P["rev"], margin, dps, lambda m: at(m)[2], c["cost"]); hi, lo = mp(c["req_low"]), mp(c["req_high"])
+        at = lambda m: scenarios(g, margin, m, c["disc"], c); sc = at(mult); base = sc[2]; mp = lambda t: max_price(t, shares, P["rev"], margin, dps, lambda m: at(m)[2], c["cost"]); hi, lo = mp(c["req_low"]), mp(c["req_high"])
         for s in sc:
             p = path(price, shares, P["rev"], margin, dps, s, c["cost"]); o["scenarios"].append({**s, "ann": p[-1]["ann"], "price_end": p[-1]["price"], "low": min(x["price"] for x in p) / price - 1})
         ig = implied_growth(mcap, oe, mid, c["g_lt"])
-        o["price"] = {"price": price, "low": lo, "high": hi, "multiple": mult, "oe_yield": oe / mcap, "growth_used": g, "growth_3y": g3, "growth_5y": g5, "growth_now": gn["v"] if gn else None, "implied": ig,
-                      "implied_low": implied_growth(mcap, oe, c["req_low"], c["g_lt"]), "implied_high": implied_growth(mcap, oe, c["req_high"], c["g_lt"]), "rare": ig > .18, "expected": o["scenarios"][2]["ann"]}
+        o["price"] = {"price": price, "low": lo, "high": hi, "multiple": mult, "oe_yield": oe / mcap, "growth_used": g0, "growth_3y": g3, "growth_5y": g5, "growth_now": gn["v"] if gn else None, "implied": ig,
+                      "implied_low": implied_growth(mcap, oe, c["req_low"], c["g_lt"]), "implied_high": implied_growth(mcap, oe, c["req_high"], c["g_lt"]), "implied_edge": "low" if ig <= -.2999 else "high" if ig >= .5999 else None, "rare": ig > .18, "expected": o["scenarios"][2]["ann"]}
         ls = o["scenarios"][0]["low"]; o["size"] = {"max_weight": c["cap"] if ls >= 0 else min(c["cap"], c["loss_budget"] / abs(ls)), "stress_loss": ls}
         o["tests"] = [{"k": "growth", "limit": base["growth"][0] / 2, "now": g}, {"k": "margin", "limit": sc[1]["margin_end"], "now": mP},
                       {"k": "debt", "limit": c["debt_max"], "now": dv} if dv is not None else {"k": "cover", "limit": c["cover_min"], "now": cv} if cv is not None else {"k": "dilution", "limit": c["dilution_max"], "now": dl}]
@@ -599,6 +662,7 @@ def core(d, c, R, A, P, bal, shares, mid, oe_of, guess, avg, E):
     if q["level"] == "low": o["state"] = "weak"; why.append(q.get("why") or f"{q['passed']} of {q['known']} quality facts met"); return o
     if o["price"] and o["price"]["multiple"] > c["max_multiple"]: why.append(f"owner earnings are only {r1(margin * 100)}% of sales and the price is {math.floor(o['price']['multiple'] + .5)} times them: too thin for a price range"); return o
     if not o["price"]: why.append("fewer than 3 years of sales history" if margin > 0 else "owner earnings of the period are zero or negative: no price range"); return o
+    if o["price"]["low"] is None or o["price"]["high"] is None: why.append(NO_ROOT); return o
     o["state"] = "below" if price < o["price"]["low"] else "price_high" if price > o["price"]["high"] else "in_range"; return o
 
 

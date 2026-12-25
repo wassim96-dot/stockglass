@@ -130,7 +130,7 @@
    "model": "bank",
    "cyclical": false,
    "sbc_allowance": 0.03,
-   "rx": "\\bbanks?\\b|bank(s|ing)?[—-]|investment bankers|brokers?|capital markets|savings institution|thrift",
+   "rx": "\\bbanks?\\b|\\bbanking\\b|bank(s|ing)?[—-]|investment bankers|brokers?|capital markets|savings institution|thrift",
    "tickers": [],
    "look": "CET1 ratio and buffer, non-performing loans, cost of risk, return on tangible equity, net interest margin.",
    "caution": "Bank model: price to tangible book against the return it can keep."

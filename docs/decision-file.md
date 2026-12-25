@@ -1,7 +1,7 @@
-# Decision file v10 (25/12/2026)
+# Decision file v11 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-25 v10 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v11 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -31,7 +31,21 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
-- **Changes of v10 (25/12/2026, the rest of the same audit; no state changed on 126 stocks)**
+- **Changes of v11 (25/12/2026, after a second external audit, of v10; no state changed on 126 stocks)**
+  - **No debt line is not proof of no debt.** Textron, NVR and KB Home use their own tags for their debt, so v10 read zero and passed them. The file now marks such a filing (`nodebt`), and both debt tests must still
+    pass with every other long-term liability counted as debt at 10% interest; else "Cannot conclude". Of the 76 US companies saved without a debt line, 4 lose their conclusion (Textron, KB Home, NVR, Dick's); Arista, Garmin or Lululemon keep theirs.
+  - Newest balance sheet without its total debt: what it does say (parts falling due, lower cash) counts, and the older total must pass with 25% more. Older interest passes at 10% of the debt, older operating profit with 25% less.
+    A total debt older than 400 days → "Cannot conclude".
+  - Debt due with one date missing: the 24-month amount passes when one year of cash earnings covers all of it, fails when two years do not, and stops the file in between. The 12-month part alone is not a pass for the second year.
+  - No largest position when the result leans on older or incomplete figures (`nosize` lists why); the card says "Not given" with the reason. A missing filing check stays a printed gap.
+  - A price dated after the run stops the file; a price without a date gives no size. The share count × price more than 10% away from the market value is a printed gap and gives no size.
+  - The multiple the business is sold at in 5 years is worked out at 9%, no longer at the owner's own required return: asking for more lowers the price to pay, not the forecast.
+  - Falling sales start the scenarios from the real fall, down to −20% a year (the floor was −5%); beyond it, no size.
+  - The price solver gives nothing when no price fits, instead of the edge of its search. Limits typed as text, a horizon other than 5 years or a cost over 5% stop the file. The bull case never sells at a lower multiple than the base case.
+  - A split after the newest annual report was filed cannot explain a jump between two of its years.
+  - A company the input marks as not a lender is not one because of its ticker. An insurer's solvency ratio without its basis is unknown.
+  - Growth the price needs reads "over 60%" or "under −30%" at the ends of its scale.
+- **Changes of v10 (25/12/2026, the rest of the first audit; no state changed on 126 stocks)**
   - The cost of the final sale is taken from the selling price only, not from the dividends already received.
   - Banks and insurers: the return of the last 12 months is measured on the capital at the start of those 12 months (between the two year ends), not on the capital of the last year end. The cost ratio of a bank counts as a fact only with three years.
   - A price older than 10 days gives no range: "Cannot conclude".
@@ -64,7 +78,7 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   Known in some years only: the highest known share of sales.
 - **Interest** is interest expense, else interest on borrowings, else interest paid; never the gross "finance costs" of IFRS accounts, which hold currency
   and derivative losses (22/12/2026). For IFRS filers, interest under 1% of the year-end debt (debt raised late in the year, Genmab 2025) counts as unknown. **Interest unknown**: passes only if it would pass at 10% interest on all debt. **Cash unknown**: counted as 0. **No debt**: only when no
-  borrowing concept is tagged in the latest year and interest is at most 0.5% of sales.
+  borrowing concept is tagged in the latest year and interest is at most 0.5% of sales; since v11 it must also survive the check of the other long-term liabilities.
 - **One source for debt (23/12/2026)**: the older scores' net debt / EBITDA, interest cover, EV/EBITDA and debt / equity read the debt, cash, operating profit,
   depreciation and interest this file tested (`inputs`). Before, Sonoco showed 6.0× on one card and 2.7× on the other.
 - **Newest report first (23/12/2026, owner's rule, v6)**: debt, cash and share count from the newest report; profit, depreciation and interest from the 12 months
@@ -158,8 +172,13 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
 - European accounts: annual reports only (ESEF) unless a file in `data/reports/` exists, so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
 
-## Points of the external audit of 23/12/2026 kept as they are, on purpose
-- **A company that tags no debt** counts as having none when its interest is at most 0.5% of sales. Asking for a written "no debt" note would block sound companies without debt.
+## Points of the two external audits (23 and 25/12/2026) kept as they are, on purpose
+- **Half of the selling multiple follows today's price** (F28), and owner earnings are an estimate of the cash owners could take, not a promise (F30). Both are the method itself.
+- **The size limits one bad case, not a total loss** (F34): the card says that a total loss costs the whole position. Holdings are not compared with each other.
+- **Dividends received earn nothing until the sale** (F36): the cautious side, a few tenths of a point a year at most.
+- **Funds and coins**: one score mixes what a fund holds and how it is built (F42); accumulation episodes are few (F45). The Sharpe figure is a proxy and says so (F48).
+- **Scores**: the cost of debt keeps its limits (F52), growth hurdles, correlated factors, labels and news fading are choices without proof (F53, F54, F60, F63). They are context or a folded comparison.
+- **The checker of the written analysis** looks a figure up among all results (F65): it catches a wrong number or sign, not a right number quoted for the wrong thing.
 - **One required return for every stock** (8–10%), no cost of capital per company: a choice the owner can change, not a measured fact. The same goes for the fade rates, the exit multiple and the 5-year horizon.
 - **Weights and bands of the older 0–10 scores**: they are a folded comparison, frozen for the forward test.
 - **Piotroski's test on new shares** reads the share count, not the cash raised: most filings do not tag it.

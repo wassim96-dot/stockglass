@@ -192,7 +192,7 @@ def inflation_read(rg):
 def week7(v):
     """The settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments."""
     e = v[-1][0] if v else 0; w = [x for x in v or [] if x[0] > e - 7 * 864e5]
-    return w if w and v[0][0] <= e - 6.6 * 864e5 else None
+    return w if len(w) >= 7 and v[0][0] <= e - 6.6 * 864e5 and w[0][0] <= e - 5.9 * 864e5 and all(b[0] - a[0] <= 1.1 * 864e5 for a, b in zip(w, w[1:])) else None   # at least one payment a day, no missing day
 
 
 def btc_cycle(A, funding=None, fng=None):
@@ -205,7 +205,7 @@ def btc_cycle(A, funding=None, fng=None):
     sd = lambda a: (lambda m: math.sqrt(sum((x - m) ** 2 for x in a) / len(a)))(sum(a) / len(a))
     m200, m50 = ma(200), ma(50)
     lr = [math.log(P[j] / P[j - 1]) for j in range(n - 89, n + 1)]
-    mom90 = math.log(px / P[n - 90]) / (sd(lr) * math.sqrt(90)); mom30 = px / P[n - 30] - 1
+    s90 = sd(lr); mom90 = math.log(px / P[n - 90]) / (s90 * math.sqrt(90)) if s90 > 1e-9 else 0; mom30 = px / P[n - 30] - 1
     ath = max(P); dd = (px / ath - 1) * 100
     v30 = lambda k: sd([math.log(P[j] / P[j - 1]) for j in range(k - 29, k + 1)]) * math.sqrt(365) * 100
     vol = v30(n); vh = [v30(k) for k in range(n - 364, n + 1, 7)]; volp = sum(1 for x in vh if x < vol) / len(vh)
@@ -221,7 +221,7 @@ def btc_cycle(A, funding=None, fng=None):
     defen = px < m200 and mom90 < 0; expan = px > m200 and m50 > m200 and not euph
     S = (["Euphoria warning", BAD, "Risk-management warning", "MVRV is in the top 10% of its history: holders sit on huge profits. Past cycle tops came in such zones, though each peak was lower than the last."] if euph
          else ["Capitulation", WARN, "Context", "Deep drawdown below the trend with a volatility spike: forced selling. Capitulations came near past lows, but often weeks or months before the final low."] if capit
-         else ["Early high-risk setup", GOOD, "Early high-risk entry setup", "Valuation zone with the price turning up over 30 days and no leverage excess. Early: prices fell further after some past setups."] if early
+         else ["Early high-risk setup", GOOD, "Early high-risk entry setup", f"Valuation zone with the price turning up over 30 days and {'no leverage excess' if isn(fa) else 'leverage not checked (no funding data)'}. Early: prices fell further after some past setups."] if early
          else ["Confirmed recovery", GOOD, "Confirmed recovery signal", "Price above its 200-day average for 10 days with positive 90-day momentum after a stress period: how the 2019 and 2023 recoveries looked."] if recov
          else ["Stress", WARN, "Risk warning", f"Price {abs(dd):.0f}% below its high and under its 200-day average. Past bear markets fell 75–85% from the top; stress is not yet the bottom."] if stress
          else ["Defensive (downtrend)", BAD, "Risk reduction", "Below the 200-day average with negative momentum: the trend points down."] if defen
@@ -238,7 +238,7 @@ def btc_cycle(A, funding=None, fng=None):
          ("30-day volatility", f"{vol:.0f}%/yr · higher than {_jround(volp * 100)}% of the last year", "mix" if volp >= .8 else "neu", "volatility spike" if volp >= .8 else "normal"),
          ("Funding & sentiment", (f"funding {fa:+.1f}%/yr" if isn(fa) else "funding ∅") + (f" · Fear & Greed {fng}" if fng is not None else ""),
           "neg" if isn(fa) and fa > 30 else "pos" if isn(fa) and fa < 0 else "neu",
-          "crowded leveraged longs" if isn(fa) and fa > 30 else "shorts pay longs: pessimism" if isn(fa) and fa < 0 else "no leverage excess")]
+          "crowded leveraged longs" if isn(fa) and fa > 30 else "shorts pay longs: pessimism" if isn(fa) and fa < 0 else "no leverage excess" if isn(fa) else "leverage not checked")]
     return {"date": R[n][0], "price": px, "state": S[0], "col": S[1], "type": S[2],
             "note": S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", "lines": L,
             "flags": {"valuation_zone": valZ, "stress": stress, "capitulation": capit, "early_setup": early, "confirmed_recovery": recov,

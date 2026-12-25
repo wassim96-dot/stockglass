@@ -190,7 +190,7 @@
 
   /* ---------- BTC cycle (unscored) ---------- */
   /* the settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments */
-  const week7 = v => { const e = v && v.length ? v[v.length - 1][0] : 0, w = (v || []).filter(x => x[0] > e - 7 * 864e5); return w.length && v[0][0] <= e - 6.6 * 864e5 ? w : null; };
+  const week7 = v => { const e = v && v.length ? v[v.length - 1][0] : 0, w = (v || []).filter(x => x[0] > e - 7 * 864e5); return w.length >= 7 && v[0][0] <= e - 6.6 * 864e5 && w[0][0] <= e - 5.9 * 864e5 && w.every((x, i) => !i || x[0] - w[i - 1][0] <= 1.1 * 864e5) ? w : null; };   /* at least one payment a day, no missing day (audit F47) */
   function btcCycle(A, funding, fng) {
     if (!A || !A.rows) return null;
     const c = {}; A.columns.forEach((k, i) => c[k] = i);
@@ -199,7 +199,7 @@
     const ma = (k, i = n) => { let s = 0; for (let j = i - k + 1; j <= i; j++) s += P[j]; return s / k; };
     const m200 = ma(200), m50 = ma(50), lr = []; for (let j = n - 89; j <= n; j++) lr.push(Math.log(P[j] / P[j - 1]));
     const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
-    const mom90 = Math.log(px / P[n - 90]) / (sd(lr) * Math.sqrt(90)), mom30 = px / P[n - 30] - 1;
+    const s90 = sd(lr), mom90 = s90 > 1e-9 ? Math.log(px / P[n - 90]) / (s90 * Math.sqrt(90)) : 0, mom30 = px / P[n - 30] - 1;
     const ath = Math.max(...P), dd = (px / ath - 1) * 100;
     const v30 = k => { const a = []; for (let j = k - 29; j <= k; j++) a.push(Math.log(P[j] / P[j - 1])); return sd(a) * Math.sqrt(365) * 100; };
     const vol = v30(n), vh = []; for (let k = n - 364; k <= n; k += 7) vh.push(v30(k)); const volp = vh.filter(x => x < vol).length / vh.length;
@@ -211,7 +211,7 @@
     const early = valZ && mom30 > 0 && !(isN(fa) && fa > 30), recov = above10 && mom90 > 0 && stressed1y, defen = px < m200 && mom90 < 0, expan = px > m200 && m50 > m200 && !euph;
     const S = euph ? ["Euphoria warning", C.bad, "Risk-management warning", "MVRV is in the top 10% of its history: holders sit on huge profits. Past cycle tops came in such zones, though each peak was lower than the last."]
       : capit ? ["Capitulation", C.warn, "Context", "Deep drawdown below the trend with a volatility spike: forced selling. Capitulations came near past lows, but often weeks or months before the final low."]
-      : early ? ["Early high-risk setup", C.good, "Early high-risk entry setup", "Valuation zone with the price turning up over 30 days and no leverage excess. Early: prices fell further after some past setups."]
+      : early ? ["Early high-risk setup", C.good, "Early high-risk entry setup", `Valuation zone with the price turning up over 30 days and ${isN(fa) ? "no leverage excess" : "leverage not checked (no funding data)"}. Early: prices fell further after some past setups.`]
       : recov ? ["Confirmed recovery", C.good, "Confirmed recovery signal", "Price above its 200-day average for 10 days with positive 90-day momentum after a stress period: how the 2019 and 2023 recoveries looked."]
       : stress ? ["Stress", C.warn, "Risk warning", `Price ${Math.abs(dd).toFixed(0)}% below its high and under its 200-day average. Past bear markets fell 75–85% from the top; stress is not yet the bottom.`]
       : defen ? ["Defensive (downtrend)", C.bad, "Risk reduction", "Below the 200-day average with negative momentum: the trend points down."]
@@ -224,7 +224,7 @@
       ["90-day momentum", `${mom90 >= 0 ? "+" : ""}${mom90.toFixed(2)} (volatility-scaled) · 30-day return ${pc(mom30 * 100)}`, mom90 > 0 ? "pos" : "neg", mom90 > 0 ? "momentum up" : "momentum down"],
       ["Drawdown from all-time high", `${dd.toFixed(1)}% (high ${Math.round(ath).toLocaleString("en-US")} $)`, dd <= -40 ? "neg" : "neu", dd <= -75 ? "as deep as past bear-market lows" : dd <= -40 ? "stress territory" : "moderate"],
       ["30-day volatility", `${vol.toFixed(0)}%/yr · higher than ${Math.round(volp * 100)}% of the last year`, volp >= .8 ? "mix" : "neu", volp >= .8 ? "volatility spike" : "normal"],
-      ["Funding & sentiment", `${isN(fa) ? `funding ${fa >= 0 ? "+" : ""}${fa.toFixed(1)}%/yr` : "funding ∅"}${fng ? ` · Fear & Greed ${fng}` : ""}`, isN(fa) && fa > 30 ? "neg" : isN(fa) && fa < 0 ? "pos" : "neu", isN(fa) && fa > 30 ? "crowded leveraged longs" : isN(fa) && fa < 0 ? "shorts pay longs: pessimism" : "no leverage excess"]];
+      ["Funding & sentiment", `${isN(fa) ? `funding ${fa >= 0 ? "+" : ""}${fa.toFixed(1)}%/yr` : "funding ∅"}${fng ? ` · Fear & Greed ${fng}` : ""}`, isN(fa) && fa > 30 ? "neg" : isN(fa) && fa < 0 ? "pos" : "neu", isN(fa) && fa > 30 ? "crowded leveraged longs" : isN(fa) && fa < 0 ? "shorts pay longs: pessimism" : isN(fa) ? "no leverage excess" : "leverage not checked"]];
     return { date: R[n][0], price: px, state: S[0], col: S[1], type: S[2], note: S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", lines: L,
       flags: { valuation_zone: valZ, stress, capitulation: capit, early_setup: early, confirmed_recovery: recov, defensive: defen, expansion: expan, euphoria: euph },
       n: { ath, dd, ma200: m200, ma50: m50, ret30: mom30, mom90, vol, volP: volp, mvrv: mv, mvrvP: mvp, funding: fa, fng: fng ?? null } };   /* the same figures as numbers (22 Dec 2026, for view.js) */

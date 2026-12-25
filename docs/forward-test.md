@@ -94,3 +94,8 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
   (median 0.02%), because the cost of the final sale is no longer taken from the dividends. Ageas moves from inside to just above its range, from a correction of its data (its 2022 return was on another basis).
   The comparison scores (`2026-12-22 v4 repaired`) keep their weights, bands and name, but some of their inputs are corrected: growth rates that ended a year early, weekly figures across missing weeks, the 3-year rank of
   credit spreads, the forward P/E of companies whose forecasts are in another currency than their quote. No weight or limit changed. The test starts with v10; if this is merged after the run of 25/12/2026, that run counts for the older engine only.
+- 25/12/2026, third change of the day: engine `2026-12-25 v11 decision file` replaces v10 (no v10 run was logged; no return had matured, so no result was known). A second external audit retested v10; what could be
+  reproduced is corrected, and the list is in `docs/decision-file.md`, "Changes of v11". Same inputs, v10 against v11, on 126 stocks: no state changes; the range is lower for two (BESI −8.1%, VACN −16.5%, their sales
+  are falling) and unchanged for the others; 10 no longer get a largest position, because a key figure is missing. Among the 76 US companies saved without a debt line, 4 now read "Cannot conclude".
+  The comparison scores change name, `2026-12-25 v4 corrected`, because some of their formulas changed today (weights are the same): only runs under that name count for them.
+  The test starts with v11; if this is merged after the run of 25/12/2026, that run counts for the older engine only.

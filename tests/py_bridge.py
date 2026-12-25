@@ -48,7 +48,7 @@ def main():
     if opt("--score"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(opt("--score"))))   # its imports (catalyst, ownership, flows) resolve from the skill folder
         fns["skill_score.consts"] = lambda: (lambda: load_consts(opt("--score"), {"WI", "LENS", "LENS_ETF", "LENS_CRYPTO", "TM_TIERS", "TM_TIERS_ETF", "SETUP_W"}))
-        fns["skill_score.setup_score"] = lambda: load_function(opt("--score"), "setup_score", load_consts(opt("--score"), {"SETUP_W"}))
+        fns["skill_score.setup_score"] = lambda: load_function(opt("--score"), "setup_score", load_consts(opt("--score"), {"SETUP_W", "SETUP_MIN"}))
         fns["skill_score.rsi_note"] = lambda: load_function(opt("--score"), "rsi_note", {"rsi_series": load_function(opt("--score"), "rsi_series")})
         fns["skill_score.boll_note"] = lambda: load_function(opt("--score"), "boll_note")   # weekly Bollinger context line, 18 Dec 2026
         fns["skill_score.bar_windows"] = lambda: load_function(opt("--score"), "bar_windows")   # bar-count windows, 18 Dec 2026
