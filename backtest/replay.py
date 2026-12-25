@@ -13,7 +13,7 @@ def series(r):
     if r["set"] == "sp500" and r["old"] in PL: return PL[r["old"]]
     if r.get("gone") and r["old"] not in KEEP: return None
     return PR.get(r["sym"])
-RT = json.load(open("backtest/data/rates.json")); T = D.load_routes("data/sector-routes.json"); ROWS = gz("backtest/inputs.json.gz")
+RT = json.load(open("backtest/data/rates.json")); T = D.load_routes("data/sector-routes.json"); ROWS = gz(os.environ.get("IN", "backtest/inputs.json.gz"))
 Y = {"USD": "DGS10", "EUR": "IRLTLT01DEM156N", "CHF": "IRLTLT01CHM156N", "GBP": "IRLTLT01GBM156N", "SEK": "IRLTLT01SEM156N", "NOK": "IRLTLT01NOM156N", "DKK": "IRLTLT01DKM156N", "CAD": "IRLTLT01CAM156N"}
 FX = {"EUR": ("DEXUSEU", -1), "CHF": ("DEXSZUS", 1), "GBP": ("DEXUSUK", -1), "SEK": ("DEXSDUS", 1), "NOK": ("DEXNOUS", 1), "DKK": ("DEXDNUS", 1), "CAD": ("DEXCAUS", 1)}   # units for a dollar
 def last(s, day):
@@ -40,17 +40,30 @@ def bars(r, day):
     w = p["w"]; i = bisect.bisect_right([x[0] for x in w], day) - 1
     if i < 0 or (D8(day) - D8(w[i][0])).days > 13 or w[0][0] > day: return None, "no price on the date"
     return (p, w, i), None
+def count(cover, ttm, L, spl):
+    """shares outstanding known on the date: the cover of the newest filing, else the diluted count; a figure filed without its scale is put back on the scale of the others"""
+    if cover and D.days(cover[0], max(L["end"], (ttm or L)["end"])) > 400: cover = None   # Visa: the only count without a share class is of 2010
+    q = ttm if (ttm or {}).get("dsh") else L; ne = L["ni"] / L["eps"] if L.get("ni") and L.get("eps") and L["ni"] / L["eps"] > 0 else None
+    C = [x * f for x in ((cover or [0, 0])[1], q.get("dsh"), L.get("dsh"), L.get("shares"), ne) if x and x > 0 for f in [1e6 if x < 2e4 else 1e3 if x < 2e6 else 1e-6 if x > 5e13 else 1e-3 if x > 5e10 else 1]]
+    if not C: return None, None
+    ref = sorted(C)[len(C) // 2] if len(C) > 2 else max(C); fx = lambda v: D.fix_scale(v, ref)[0] if v and (v < 2e6 or v > 5e10) else v
+    dsh, cv_ = fx(q.get("dsh")), fx(cover[1]) if cover else None; end, sh = (cover[0], cv_) if cover else (L["end"], None)
+    if not sh or dsh and not .75 < sh / dsh < 1.33: 
+        k = math.prod([s["ratio"] for s in spl if s["date"] > q["end"]] or [1])
+        if not (sh and dsh and k != 1 and .75 < sh / (dsh * k) < 1.33): end, sh = q["end"], dsh   # one share class on the cover → the diluted count
+    if not sh: end, sh = L["end"], fx(L.get("shares")) or ne
+    if not sh: return None, None
+    k = math.prod([s["ratio"] for s in spl if s["date"] > end] or [1]); old = fx(L.get("dsh")) or fx(L.get("shares")); k0 = math.prod([s["ratio"] for s in spl if s["date"] > L["end"]] or [1])
+    if k != 1 and old and abs(math.log(sh / (old * k0))) < .25: k = 1   # the count on the cover is already after the split
+    return end, sh * k
 def make(r):
     b, why = bars(r, r["date"])
     if not b: return None, why
     p, w, i = b; day = r["date"]; g = r["g"]; cur = "GBP" if POUND(p["cur"]) else p["cur"]; later = math.prod([s["ratio"] for s in p["splits"] if s["date"] > w[i][0]] or [1])
     px = w[i][1] * later / (100 if POUND(p["cur"]) else 1); spl = [s for s in p["splits"] if real_split(s["ratio"]) and s["date"] <= day and s["date"] >= f"{int(day[:4]) - 10}{day[4:]}"]
     acc = g.get("currency"); a, z = per_usd(acc, day), per_usd(cur, day); k = 1 if acc == cur else z / a if a and z else None
-    A = g["annual"]; L = A[-1]; ttm = g.get("ttm"); dsh = (ttm or {}).get("dsh") or L.get("dsh"); end, sh = r["cover"] or (L["end"], None)
-    if not sh or dsh and not .75 < sh / dsh < 1.33: end, sh = (ttm or L)["end"], dsh   # as scripts/forward_test.py: one share class on the cover → the diluted count
-    if not sh: end, sh = L["end"], L.get("shares")
-    if not sh and L.get("eps") and L.get("ni") and L["ni"] / L["eps"] > 1e6: sh = L["ni"] / L["eps"]   # no count in the filing copy (ESEF, two share classes): profit over profit per share
-    if sh: sh *= math.prod([s["ratio"] for s in spl if s["date"] > end] or [1])
+    A = g["annual"]; L = A[-1]; ttm = g.get("ttm"); spl = [s for s in spl if s["date"] <= w[i][0]]
+    end, sh = count(r["cover"], ttm, L, spl)
     W = w[max(0, i - 156):i + 1]; n = 12 if p.get("monthly") else 52; R = [] if n == 12 else [math.log(y[1] / x[1]) for x, y in zip(W, W[1:]) if 4 <= (D8(y[0]) - D8(x[0])).days <= 10]; m = sum(R) / len(R) if R else 0
     vol = math.sqrt(sum((x - m) ** 2 for x in R) / (len(R) - 1) * 52) if len(R) >= 140 else None
     d = {"ticker": r["sym"], "sector": r["sector"], "industry": r["industry"], "today": day, "price": px, "price_date": w[i][0], "shares": sh, "annual": [cv(x, k) for x in A] if k else A, "ttm": cv(ttm, k) if k else ttm, "balance": cv(g.get("balance"), k) if k else None,
