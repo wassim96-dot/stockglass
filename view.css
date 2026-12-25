@@ -62,7 +62,7 @@ html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#8fa1c4;--band
 .v-ta{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}.v-tp{margin:2px 0 6px}.v-ti{padding:4px 14px;font-size:13px;line-height:18px;color:var(--ink2)}
 .v-tb{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));margin:0 6px;border-bottom:1px solid var(--sep)}
 .v .v-tb button{position:relative;min-height:60px;padding:8px 0 12px;text-align:center;white-space:nowrap;font-size:15px;line-height:20px}
-.v-ta:last-child>.v-tb:last-child{border-bottom:0}.v-tb span{display:block;color:var(--ink3)}.v-tb b{display:block;font-weight:600}
+.v-ta:last-child>.v-tb:last-child{border-bottom:0}.v-tb span{display:block;color:var(--ink3);overflow:hidden;text-overflow:ellipsis}.v-tb b{display:block;font-weight:600}
 .v-tb [aria-expanded="true"] span{color:var(--ink)}.v-tb [aria-expanded="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;border-radius:2px;background:var(--n)}
 .v .v-tb .us::after{background:var(--s)}.v .v-tb .ua::after{background:var(--a)}.v .v-tb .uw::after{background:var(--w)}.v .v-tb .ud::after{background:var(--d)}
 /* decision: sentence, price ruler, limits */

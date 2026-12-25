@@ -53,7 +53,7 @@
     if (stress) { age = age ? age + 1 : 1; peak = age === 1 ? L.vix : Math.max(peak, L.vix); } else age = 0;
     if (!stress) L.phase = i - last <= 20 ? "after" : "calm";
     else if (age <= 5 && L.vix >= 0.95 * peak) L.phase = "early";
-    else if (L.vix <= 0.85 * peak) L.phase = (L.credit_easing !== false && !L.new_low5 && !L.bear) ? "fading" : "fading_unconfirmed";
+    else if (L.vix <= 0.85 * peak) L.phase = (L.credit_easing === true && !L.new_low5 && !L.bear) ? "fading" : "fading_unconfirmed";
     else L.phase = "peak";
     const s = scoreAt(A, i), w200 = A.slice(-200), ma200 = w200.reduce((a, x) => a + x.spx, 0) / w200.length, a24 = A[i - 504] && A[i - 504].spx;
     return { live: true, t: live.t, date: L.date, vix: +L.vix.toFixed(2), vix3m: L.vix3m != null ? +(+L.vix3m).toFixed(2) : null, vix_vix3m: L.vix3m ? +(L.vix / L.vix3m).toFixed(3) : null,
@@ -189,6 +189,8 @@
   }
 
   /* ---------- BTC cycle (unscored) ---------- */
+  /* the settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments */
+  const week7 = v => { const e = v && v.length ? v[v.length - 1][0] : 0, w = (v || []).filter(x => x[0] > e - 7 * 864e5); return w.length && v[0][0] <= e - 6.6 * 864e5 ? w : null; };
   function btcCycle(A, funding, fng) {
     if (!A || !A.rows) return null;
     const c = {}; A.columns.forEach((k, i) => c[k] = i);
@@ -204,7 +206,7 @@
     const mv = M[n], mh = M.slice(0, n + 1).filter(x => x != null), mvp = mv != null ? mh.filter(x => x < mv).length / mh.length : null;
     let above10 = true; for (let j = n - 9; j <= n; j++) if (P[j] <= ma(200, j)) { above10 = false; break; }
     let stressed1y = false; for (let j = n - 365; j < n - 10; j += 5) { const pk = Math.max(...P.slice(0, j + 1)); if ((P[j] / pk - 1) <= -0.4 && P[j] < ma(200, j) || (M[j] != null && M[j] < 1)) { stressed1y = true; break; } }
-    const f = funding && funding.length ? funding.slice(-21) : null, fa = f ? f.reduce((a, x) => a + x[1], 0) / f.length * 3 * 365 * 100 : null;
+    const f = week7(funding), fa = f ? f.reduce((a, x) => a + x[1], 0) / 7 * 365 * 100 : null;
     const valZ = mv != null && (mv < 1 || mvp <= .1), stress = dd <= -40 && px < m200, capit = stress && volp >= .8, euph = mvp != null && mvp >= .9;
     const early = valZ && mom30 > 0 && !(isN(fa) && fa > 30), recov = above10 && mom90 > 0 && stressed1y, defen = px < m200 && mom90 < 0, expan = px > m200 && m50 > m200 && !euph;
     const S = euph ? ["Euphoria warning", C.bad, "Risk-management warning", "MVRV is in the top 10% of its history: holders sit on huge profits. Past cycle tops came in such zones, though each peak was lower than the last."]

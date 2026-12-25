@@ -71,7 +71,7 @@ def live_fear(hist, live):
     else: age = 0
     if not stress: L["phase"] = "after" if i - last <= 20 else "calm"
     elif age <= 5 and L["vix"] >= 0.95 * peak: L["phase"] = "early"
-    elif L["vix"] <= 0.85 * peak: L["phase"] = "fading" if (L["credit_easing"] is not False and not L["new_low5"] and not L["bear"]) else "fading_unconfirmed"
+    elif L["vix"] <= 0.85 * peak: L["phase"] = "fading" if (L["credit_easing"] is True and not L["new_low5"] and not L["bear"]) else "fading_unconfirmed"
     else: L["phase"] = "peak"
     s = _score_at(A, i); ma200 = sum(x["spx"] for x in A[-200:]) / 200; a24 = A[i - 504]["spx"] if i >= 504 else None
     return {"live": True, "time": live.get("time"), "date": L["date"], "vix": round(L["vix"], 2), "vix3m": round(L["vix3m"], 2) if L["vix3m"] else None,
@@ -189,6 +189,12 @@ def inflation_read(rg):
 
 
 # ---------- BTC cycle (unscored) ----------
+def week7(v):
+    """The settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments."""
+    e = v[-1][0] if v else 0; w = [x for x in v or [] if x[0] > e - 7 * 864e5]
+    return w if w and v[0][0] <= e - 6.6 * 864e5 else None
+
+
 def btc_cycle(A, funding=None, fng=None):
     if not A or not A.get("rows"): return None
     c = {k: i for i, k in enumerate(A["columns"])}
@@ -209,7 +215,7 @@ def btc_cycle(A, funding=None, fng=None):
     for j in range(n - 365, n - 10, 5):
         pk = max(P[:j + 1])
         if (P[j] / pk - 1 <= -0.4 and P[j] < ma(200, j)) or (M[j] is not None and M[j] < 1): stressed1y = True; break
-    f = (funding or [])[-21:]; fa = sum(x[1] for x in f) / len(f) * 3 * 365 * 100 if f else None
+    f = week7(funding); fa = sum(x[1] for x in f) / 7 * 365 * 100 if f else None
     valZ = mv is not None and (mv < 1 or mvp <= .1); stress = dd <= -40 and px < m200; capit = stress and volp >= .8; euph = mvp is not None and mvp >= .9
     early = valZ and mom30 > 0 and not (isn(fa) and fa > 30); recov = above10 and mom90 > 0 and stressed1y
     defen = px < m200 and mom90 < 0; expan = px > m200 and m50 > m200 and not euph

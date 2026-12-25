@@ -9,11 +9,16 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v9 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v10 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
 - The 0–10 scores (engine `2026-12-22 v4 repaired`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v10 (25 Dec 2026, the rest of that audit; "Changes of v10"): exit cost only on the selling price; bank and insurer 12-month return on the opening capital; a bank's cost ratio needs 3 years; `price_date` over 10 days old →
+  "Cannot conclude"; heavy investment year with only the latest margin unsafe → "Cannot conclude" at any price; `NOT_FIN` in `route()`; input `lender`.
+  Same PR, outside the engine: `gateLimit` (a fund without its valuation, a coin on Bitcoin's cycle: provisional at most); `estIn` (forecasts in another currency than the quote are converted at `S.fx` or left out, `eps_currency` in
+  `data/analyst`); weekly returns only between weeks that follow each other (`ltVol`, `weeklyBeta`); `week7` (funding = the payments of 7 days, whatever their number); credit rank only from 680 of 756 days; "fading" only when credit
+  easing is measured; Novartis debt (`bondsOnly`, `sg_v` 8). Kept on purpose, with reasons, at the end of `docs/decision-file.md`.
 - v9 (25 Dec 2026, after an external audit; full list in `docs/decision-file.md`, "Changes of v9"): `maxPrice` takes a function multiple → base scenario, so the two limits are the prices where the state changes;
   `newGrowth` caps the starting growth with the newest one (`price.growth_now`, gap "sales have slowed"); debt due within 12 months tested on its own; splits count only after the older year (`later`); `inRow` = three years
   that follow each other; interest raised with the debt; no size for none / unsafe / weak. 20-F / 40-F deadlines are 4 months (`mAdd`, skill `months_after`).
@@ -26,14 +31,14 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v9 decision file`.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v10 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded
   group per state with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 7, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  format is older (`sg_v` 8, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
   investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
 - Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
   what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.
@@ -169,7 +174,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | Logic | Copies |
 |---|---|
 | `creditRead` (credit window) | `today.html`, `scripts/weekly_review.py` (`credit_read`); index.html and the skill read the same rules from `view.js` |
-| fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`) |
+| fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`); `week7` also in `scripts/crypto-cycle.mjs` |
 | page look, texts, colours, danger rules | `view.js`, `view.css` = skill `assets/view.js`, `assets/view.css` (byte-equal) |
 | glossary | `data/glossary.json` = skill `assets/glossary.json` |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
@@ -179,7 +184,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | RSI context line under RSI 14 (`rsiSeries`, `rsiNote`: weekly RSI 14 + 14-day path) | `index.html` ↔ skill `scripts/score.py` (`rsi_series`, `rsi_note`); fixtures in `rsiFixtures()` |
 | Weekly Bollinger context line under Bollinger %B (`bollNote`: weekly %B, 20-week band ±2σ, not scored) | `index.html` ↔ skill `scripts/score.py` (`boll_note`); fixtures in `rsiFixtures()` |
 | Bar windows (`barWin`: 12-1 momentum, 1-month return, 1-year volatility) and weekly beta (`weeklyBeta`) | `index.html` ↔ skill `scripts/score.py` (`bar_windows`, `weekly_beta`); fixtures in `barFixtures()`, `betaFixtures()` |
-| Coverage gate (`GATE`, `gateCore`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`); fixtures in `gateFixtures()` |
+| Coverage gate (`GATE`, `gateCore`, `gateLimit`) | `index.html` ↔ skill `scripts/score.py` (`GATE`, `gate_core`, `gate_limit`); fixtures in `gateFixtures()` |
 | Periods and Piotroski (`spanCagr`, `yoyGrowth`, `piotroskiF`) | `index.html` ↔ skill `scripts/score.py` (`span_cagr`, `yoy_growth`, `piotroski_f`); fixtures in `periodFixtures()`, `piotroskiFixtures()` |
 | ROIC (`roicCore`) | `index.html` ↔ skill `scripts/score.py` (`roic_core`); fixtures in `roicFixtures()` |
 | Position size from the stop (`stopGuide`), bank/insurer/lender routing (`finKindCore`, `NOT_FIN_RX`), top long-term label guard (`ltTierPick`, `LT_STRONG_VAL`), forward EPS (`fwdEps`) | `index.html` ↔ skill `scripts/score.py` (`stop_guide`, `fin_kind_core`, `lt_tier_pick`, `fwd_eps`); fixtures in `auditFixtures()` |

@@ -5,7 +5,7 @@ Usage: python3 decision.py input.json [--routes sector-routes.json] [--out decis
 Money in one currency and full units, flows as positive amounts, rates as decimals, dates ISO. Rule-based screen, not investment advice."""
 import datetime as dt, json, math, os, re, sys
 
-ENGINE = "2026-12-25 v9 decision file"
+ENGINE = "2026-12-25 v10 decision file"
 DEFAULTS = {"req_low": .08, "req_high": .10, "g_lt": .04, "g_cap": .20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
             "max_age": 200, "max_age_flows": 400, "cover_min": 3, "debt_max": 4, "dilution_max": .03, "max_multiple": 150,
             "cet1_min": .01, "npl_max": .05, "loss_max": .5, "lcr_min": 1.1, "solv_min": 1.5, "solv_us": 2, "combined_max": 1}
@@ -134,16 +134,19 @@ def growth(rows, f, n):
 
 
 # ---------- sector route ----------
-def route(table, sym, sector, industry):
+NOT_FIN = re.compile(r"\b(software|technology|internet|semiconductors?|saas|it services|edp services|data processing)\b")
+def route(table, sym, sector, industry, lender=False):
+    """A text that names software or technology never opens the bank, insurer or lender route ("insurance software", v10)."""
     T = (table or {}).get("routes") or []; s = str(sym or "").upper()
     if not T: return None
     for r in T:
         if s in r["tickers"]: return r
+    if lender: return next((r for r in T if r["key"] == "lenders"), None)
     for t in (industry, sector):
         x = str(t or "").lower()
         if not x.strip(): continue
         for r in T[:-1]:
-            if re.search(r["rx"], x): return r
+            if re.search(r["rx"], x) and not (NOT_FIN.search(x) and (r["model"] in ("bank", "insurer") or r["key"] == "lenders")): return r
     return T[-1] if str(sector or industry or "").strip() else None
 
 
@@ -176,11 +179,11 @@ def implied_growth(mcap, oe0, r, lt, years=10):
 
 def path(price, shares, rev, margin, dps0, s, cost):
     if not min(rev, shares, price, margin) > 0: return None
-    m0 = price * shares / (rev * margin); n = len(s["growth"]); out = []; R, N, D, cash = rev, shares, dps0, 0.0
+    m0 = price * shares / (rev * margin); n = len(s["growth"]); out = []; R, N, D, cash, paid = rev, shares, dps0, 0.0, 0.0
     for i, g in enumerate(s["growth"]):
         t = i + 1; R *= 1 + g; mg = margin + (s["margin_end"] - margin) * t / n; oe = max(R * mg, 0); mult = m0 + (s["exit_multiple"] - m0) * t / n; val = oe * mult
-        dv = min(D * N * (1 + g), oe); left = oe - dv; dps = dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; D = dps; p = val / N; cash += dps + (max(left - .15 * (val + left), 0) / N if val > 0 else 0)   # above the 15% limit the money stays in cash (v9)
-        tot = (p + cash) * (1 - cost) / (price * (1 + cost)); out.append({"year": t, "oe": oe, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
+        dv = min(D * N * (1 + g), oe); left = oe - dv; dps = dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; D = dps; p = val / N; paid += dps; cash += max(left - .15 * (val + left), 0) / N if val > 0 else 0   # above the 15% limit the money stays in cash (v9)
+        tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost)); out.append({"year": t, "oe": oe, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
     return out
 
 
@@ -249,11 +252,11 @@ FIN_LIMITS = {"cet1": (0, 1), "cet1_req": (0, 1), "npl": (0, 1), "lcr": (0, 20),
 
 
 def fin_path(price, shares, book, payout, s, g, cost):
-    m0 = price * shares / book; n = len(s["returns"]); out = []; B, N, cash = book, shares, 0.0
+    m0 = price * shares / book; n = len(s["returns"]); out = []; B, N, cash, paid = book, shares, 0.0, 0.0
     for i, ret in enumerate(s["returns"]):
         t = i + 1; ni = B * ret; dist = max(ni - B * g, 0) if ni > 0 else 0; dv = min(payout * max(ni, 0), dist); B = B + ni - dist
-        val = B * (m0 + (s["exit_multiple"] - m0) * t / n); left = dist - dv; cash += dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; cash += max(left - .15 * (val + left), 0) / N if val > 0 else 0; p = val / N   # shares are bought back at the price before the payout leaves
-        tot = (p + cash) * (1 - cost) / (price * (1 + cost)); out.append({"year": t, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
+        val = B * (m0 + (s["exit_multiple"] - m0) * t / n); left = dist - dv; paid += dv / N; N = max(N * val / (val + left), N * .85) if val > 0 else N; cash += max(left - .15 * (val + left), 0) / N if val > 0 else 0; p = val / N   # shares are bought back at the price before the payout leaves
+        tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost)); out.append({"year": t, "price": p, "ann": tot ** (1 / t) - 1 if tot > 0 else -1})
     return out
 
 
@@ -303,7 +306,9 @@ def financial(d, c, kind, out, end):
         if ok(A[i].get("ni")) and pos(a) and pos(b) and abs(days(A[i - 1]["end"], A[i]["end"]) - 365.25) <= 10: return (A[i]["ni"] - max(gain(A[i]), 0)) / ((a + b) / 2)
         return A[i]["ret"] if ok(A[i].get("ret")) else None
     R5 = [ret_of(i) for i in range(len(A))][-5:]; Y = [x for x in R5 if x is not None]; o1 = own(L); word = "tangible equity" if bank else "equity"
-    rT = (T["ni"] - max(gain(T), 0)) / ((o1 + book) / 2) if T is not L and pos(o1) else R5[-1]; avg = sum(Y) / len(Y) if Y else None
+    o0 = own(A[-2]) if len(A) > 1 else None; back = 365 - days(L["end"], T["end"]); span = days(A[-2]["end"], L["end"]) if len(A) > 1 else 0
+    op_ = o1 + (o0 - o1) * back / span if pos(o0) and pos(o1) and span and 0 <= back <= span else o1   # book at the start of the same 12 months, between the two year ends (v10)
+    rT = (T["ni"] - max(gain(T), 0)) / ((op_ + book) / 2) if T is not L and pos(o1) else R5[-1]; avg = sum(Y) / len(Y) if Y else None
     ret = None if len(Y) < 3 or R5[-1] is None else min(avg, rT); basis = None if ret is None else f"average of {len(Y)} years" if avg <= rT + 1e-12 else "latest 12 months, lower than the average"
     if ret is not None and len(Y) < 5: gaps.append(f"only {len(Y)} years of return on {word}: no full cycle")
     mcap = price * N; mult = mcap / book
@@ -347,7 +352,7 @@ def financial(d, c, kind, out, end):
     fact("ret", f"Return on {word} at least 10% (average of 3 to 5 years)", None if len(Y) < 3 else avg >= .10, avg, "%")
     fact("steady", f"Return steady: worst year at least 60% of the average", None if len(Y) < 4 else avg > 0 and min(Y) >= .6 * avg, min(Y) / avg if len(Y) >= 4 and avg > 0 else None, "ratio")
     if bank:
-        v = [r["ci"] for r in A[-3:] if ok(r.get("ci"))]; v = sum(v) / len(v) if v else None; fact("cost", "Costs at most 55% of income (3-year average)", None if v is None else v <= .55, v, "%")
+        v = [r["ci"] for r in A[-3:] if ok(r.get("ci"))]; v = sum(v) / 3 if len(v) == 3 else None; fact("cost", "Costs at most 55% of income (3-year average)", None if v is None else v <= .55, v, "%")
         v = [r["cor"] for r in A[-5:] if ok(r.get("cor"))]; v = sum(v) / len(v) if len(v) >= 3 else None; fact("risk", "Loan losses at most 0.5% of loans a year (average of 3 to 5 years)", None if v is None else v <= .005, v, "%2")
     else:
         v = [r["cr"] for r in A[-5:] if ok(r.get("cr"))]; v = sum(v) / len(v) if len(v) >= 3 else None; fact("under", "Combined ratio at most 95% (average of 3 to 5 years)", None if v is None else v <= .95, v, "%")
@@ -413,8 +418,9 @@ def decide(d, table):
         return out
     if not (c["req_low"] - c["g_lt"] >= .01 - 1e-9 and c["req_low"] <= c["req_high"] <= 1 and 0 < c["cap"] <= 1 and 0 <= c["loss_budget"] <= 1 and 0 <= c["cost"] < 1):
         return end("none", f"the limits set by hand do not work: the required return must start at {r1((c['g_lt'] + .01) * 100)}% a year or more, the second limit must not be under the first, and the two position limits lie between 0 and 100%")
+    old_price = f"the price is of {dmy(str(d['price_date'])[:10])}: too old to compare with a range" if d.get("price_date") and days(str(d["price_date"])[:10], d["today"]) > 10 else None   # (v10) said once the route is known
     A0 = sorted([dict(r) for r in d.get("annual") or [] if r and r.get("end")], key=lambda r: r["end"])
-    R0 = route(table, d.get("ticker"), d.get("sector"), d.get("industry"))   # a sector that needs its own model is said first
+    R0 = route(table, d.get("ticker"), d.get("sector"), d.get("industry"), d.get("lender") is True)   # a sector that needs its own model is said first
     if R0 and R0["model"] == "needs" and not R0.get("if_profitable"):
         out["route"] = {"key": R0["key"], "name": R0["name"], "model": R0["model"], "cyclical": R0["cyclical"], "look": R0["look"], "caution": R0.get("caution")}; return end("none", R0["caution"])
     if R0 and R0["model"] in ("bank", "insurer"):   # their own model: equity only, no cash flow and no debt ratio
@@ -422,6 +428,7 @@ def decide(d, table):
         if not pos(d.get("price")): why.append("no price")
         if not pos(d.get("shares")): why.append("no share count")
         if d.get("currency_ok") is False: why.append("accounts and price are in different currencies and no dated rate was found")
+        if old_price: why.append(old_price)
         return end("none") if why else financial(d, c, R0["model"], out, end)
     fok = lambda r: bool(r) and pos(r.get("rev")) and ok(r.get("ocf")) and ok(r.get("capex"))
     N0 = A0[-1] if A0 else None   # the newest annual report as published, also when it lacks sales or cash flow
@@ -466,7 +473,7 @@ def decide(d, table):
     be = (d.get("balance") or {}).get("end")
     if be and be > E["end"] and (_d(be) - _d(E["end"])).days > 45: gaps.append(f"old data: the balance sheet is of {dmy(be)} but the newest usable profit is to {dmy(E['end'])}")
     if d.get("ifrs") and not ok(P.get("lease")): gaps.append("lease repayments not found (IFRS books them outside operating cash flow): owner earnings may be too high")
-    R = route(table, d.get("ticker"), d.get("sector"), d.get("industry"))
+    R = route(table, d.get("ticker"), d.get("sector"), d.get("industry"), d.get("lender") is True)
     if not R: return end("none", "sector unknown: no method can be chosen")
     known = [abs(r["sbc"]) / r["rev"] for r in A + ([T] if T else []) if ok(r.get("sbc")) and pos(r.get("rev"))]; hi_s = max(known) if known else R["sbc_allowance"]
     oe_at = lambda m: lambda r: owner_earnings(r, m * r["rev"] if r and ok(r.get("rev")) else None)
@@ -475,6 +482,7 @@ def decide(d, table):
         if len(s3) >= 3 and all(map(ok, s3)) and sum(s3) > 0: R = next(x for x in table["routes"] if x["key"] == R["if_profitable"])
     out["route"] = {"key": R["key"], "name": R["name"], "model": R["model"], "cyclical": R["cyclical"], "look": R["look"], "caution": R.get("caution")}
     if R["model"] == "needs": return end("none", R["caution"])
+    if old_price: return end("none", old_price)
     if ok(R.get("g_lt")): c["g_lt"] = R["g_lt"]   # concessions end: lower long-run growth
     unknown = not ok(P.get("sbc")) or any(not ok(r.get("sbc")) for r in A[-3:]); bound = [hi_s] + ([0] if unknown and not known else [])
     y3 = str(int(L["end"][:4]) - 3); guess = any(y >= y3 for y in B["guessed"]) or (not B["ok"] and not d.get("per_adr"))   # an unconfirmed split in the last 3 years: dilution cannot be read
@@ -493,7 +501,7 @@ def decide(d, table):
     if len(V0) > 1:
         a, b = V0[0], X["base"]; b["heavy"] = True
         gaps.append(f"heavy investment: owner earnings are {r1(b['margin_latest'] * 100)}% of sales over the latest 12 months against {r1(b['margin_3y'] * 100)}% on the 3-year average; the figures shown use the average")
-        if a["state"] != X["state"] and X["state"] != "price_high":   # the thinner margin can only make the price look dearer
+        if a["state"] != X["state"] and (X["state"] != "price_high" or a["state"] == "unsafe"):   # the thinner margin can only make the price look dearer
             return end("none", ["a year of heavy investment decides the result", f"on the 3-year average: {STATES[X['state']]}; on the latest 12 months: {'no price range' if a['state'] == 'none' else STATES[a['state']]}"])
     if len(run) > 1 and run[1]["state"] != X["state"]:
         return end("none", ["pay in shares is not published in the data and it decides the result", f"with {r1(hi_s * 100)}% of sales: {STATES[X['state']]}; without: {STATES[run[1]['state']]}"])
