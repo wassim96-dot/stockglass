@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T02:46:33.493Z",
+ "updated": "2026-12-25T08:59:02.158Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -108,11 +108,11 @@
   "inflation": {
    "source": "Eurostat HICP via the ECB Data Portal, annual rate of change (not seasonally adjusted)",
    "hicp": {
-    "via": "ECB HICP/M.U2.N.000000.4D0.ANR",
-    "date": "2026-11-01",
-    "month": "Nov 2026",
-    "yoy": 3.7,
-    "prev_yoy": 4
+    "via": "ECB ICP/M.U2.N.000000.4.ANR",
+    "date": "2025-12-01",
+    "month": "Dec 2025",
+    "yoy": 1.9,
+    "prev_yoy": 2.1
    },
    "chicp": {
     "via": "ECB HICP/M.U2.N.XEF000.4D0.ANR",
@@ -164,30 +164,30 @@
   }
  },
  "previous": {
-  "updated": "2026-12-24T12:49:35.893Z",
+  "updated": "2026-12-25T02:46:33.493Z",
   "rates": {
    "y2": {
-    "value": 4.86,
-    "date": "2026-12-23",
-    "chg_1w": 0.15,
-    "chg_4w": 0.23,
+    "value": 4.85,
+    "date": "2026-12-24",
+    "chg_1w": 0.04,
+    "chg_4w": 0.24,
     "pct_3y": 95,
     "source": "US Treasury"
    },
    "y10": {
-    "value": 5.03,
-    "date": "2026-12-23",
-    "chg_1w": 0.13,
-    "chg_4w": 0.12,
+    "value": 5.04,
+    "date": "2026-12-24",
+    "chg_1w": 0.05,
+    "chg_4w": 0.19,
     "pct_3y": 96,
     "source": "US Treasury"
    },
    "real10": {
-    "value": 2.86,
-    "date": "2026-12-23",
-    "chg_1w": 0.05,
-    "chg_4w": 0.07,
-    "pct_3y": 96,
+    "value": 2.87,
+    "date": "2026-12-24",
+    "chg_1w": 0.01,
+    "chg_4w": 0.14,
+    "pct_3y": 97,
     "source": "US Treasury"
    }
   },
