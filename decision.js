@@ -10,7 +10,7 @@
    returns (audit: gap 3.3 points a year between "below" and "above", t 1.6). Rule-based screen, not investment advice. */
 (function (W) {
   "use strict";
-  const ENGINE = "2026-12-25 v11 decision file";
+  const ENGINE = "2026-12-25 v12 decision file";
   const DEFAULTS = { req_low: .08, req_high: .10, disc: .09, g_lt: .04, g_cap: .20, g_floor: -.20, years: 5, cap: .05, loss_budget: .02, cost: .001,
     max_age: 200, max_age_flows: 400, old_margin: .25, cover_min: 3, debt_max: 4, dilution_max: .03, max_multiple: 150,
     cet1_min: .01, npl_max: .05, loss_max: .5, lcr_min: 1.1, solv_min: 1.5, solv_us: 2, combined_max: 1 };
@@ -107,12 +107,17 @@
   /* a text that names software or technology never opens the bank, insurer or lender route ("insurance software", v10) */
   const NOT_FIN = /\b(software|technology|internet|semiconductors?|saas|it services|edp services|data processing)\b/;
   const BLANK = /^(|unknown|n\/?a|none|null|other|misc(ellaneous)?|-+|∅)$/;   // words that say nothing about the business (v11)
+  /* what each setting may be (v12): anything else, a name that does not exist included, stops the file */
+  const BOUNDS = { req_low: [0, 1], req_high: [0, 1], disc: [0, 1], g_lt: [-.05, .1], g_cap: [0, 1], g_floor: [-.9, 0], years: [5, 5], cap: [0, 1], loss_budget: [0, 1], cost: [0, .05],
+    max_age: [1, 400], max_age_flows: [1, 800], old_margin: [0, 1], cover_min: [0, 100], debt_max: [0, 100], dilution_max: [0, 1], max_multiple: [1, 1000],
+    cet1_min: [0, 1], npl_max: [0, 1], loss_max: [0, 10], lcr_min: [0, 20], solv_min: [0, 20], solv_us: [0, 20], combined_max: [0, 3] };
   function route(table, sym, sector, industry, lender) {
     const T = (table && table.routes) || []; if (!T.length) return null; const s = String(sym || "").toUpperCase();
-    if (lender) return T.find(r => r.key === "lenders") || null;   // an explicit flag wins over the ticker list (v11)
-    for (const r of T) if (r.tickers.includes(s)) return r;
+    if (lender === true) return T.find(r => r.key === "lenders") || null;   // an explicit flag wins over the ticker list (v11)
+    const no = r => lender === false && r.key === "lenders";   // said not to be a lender: neither its ticker nor its words make it one (v12)
+    for (const r of T) if (r.tickers.includes(s) && !no(r)) return r;
     const text = t => { const x = String(t || "").toLowerCase().trim(); return BLANK.test(x) ? "" : x; };
-    for (const t of [industry, sector]) { const x = text(t); if (!x) continue; for (const r of T.slice(0, -1)) if (new RegExp(r.rx).test(x) && !(NOT_FIN.test(x) && (r.model === "bank" || r.model === "insurer" || r.key === "lenders"))) return r; }
+    for (const t of [industry, sector]) { const x = text(t); if (!x) continue; for (const r of T.slice(0, -1)) if (new RegExp(r.rx).test(x) && !no(r) && !(NOT_FIN.test(x) && (r.model === "bank" || r.model === "insurer" || r.key === "lenders"))) return r; }
     return text(sector) || text(industry) ? T[T.length - 1] : null;
   }
 
@@ -149,8 +154,9 @@
   function scenarios(g, margin, mult, r, c) {
     const lt = c.g_lt, g0 = Math.max(Math.min(g, c.g_cap), c.g_floor), just = p => dcf(1, fade(g0, lt, p, 15).slice(5), r, lt), floor = (1 + lt) / (r - lt), n = c.years, bx = Math.min((Math.min(mult, 60) + just(.80)) / 2, mult);
     const [pb, pu] = g0 >= lt ? [.50, .95] : [.95, .50];   // under the long-run rate, keeping the gap is the bad case (v9): the bear case must never beat the base case
-    return [{ name: "severe", growth: [-.10, 0, .02, .03, .03], margin_end: margin * .70, exit_multiple: Math.min(12, mult) },
-      { name: "bear", growth: fade(g0, lt, pb, n), margin_end: margin * .88, exit_multiple: Math.min(floor, bx) },
+    const gb = fade(g0, lt, pb, n), mb = Math.min(floor, bx);   // the severe case is never kinder than the bear case: when sales already fall faster than its own path, it takes theirs (v12)
+    return [{ name: "severe", growth: [-.10, 0, .02, .03, .03].map((a, i) => Math.min(a, gb[i])), margin_end: margin * .70, exit_multiple: Math.min(12, mult, mb) },
+      { name: "bear", growth: gb, margin_end: margin * .88, exit_multiple: mb },
       { name: "base", growth: fade(g0, lt, .80, n), margin_end: margin, exit_multiple: bx },
       { name: "bull", growth: fade(g0, lt, pu, n), margin_end: margin * 1.04, exit_multiple: Math.max(Math.min(mult, 60), bx) }];
   }
@@ -194,8 +200,9 @@
   function finScenarios(ret, mult, r, g) {
     const way = (a, p) => [1, 2, 3, 4, 5].map(t => r + (a - r) * Math.pow(p, t)), bear = ret * .88, bull = ret * 1.04, pb = bear >= r ? .8 : .95, pu = bull >= r ? .95 : .8;   // a return under the required one: keeping the gap is the bad case (v9)
     const bx = Math.min(mult, (Math.min(mult, 4) + pbOf(r + (ret - r) * Math.pow(.9, 5), r, g, .9)) / 2);
-    return [{ name: "severe", returns: [0, ret * .3, ret * .5, ret * .6, ret * .7], exit_multiple: Math.min(mult, .5) },
-      { name: "bear", returns: way(bear, pb), exit_multiple: Math.min(bx, pbOf(r + (bear - r) * Math.pow(pb, 5), r, g, pb)) },
+    const wb = way(bear, pb), mb = Math.min(bx, pbOf(r + (bear - r) * Math.pow(pb, 5), r, g, pb));   // the severe case is never kinder than the bear case (v12)
+    return [{ name: "severe", returns: [0, ret * .3, ret * .5, ret * .6, ret * .7].map((a, i) => Math.min(a, wb[i])), exit_multiple: Math.min(mult, .5, mb) },
+      { name: "bear", returns: wb, exit_multiple: mb },
       { name: "base", returns: way(ret, .9), exit_multiple: bx },
       { name: "bull", returns: way(bull, pu), exit_multiple: Math.min(mult, 4) }];
   }
@@ -301,7 +308,7 @@
       let lo = 0, hi = 5; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (finPath(price, N, book, pay, finScenarios(m, mult, c.disc, g)[2], g, c.cost)[4].ann < mid) lo = m; else hi = m; } const need1 = (lo + hi) / 2;
       out.price = { price, low: top(c.req_high), high: top(c.req_low), multiple: mult, oe_yield: null, growth_used: null, growth_3y: null, growth_5y: null, implied: null, implied_low: null, implied_high: null,
         kind, need: need1, delivered: ret, earn_yield: ret * book / mcap, payout: pay, rare: need1 > Math.max(...Y), expected: out.scenarios[2].ann };
-      const ls = out.scenarios[0].low; out.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
+      const ls = Math.min(...out.scenarios.map(s => s.low)); out.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
       out.tests = [{ k: "ret", limit: sc[1].returns[0], now: rT }, ...S.filter(x => ["capital", "losses", "solvency", "combined"].includes(x.k)).map(x => ({ k: x.k, limit: x.limit, now: x.value }))];
     }
     notes.push(F.standard === "US GAAP" ? (bank ? "US rules book expected loan losses for the whole life of a loan at once, European rules do so only after the risk has risen: do not compare the two directly" : "US rules and IFRS 17 measure an insurer's equity and profit differently: do not compare the two directly")
@@ -322,16 +329,17 @@
     const out = { engine: ENGINE, state: "none", label: STATES.none, reasons: why, gaps, notes, route: null, base: null, safety: [], inputs: null, oneoff: null, latest: d.latest || null, quality: null, price: null, scenarios: [], size: null, nosize: null, settings: c, tests: [] };
     /* no position size without a price state (v9), nor when the result leans on older or incomplete figures than the newest report (v11): the reasons are in nosize */
     const doubt = [], end = (s, r) => { if (r) why.push(...[].concat(r)); out.state = s; out.label = STATES[s]; if (["none", "unsafe", "weak"].includes(s)) out.size = null; else if (doubt.length) { out.size = null; out.nosize = doubt; } return out; };
-    if (Object.keys(DEFAULTS).some(k => !ok(c[k])) || c.years !== DEFAULTS.years) return end("none", "the limits set by hand must be numbers, over 5 years");
+    const wrong = Object.keys(c).sort().find(k => !BOUNDS[k] || !ok(c[k]) || c[k] < BOUNDS[k][0] || c[k] > BOUNDS[k][1]); if (wrong) return end("none", `the limits set by hand must be numbers in a possible range, over 5 years: check ${wrong}`);
     if (!(c.disc - c.g_lt >= .01 - 1e-9 && c.req_low - c.g_lt >= .01 - 1e-9 && c.req_high >= c.req_low && c.req_high <= 1 && c.cap > 0 && c.cap <= 1 && c.loss_budget >= 0 && c.loss_budget <= 1 && c.cost >= 0 && c.cost <= .05))
       return end("none", `the limits set by hand do not work: the required return must start at ${r1((c.g_lt + .01) * 100)}% a year or more, the second limit must not be under the first, and the two position limits lie between 0 and 100%`);
     const pday = d.price_date ? String(d.price_date).slice(0, 10) : null, page = pday ? days(pday, d.today) : 0;
     const oldPrice = page > 10 ? `the price is of ${dmy(pday)}: too old to compare with a range` : page < -1 ? `the price is dated ${dmy(pday)}, after the day of the run` : null;   // (v10, v11) said once the route is known
     if ("price_date" in d && !pday) doubt.push("the price has no date");
+    if (page === -1) doubt.push("the price is dated a day after the run");   // a time zone can explain one day, never prove it (v12)
     /* 1. data */
     const A0 = (d.annual || []).filter(r => r && r.end).map(r => ({ ...r })).sort((a, b) => a.end < b.end ? -1 : 1), L0 = A0[A0.length - 1];
     /* a sector that needs its own model is said first: more useful than a list of missing lines */
-    const R0 = route(table, d.ticker, d.sector, d.industry, d.lender === true);
+    const R0 = route(table, d.ticker, d.sector, d.industry, d.lender);
     if (R0 && R0.model === "needs" && !R0.if_profitable) { out.route = { key: R0.key, name: R0.name, model: R0.model, cyclical: R0.cyclical, look: R0.look, caution: R0.caution || null }; return end("none", R0.caution); }
     if (R0 && (R0.model === "bank" || R0.model === "insurer")) {   // their own model: equity only, no cash flow and no debt ratio
       out.route = { key: R0.key, name: R0.name, model: R0.model, cyclical: R0.cyclical, look: R0.look, caution: R0.caution || null };
@@ -364,10 +372,11 @@
     for (let i = Math.max(1, A.length - 5); i < A.length; i++) { const a = A[i - 1].rev, b = A[i].rev; if (a > 0 && b > 0 && (b / a < .7 || b / a > 1.7)) gaps.push(`sales changed by ${r1((b / a - 1) * 100)}% in ${A[i].end.slice(0, 4)}: a sale, a merger or a restatement can break the series`); }
     let bal = [d.balance, P, N0, L].filter(r => r && r.end && ok(r.debt) && r.end <= today).reduce((a, r) => !a || r.end > a.end ? r : a, null);   // the newest balance sheet that has the debt, whatever its cash flow lacks (v9)
     /* the newest balance sheet without its total debt (v11): what it does say (parts falling due, cash) is kept, and an older total counts only with a margin.
-       Both reports without any debt line: still no debt line, checked in core against the other long-term liabilities of the newest one */
+       Both reports without any debt line: still no debt line, checked in core against the other liabilities of the newest one. An older total of zero says nothing about today (v12): the same check, and no size */
     const NB = d.balance && d.balance.end && d.balance.end <= today ? d.balance : null, newer = !!(bal && NB && NB.end > bal.end), most = k => { const v = [NB, bal].filter(r => r && ok(r[k])).map(r => r[k]); return v.length ? Math.max(...v) : null; };
     if (bal && days(bal.end, today) > c.max_age_flows) return end("none", `accounts too old: the newest total debt is of ${dmy(bal.end)}`);
-    if (newer && bal.debt === 0 && !(most("due12") > 0) && !(most("due24") > 0)) bal = { ...NB, debt: 0, nodebt: bal.nodebt };
+    if (newer && bal.debt === 0 && !(most("due12") > 0) && !(most("due24") > 0)) { if (!bal.nodebt) { gaps.push(`old data: the balance sheet of ${dmy(NB.end)} does not give the total debt; there was none on ${dmy(bal.end)}, so its other liabilities are checked instead`); doubt.push("the newest report does not give the total debt"); }
+      bal = { ...NB, debt: 0, nodebt: 1 }; }
     else if (newer || bal && days(bal.end, today) > c.max_age && days(P.end, today) <= c.max_age) { const cs = [bal, newer ? NB : bal].map(r => r.cash).filter(ok);
       gaps.push(newer ? `old data: the balance sheet of ${dmy(NB.end)} does not give the total debt; the debt of ${dmy(bal.end)} is used and must pass with ${r1(c.old_margin * 100)}% more` : `old data: the newest balance sheet is of ${dmy(bal.end)}; its debt must pass with ${r1(c.old_margin * 100)}% more`);
       if (newer) bal = { ...bal, due12: most("due12"), due24: most("due24"), cash: cs.length ? Math.min(...cs) : null, debt: Math.max(bal.debt, most("due12") || 0, most("due24") || 0) }; bal = { ...bal, stale: true }; doubt.push("the newest report does not give the total debt"); }
@@ -380,7 +389,7 @@
     if (d.ifrs && !ok(P.lease)) gaps.push("lease repayments not found (IFRS books them outside operating cash flow): owner earnings may be too high");
     if (d.ifrs && !ok(P.lease)) doubt.push("lease repayments are not known");
     /* 2. sector route */
-    let R = route(table, d.ticker, d.sector, d.industry, d.lender === true); if (!R) return end("none", "sector unknown: no method can be chosen");
+    let R = route(table, d.ticker, d.sector, d.industry, d.lender); if (!R) return end("none", "sector unknown: no method can be chosen");
     const known = A.concat(T ? [T] : []).filter(r => ok(r.sbc) && r.rev > 0).map(r => Math.abs(r.sbc) / r.rev), hiS = known.length ? Math.max(...known) : R.sbc_allowance;
     const oeAt = m => r => ownerEarnings(r, r && ok(r.rev) ? m * r.rev : null);
     if (R.if_profitable) { const s3 = A.slice(-3).map(oeAt(hiS)); if (s3.length >= 3 && s3.every(ok) && s3.reduce((a, b) => a + b, 0) > 0) R = table.routes.find(x => x.key === R.if_profitable); }
@@ -458,14 +467,18 @@
        file cannot conclude; with no date at all, the whole debt covered within a year is a pass. The ratio shown is the tighter one */
     { const oeY = Math.max(margin * P.rev, 0), d1 = bal && ok(bal.due12) ? bal.due12 : debt === 0 ? 0 : null, d24 = bal && ok(bal.due24) ? bal.due24 : null, d2 = d24 == null ? null : Math.max(d24, d1 || 0), one = cash + oeY, two = cash + 2 * oeY, all = ok(debt) && debt > 0 ? debt * (stale ? 1 + c.old_margin : 1) : null;
       const l24 = "Debt due in 24 months covered by cash and owner earnings", l12 = "Debt due in 12 months covered by cash and owner earnings"; let label = l24, pass = null, val = null, note = null, crit = false;
-      if (d1 != null && d2 != null) { pass = one >= d1 && two >= d2; val = Math.min(d1 > 0 ? one / d1 : Infinity, d2 > 0 ? two / d2 : Infinity); if (one < d1) note = "the part due within 12 months is not covered by cash and one year of owner earnings"; else if (d2 === 0) note = "nothing due"; }
+      if (debt === 0 && bal.nodebt && !(d1 > 0) && !(d2 > 0)) { label = l12; const w = ok(bal.cl) ? bal.cl : [bal.assets, bal.equity].every(ok) ? bal.assets - bal.equity : null;   // no debt line (v12): a loan can sit in the short-term liabilities (Trex keeps its credit line there), so all of them must be covered within a year
+        if (cov === true && w != null && w <= one) { pass = true; note = "no debt line in the filing; all short-term liabilities are covered by cash and one year of owner earnings"; } else note = "no debt line in the filing, and its short-term liabilities could hold a loan that cash and one year of owner earnings do not cover"; }
+      else if (d1 != null && d2 != null) { pass = one >= d1 && two >= d2; val = Math.min(d1 > 0 ? one / d1 : Infinity, d2 > 0 ? two / d2 : Infinity); if (one < d1) note = "the part due within 12 months is not covered by cash and one year of owner earnings"; else if (d2 === 0) note = "nothing due"; }
       else if (d2 != null) { pass = d2 <= one ? true : d2 > two ? false : null; val = d2 > 0 ? (pass === true ? one : two) / d2 : null; if (d2 === 0) note = "nothing due"; else if (pass == null) { crit = true; val = null; note = "the part due within 12 months is not published, and one year of cash earnings does not cover the whole"; } }
-      else if (d1 != null) { label = l12; pass = one >= d1; val = d1 > 0 ? one / d1 : null; if (d1 === 0) note = "nothing due"; if (debt === 0 && bal.nodebt) { label = l24; pass = cov !== true ? null : true; note = cn; }
-        else if (pass && all != null && all <= two) label = l24; else if (pass && all != null) { gaps.push("the part of the debt due in the second year is not published"); o.doubt.push("the debt due in the second year is not known"); } }
+      else if (d1 != null) { label = l12; pass = one >= d1; val = d1 > 0 ? one / d1 : null; if (d1 === 0) note = "nothing due"; 
+        if (pass && all != null && all <= two) label = l24; else if (pass && all != null) { gaps.push("the part of the debt due in the second year is not published"); o.doubt.push("the debt due in the second year is not known"); } }
       else if (all != null && all <= one) { pass = true; val = one / all; note = "dates not published: all the debt is covered by cash and one year of owner earnings"; }
+      if (pass == null && !crit && ok(debt)) o.doubt.push(debt === 0 ? "the filing has no debt line, and its short-term liabilities could hold a loan" : "the dates of the debt are not published, and one year of cash earnings does not cover all of it");   // one more missing figure never gives back a size (v12)
       add("due", label, crit, pass, isFinite(val) ? val : null, 1, "×", note); }
     const dl = growth(A, "dsh", 3) ?? growth(A, "shares", 3); add("dilution", "Share count grows at most 3% a year (3 years)", false, dl == null || guess ? null : dl <= c.dilution_max, dl, c.dilution_max, "%/yr", guess ? "share counts jump and no split explains it" : null);
     const fg = d.filing_flags; add("filings", "No restatement, going-concern or late-filing warning", false, fg == null ? null : fg.length === 0, null, null, "", fg && fg.length ? fg.join("; ") : null);
+    if (fg == null && d.filings_open) o.doubt.push("the late-filing and restatement check was not done");   // it can be done for every US listing (v12: the input says so); European companies have no such list
     S.filter(x => x.pass == null && !x.critical).forEach(x => gaps.push("not checked: " + x.label.charAt(0).toLowerCase() + x.label.slice(1)));
     o.quality = quality(A, oeOf, guess);
     { const v = d.quality_view; if (v && o.quality.level && ["high", "normal", "low"].includes(v.level) && v.why) Object.assign(o.quality, { rule_level: o.quality.level, level: v.level, why: v.why }); }   // a reader's own judgement, with its reason; the facts stay as measured, and four known facts are still needed (v9)
@@ -473,13 +486,13 @@
     const g3 = growth(A, "rev", 3), g5 = growth(A, "rev", 5), gl = g3 == null ? g5 : R.cyclical && g5 != null ? Math.min(g3, g5) : g3, gn = newGrowth(d, A), g = gl != null && gn != null ? Math.min(gl, gn.v) : gl, g0 = g == null ? null : Math.max(Math.min(g, c.g_cap), c.g_floor), mcap = shares * d.price;
     if (margin > 0 && g != null) {
       if (g < gl - .005) gaps.push(`sales have slowed: the price range starts from ${r1(g * 100)}% growth (${gn.p}), not from the ${r1(gl * 100)}% a year of the last ${g3 == null ? 5 : gl === g3 ? 3 : 5} years`);
-      if (g < c.g_floor - .005) { gaps.push(`sales fell by ${r1(-g * 100)}%: the calculation starts from a fall of ${r1(-c.g_floor * 100)}%, so the range may still be too kind`); o.doubt.push("sales fell faster than the calculation allows for"); }
+      if (g < c.g_floor - 1e-9) { gaps.push(`sales fell by ${r1(-g * 100)}%: the calculation starts from a fall of ${r1(-c.g_floor * 100)}%, so the range may still be too kind`); o.doubt.push("sales fell faster than the calculation allows for"); }
       const oe = margin * P.rev, mult = mcap / oe, dps = ok(P.div) ? Math.abs(P.div) / shares : ok(A[A.length - 1].div) ? Math.abs(A[A.length - 1].div) / shares : 0, at = m => scenarios(g, margin, m, c.disc, c), sc = at(mult), base = sc[2], top = t => maxPrice(t, shares, P.rev, margin, dps, m => at(m)[2], c.cost);
       const hi = top(c.req_low), lo = top(c.req_high);
       o.scenarios = sc.map(s => { const p = path(d.price, shares, P.rev, margin, dps, s, c.cost); return { ...s, ann: p[p.length - 1].ann, price_end: p[p.length - 1].price, low: Math.min(...p.map(x => x.price)) / d.price - 1 }; });
       const ig = impliedGrowth(mcap, oe, mid, c.g_lt); o.price = { price: d.price, low: lo, high: hi, multiple: mult, oe_yield: oe / mcap, growth_used: g0, growth_3y: g3, growth_5y: g5, growth_now: gn ? gn.v : null, implied: ig,
         implied_low: impliedGrowth(mcap, oe, c.req_low, c.g_lt), implied_high: impliedGrowth(mcap, oe, c.req_high, c.g_lt), implied_edge: ig <= -.2999 ? "low" : ig >= .5999 ? "high" : null, rare: ig > .18, expected: o.scenarios[2].ann };
-      const ls = o.scenarios[0].low; o.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
+      const ls = Math.min(...o.scenarios.map(s => s.low)); o.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
       o.tests = [{ k: "growth", limit: base.growth[0] / 2, now: g }, { k: "margin", limit: sc[1].margin_end, now: mP }, dv != null ? { k: "debt", limit: c.debt_max, now: dv } : cv != null ? { k: "cover", limit: c.cover_min, now: cv } : { k: "dilution", limit: c.dilution_max, now: dl }];
     }
     const bad = S.filter(x => x.pass === false); if (bad.length) { o.state = "unsafe"; why.push(...bad.map(x => x.label + ": not met" + (x.note ? " (" + x.note + ")" : ""))); return o; }

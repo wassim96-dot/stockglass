@@ -175,6 +175,12 @@ export function decisionFixtures(n = 260) {
   for (const f of ["2024-02-15", "2026-02-15"]) out.push(S(x => { x.annual.at(-1).filed = f; x.annual.slice(0, 3).forEach(r => { r.dsh /= 2; r.shares /= 2; r.eps *= 2; }); x.splits = [{ date: "2026-01-20", ratio: 2 }]; }));
   for (const s of [{ req_low: "0.08" }, { years: 3 }, { years: 0 }, { cost: .2 }, { cost: .999 }, { disc: .045 }, { req_low: .05, req_high: .05 }, { req_low: .3, req_high: .9 }]) out.push(S(x => { x.settings = s; })); for (const t of ["Unknown", "n/a", "Other", "Banking", "Investment Banking", "-"]) out.push(S(x => { x.sector = null; x.industry = t; }));
   out.push(S(x => { Tt(x, {}); x.ttm.rev_prev = x.ttm.rev * 1.6; }), S(x => { x.price = 3000; x.settings = { max_multiple: 1e6 }; }));
+  // v12 (25 Dec 2026, third audit): one more missing figure, no debt line with large short-term liabilities, an old zero, limits out of range, a price dated a day later, falling sales, explicit "not a lender", a check that was not done
+  for (const cl of [0, 5e7, 3e8, 9e8, null]) for (const nd of [1, null]) for (const d of [[0, null], [0, 0], [null, null], [5e7, null], [null, 4e8]]) out.push(S(x => { Tt(x, {}); const L = x.annual.at(-1); L.debt = 0; if (nd) L.nodebt = 1; x.balance = { end: "2026-09-30", cash: 1e8, assets: 2e9, equity: 1e9, cl, due12: d[0], due24: d[1], ...(nd ? { debt: 0, nodebt: 1 } : {}) }; }));
+  for (const s of [{ years: 5.0 }, { g_floor: .6 }, { g_floor: 0 }, { old_margin: -.8 }, { old_margin: 0 }, { debt_max: -1 }, { cap: true }, { nonsense: .1 }, { max_age: 0 }, { cover_min: 2 }, { g_cap: 1.5 }, { zz: 1, aa: 1 }]) out.push(S(x => { x.settings = s; }));
+  for (const g of [-.05, -.1, -.15, -.2, -.204, -.3]) for (const p of [10, 14, 25, 60]) out.push(S(x => { Tt(x, {}); x.ttm.rev_prev = x.ttm.rev / (1 + g); x.price = p; }));
+  for (const l of [true, false, null]) out.push(S(x => { x.ticker = "FCFS"; x.lender = l; }), S(x => { x.sector = "Financial Services"; x.industry = "Credit Services"; x.lender = l; }));
+  for (const o of [true, false]) for (const f of [null, [], ["x"]]) out.push(S(x => { x.filings_open = o; x.filing_flags = f; }));
   return out.concat(financialFixtures());
 }
 

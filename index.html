@@ -1095,8 +1095,9 @@ function calcFund(){
  S.groups={};let ok=0,nf=0;GR.forEach(([k])=>{const ms=REG.filter(m=>m.g===k);ms.forEach(m=>V[m.k].s==="ok"?ok++:nf++);const a=gscore(k,0),b=gscore(k,1);S.groups[k]={s:a.s,cov:a.cov,sT:b.s,covT:b.cov,n:a.n,tot:ms.length,tw:a.tw}});
  S.cov={ok,nf,na:0};const vg=S.groups.value;S.vmL=vmult(vg&&vg.s);S.vmT=vmult(vg&&vg.sT);
  let ac=0,ws=0;GR.forEach(([k])=>{const G=S.groups[k];if(G.s!=null&&LW[k]>0&&G.cov>=MIN_COV){const e=LW[k]*G.cov*(k==="value"?S.vmL:1);ac+=G.s*e;ws+=e}});
- if(S.kind==="fund"&&LW.value&&vg&&vg.tw&&vg.cov<MIN_COV){ac+=5*LW.value;ws+=LW.value}   /* (25 Dec 2026, audit F37) an unknown price of the holdings counts as average: leaving out a dear reading cannot raise the score */
+ if(S.kind==="fund"&&LW.value&&vg&&vg.tw&&vg.cov<MIN_COV){ac+=5*LW.value;ws+=LW.value}   /* (25 Dec 2026, audit F37) an unknown price of the holdings counts as average; the score can still read better than with a dear one, so its possible range is printed (third audit) */
  const clab=c=>c>=.8?"high":c>=.6?"medium":"low";S.gate=gateLimit(ltGate(S.groups,LW,V,WI,S.kind),S.kind==="crypto"&&!(S.cr&&S.cr.own)?(S.cr?"no on-chain data of its own: Bitcoin’s cycle stands in":"none"):S.kind==="fund"&&S.groups.value&&S.groups.value.tw&&S.groups.value.cov<MIN_COV?"the price of what the fund holds is not measured":null);S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;   /* coverage gate (C02) */
+ if(S.score!=null&&S.kind==="fund"&&S.gate.limited&&LW.value)S.gate.reasons=S.gate.reasons.map(x=>x===S.gate.limited?`${x}: counted as average, ${((ac-5*LW.value)/ws).toFixed(1)} to ${((ac+5*LW.value)/ws).toFixed(1)} with the worst or best valuation`:x);
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G&&G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
  S.tscore=tw&&S.groups.tech.covT>=.5?Math.round(ta/tw*10)/10:null;S.tech=S.tscore;
  S.conf=clab(S.gate.coverage);S.covPct=Math.round(S.gate.coverage*100);
@@ -1489,7 +1490,7 @@ function trendTemplate(){const d=S.closes||[];if((S.kind&&S.kind!=="equity")||d.
   :`Trend not qualified yet (missing: ${lack.join("; ")}); entry points ${fOk.length}/${FI.length}.`;
  const full={passed:fp,total:ft,ratio:ft?fp/ft:0,notMeasured:(5-Bk.length)+(TT_ENTRY-FI.length),entry:FI,entryMissing:fNo,read:fRead};   /* (20 Dec 2026) unmeasured points: shown apart, never failed */
 return{rules:R,blocks:B,passed:n,total:Bk.length,met,fall,missing:miss,rsW,rsParts:sw,verdict,why,full,
-  stop:st!=null?(g=>({pct:st,level:p*(1-st/100),over:g.over,size:g.size}))(stopGuide(st)):null,
+  stop:st!=null?(g=>g&&({pct:st,level:p*(1-st/100),over:g.over,size:g.size}))(stopGuide(st)):null,
   slope:{m1:sl1,m5:sl5},X,aL,bH,ma:{p,s50,s150,s200}}}
 /* @tt-end */
 /* (18 Dec 2026, audit 5) beta = weekly returns over 2 years (last close of each Monday-based week, stock and market on the same weeks),
@@ -1536,7 +1537,7 @@ function decInput(){
   notes:[`Figures read from the ${FF.kind==="bank"?"bank":"insurer"}’s own reports on ${DMY(FF.read)}: ${(FF.sources||[]).map(x=>x.title+(x.date?` (${DMY(x.date)})`:"")).join("; ")}`+(fk!==1&&fk!=null?`; ${FF.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""),...(FF.notes||[])],settings:decSet()};
  return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,price_date:S.qt?new Date(S.qt).toISOString().slice(0,10):null,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
   annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,latest:sec&&D_.latest?{...cv(D_.latest),prev:cv(D_.latest.prev)}:F.Q&&(F.Q.op!=null||F.Q.rev!=null)?F.Q:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
-  currency_ok:!(D_&&k==null&&!F.A.length),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
+  currency_ok:!(D_&&k==null&&!F.A.length),filings_open:!/\./.test(S.sym),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
   notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
 function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};r.now=SGView.decNow(x);return r}
 const DEC_COL=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[,c]])=>[k,`var(--${c})`])),DEC_CHIP=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[t]])=>[k,t]));
@@ -1734,7 +1735,7 @@ function snap(){
   chg_1d:ret("1D"),chg_1w:ret("1W"),chg_1m:ret("1M"),chg_1y:ret("1Y"),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
-   engine:"2026-12-25 v4 corrected",   /* (25 Dec 2026, audit N09) the formulas changed on 25 Dec, so the name does too; before: "2026-12-22 v4 repaired", (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
+   engine:"2026-12-25 v4 corrected 2",   /* (25 Dec 2026, audit N09) the formulas changed on 25 Dec, so the name does too; before: "2026-12-22 v4 repaired", (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
    group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
   decision:decSnap(S.dec),lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},

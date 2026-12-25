@@ -1336,6 +1336,35 @@ section("Corrections of 25 Dec 2026, second audit (engine v11)");
   const dr = decisionRows(st); ok(dr.balance.nodebt === 1 && dr.balance.debt === 0 && dr.annual[0].nodebt === 1 && dr.balance.assets === 900, "SEC file: a company without a debt line is marked, with what the check needs (sg_v 9)");
 }
 
+section("Corrections of 25 Dec 2026, third audit (engine v12)");
+{
+  /* the same made-up company as above: cash earned 170 a year, cash 100, so one year covers 270 and two years 440 (million) */
+  const D = createRequire(import.meta.url)(P("decision.js")), RT = J("data/sector-routes.json"), M = 1e6, IX = fs.readFileSync(P("index.html"), "utf8");
+  const row = (end, o = {}) => ({ end, rev: 1000 * M, op: 200 * M, ni: 140 * M, ocf: 220 * M, capex: 40 * M, sbc: 10 * M, int: 10 * M, dep: 30 * M, pretax: 190 * M, tax: 50 * M, shares: 100 * M, dsh: 100 * M, ...o }), B = { debt: 400 * M, cash: 100 * M, equity: 800 * M, assets: 1600 * M, cl: 200 * M, due12: 50 * M, due24: 100 * M };
+  const run = (bal = {}, top = {}, last = {}) => { const A = [2021, 2022, 2023, 2024, 2025].map(y => row(`${y}-12-31`, y === 2025 ? { ...B, ...last } : B)), b = { end: "2026-09-30", ...B, ...bal };
+    return D.decide({ ticker: "TST", sector: "Technology", industry: "Software", today: "2026-12-25", price: 20, price_date: "2026-12-24", shares: 100 * M, mcap_ref: 2000 * M, annual: A, ttm: { ...row("2026-09-30"), rev_prev: 1000 * M }, balance: b, splits: [], filing_flags: [], currency_ok: true, ...top }, RT); };
+  const T = (r, k) => (r.safety.find(x => x.k === k) || {}).pass, why = r => (r.nosize || []).join(" | ");
+  // debt 400 against 270: with both dates missing nothing shows it is covered. A known 300 in the first year fails, so removing dates must not end in a size
+  const q3 = run({ due12: null, due24: null }), k3 = run({ due12: 300 * M, due24: null }); ok(k3.state === "unsafe" && T(q3, "due") === null && q3.price && q3.size === null && /dates of the debt/.test(why(q3)), "both debt dates missing: no position size, as with one missing (Q03)");
+  const sized = []; for (const a of [null, 0, 50, 100, 270, 271, 300]) for (const b of [null, 0, 50, 270, 271, 400, 440, 441]) if (a == null || b == null || a <= b) { const r = run({ due12: a == null ? null : a * M, due24: b == null ? null : b * M }); if (r.size && !(b != null ? b <= 440 && (a == null ? b <= 270 : a <= 270) : a != null && a <= 270)) sized.push([a, b]); }
+  ok(!sized.length, "debt dates, every combination: a size only when both horizons are shown to be covered (270 in one year, 440 in two; the whole debt is 400)", JSON.stringify(sized));
+  const q4 = run({ debt: null, due12: null, due24: null, cl: 900 * M }, {}, { debt: 0, due12: 0, due24: null }); ok(q4.size === null && /does not give the total debt/.test(why(q4)) && q4.gaps.some(g => /there was none on 31\/12\/2025/.test(g)), "an older debt of zero is never read as today's: said, checked, no size (Q04)");
+  // no debt line: short-term liabilities 200 are within 270, 900 are not
+  const nd = { debt: 0, due12: 0, due24: null, nodebt: 1 }, a5 = run(nd), b5 = run({ ...nd, cl: 900 * M }), c5 = run({ ...nd, cl: 900 * M, due24: 0 }); ok(T(a5, "due") === true && a5.size && T(b5, "due") === null && b5.size === null && /could hold a loan/.test(why(b5)) && c5.size === null, "no debt line in the filing: its short-term liabilities must be covered within a year, else no size (Trex, Q05)");
+  const f6 = run({}, { ttm: { ...row("2026-09-30"), rev_prev: 1250 * M }, price: 34, mcap_ref: 3400 * M }), lo = f6.scenarios.map(s => s.low); ok(f6.scenarios[0].ann <= f6.scenarios[1].ann && Math.min(...lo) === lo[0] && f6.size && Math.abs(f6.size.max_weight - Math.min(.05, .02 / -lo[0])) < 1e-9, "sales falling 20%: the severe case is never kinder than the bear case, and the size is set by the worst of the four (Q06)");
+  let bad = 0; for (let g = -20; g <= 20; g++) for (const m of [1, 5, 10, 20, 40, 100]) { const s = D.scenarios(g / 100, .1, m, .09, D.DEFAULTS).map(x => D.path(m, 1, 10, .1, 0, x, .001).at(-1).ann); if (s.some((v, i) => i && v < s[i - 1] - 1e-9)) bad++; } ok(bad === 0, "246 starting points: severe ≤ bear ≤ base ≤ bull");
+  const st = s => run({}, { settings: s }); ok(st({ years: 5.0 }).price && [{ g_floor: .6 }, { old_margin: -.8 }, { debt_max: -1 }, { req_lo: .09 }, { cap: true }].every(s => st(s).state === "none") && /check req_lo/.test(st({ req_lo: .09 }).reasons.join()), "limits: out of range, of the wrong kind or with a name that does not exist stop the file and are named (Q09)");
+  const p1 = run({}, { price_date: "2026-12-26" }); ok(p1.price && p1.size === null && /a day after the run/.test(why(p1)), "a price dated a day after the run gives no size (Q10)");
+  ok(run({}, { filing_flags: null, filings_open: true }).size === null && run({}, { filing_flags: null }).size, "late-filing check possible and not done: no size; not possible (Europe): a printed gap");
+  const LT = RT.routes.find(r => r.key === "lenders").tickers[0]; ok(D.route(RT, LT, "Industrials", "Machinery").key === "lenders" && D.route(RT, LT, "Industrials", "Machinery", false).key !== "lenders", "marked as not a lender: its ticker does not make it one (F19)");
+  // coins
+  const { cycleReading, phaseSeries } = await import(P("scripts/crypto-cycle.mjs")), C = ["date", "PriceUSD", "CapMVRVCur", "AdrActCnt"], rows = (n, f) => Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2021, 0, 1) + i * 864e5).toISOString().slice(0, 10), 100, f(i, n), 1]);
+  for (const n of [731, 1461]) { const one = cycleReading(rows(n, (i, k) => i === k - 1 ? 1.3 : null), C); if (one.phase != null || one.mvrv_pct_4y != null) bad++; } ok(bad === 0, "a coin with a single known ratio gets no phase and no rank, whatever its age (Q07)");
+  const z = [0, -1].map(v => cycleReading(rows(800, (i, k) => i === k - 1 ? v : 1.5), C)); ok(z.every(r => r.realized_price == null && r.phase == null) && cycleReading(rows(800, () => 1.5), C).phase === "bear", "a ratio of zero or less is a wrong figure: no average cost, no phase (Q08)");
+  ok(/stop:st!=null\?\(g=>g&&\(/.test(IX) && /with the worst or best valuation/.test(IX), "page: a flat price gives no stop and no error (Q02); a fund without its valuation prints the possible range of its score (F37)");
+  const mod = fs.readFileSync(P("scripts/sec-bulk.mjs"), "utf8"); ok(/if \(c && !want\.has\(c\)\) want\.set/.test(mod), "SEC job: a file already on the site is refreshed even when its company left the watchlist");
+}
+
 section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
 {
   const { phaseSeries } = await import(P("scripts/crypto-cycle.mjs")), c = { PriceUSD: 0, CapMVRVCur: 1 };

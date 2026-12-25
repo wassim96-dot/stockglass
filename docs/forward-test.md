@@ -99,3 +99,7 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
   are falling) and unchanged for the others; 10 no longer get a largest position, because a key figure is missing. Among the 76 US companies saved without a debt line, 4 now read "Cannot conclude".
   The comparison scores change name, `2026-12-25 v4 corrected`, because some of their formulas changed today (weights are the same): only runs under that name count for them.
   The test starts with v11; if this is merged after the run of 25/12/2026, that run counts for the older engine only.
+- 25/12/2026, fourth change of the day: engine `2026-12-25 v12 decision file` replaces v11 (no v11 run was logged; no return had matured, so no result was known). A third external audit retested v11; what could be
+  reproduced is corrected, and the list is in `docs/decision-file.md`, "Changes of v12". Same inputs, v11 against v12, on 126 stocks: no state and no price range changes; 15 no longer get a largest position (25 without one in total),
+  because the dates of their debt are not published. The comparison scores are now named `2026-12-25 v4 corrected 2`: same weights, stricter rules for missing data. The test starts with v12; if this is merged after the run of
+  25/12/2026, that run counts for the engine it was made with only.

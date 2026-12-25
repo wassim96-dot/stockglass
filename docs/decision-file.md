@@ -1,7 +1,7 @@
-# Decision file v11 (25/12/2026)
+# Decision file v12 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-25 v11 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v12 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -31,6 +31,17 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
+- **Changes of v12 (25/12/2026, after a third external audit, of v11; no state and no range changed on 126 stocks, 15 lose their largest position)**
+  - **Both debt dates missing counts like one missing.** v11 withheld the size when one date was unknown and gave it when both were: removing a figure helped. Now, when no due date is published and one year of cash earnings plus cash does not
+    cover all the debt, there is no size (Siemens, KLA, Verisign, Medpace, Deutsche Telekom…).
+  - **No debt line: the short-term liabilities are checked too.** v11 looked only at the long-term ones. Trex carries its credit line in short-term liabilities without a debt tag ($170 million on 30/09/2026): its file read "no debt" and gave a size.
+    They must now be covered by one year of cash earnings plus cash, else the due-date test is unknown and there is no size. 14 of the 74 US companies saved without a debt line lose their size this way.
+  - Newest balance sheet without its total debt and an older one that says zero: the zero was carried over unchecked. It is now tested like a missing debt line, printed as a gap, and gives no size.
+  - **The severe case is never kinder than the bear case.** With sales falling fast it could end higher, because its multiple fell less. Each step now takes the lower of the two, for banks and insurers too, and the size uses the worst low of all four cases.
+  - Settings: each limit must be a known name, a number, and inside a possible range (`BOUNDS`); the message names the wrong one. A horizon of 5.0 is 5. The size stops at a fall of exactly 20%: no half-point tolerance.
+  - A price dated one day after the run (a time zone can explain it, nothing proves it) gives no size; two days or more stop the file.
+  - `filings_open`: for a US listing the late-filing check can be done, so a missing check gives no size. Elsewhere it stays a printed gap.
+  - `lender: false` in the input keeps a company out of the lender route in spite of its ticker or its words.
 - **Changes of v11 (25/12/2026, after a second external audit, of v10; no state changed on 126 stocks)**
   - **No debt line is not proof of no debt.** Textron, NVR and KB Home use their own tags for their debt, so v10 read zero and passed them. The file now marks such a filing (`nodebt`), and both debt tests must still
     pass with every other long-term liability counted as debt at 10% interest; else "Cannot conclude". Of the 76 US companies saved without a debt line, 4 lose their conclusion (Textron, KB Home, NVR, Dick's); Arista, Garmin or Lululemon keep theirs.
@@ -172,7 +183,7 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
 - European accounts: annual reports only (ESEF) unless a file in `data/reports/` exists, so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
 
-## Points of the two external audits (23 and 25/12/2026) kept as they are, on purpose
+## Points of the three external audits (23 and 25/12/2026) kept as they are, on purpose
 - **Half of the selling multiple follows today's price** (F28), and owner earnings are an estimate of the cash owners could take, not a promise (F30). Both are the method itself.
 - **The size limits one bad case, not a total loss** (F34): the card says that a total loss costs the whole position. Holdings are not compared with each other.
 - **Dividends received earn nothing until the sale** (F36): the cautious side, a few tenths of a point a year at most.
@@ -180,6 +191,10 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 - **Scores**: the cost of debt keeps its limits (F52), growth hurdles, correlated factors, labels and news fading are choices without proof (F53, F54, F60, F63). They are context or a folded comparison.
 - **The checker of the written analysis** looks a figure up among all results (F65): it catches a wrong number or sign, not a right number quoted for the wrong thing.
 - **One required return for every stock** (8–10%), no cost of capital per company: a choice the owner can change, not a measured fact. The same goes for the fade rates, the exit multiple and the 5-year horizon.
+- **A split between two annual reports can explain a jump in the share count** (F06). Filings restate only the recent years, so refusing it would fail Netflix, ServiceNow and KLA, whose splits are real. A company that issued exactly as
+  many shares as a split would, at the same moment, is not told apart; the market-value check is the safeguard.
+- **One missing 8-hour funding payment** does not cancel a week of 21 (F47). **An early "accumulation" reading** still stands without funding, which is context there (N10).
+- **A proxy for a coin's valuation** (Bitcoin's cycle) gives a provisional score at most, never a top label (F42).
 - **Weights and bands of the older 0–10 scores**: they are a folded comparison, frozen for the forward test.
 - **Piotroski's test on new shares** reads the share count, not the cash raised: most filings do not tag it.
 - **No calendar of exchange holidays**: the age limits (10 days for a price, 200 for accounts) are wide enough to absorb them.
