@@ -166,6 +166,15 @@ export function decisionFixtures(n = 260) {
   for (const i of [1, 3, 4]) out.push(S(x => { x.annual.splice(i, 1); })); out.push(S(x => { Tt(x, { int: null, dep: null }); }), S(x => { Tt(x, { int: null }); x.balance.debt = 9e8; }), S(x => { Tt(x, { int: null }); x.annual.at(-1).debt = 0; x.balance.debt = 9e8; }), S(x => { x.annual.at(-1).debt = 3e9; x.annual.at(-1).ocf = null; }));
   for (const p of [.5, 1, 2, 4]) out.push(S(x => { x.price = p; })); for (const s of [{ req_low: .04 }, { req_low: .05 }, { req_low: .12, req_high: .08 }, { cap: 0 }, { loss_budget: -.01 }, { req_high: 2 }]) out.push(S(x => { x.settings = s; }));
   for (const e of [-9e8, -2.5e8]) for (const n of [2, 4, 6]) out.push(S(x => { x.annual.slice(-n).forEach(r => { r.equity = e; }); })); out.push(S(x => { x.annual.forEach((r, i) => { const k = Math.pow(.9, i) / Math.pow(1.07, i); for (const f of ["rev", "op", "ni", "ocf", "capex", "eps"]) r[f] *= k; }); }), S(x => { x.annual.forEach(r => { for (const f of ["op", "ni", "equity", "dsh", "shares"]) delete r[f]; }); x.quality_view = { level: "high", why: "x" }; }));
+  // v11 (25 Dec 2026): missing debt, dates and terms; price dates; no debt line; hand-set limits that are not numbers
+  for (const [a, b] of [[null, 1e8], [null, 2.4e8], [null, 5e8], [1e8, null], [4e8, null], [null, null], [3e8, 1e8]]) for (const dbt of [2e8, 5e8]) out.push(S(x => { Tt(x, {}); Object.assign(x.balance, { debt: dbt, due12: a, due24: b }); }), S(x => { Tt(x, {}); x.annual.at(-1).debt = dbt; Object.assign(x.balance, { debt: null, due12: a, due24: b }); }));
+  for (const dt of ["2026-12-22", "2026-12-23", "2026-12-30", "2026-12-12", "2026-12-11", null]) out.push(S(x => { Tt(x, {}); x.price_date = dt; }));
+  for (const [as, eq, cl] of [[2e9, 1.6e9, 3e8], [2e9, 1.2e9, 3e8], [9e9, 1e9, 3e8], [null, 1e9, 3e8]]) for (const nw of [0, 1]) out.push(S(x => { Tt(x, {}); const L = x.annual.at(-1); L.debt = 0; L.nodebt = 1; L.assets = as; L.equity = eq; L.cl = cl; x.balance = { end: nw ? "2026-09-30" : "2025-12-31", cash: 1e8, assets: as, equity: eq, cl, ...(nw ? {} : { debt: 0, nodebt: 1 }) }; }));
+  for (const e of ["2025-10-31", "2025-06-30", "2024-12-31", "2026-05-31", "2026-06-10"]) out.push(S(x => { Tt(x, {}); x.annual.forEach(r => delete r.debt); x.balance = { end: e, debt: 2e8, cash: 1e8 }; }));
+  out.push(S(x => { Tt(x, { op: null, pretax: null }); x.balance.debt = 9e8; }), S(x => { Tt(x, { op: null, pretax: null }); x.balance.debt = 6e8; }), S(x => { Tt(x, {}); x.annual.at(-1).ocf = null; }), S(x => { Tt(x, { int: 1e5 }); x.ifrs = true; x.ttm.lease = 1e6; }), S(x => { Tt(x, {}); x.lender = true; }), S(x => { Tt(x, {}); x.mcap_ref = x.price * x.shares * 1.25; }), S(x => { Tt(x, {}); x.mcap_ref = x.price * x.shares * .7; }));
+  for (const f of ["2024-02-15", "2026-02-15"]) out.push(S(x => { x.annual.at(-1).filed = f; x.annual.slice(0, 3).forEach(r => { r.dsh /= 2; r.shares /= 2; r.eps *= 2; }); x.splits = [{ date: "2026-01-20", ratio: 2 }]; }));
+  for (const s of [{ req_low: "0.08" }, { years: 3 }, { years: 0 }, { cost: .2 }, { cost: .999 }, { disc: .045 }, { req_low: .05, req_high: .05 }, { req_low: .3, req_high: .9 }]) out.push(S(x => { x.settings = s; })); for (const t of ["Unknown", "n/a", "Other", "Banking", "Investment Banking", "-"]) out.push(S(x => { x.sector = null; x.industry = t; }));
+  out.push(S(x => { Tt(x, {}); x.ttm.rev_prev = x.ttm.rev * 1.6; }), S(x => { x.price = 3000; x.settings = { max_multiple: 1e6 }; }));
   return out.concat(financialFixtures());
 }
 
@@ -417,7 +426,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     }
     // short-term setup score (28 Nov 2026): index.html setupScore = skill setup_score on technicals x full-check fixtures, and the same labels
     const html = fs.readFileSync(P("index.html"), "utf8"), sw = +(/SETUP_W=([\d.]+)/.exec(html) || [])[1];
-    const SSf = vm.runInNewContext(`(${extract(html, "function setupScore(")})`, { SETUP_W: sw });
+    const SSf = vm.runInNewContext(`(${extract(html, "function setupScore(")})`, { SETUP_W: sw, SETUP_MIN: +(/SETUP_MIN=(\d+)/.exec(html) || [])[1] });
     const techs = [null, 0, 2.3, 4.1, 5.0, 6.04, 7.6, 10], fulls = [null, { passed: 0, total: 0 }, { passed: 0, total: 10 }, { passed: 4, total: 9 }, { passed: 5, total: 10 }, { passed: 7, total: 11 }, { passed: 9, total: 11 }, { passed: 11, total: 11 }];
     const ss = []; techs.forEach(t => fulls.forEach(f => { for (const d of [0, .01, .05, .11]) { const tt = t == null ? null : Math.round((t + d) * 100) / 100; ss.push([`setupScore #${ss.length}`, SSf(tt, f), { fn: "skill_score.setup_score", args: [tt, f] }]); } }));
     compare("index.html ↔ skill score.py", ss, python(ss.map(c => c[2]), ["--score", S("scripts/score.py")]));

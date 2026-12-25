@@ -182,7 +182,7 @@ export function decisionRows(st) {
   const ltdKnown = (st.balance.annualReports || []).slice(0, 3).some(b => N(b.longTermDebt) > 0);
   const row = (i, b, c) => { const l = N(b.longTermDebt), k = N(b.shortTermDebt), sw = N(c.capitalizedSoftware), ig = N(c.purchaseOfIntangibles), rv = N(i.totalRevenue), nd = st.no_debt_tagged && l == null && k == null && !(Math.abs(N(i.interestExpense) || 0) > .005 * (rv || Infinity)), d1 = N(b.debtDueNextYear), d2 = N(b.debtDueYearTwo);
     const o = { end: i.fiscalDateEnding, filed: i.filed, rev: N(i.totalRevenue), gross: N(i.grossProfit), op: N(i.operatingIncome), ni: N(i.netIncome), eps: N(i.dilutedEPS), dsh: N(i.dilutedAverageShares), int: N(i.interestExpense), dep: N(i.depreciationAndAmortization), pretax: N(i.incomeBeforeTax), tax: N(i.incomeTaxExpense),
-      shares: N(b.commonStockSharesOutstanding), debt: nd ? 0 : l == null && (k == null || ltdKnown || Math.abs(N(i.interestExpense) || 0) > .15 * k) ? null : (l || 0) + (k || 0), cash: N(b.cashAndShortTermInvestments), equity: N(b.totalShareholderEquity), due12: nd ? 0 : k != null ? k : d1, due24: d1 != null && d2 != null ? Math.max(d1, k || 0) + d2 : null,
+      shares: N(b.commonStockSharesOutstanding), debt: nd ? 0 : l == null && (k == null || ltdKnown || Math.abs(N(i.interestExpense) || 0) > .15 * k) ? null : (l || 0) + (k || 0), cash: N(b.cashAndShortTermInvestments), equity: N(b.totalShareholderEquity), due12: nd ? 0 : k != null ? k : d1, due24: d1 != null && d2 != null ? Math.max(d1, k || 0) + d2 : null, nodebt: nd ? 1 : null,   // sg_v 9 (audit F07): "no debt line found" is not proof of no debt, so the decision file checks it
       ocf: N(c.operatingCashflow), capex: N(c.capitalExpenditures), intang: sw == null && ig == null ? null : Math.abs(sw || 0) + Math.abs(ig || 0), sbc: N(c.stockBasedCompensation), lease: N(c.leasePrincipalFinancing), intfin: N(c.interestPaidFinancing),
       div: N(c.dividendPayout) ?? N(c.dividendPayoutCommonStock), buy: N(c.paymentsForRepurchaseOfCommonStock) ?? N(c.paymentsForRepurchaseOfEquity) };
     for (const k2 in o) if (o[k2] == null) delete o[k2]; return o; };
@@ -191,7 +191,7 @@ export function decisionRows(st) {
   if (t) { for (const k in t) if (t[k] == null) delete t[k]; if (b.dsh > 0) t.dsh = b.dsh; if (la && t.end <= la.end) t.end = null; }
   /* (23 Dec 2026) sales of the 12 months before those: eight quarters in a row, else left out. Shown beside the decision ("now"), read by no test */
   if (t && t.end && t.rev != null) { const p = Q.slice(-8, -4), z = p.length === 4 && ttm(p, ["rev"]); if (z && z.rev > 0 && days(z.end, t.end) >= 355 && days(z.end, t.end) <= 375) t.rev_prev = z.rev; }
-  const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "cash", "equity", "shares", "due12"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
+  const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "nodebt", "cash", "equity", "shares", "due12"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
   /* (22 Dec 2026, item 3) the rest of the same balance sheet, so the page can put 12-month profit over capital of the same dates */
   if (balance) { const raw = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].find(r => r.fiscalDateEnding === balance.end) || {};
     for (const [k, f] of [["assets", "totalAssets"], ["ca", "totalCurrentAssets"], ["cl", "totalCurrentLiabilities"], ["inv", "inventory"]]) if (N(raw[f]) != null) balance[k] = N(raw[f]); }

@@ -1301,6 +1301,41 @@ section("Corrections of 25 Dec 2026 (engine v10)");
   const VJ = fs.readFileSync(P("view.js"), "utf8"), long = [...VJ.matchAll(/id: "\w+", n: "([^"]{15,})"/g)].map(m => m[1]).filter(n => !VJ.includes(`"${n}": "`)); ok(/"Other funds, same index": "Peers"/.test(VJ) && /\.v-tb span\{[^}]*text-overflow:ellipsis/.test(fs.readFileSync(P("view.css"), "utf8")), `tabs: a short name for the fund's peers, and a name that is too long is cut, never laid over its neighbour${long.length ? " (long names left: " + long.join(", ") + ")" : ""}`);
 }
 
+section("Corrections of 25 Dec 2026, second audit (engine v11)");
+{
+  /* a made-up company in million dollars: sales 1,000 flat, operating profit 200, depreciation 30, cash earned 220 - 40 - 10 = 170 a year, debt 400, cash 100, equity 800, all assets 1,600, bills due within a year 200 */
+  const D = createRequire(import.meta.url)(P("decision.js")), RT = J("data/sector-routes.json"), M = 1e6, IX = fs.readFileSync(P("index.html"), "utf8");
+  const row = (end, o = {}) => ({ end, rev: 1000 * M, op: 200 * M, ni: 140 * M, ocf: 220 * M, capex: 40 * M, sbc: 10 * M, int: 10 * M, dep: 30 * M, pretax: 190 * M, tax: 50 * M, debt: 400 * M, cash: 100 * M, equity: 800 * M, assets: 1600 * M, cl: 200 * M, shares: 100 * M, dsh: 100 * M, due12: 50 * M, due24: 100 * M, ...o });
+  const run = (bal = {}, top = {}, ann = {}) => { const A = [2021, 2022, 2023, 2024, 2025].map(y => row(`${y}-12-31`, ann)), t = row("2026-09-30"), b = { end: "2026-09-30" };
+    for (const k of ["debt", "cash", "equity", "assets", "cl", "shares", "due12", "due24"]) { b[k] = t[k]; delete t[k]; } Object.assign(b, bal); for (const k in b) if (b[k] === null) delete b[k]; for (const r of A) for (const k in r) if (r[k] === null) delete r[k];
+    return D.decide({ ticker: "TST", sector: "Technology", industry: "Software", today: "2026-12-25", price: 20, price_date: "2026-12-24", shares: 100 * M, mcap_ref: 2000 * M, annual: A, ttm: { ...t, rev_prev: 1000 * M }, balance: b, splits: [], filing_flags: [], currency_ok: true, ...top }, RT); };
+  const T = (r, k) => (r.safety.find(x => x.k === k) || {}).pass, r0 = run(), nd = { debt: 0, due12: 0, due24: null, nodebt: 1 };
+  ok(r0.price && r0.size && !r0.nosize && T(r0, "due") === true, "v11: complete and recent figures give a state, a range and a size");
+  // other long-term liabilities 1,600 - 800 - 200 = 600: 10% interest 60, 200 / 60 = 3.3 times; net 500 over 230 = 2.2 years: passes. Equity 500: 900, 200 / 90 = 2.2 times: the filing cannot prove there is no debt
+  ok(T(run(nd), "cover") === true && T(run({ ...nd, equity: 500 * M }), "cover") === null && run({ ...nd, equity: 500 * M }).state === "none" && run({ ...nd, assets: null }, {}, { assets: null }).state === "none" && T(run({ debt: 0, due12: 0, due24: null }), "cover") === true,
+    "no debt line in a filing: passes only if it still would with every other long-term liability counted as debt (Textron, NVR), else Cannot conclude (F07)");
+  // one year covers 100 + 170 = 270, two years 440
+  const u = (d12, d24, debt = 400 * M) => run({ due12: d12 === null ? null : d12 * M, due24: d24 === null ? null : d24 * M, debt }, {}, { due12: null, due24: null });
+  ok(T(u(null, 250), "due") === true && T(u(null, 500), "due") === false && T(u(null, 300), "due") === null && u(null, 300).state === "none" && T(u(null, null, 250 * M), "due") === true && T(u(300, 320), "due") === false,
+    "debt due with one date or none: 250 in 24 months passes (one year brings 270), 500 fails (two years bring 440), 300 cannot be concluded; no date at all passes when one year covers everything (F05)");
+  const old = run({ debt: null, due12: null, due24: null }); ok(old.price && old.size === null && /total debt/.test((old.nosize || []).join()), "a newest balance sheet without its debt: the older debt must pass with 25% more, and no position size is given (N01)");
+  const fd = run({}, { price_date: "2027-01-05" }), nod = run({}, { price_date: null }); ok(fd.state === "none" && /after the day of the run/.test(fd.reasons.join()) && nod.price && nod.size === null, "a price dated after the run stops the file; a price without a date gives no size (N03)");
+  ok(run({}, { settings: { req_low: "0.08" } }).state === "none" && run({}, { settings: { years: 3 } }).state === "none", "limits that are text, or another horizon than 5 years, stop the file instead of giving a wrong range (N05, F26)");
+  const lo = run({}, { settings: { req_low: .05, req_high: .06 } }), hi = run({}, { settings: { req_low: .12, req_high: .14 } }), m = r => (r.scenarios.find(s => s.name === "base") || {}).exit_multiple; ok(Math.abs(m(lo) - m(hi)) < 1e-9 && lo.price.high > hi.price.high, "the return you ask for moves the price you can pay, not the price the business is sold at in 5 years (F29)");
+  const fall = (() => { const x = { rev_prev: 1250 * M }; return D.decide({ ticker: "TST", sector: "Technology", industry: "Software", today: "2026-12-25", price: 20, price_date: "2026-12-24", shares: 100 * M, annual: [2021, 2022, 2023, 2024, 2025].map(y => row(`${y}-12-31`, y > 2022 ? { rev: 1250 * M } : {})), ttm: { ...row("2026-09-30"), ...x }, balance: { ...row("2026-09-30") }, splits: [], filing_flags: [], currency_ok: true }, RT); })();
+  ok(fall.price && Math.abs(fall.price.growth_used + .2) < 1e-9, "sales that fall 20% start the scenarios from -20%, no longer from -5% (N04)");
+  // pages: the card says why there is no size, the scores follow the same rules as the skill
+  const VJ = fs.readFileSync(P("view.js"), "utf8"); ok(/No size is worked out because/.test(VJ) && /implied_edge === "high" \? "over "/.test(VJ), "card: Largest position says Not given with the reason; growth beyond the scale reads over or under");
+  const sg = vm.runInNewContext("(" + /function stopGuide\(st\)\{.*\}/.exec(IX)[0] + ")", {}); ok(sg(0) === null && sg(5).size === 25, "a stop distance of 0 gives no size; 5% gives 25% (1.25 / 5)");
+  // funding: a week with a missing day, or fewer than one payment a day, is no reading
+  const { week7, phaseSeries, cycleReading } = await import(P("scripts/crypto-cycle.mjs")), t0 = Date.UTC(2026, 11, 1), pay = Array.from({ length: 30 }, (_, i) => [t0 + i * 8 * 36e5, 1e-4]);
+  ok(week7(pay) && week7(pay.filter((_, i) => i < 15 || i > 19)) === null && week7(pay.filter((_, i) => i % 12 === 0)) === null, "funding: no 7-day figure when a day is missing or payments are too few (F47)");
+  const rows = Array.from({ length: 900 }, (_, i) => [new Date(Date.UTC(2024, 0, 1) + i * 864e5).toISOString().slice(0, 10), 100, i % 5 === 2 && i < 890 ? null : 1.5, 1]), cr = cycleReading(rows, ["date", "PriceUSD", "CapMVRVCur", "AdrActCnt"]);
+  ok(cr.phase == null && cr.mvrv_pct_4y == null, "a coin with a fifth of its history missing gets no phase and no rank, also under 4 years (F46)");
+  const { decisionRows } = await import(P("scripts/sec-statements.mjs")).catch(() => ({})), st = { no_debt_tagged: true, income: { annualReports: [{ fiscalDateEnding: "2025-12-31", totalRevenue: 1000 }], quarterlyReports: [] }, balance: { annualReports: [{ fiscalDateEnding: "2025-12-31", totalAssets: 900, totalShareholderEquity: 400, totalCurrentLiabilities: 100 }], quarterlyReports: [] }, cashflow: { annualReports: [{}], quarterlyReports: [] } };
+  const dr = decisionRows(st); ok(dr.balance.nodebt === 1 && dr.balance.debt === 0 && dr.annual[0].nodebt === 1 && dr.balance.assets === 900, "SEC file: a company without a debt line is marked, with what the check needs (sg_v 9)");
+}
+
 section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
 {
   const { phaseSeries } = await import(P("scripts/crypto-cycle.mjs")), c = { PriceUSD: 0, CapMVRVCur: 1 };

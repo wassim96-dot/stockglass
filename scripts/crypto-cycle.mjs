@@ -12,13 +12,13 @@ export function phaseSeries(R, c) {
   for (let i = 0; i < R.length; i++) {
     s200 += P[i]; if (i >= 200) s200 -= P[i - 200];
     if (i < 730 || M[i] == null || i < 199) continue;
-    const w = M.slice(Math.max(0, i - 1460), i + 1), hist = w.filter(v => v != null), mp = pctOf(hist, M[i]); if (hist.length < .95 * w.length && i >= 1460) continue;   // a rank over a series full of holes says nothing (audit F46)
+    const w = M.slice(Math.max(0, i - 1460), i + 1), hist = w.filter(v => v != null), mp = pctOf(hist, M[i]); if (hist.length < .95 * (w.length - w.findIndex(v => v != null))) continue;   // a rank over a series full of holes says nothing (audit F46)
     out[i] = M[i] <= 1 ? "accumulation" : mp >= .9 ? "distribution" : P[i] > s200 / 200 ? "bull" : "bear";
   }
   return out;
 }
 /* the settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments */
-export const week7 = v => { const e = v.length ? v[v.length - 1][0] : 0, w = v.filter(x => x[0] > e - 7 * 864e5); return w.length && v[0][0] <= e - 6.6 * 864e5 ? w : null; };
+export const week7 = v => { const e = v.length ? v[v.length - 1][0] : 0, w = v.filter(x => x[0] > e - 7 * 864e5); return w.length >= 7 && v[0][0] <= e - 6.6 * 864e5 && w[0][0] <= e - 5.9 * 864e5 && w.every((x, i) => !i || x[0] - w[i - 1][0] <= 1.1 * 864e5) ? w : null; };
 export function phaseAge(ph, R, c, i = ph.length - 1) {
   const cur = ph[i]; if (!cur) return null;
   let s = i, miss = 0;
@@ -49,7 +49,7 @@ export function cycleReading(rows, cols) {   // rows: [date, ...METRICS]
     const adr = R.map(r => r[c.AdrActCnt]), a30 = adr.slice(-30), a30y = adr.slice(i - 394, i - 364);
     const adg = a30.every(v => v) && a30y.length === 30 && a30y.every(v => v) ? (a30.reduce((p, q) => p + q, 0) / a30y.reduce((p, q) => p + q, 0) - 1) * 100 : null;
     const past = pastEpisodes(ph, R, c, "accumulation"), L = past.map(e => e.days).sort((a, b) => a - b);
-    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_pct_4y: Math.round(mp * 100), realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_source: "own on-chain data",
+    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_pct_4y: cur ? Math.round(mp * 100) : null, realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_source: "own on-chain data",
       phase_age: phaseAge(ph, R, c), adr_growth_1y: adg != null ? +adg.toFixed(1) : null,
       past_accumulation: { episodes: past, median_days: L.length ? L[Math.floor((L.length - 1) / 2)] : null, min_days: L[0] ?? null, max_days: L.at(-1) ?? null } });
   }
