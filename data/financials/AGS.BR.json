@@ -6,7 +6,6 @@
  "annual": [
   {
    "end": "2022-12-31",
-   "ret": 0.173,
    "equity": 6975000000,
    "shares": 184000000,
    "dps": 3.0,
@@ -105,7 +104,7 @@
  ],
  "notes": [
   "share counts are published rounded to the million",
-  "return of 2022 = the figure Ageas publishes, on its operating result",
+  "return of 2022 left out: Ageas publishes it on its operating result, the other years are on net profit",
   "claims of earlier years: the share Ageas shows in its yearly results slides"
  ]
 }

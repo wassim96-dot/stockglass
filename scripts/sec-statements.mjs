@@ -96,6 +96,10 @@ export const MAP = {
 };
 // short-term debt pieces, summed when no total current debt is given
 const ST_PARTS = [[G, "LongTermDebtCurrent"], [G, "ShortTermBorrowings"], [G, "CommercialPaper"], [I, "ShorttermBorrowings"], [I, "CurrentPortionOfLongtermBorrowings"]];
+/* (25 Dec 2026) Novartis tags its long-term bonds alone as "Borrowings" and its commercial paper apart: 27.3 + 1.5 bn$ were read for 27.9 + 5.6 bn$ in the 2025 report.
+   Where Borrowings minus its current portion is exactly the line "other non-current financial liabilities", that line and "other current financial liabilities" are the company's own
+   debt totals; an annual report that proves it holds for the half-years too, which tag these two lines only */
+const FIN_NC = [[I, "OtherNoncurrentFinancialLiabilities"]], FIN_C = [[I, "OtherCurrentFinancialLiabilities"]];
 // principal due by year, from the latest annual report (22 Dec 2026): next 12 months + year two, for the "debt due in 24 months" test
 const DUE = [[[G, "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"], [G, "LongTermDebtAndCapitalLeaseObligationsMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"]], [[G, "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo"], [G, "LongTermDebtAndCapitalLeaseObligationsMaturitiesRepaymentsOfPrincipalInYearTwo"]]];
 // any borrowing concept at all: a filer that tags none of them in 3 years, and no interest, has no debt to report
@@ -243,6 +247,7 @@ export function toStatements(cf, symbol) {
     return v.length === 4 && v.every(x => x != null) && (y == null || v.reduce((s, x) => s + x, 0) >= y) ? depAll : depYear; };
   /* IFRS filers: interest under 1% of the year-end debt means the debt is newer than the interest (Genmab: 27 m$ in 2025 on 5.3 bn$ borrowed in December 2025):
      left empty, so the decision file applies its "interest not published" rule instead of showing a cover of 39 times */
+  const bondsOnly = annualDates.slice(0, 2).some(d => { const [b, p, n] = [[[I, "Borrowings"]], [[I, "CurrentPortionOfLongtermBorrowings"]], FIN_NC].map(ch => pickInst(ch, d)); return b > 0 && p != null && n > 0 && b - p === n; });
   const build = (kind, dates) => {
     const inc = [], bal = [], cfl = [];
     const depC = kind === "quarter" ? depQ(dates) : null;
@@ -257,6 +262,7 @@ export function toStatements(cf, symbol) {
       const b = { ...base }; for (const [f, ch] of Object.entries(MAP.balance)) b[f] = pickInst(ch, d);
       if (b.longTermDebt == null) { const tot = pickInst([[G, "LongTermDebt"]], d); if (tot != null) b.longTermDebt = tot - (pickInst([[G, "LongTermDebtCurrent"]], d) || 0); }   // total minus current portion
       if (b.commonStockSharesOutstanding == null) b.commonStockSharesOutstanding = coverShares(d) ?? pickRep([[G, "WeightedAverageNumberOfDilutedSharesOutstanding"], [I, "AdjustedWeightedAverageShares"]], d, kind);   // never a year − 9 months difference
+      if (bondsOnly) { const n = pickInst(FIN_NC, d), s = pickInst(FIN_C, d); if (n != null && s != null) { b.longTermDebt = n; b.shortTermDebt = s; } }
       if (b.shortTermDebt == null) { const parts = ST_PARTS.map(([tx, c]) => pickInst([[tx, c]], d)).filter(v => v != null); if (parts.length) b.shortTermDebt = parts.reduce((s, v) => s + v, 0); }
       if (b.cashAndShortTermInvestments == null && b.cashAndCashEquivalentsAtCarryingValue != null) b.cashAndShortTermInvestments = b.cashAndCashEquivalentsAtCarryingValue + (b.shortTermInvestments || 0);
       if (b.longTermDebt == null) { const all = pickInst([[I, "Borrowings"]], d); if (all != null && all >= (b.shortTermDebt || 0)) b.longTermDebt = all - (b.shortTermDebt || 0); }   // IFRS filers that tag one total (AB InBev, Ferrari, Novartis)

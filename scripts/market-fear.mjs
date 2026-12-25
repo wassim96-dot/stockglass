@@ -113,7 +113,7 @@ export function build(days, vix, vix3m, spx, credit) {
     s.age = age; s.peak = stress ? peak : null;
     if (!stress) s.phase = i - last <= 20 ? "after" : "calm";
     else if (age <= 5 && s.vix >= 0.95 * peak) s.phase = "early";
-    else if (s.vix <= 0.85 * peak) s.phase = (s.credit_easing !== false && !s.new_low5 && !s.bear) ? "fading" : "fading_unconfirmed";
+    else if (s.vix <= 0.85 * peak) s.phase = (s.credit_easing === true && !s.new_low5 && !s.bear) ? "fading" : "fading_unconfirmed";
     else s.phase = "peak";
   });
   return S;
@@ -169,7 +169,7 @@ if (process.argv[1] && process.argv[1].endsWith("market-fear.mjs")) {
     const adj = (f, n) => { const a = chg(f === "HYG" ? hyg : lqd, n), b = chg(ief2, n); return a == null || b == null ? null : +(a - D[f] / D.IEF * b).toFixed(2); };
     const sp = async (id, have) => { const m = have || await fredSeries(id, "2019-01-01"); if (!m || m.size < 30) return null;
       const k = keys(m), v = k.map(x => m.get(x)), lv = v[v.length - 1], w = v.slice(-756);
-      return { value: lv, date: k[k.length - 1], chg_1w: dif(m, 5), chg_4w: dif(m, 20), pct_3y: Math.round(100 * w.filter(x => x < lv).length / w.length) }; };
+      return { value: lv, date: k[k.length - 1], chg_1w: dif(m, 5), chg_4w: dif(m, 20), pct_3y: w.length >= 680 ? Math.round(100 * w.filter(x => x < lv).length / w.length) : null }; };
     // one FRED call at a time (parallel calls get refused by the relays); once FRED fails on every route the remaining series are
     // skipped for this run (lib/net.mjs) and the last good value is kept (≤ 5 days). The backup runs try again later.
     // CCC and lower (BAMLH0A3HYC, added 27 Nov 2026): the riskiest junk bonds, where credit stress shows first (context only)

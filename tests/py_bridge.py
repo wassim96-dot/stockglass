@@ -55,6 +55,7 @@ def main():
         fns["skill_score.weekly_beta"] = lambda: load_function(opt("--score"), "weekly_beta")   # weekly beta, 18 Dec 2026
         fns["skill_score.aurelion_check"] = lambda: load_function(opt("--score"), "aurelion_check", load_consts(opt("--score"), {"AU_FX", "AU_FIN", "AU_CYC"}))
         fns["skill_score.gate_core"] = lambda: load_function(opt("--score"), "gate_core", load_consts(opt("--score"), {"GATE", "MIN_COVERAGE"}))   # coverage gate, 11 Dec 2026
+        fns["skill_score.gate_limit"] = lambda: load_function(opt("--score"), "gate_limit")   # what a score is about must be measured, 25 Dec 2026
         _sm = lambda: load_module(opt("--score"), "skill_score_full")   # periods and Piotroski (11 Dec 2026, audit M07/M13): whole module, they share helpers
         fns["skill_score.span_cagr"] = lambda: _sm().span_cagr
         fns["skill_score.yoy_growth"] = lambda: _sm().yoy_growth

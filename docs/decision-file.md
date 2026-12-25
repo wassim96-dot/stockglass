@@ -1,7 +1,7 @@
-# Decision file v9 (25/12/2026)
+# Decision file v10 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-25 v9 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v10 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -31,6 +31,14 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
+- **Changes of v10 (25/12/2026, the rest of the same audit; no state changed on 126 stocks)**
+  - The cost of the final sale is taken from the selling price only, not from the dividends already received.
+  - Banks and insurers: the return of the last 12 months is measured on the capital at the start of those 12 months (between the two year ends), not on the capital of the last year end. The cost ratio of a bank counts as a fact only with three years.
+  - A price older than 10 days gives no range: "Cannot conclude".
+  - Heavy investment year: when only the lower, latest margin fails a safety test, the file says "Cannot conclude" at any price. Before, a high price hid the doubt behind "price above the range".
+  - An industry that names software or technology never opens the bank, insurer or lender route; a company marked as a lender always takes the lender route.
+  - Data: Ageas's 2022 return was on its operating result, the other years on net profit; it is left out (range 65–75 instead of 66–76).
+  - Data: Novartis's debt read 28.7 bn$ instead of 33.5 bn$ at the end of 2025: commercial paper is tagged apart from its bonds (`bondsOnly` in sec-statements.mjs, saved format `sg_v` 8).
 - **Changes of v9 (25/12/2026, after the external audit of 23/12/2026; each one reproduced first)**
   - The range is solved with the multiple rebuilt at each price (step 5).
   - Starting growth is never above the newest growth: last 12 months against the 12 before, else the newest half-year or nine months, else the last full year. A 3-year average hid sales that had stopped growing
@@ -149,6 +157,14 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 - 8–10%, 5%, 2%, every threshold, the four scenarios and the fade rates are choices, not findings. The first four can be changed on the page
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
 - European accounts: annual reports only (ESEF) unless a file in `data/reports/` exists, so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
+
+## Points of the external audit of 23/12/2026 kept as they are, on purpose
+- **A company that tags no debt** counts as having none when its interest is at most 0.5% of sales. Asking for a written "no debt" note would block sound companies without debt.
+- **One required return for every stock** (8–10%), no cost of capital per company: a choice the owner can change, not a measured fact. The same goes for the fade rates, the exit multiple and the 5-year horizon.
+- **Weights and bands of the older 0–10 scores**: they are a folded comparison, frozen for the forward test.
+- **Piotroski's test on new shares** reads the share count, not the cash raised: most filings do not tag it.
+- **No calendar of exchange holidays**: the age limits (10 days for a price, 200 for accounts) are wide enough to absorb them.
+- **Where each figure comes from** is printed per statement and per source, not per cell.
 
 ## Point-in-time archive
 `data/runs/` (weekly states), `data/sec/`, `data/edgar/`, `data/esef/` and `data/bars/` are committed by the jobs: git history is the archive of what was

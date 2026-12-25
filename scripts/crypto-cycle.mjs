@@ -12,11 +12,13 @@ export function phaseSeries(R, c) {
   for (let i = 0; i < R.length; i++) {
     s200 += P[i]; if (i >= 200) s200 -= P[i - 200];
     if (i < 730 || M[i] == null || i < 199) continue;
-    const hist = M.slice(Math.max(0, i - 1460), i + 1).filter(v => v != null), mp = pctOf(hist, M[i]);
+    const w = M.slice(Math.max(0, i - 1460), i + 1), hist = w.filter(v => v != null), mp = pctOf(hist, M[i]); if (hist.length < .95 * w.length && i >= 1460) continue;   // a rank over a series full of holes says nothing (audit F46)
     out[i] = M[i] <= 1 ? "accumulation" : mp >= .9 ? "distribution" : P[i] > s200 / 200 ? "bull" : "bear";
   }
   return out;
 }
+/* the settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments */
+export const week7 = v => { const e = v.length ? v[v.length - 1][0] : 0, w = v.filter(x => x[0] > e - 7 * 864e5); return w.length && v[0][0] <= e - 6.6 * 864e5 ? w : null; };
 export function phaseAge(ph, R, c, i = ph.length - 1) {
   const cur = ph[i]; if (!cur) return null;
   let s = i, miss = 0;
@@ -42,7 +44,7 @@ export function cycleReading(rows, cols) {   // rows: [date, ...METRICS]
   const i = R.length - 1, x = R[i], px = x[c.PriceUSD], w200 = R.slice(-200), ma200 = w200.reduce((a, r) => a + r[c.PriceUSD], 0) / 200;
   const out = { date: x[0], price: px, ma200: +ma200.toPrecision(6), above_200d: px > ma200, ret_1y: R[i - 365] ? +((px / R[i - 365][c.PriceUSD] - 1) * 100).toFixed(1) : null };
   const M = R.map(r => r[c.CapMVRVCur]);
-  if (M[i] != null && R.length >= 730) {
+  if (M[i] != null && R.length > 730) {   // the same first day as phaseSeries (audit F46)
     const ph = phaseSeries(R, c), cur = ph[i], hist = M.slice(Math.max(0, i - 1460), i + 1).filter(v => v != null), mp = pctOf(hist, M[i]);
     const adr = R.map(r => r[c.AdrActCnt]), a30 = adr.slice(-30), a30y = adr.slice(i - 394, i - 364);
     const adg = a30.every(v => v) && a30y.length === 30 && a30y.every(v => v) ? (a30.reduce((p, q) => p + q, 0) / a30y.reduce((p, q) => p + q, 0) - 1) * 100 : null;

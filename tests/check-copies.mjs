@@ -444,6 +444,9 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const GCf = vm.runInNewContext(html.slice(html.indexOf("const MIN_COV="), html.indexOf("\n", html.indexOf("const MIN_COV="))) + html.slice(html.indexOf("const GATE="), html.indexOf("\n", html.indexOf("const GATE="))) + extract(html, "function gateCore(") + ";gateCore", {});
     const gc = gateFixtures().map((x, i) => [`gateCore #${i}`, GCf(...x), { fn: "skill_score.gate_core", args: x }]);
     compare("index.html gateCore ↔ skill score.py gate_core", gc, python(gc.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // (25 Dec 2026) what a score is about must be measured: index.html gateLimit = skill gate_limit
+    const GLf = vm.runInNewContext(extract(html, "function gateLimit(") + ";gateLimit", {}), gl = gateFixtures().slice(0, 60).flatMap((x, i) => [null, "none", "a reason"].map(w => { const g = GCf(...x); return [`gateLimit #${i} ${w}`, GLf(g, w), { fn: "skill_score.gate_limit", args: [g, w] }]; }));
+    compare("index.html gateLimit ↔ skill score.py gate_limit", gl, python(gl.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // periods and Piotroski (11 Dec 2026, audit M07/M13): index.html spanCagr / yoyGrowth / piotroskiF = skill span_cagr / yoy_growth / piotroski_f
     const PCX = vm.runInNewContext("const isN=v=>typeof v===\"number\"&&isFinite(v);" + html.slice(html.indexOf("const cagr="), html.indexOf("\n", html.indexOf("const cagr="))) + html.slice(html.indexOf("const dDays="), html.indexOf("\n", html.indexOf("const dDays="))) + extract(html, "function spanCagr(") + extract(html, "function yoyGrowth(") + extract(html, "function piotroskiF(") + ";({spanCagr,yoyGrowth,piotroskiF})", {});
     const pc = [];

@@ -677,14 +677,18 @@ section("Consensus in the weekly run");
   ok(/if\(DIRECT\)\{const ac=new AbortController\(\)/.test(IX) && /via="Yahoo quoteSummary \(weekly run\)"/.test(IX) && /page\.route\(\/\^https:\\\/\\\/query\[12\]\\\.finance\\\.yahoo\\\.com\\\/v10\\\/finance\\\/quoteSummary/.test(RW),
     "Analyst consensus: the weekly run asks quoteSummary directly (the runner adds Yahoo's crumb, as for fund data), then the own relay");
   // (20 Dec 2026, audit follow-up) the forward EPS is fwdEps on the fiscal-year consensus, dated today; Nasdaq's multiple only without estimates
-  const m = IX.match(/ if\(px&&Array\.isArray\(S\.est\)&&S\.est\.length&&L&&L\.end\)\{const f=fwdEps[^\n]*\n[^\n]*\}\}\n if\(fe==null&&nd\.fpe[^\n]*/);
+  const m = IX.match(/ if\(px&&Array\.isArray\(S\.est\)&&S\.est\.length&&L&&L\.end\)\{const qC=[^\n]*fwdEps[^\n]*\n[^\n]*\}\}\n if\(fe==null&&nd\.fpe[^\n]*/);
   const fsrc = (() => { const i = IX.indexOf("function fwdEps("); let d = 0; for (let k = IX.indexOf("{", i); k < IX.length; k++) { if (IX[k] === "{") d++; else if (IX[k] === "}" && !--d) return IX.slice(i, k + 1); } return ""; })();
   let fe = null, fs_ = null, e = null, fe2 = null;
-  try { const f = new Function("S", "L", "px", "nd", "TODAY", fsrc + ";let fe=null,fs=null;" + m[0].replace("new Date().toISOString().slice(0,10)", "TODAY") + ";return [fe,fs]");
+  const ei = /^function estIn\(.*$/m.exec(IX)[0] + ";const pence=c=>c==='GBp'||c==='GBX',DMY=x=>x,fxRate=(a,b)=>a===b?1:S.fx&&S.fx.from===a&&S.fx.to===b?S.fx.rate:null;";
+  let nov = null, novNo = null;
+  try { const f = new Function("S", "L", "px", "nd", "TODAY", ei + fsrc + ";let fe=null,fs=null;" + m[0].replace("new Date().toISOString().slice(0,10)", "TODAY") + ";return [fe,fs]");
     [fe, fs_] = f({ est: [{ y: 2026, eps: 8.5, n: 30 }, { y: 2027, eps: 9.4, n: 28 }, { y: 2025, eps: 7.9 }] }, { end: "2025-09-27" }, 255, {}, "2026-12-20");
-    [fe2] = f({ est: [] }, { end: "2025-09-27" }, 255, { fpe: 31.5 }, "2026-12-20"); } catch (x) { e = x.message; }
+    [fe2] = f({ est: [] }, { end: "2025-09-27" }, 255, { fpe: 31.5 }, "2026-12-20");
+    const N = { est: [{ y: 2026, eps: 9.1214 }, { y: 2027, eps: 10.0527 }], cur: "CHF", estCur: "USD" }; [nov] = f({ ...N, fx: { from: "USD", to: "CHF", rate: .8, date: "x" } }, { end: "2025-12-31" }, 129.2, {}, "2026-12-31"); [novNo] = f(N, { end: "2025-12-31" }, 129.2, {}, "2026-12-31"); } catch (x) { e = x.message; }
   ok(!e && Math.abs(fe - 255 / 9.4) < 1e-9 && /fiscal 2027 \(77% of it ahead\)/.test(fs_) && fe2 === 31.5,
     `Forward P/E: price ÷ fwdEps (September year end on 20/12/2026: FY2026 is over, 77% of FY2027 ahead, no FY2028 → FY2027 alone); Nasdaq's multiple only without estimates${e ? ": " + e : ""}`);
+  ok(nov != null && Math.abs(nov - 129.2 / (10.0527 * .8)) < 1e-9 && novNo === null, "Forward P/E: a consensus in dollars against a price in francs (Novartis) is converted at the dated rate (129.20 / (10.0527 × 0.8) = 16.07), left out without one");
 }
 
 // 6e. own relay (SG_RELAY / MY_PROXY): off when empty, tried before the public relays when set
@@ -1091,7 +1095,7 @@ section("Audit 20 Dec 2026");
   let FW = null; try { FW = vm.runInNewContext(fn("function fwdEps(") + ";fwdEps", {}); } catch (x) { FW = null; }
   const f1 = FW && FW([{ y: 2026, eps: 5 }, { y: 2027, eps: 6 }], "2025-12-31", "2026-12-20"), f2 = FW && FW([{ y: 2026, eps: 5 }], "2025-12-31", "2026-12-20");
   ok(f1 && Math.abs(f1.eps - (11 / 365 * 5 + 354 / 365 * 6)) < 1e-9 && f2 === null, "fwdEps: in late December the forward EPS is next year's (11/365 of FY2026 + 354/365 of FY2027); a year almost over alone gives none");
-  ok(/const f=fwdEps\(S\.est,L\.end,/.test(IX) && /if\(fe==null&&nd\.fpe&&nd\.fpe>0\)\{fe=nd\.fpe;/.test(IX), "forward P/E from the consensus per fiscal year first (fwdEps), Nasdaq's multiple only without estimates");
+  ok(/f=fwdEps\(estIn\(S\.est,S\.estCur,qC/.test(IX) && /if\(fe==null&&nd\.fpe&&nd\.fpe>0\)\{fe=nd\.fpe;/.test(IX), "forward P/E from the consensus per fiscal year first (fwdEps), Nasdaq's multiple only without estimates");
   const RJ = fs.readFileSync(P("regime.js"), "utf8"), cz = RJ.indexOf("function creditZone"), zones = RJ.slice(RJ.indexOf("function fearZone"), RJ.indexOf("\n  function ", cz + 10));
   ok(zones.length > 500 && !/bottom/i.test(zones) && !/best market phase/.test(IX), "history zones (fearZone, creditZone) and the direction note make no market-bottom claims");
   // 200-week average (20 Dec 2026): context line in Technicals, weight 0, needs 200 weekly closes
@@ -1191,9 +1195,10 @@ section("Banks and insurers (23 Dec 2026)");
   const D = createRequire(import.meta.url)(P("decision.js")), RT = J("data/sector-routes.json"), V = createRequire(import.meta.url)(P("view.js")), { steady } = await import("./check-copies.mjs");
   const run = (k, f = () => {}) => { const x = steady(k); f(x, x.financial, x.financial.annual); return D.decide(x, RT); }, near = (a, b, t = 1e-4) => Math.abs(a - b) < t, saf = (o, k) => o.safety.find(s => s.k === k).pass;
   // returns of the steady bank: profit 12% of equity, tangible equity 90% of it, growth 4% a year → .12 / (.9 × (1 + 1/1.04) / 2) = 13.5948% each year;
-  // last 12 months: (60.8326 × .12 + 5.6 − 5.4) bn / ((54.7494 + 56.7) / 2) bn = 13.4588%, lower than the average, so it is the one used
+  // last 12 months: 60.8326 × .12 + 5.6 − 5.4 = 7.4999 bn; tangible equity a year earlier (30/09/2025) lies 273 days of 365 between 52.6437 (2024) and 54.7494 (2025) = 54.2187 bn (v10);
+  // 7.4999 / ((54.2187 + 56.7) / 2) = 13.5233%, lower than the average, so it is the one used
   const b = run("bank"), n = run("insurer");
-  ok(near(b.base.ret_avg, .135948) && near(b.base.ret_latest, .134588) && b.base.ret === b.base.ret_latest && b.base.end === "2026-09-30" && near(b.price.multiple, 62e9 / 56.7e9), "bank by hand: 13.6% on tangible equity on average, 13.5% in the last 12 months, the lower one is used; price ÷ tangible book 1.09×");
+  ok(near(b.base.ret_avg, .135948) && near(b.base.ret_latest, .135233) && b.base.ret === b.base.ret_latest && b.base.end === "2026-09-30" && near(b.price.multiple, 62e9 / 56.7e9), "bank by hand: 13.6% on tangible equity on average, 13.5% in the last 12 months, the lower one is used; price ÷ tangible book 1.09×");
   ok(near(n.base.ret_avg, .122353) && near(n.price.multiple, 70e9 / 63e9), "insurer by hand: 12% / ((1 + 1/1.04) / 2) = 12.2% on equity on average, price ÷ book 1.11×");
   // a bank that earns exactly 9%, pays nothing in dividends and trades at book is worth its book: 9% a year less the cost of one purchase and one sale (0.1% each)
   const fair = (k, m = 1) => run(k, (x, F, A) => { A.forEach((r, i) => { r.equity = 5e10 * 1.04 ** i; r.intang = 0; r.ni = .09 * (r.equity + r.equity / 1.04) / 2; r.dps = 0; }); F.ytd = F.ytd_prev = F.balance = null; F.reg.end = "2025-12-31"; x.today = "2026-03-01"; x.price = A.at(-1).equity / 1e9 * m; });
@@ -1237,7 +1242,7 @@ section("Banks and insurers (23 Dec 2026)");
   const go = async (f, rate) => { const A = structuredClone(F.answers); A["data/sector-routes.json"] = RT; if (rate) { const c = structuredClone(A["chart USDEUR=X 5d 1d"]), r = c.chart.result[0]; r.indicators.quote[0].close = r.indicators.quote[0].close.map(() => rate); r.meta.regularMarketPrice = rate; A["chart EURUSD=X 5d 1d"] = c; } if (f) A["data/financials/MS.json"] = f; return (await runPage({ html: IX, symbols: ["MS"], answers: A, now: F.now })).batch.results[0].decision; };
   const bk = cur => { const x = steady("bank").financial; x.currency = cur; x.sources = [{ title: "Report Q3 2026", url: "https://x", date: "2026-10-20" }]; const k = 1.6; for (const r of [...x.annual, x.balance]) r.shares *= k; return x; };
   const p0 = await go(null), p1 = await go(bk("USD")), p2 = await go(bk("EUR"), 1.25), p3 = await go(bk("EUR"));
-  ok(MS && p0.state === "none" && /no bank figures/.test(p0.reasons.join()) && p1.base && p1.base.kind === "bank" && near(p1.base.ret_latest, .134588) && p1.price.need > 0 && /Report Q3 2026 \(20\/10\/2026\)/.test(p1.notes.join()), `page: without a file Cannot conclude with the reason; with one the bank model runs and names its document (${p1.state})`);
+  ok(MS && p0.state === "none" && /no bank figures/.test(p0.reasons.join()) && p1.base && p1.base.kind === "bank" && near(p1.base.ret_latest, .135233) && p1.price.need > 0 && /Report Q3 2026 \(20\/10\/2026\)/.test(p1.notes.join()), `page: without a file Cannot conclude with the reason; with one the bank model runs and names its document (${p1.state})`);
   ok(p2.base && near(p2.base.book / p1.base.book, 1.25) && near(p2.base.ret_latest, p1.base.ret_latest, 1e-6) && /EUR converted to USD at 1\.250/.test(p2.notes.join()) && p3.state === "none" && /no dated rate/.test(p3.reasons.join()), "page: accounts in euros at 1.25 dollars give 1.25 times the book value and the same returns; without a dated rate, Cannot conclude");
 }
 
@@ -1271,6 +1276,29 @@ section("SEC job (22 Dec 2026, clean-up audit)");
   const y4 = v => dur(2024, v, "10-K"), rv = (now, old) => decisionRows(toStatements({ facts: { "us-gaap": { ...G, Revenues: u(y4(100), dur(2025, 100, "10-K")), RevenueFromContractWithCustomerExcludingAssessedTax: { units: { USD: [y4(old), dur(2025, now, "10-K"), ...QS.map(([s, e]) => q(s, e, now / 4))] } }, NetIncomeLoss: yr(10), OperatingIncomeLoss: yr(20) } } }, "T"));
   const s1 = rv(100, 92), s2 = rv(90, 92); ok(s1.ttm && s1.ttm.rev === 100 && s1.annual.at(-1).rev === 100 && s1.annual.at(-2).rev === 100 && s2.ttm && s2.ttm.rev == null, "12-month sales: a tag equal to the chosen one in the latest year fills the quarters, a different one does not");
   ok(d2.balance.end === "2026-03-31" && d2.balance.assets === 210 && d2.balance.ca === 90 && d2.balance.cl === 40, "the newest balance sheet carries assets, current assets and current liabilities of the same date");
+}
+
+section("Corrections of 25 Dec 2026 (engine v10)");
+{
+  const D = createRequire(import.meta.url)(P("decision.js")), RT = J("data/sector-routes.json"), C = J("tests/fixtures/decision-cases.json").cases, { steady } = await import("./check-copies.mjs"), IX = fs.readFileSync(P("index.html"), "utf8");
+  const line = h => { const i = IX.indexOf(h); return IX.slice(i, IX.indexOf("\n", i)); };
+  const x = (s, o = {}) => ({ ticker: s, sector: "Technology", industry: "Software", today: "2026-12-22", price: C[s].price, shares: C[s].dei || C[s].balance.shares, annual: C[s].annual, ttm: C[s].ttm, balance: C[s].balance, splits: null, filing_flags: [], currency_ok: true, ...o }), run = (s, o) => D.decide(x(s, o), RT);
+  const p0 = run("MA", { price_date: "2026-12-12" }), p1 = run("MA", { price_date: "2026-12-11" }), b1 = D.decide({ ...steady("bank"), price_date: "2026-01-01" }, RT);
+  ok(p0.price && p1.state === "none" && p1.route && /the price is of 11\/12\/2026: too old/.test(p1.reasons.join()) && b1.state === "none" && /too old to compare/.test(b1.reasons.join()), "a price older than 10 days gives no range (10 days still does), for a company and for a bank (F10)");
+  ok(["Application Software for Insurance", "Technology Services, Banks"].every(t => !["bank", "insurer"].includes((D.route(RT, "ZZZ", "Technology", t) || {}).model)) && D.route(RT, "ZZZ", "Finance", "Major Banks").model === "bank" && D.route(RT, "ZZZ", "Technology", "Software", true).key === "lenders", "software for banks or insurers never takes their model; a company marked as a lender always takes the lender route (F19)");
+  const y2 = steady("bank"); y2.financial.annual.slice(-2).forEach(r => { r.ci = .95; }); y2.financial.annual.slice(0, -2).forEach(r => { delete r.ci; }); const y3 = steady("bank"), q = o => o.quality && o.quality.facts ? JSON.stringify(o.quality.facts) : JSON.stringify(o.quality);
+  ok(q(D.decide(y2, RT)) !== q(D.decide(y3, RT)), "a bank's cost ratio needs three years to count as a fact (F33)");
+  // Novartis, figures of its annual reports 2024 and 2025 and half-year report 2025 (balance sheet and note on financial debts), million dollars
+  const { toStatements } = await import(P("scripts/sec-statements.mjs")), dur = (y, v) => ({ start: `${y}-01-01`, end: `${y}-12-31`, val: v * 1e6, form: "20-F", filed: `${y + 1}-02-01` }), at = (d, v, f = "20-F") => ({ end: d, val: v * 1e6, form: f, filed: d < "2025-07" ? "2025-07-17" : "2026-02-04" }), U = (...l) => ({ units: { USD: l } }), E = ["2024-12-31", "2025-12-31"], two = (a, b, ...m) => U(at(E[0], a), at(E[1], b), ...m);
+  const N = { Revenue: U(dur(2024, 50317), dur(2025, 54532)), ProfitLoss: U(dur(2024, 11939), dur(2025, 13967)), Assets: two(102246, 110949), Borrowings: two(24722, 28729), OtherNoncurrentFinancialLiabilities: two(21366, 27935), CurrentPortionOfLongtermBorrowings: two(3356, 794), ShorttermBorrowings: two(642, 682), CommercialPapersIssued: two(4091, 4045), OtherCurrentFinancialLiabilities: two(8232, 5602) };
+  const nv = toStatements({ facts: { "ifrs-full": N } }, "NVS").balance.annualReports.map(b => [+b.longTermDebt / 1e6, +b.shortTermDebt / 1e6]), ot = toStatements({ facts: { "ifrs-full": { ...N, Borrowings: two(33000, 34000) } } }, "T").balance.annualReports.map(b => +b.longTermDebt / 1e6 + +b.shortTermDebt / 1e6);
+  ok(nv.join() === "27935,5602,21366,8232" && ot.join() === "34000,33000", "Novartis: debt of 33,537 m$ in 2025 (27,935 long term + 5,602 short term, commercial paper included), as in its report; a company whose Borrowings is the full total keeps it");
+  const G = vm.runInNewContext(line("function gateLimit(") + IX.slice(IX.indexOf("\n", IX.indexOf("function gateLimit(")), IX.indexOf("\nfunction ltGate(")) + ";gateLimit", {}), full = { ok: true, level: "full", provisional: false, reasons: [] };
+  ok(G(full, "x").level === "provisional" && G(full, "none").ok === false && G(full, null) === full && /S\.gate=gateLimit\(ltGate/.test(IX), "a coin without data of its own and a fund without its valuation are provisional at most; a coin with prices alone has no long-term score (F37, F43)");
+  // cost of leverage over 7 days: the same 0.01% per 8 hours paid three times a day or in 24 hourly parts costs the same: .0001 × 3 × 365 = 10.95% a year
+  const { week7 } = await import(P("scripts/crypto-cycle.mjs")), t0 = Date.UTC(2026, 11, 1), pay = (h, v) => Array.from({ length: 10 * 24 / h }, (_, i) => [t0 + i * h * 36e5, v]), yr = v => week7(v).reduce((a, r) => a + r[1], 0) / 7 * 365;
+  ok(Math.abs(yr(pay(8, 1e-4)) - .1095) < 1e-9 && Math.abs(yr(pay(1, 1e-4 / 8)) - .1095) < 1e-9 && week7(pay(8, 1e-4).slice(0, 9)) === null, "perpetual funding: the days count, not the number of payments (10.95% a year at 8-hour or hourly settlement); under 7 days of data: none (F47)");
+  const VJ = fs.readFileSync(P("view.js"), "utf8"), long = [...VJ.matchAll(/id: "\w+", n: "([^"]{15,})"/g)].map(m => m[1]).filter(n => !VJ.includes(`"${n}": "`)); ok(/"Other funds, same index": "Peers"/.test(VJ) && /\.v-tb span\{[^}]*text-overflow:ellipsis/.test(fs.readFileSync(P("view.css"), "utf8")), `tabs: a short name for the fund's peers, and a name that is too long is cut, never laid over its neighbour${long.length ? " (long names left: " + long.join(", ") + ")" : ""}`);
 }
 
 section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
