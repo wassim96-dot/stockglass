@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-25T10:51:57.340Z",
+ "updated": "2026-12-25T21:31:23.160Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -8,7 +8,7 @@
    "currency": "USD",
    "last_annual": "2026-09-26",
    "last_quarter": "2026-09-26",
-   "updated": "2026-12-23T08:38:30.623Z"
+   "updated": "2026-12-25T21:31:20.436Z"
   },
   "ADBE": {
    "sec": "ADBE",
@@ -16,7 +16,7 @@
    "currency": "USD",
    "last_annual": "2025-11-28",
    "last_quarter": "2026-08-28",
-   "updated": "2026-12-23T08:38:30.682Z"
+   "updated": "2026-12-25T21:31:22.778Z"
   },
   "AMD": {
    "sec": "AMD",
@@ -48,7 +48,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:30.774Z"
+   "updated": "2026-12-25T21:31:20.905Z"
   },
   "BTI": {
    "sec": "BTI",
@@ -64,7 +64,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:30.835Z"
+   "updated": "2026-12-25T21:31:21.231Z"
   },
   "CB": {
    "sec": "CB",
@@ -72,7 +72,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:30.869Z"
+   "updated": "2026-12-25T21:31:21.456Z"
   },
   "COST": {
    "sec": "COST",
@@ -88,7 +88,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:30.922Z"
+   "updated": "2026-12-25T21:31:21.755Z"
   },
   "INTC": {
    "sec": "INTC",
@@ -104,7 +104,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-10-02",
-   "updated": "2026-12-23T08:38:30.990Z"
+   "updated": "2026-12-25T21:31:22.001Z"
   },
   "META": {
    "sec": "META",
@@ -128,7 +128,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:31.081Z"
+   "updated": "2026-12-25T21:31:22.358Z"
   },
   "NBIS": {
    "sec": "NBIS",
@@ -144,7 +144,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:31.128Z"
+   "updated": "2026-12-25T21:31:22.541Z"
   },
   "NOK": {
    "sec": "NOK",
@@ -224,7 +224,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:31.250Z"
+   "updated": "2026-12-25T21:31:22.556Z"
   },
   "WMT": {
    "sec": "WMT",
@@ -304,7 +304,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-23T08:38:31.392Z"
+   "updated": "2026-12-25T21:31:23.069Z"
   },
   "ABI.BR": {
    "sec": "BUD",
@@ -352,7 +352,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-25T09:49:52.361Z"
+   "updated": "2026-12-25T21:31:23.098Z"
   },
   "GSK.L": {
    "sec": "GSK",
@@ -368,7 +368,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-23T08:38:31.474Z"
+   "updated": "2026-12-25T21:31:23.159Z"
   },
   "RY.TO": {
    "sec": "RY",
@@ -424,7 +424,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:31.570Z"
+   "updated": "2026-12-25T21:31:23.032Z"
   },
   "LNTH": {
    "sec": "LNTH",
@@ -440,7 +440,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:31.618Z"
+   "updated": "2026-12-25T21:31:20.716Z"
   },
   "LLY": {
    "sec": "LLY",
@@ -544,7 +544,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:32.009Z"
+   "updated": "2026-12-25T21:31:22.202Z"
   },
   "ASML": {
    "sec": "ASML",
@@ -560,7 +560,7 @@
    "currency": "USD",
    "last_annual": "2026-09-30",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:32.047Z"
+   "updated": "2026-12-25T21:31:22.955Z"
   },
   "CRUS": {
    "sec": "CRUS",
@@ -600,7 +600,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2026-09-30",
-   "updated": "2026-12-23T08:38:32.186Z"
+   "updated": "2026-12-25T21:31:21.620Z"
   },
   "EZPW": {
    "sec": "EZPW",
