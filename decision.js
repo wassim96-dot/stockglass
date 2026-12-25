@@ -20,7 +20,7 @@
     price_high: "Sound business, price above the required-return range", in_range: "Sound business, price inside the required-return range",
     below: "Sound business, price below the required-return range" };
   const LEVELS = ["low", "normal", "high"], PRICED = ["below", "in_range", "price_high", "close"];   // quality levels, worst first; states with a price range
-  const EVIDENCE = "This label is a description, not a forecast: in a 2020-2026 test on 158 US stocks it did not separate later returns.";
+  const EVIDENCE = "This label is a description, not a forecast: tested on 364 US companies at ten dates from 2016 to 2025, it did not separate later returns. The safety and quality checks did: companies that failed them lost half their value more often.";
   const Z5 = [-1.2816, -.5244, 0, .5244, 1.2816];   // middle of five equal parts of a normal curve: a fixed grid instead of random draws, so two runs always agree
   const NO_ROOT = "no price in the range tried gives the required return: no price range";
   const SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50];

@@ -206,6 +206,8 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 - Chubb publishes no solvency ratio for the group: "Cannot conclude" until it does.
 
 ## What is not proven
+- **Test on past years (26/12/2026, `docs/past-years-test.md` in StockGlass):** 364 US companies on ten dates from 2016 to 2025, with only what was filed by then. Below the range minus above it: +7.3 points over 3 years, p = 0.30, not shown. Safety and quality did separate:
+  9.1% of the companies that failed had lost half their value after 3 years, against 3.5% of those that passed (p 0.0005). The base-case return was 6 points a year too low and did not rank the companies.
 - The state has not been shown to predict returns. In the audit's backtest the gap between "below" and "above" was 3.3 points a year with t = 1.6,
   which can be luck. The forward test (`docs/forward-test.md` in StockGlass) follows v13 (a frozen copy) on a fixed list of 200 US companies, over 13-week periods that do not overlap, read after two and three years. Even a real gap of
   8 points a year would be recognised in only about 1 of 4 cases by then, so "not proven" may stay the honest answer for long.

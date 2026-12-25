@@ -14,11 +14,13 @@ export function weeks(res, today) {
   t.forEach((s, i) => { const v = c[i], w = monday(s * 1e3); if (v > 0 && (w < now || (w === now && (fri === 6 || fri === 0)))) o[w] = +v.toPrecision(7); });
   return o;
 }
+// same rule as realSplit in index.html: a spin-off shows up as an odd ratio and creates no share
+export function realSplit(q) { if (!(q > 0)) return false; for (let n = 2; n <= 50; n++) for (const x of [n, 1 / n, n / 2, 2 / n]) if (x !== 1 && Math.abs(x / q - 1) < .01) return true; return q > 50 || q < .02; }   // wider: this ratio is measured on rounded prices
 // saved weeks + new weeks: old ones stay; when the overlap shows one common ratio of 1.4 or more (a split), the saved ones are rescaled
 export function merge(old = {}, add = {}) {
   const both = Object.keys(old).filter(w => add[w] > 0), q = both.map(w => add[w] / old[w]).sort((a, b) => a - b), m = q.length ? q[q.length >> 1] : 1, split = (m > 1.4 || m < .72) && q.every(x => Math.abs(x / m - 1) < .02);
   const base = split ? Object.fromEntries(Object.entries(old).map(([w, v]) => [w, +(v * m).toPrecision(7)])) : old, out = { ...add, ...base };
-  return { w: Object.fromEntries(Object.entries(out).sort(([a], [b]) => a < b ? -1 : 1).slice(-215)), split: split ? +m.toPrecision(4) : null };
+  return { w: Object.fromEntries(Object.entries(out).sort(([a], [b]) => a < b ? -1 : 1).slice(-215)), split: split && realSplit(m) ? +m.toPrecision(4) : null };
 }
 async function main() {
   const L = JSON.parse(fs.readFileSync(path.join(D, "universe-list.json"), "utf8")), today = new Date().toISOString().slice(0, 10); let U = { weeks: {}, splits: [] }; try { U = JSON.parse(fs.readFileSync(OUT, "utf8")); } catch {}
