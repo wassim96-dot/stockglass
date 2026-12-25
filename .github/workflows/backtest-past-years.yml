@@ -20,13 +20,13 @@ jobs:
         env: { SEC_UA: "${{ secrets.SEC_UA }}" }
         run: |
           UA="${SEC_UA:-StockGlass personal research wassim96-dot@users.noreply.github.com}"
-          [ -f backtest/data/facts-more.json.gz ] || curl -fsSL --max-time 1400 --retry 2 -A "$UA" -o "$RUNNER_TEMP/cf.zip" https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
+          [ -f backtest/data/v2 ] || curl -fsSL --max-time 1400 --retry 2 -A "$UA" -o "$RUNNER_TEMP/cf.zip" https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
       - name: Accounts
         timeout-minutes: 15
-        run: "[ -f backtest/data/facts-0.json.gz ] || node --max-old-space-size=6000 backtest/fetch.mjs $RUNNER_TEMP/cf.zip accounts"
+        run: "[ -f backtest/data/v2 ] || node --max-old-space-size=6000 backtest/fetch.mjs $RUNNER_TEMP/cf.zip accounts"
       - name: Later SEC numbers and share classes
         timeout-minutes: 10
-        run: "[ -f backtest/data/facts-more.json.gz ] || node --max-old-space-size=6000 backtest/fetch.mjs $RUNNER_TEMP/cf.zip more"
+        run: "[ -f backtest/data/v2 ] || node --max-old-space-size=6000 backtest/fetch.mjs $RUNNER_TEMP/cf.zip more && touch backtest/data/v2"
       - name: Yields and exchange rates
         timeout-minutes: 10
         env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}" }

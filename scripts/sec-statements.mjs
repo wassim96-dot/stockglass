@@ -45,7 +45,7 @@ export const MAP = {
   },
   income: {
     totalRevenue: [[G, "Revenues"], [G, "RevenueFromContractWithCustomerExcludingAssessedTax"], [G, "RevenueFromContractWithCustomerIncludingAssessedTax"],
-      [G, "SalesRevenueNet"], [G, "RevenuesNetOfInterestExpense"], [I, "Revenue"], [I, "RevenueFromContractsWithCustomers"], [I, "RevenueFromSaleOfGoods"]],
+      [G, "SalesRevenueNet"], [G, "SalesRevenueGoodsNet"], [G, "RevenuesNetOfInterestExpense"], [I, "Revenue"], [I, "RevenueFromContractsWithCustomers"], [I, "RevenueFromSaleOfGoods"]],
     grossProfit: [[G, "GrossProfit"], [I, "GrossProfit"]],
     costOfRevenue: [[G, "CostOfRevenue"], [G, "CostOfGoodsAndServicesSold"], [G, "CostOfGoodsSold"], [G, "CostOfServices"],
       [G, "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"], [I, "CostOfSales"]],   // 18 Dec 2026: gross = revenue − cost when GrossProfit is not tagged
