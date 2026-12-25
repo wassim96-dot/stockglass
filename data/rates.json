@@ -1,6 +1,5 @@
 {
- "what": "10-year government yields (percent) and exchange rates (units of the currency for 1 euro), each with its date. A monthly average carries the last day of its month: it was not known before; EUR = German government bonds.",
- "saved": "2026-12-25",
+ "what": "10-year government yields (percent) and exchange rates (units of the currency for 1 euro), each with its date; EUR = German government bonds",
  "y10": {
   "USD": {
    "v": 5.02,
@@ -55,17 +54,19 @@
  },
  "fx": {
   "date": "2026-12-18",
-  "source": "Federal Reserve H.10 through FRED (DEXUSEU, DEXSZUS, DEXUSUK, DEXSDUS, DEXNOUS, DEXDNUS, DEXCAUS, DEXJPUS)",
+  "source": "Federal Reserve H.10 through FRED",
   "per_eur": {
-   "USD": 1.0693,
    "EUR": 1,
-   "CHF": 0.928473,
-   "GBP": 0.83624,
-   "SEK": 11.252885,
-   "NOK": 10.669155,
+   "USD": 1.0693,
+   "CHF": 0.9284732,
+   "GBP": 0.8362399,
+   "SEK": 11.25289,
+   "NOK": 10.66915,
    "DKK": 7.47569,
    "CAD": 1.541717,
-   "JPY": 172.873731
+   "JPY": 172.8737,
+   "HKD": 8.376255
   }
- }
+ },
+ "saved": "2026-12-25"
 }
