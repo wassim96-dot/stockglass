@@ -103,3 +103,18 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
   reproduced is corrected, and the list is in `docs/decision-file.md`, "Changes of v12". Same inputs, v11 against v12, on 126 stocks: no state and no price range changes; 15 no longer get a largest position (25 without one in total),
   because the dates of their debt are not published. The comparison scores are now named `2026-12-25 v4 corrected 2`: same weights, stricter rules for missing data. The test starts with v12; if this is merged after the run of
   25/12/2026, that run counts for the engine it was made with only.
+- 25/12/2026, fifth change of the day: a new pre-registered test on a fixed list (independent audit, F03 and F04). No run of any frozen engine had a matured 13- or 52-week return, so no result was known.
+  1. **Why.** The statistic used until now read 52-week returns that overlap almost entirely, with a Newey-West interval. In 20,000 simulated histories without any skill it called success in about 33% of the cases at
+     the 1% limit of the first look, and in 31% at the 4.5% limit of the final one. It is withdrawn. The watchlist (32 stocks) is also too short for the five stocks a side that the test needs.
+  2. **List.** `data/forward/universe-list.json`: 200 S&P 500 companies drawn at random (seed 20261225) among those with a general model, nine years of SEC accounts and a share count that can be read. Never changed.
+     A company that leaves the market stays in the test: its last known price counts, and the row says so (`r13_last`).
+  3. **Engine.** `2026-12-25 v13 decision file`, a frozen copy in `scripts/decision_v13.py`. The page itself still runs v12; the watchlist figures under v12 stay in the report for information.
+  4. **Main test.** Mean return over 13 weeks of the companies below their range minus those above it, at least 5 on each side. Periods do not overlap: the first run, then each first run at least 13 weeks later.
+     Two p-values, and both must pass: (a) exact sign test on whole periods (how often random signs average as far from zero); (b) the same labels put on other companies of the same sector, each keeping its whole history.
+     (b) alone is not enough: it calls success in about a third of the cases when a style happens to be in favour, so (a) decides and (b) can only refuse.
+  5. **Rule.** Read twice and never again: on the first 8 periods (two years; both p below 0.01) and on the first 12 (three years; both below 0.045). A pass at the first reading stands. Later periods do not change the answer. Useful only if the gap is
+     positive too, and if the base-case return ranks the companies better than the plain owner-earnings yield over the same periods. Otherwise the price state stays descriptive.
+  6. **Checked before the first run** (`scripts/sim_forward_test.py`, made-up histories where the style behind the labels swings by 3 points a quarter). Without any skill, 1,000 histories: the sign test alone is under 5% in 4.8%, the
+     whole rule says "useful" in 2.0%. If a style in favour tends to stay in favour (30% of a quarter carries over): 8.7% and 4.2%. **What it can miss** (400 histories each): a real gap of 8 points a year is recognised in
+     about 23%, one of 16 points in about 72%. "Not proven" is therefore a likely answer even if a small effect exists.
+  7. For information only: 52-week periods, base-case return, owner-earnings yield, the watchlist.

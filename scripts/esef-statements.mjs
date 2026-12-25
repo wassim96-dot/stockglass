@@ -65,6 +65,7 @@ export const FIELDS = {
   bor: ["Borrowings"],
   bcur: ["CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "ShorttermBorrowings"],
   bnc: ["NoncurrentPortionOfNoncurrentBorrowings", "LongtermBorrowings"],
+  lbor: ["LeaseLiabilities"], lcur: ["CurrentLeaseLiabilities"], lnc: ["NoncurrentLeaseLiabilities"],   // 25 Dec 2026 (parser 5, independent audit F15)
   int: ["InterestExpense", "InterestExpenseOnBorrowings"],
   // 22 Dec 2026 (parser 4), for owner earnings: pay in shares, intangibles, lease repayments and interest that IFRS puts under financing
   sbc: ["AdjustmentsForSharebasedPayments", "ExpenseFromSharebasedPaymentTransactionsWithEmployees", "ExpenseFromEquitysettledSharebasedPaymentTransactions"],
@@ -73,9 +74,9 @@ export const FIELDS = {
   intfin: ["InterestPaidClassifiedAsFinancingActivities"],
   capexall: ["PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
 };
-const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret", "cash", "bor", "bcur", "bnc"]);
+const INSTANT = new Set(["assets", "equity", "ca", "cl", "inv", "ppe", "recv", "ret", "cash", "bor", "bcur", "bnc", "lbor", "lcur", "lnc"]);
 // filings read by an older parser are read again once (their saved rows lack the newer fields)
-export const PARSER_V = 4;   // 4 (22 Dec 2026): pay in shares, intangibles, lease repayments, interest under financing; 3 (18 Dec 2026): reads the newest filing once more to list concepts for empty fields (index.json gaps)
+export const PARSER_V = 5;   // 5 (25 Dec 2026): lease debt; 4 (22 Dec 2026): pay in shares, intangibles, lease repayments, interest under financing; 3 (18 Dec 2026): reads the newest filing once more to list concepts for empty fields (index.json gaps)
 // (18 Dec 2026, audit 4) fields often missing for European filers (Airbus: no operating profit, pretax, capex, current items or debt): the
 // concepts of the newest filing that look like them, any prefix and with or without dimensions, go to index.json "gaps" for review
 export const GAP_RX = { op: /Operat|EBIT/i, pretax: /BeforeTax|BeforeIncomeTax/i, capex: /PurchaseOf.*(PropertyPlant|Intangible)|Capital(Expenditure|Investment)/i,
@@ -140,7 +141,8 @@ export function mergeFilings(parsed, log) {
     delete r.cor;
     if (r.capexall != null && (r.capex == null || Math.abs(r.capex) === Math.abs(r.capexall))) { r.capex = r.capexall; r.intang = 0; }   // one line for all investment: intangibles are inside
     delete r.capexall;
-    delete r.bor; delete r.bcur; delete r.bnc;
+    if (r.lbor != null) r.leasedebt = r.lbor; else if (r.lcur != null && r.lnc != null) r.leasedebt = r.lcur + r.lnc;   // never one part alone
+    delete r.bor; delete r.bcur; delete r.bnc; delete r.lbor; delete r.lcur; delete r.lnc;
   }
   return epsScale([...out.values()].filter(r => r.rev != null || r.ni != null).sort((a, b) => a.end < b.end ? -1 : 1).slice(-YEARS), log);
 }

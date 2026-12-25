@@ -1,0 +1,1206 @@
+{
+"what": "The fixed list of the forward test (docs/forward-test.md, amendment of 25/12/2026): 200 S&P 500 companies drawn at random (seed 20261225) among those with a general model and nine years of SEC accounts, before any result. Never add or remove a company.",
+"frozen": "2026-12-25",
+"stocks": [
+{
+"sym": "AMAT",
+"sector": "Information Technology",
+"industry": "Semiconductor Materials & Equipment",
+"cik": "0000006951"
+},
+{
+"sym": "HRL",
+"sector": "Consumer Staples",
+"industry": "Packaged Foods & Meats",
+"cik": "0000048465"
+},
+{
+"sym": "TT",
+"sector": "Industrials",
+"industry": "Building Products",
+"cik": "0001466258"
+},
+{
+"sym": "GOOG",
+"sector": "Communication Services",
+"industry": "Interactive Media & Services",
+"cik": "0001652044"
+},
+{
+"sym": "FSLR",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0001274494"
+},
+{
+"sym": "MPC",
+"sector": "Energy",
+"industry": "Oil & Gas Refining & Marketing",
+"cik": "0001510295"
+},
+{
+"sym": "IBM",
+"sector": "Information Technology",
+"industry": "IT Consulting & Other Services",
+"cik": "0000051143"
+},
+{
+"sym": "EXPD",
+"sector": "Industrials",
+"industry": "Air Freight & Logistics",
+"cik": "0000746515"
+},
+{
+"sym": "AMP",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0000820027"
+},
+{
+"sym": "TYL",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000860731"
+},
+{
+"sym": "OMC",
+"sector": "Communication Services",
+"industry": "Advertising",
+"cik": "0000029989"
+},
+{
+"sym": "JBHT",
+"sector": "Industrials",
+"industry": "Cargo Ground Transportation",
+"cik": "0000728535"
+},
+{
+"sym": "FDS",
+"sector": "Financials",
+"industry": "Financial Exchanges & Data",
+"cik": "0001013237"
+},
+{
+"sym": "LIN",
+"sector": "Materials",
+"industry": "Industrial Gases",
+"cik": "0001707925"
+},
+{
+"sym": "SMCI",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0001375365"
+},
+{
+"sym": "CASY",
+"sector": "Consumer Staples",
+"industry": "Food Retail",
+"cik": "0000726958"
+},
+{
+"sym": "ALGN",
+"sector": "Health Care",
+"industry": "Health Care Supplies",
+"cik": "0001097149"
+},
+{
+"sym": "ADP",
+"sector": "Industrials",
+"industry": "Human Resource & Employment Services",
+"cik": "0000008670"
+},
+{
+"sym": "MLM",
+"sector": "Materials",
+"industry": "Construction Materials",
+"cik": "0000916076"
+},
+{
+"sym": "WAT",
+"sector": "Health Care",
+"industry": "Life Sciences Tools & Services",
+"cik": "0001000697"
+},
+{
+"sym": "CLX",
+"sector": "Consumer Staples",
+"industry": "Household Products",
+"cik": "0000021076"
+},
+{
+"sym": "CSX",
+"sector": "Industrials",
+"industry": "Rail Transportation",
+"cik": "0000277948"
+},
+{
+"sym": "VZ",
+"sector": "Communication Services",
+"industry": "Integrated Telecommunication Services",
+"cik": "0000732712"
+},
+{
+"sym": "DVA",
+"sector": "Health Care",
+"industry": "Health Care Services",
+"cik": "0000927066"
+},
+{
+"sym": "LDOS",
+"sector": "Industrials",
+"industry": "Diversified Support Services",
+"cik": "0001336920"
+},
+{
+"sym": "UNH",
+"sector": "Health Care",
+"industry": "Managed Health Care",
+"cik": "0000731766"
+},
+{
+"sym": "WST",
+"sector": "Health Care",
+"industry": "Health Care Supplies",
+"cik": "0000105770"
+},
+{
+"sym": "RTX",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000101829"
+},
+{
+"sym": "BKNG",
+"sector": "Consumer Discretionary",
+"industry": "Hotels, Resorts & Cruise Lines",
+"cik": "0001075531"
+},
+{
+"sym": "ANET",
+"sector": "Information Technology",
+"industry": "Communications Equipment",
+"cik": "0001596532"
+},
+{
+"sym": "CAH",
+"sector": "Health Care",
+"industry": "Health Care Distributors",
+"cik": "0000721371"
+},
+{
+"sym": "WM",
+"sector": "Industrials",
+"industry": "Environmental & Facilities Services",
+"cik": "0000823768"
+},
+{
+"sym": "COST",
+"sector": "Consumer Staples",
+"industry": "Consumer Staples Merchandise Retail",
+"cik": "0000909832"
+},
+{
+"sym": "MAR",
+"sector": "Consumer Discretionary",
+"industry": "Hotels, Resorts & Cruise Lines",
+"cik": "0001048286"
+},
+{
+"sym": "CVX",
+"sector": "Energy",
+"industry": "Integrated Oil & Gas",
+"cik": "0000093410"
+},
+{
+"sym": "OKTA",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0001660134"
+},
+{
+"sym": "AKAM",
+"sector": "Information Technology",
+"industry": "Internet Services & Infrastructure",
+"cik": "0001086222"
+},
+{
+"sym": "P",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0001474432"
+},
+{
+"sym": "ODFL",
+"sector": "Industrials",
+"industry": "Cargo Ground Transportation",
+"cik": "0000878927"
+},
+{
+"sym": "TPR",
+"sector": "Consumer Discretionary",
+"industry": "Apparel, Accessories & Luxury Goods",
+"cik": "0001116132"
+},
+{
+"sym": "BNY",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0001390777"
+},
+{
+"sym": "STLD",
+"sector": "Materials",
+"industry": "Steel",
+"cik": "0001022671"
+},
+{
+"sym": "CMG",
+"sector": "Consumer Discretionary",
+"industry": "Restaurants",
+"cik": "0001058090"
+},
+{
+"sym": "MSI",
+"sector": "Information Technology",
+"industry": "Communications Equipment",
+"cik": "0000068505"
+},
+{
+"sym": "KMB",
+"sector": "Consumer Staples",
+"industry": "Household Products",
+"cik": "0000055785"
+},
+{
+"sym": "CVS",
+"sector": "Health Care",
+"industry": "Health Care Services",
+"cik": "0000064803"
+},
+{
+"sym": "TSLA",
+"sector": "Consumer Discretionary",
+"industry": "Automobile Manufacturers",
+"cik": "0001318605"
+},
+{
+"sym": "MDT",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0001613103"
+},
+{
+"sym": "NSC",
+"sector": "Industrials",
+"industry": "Rail Transportation",
+"cik": "0000702165"
+},
+{
+"sym": "GD",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000040533"
+},
+{
+"sym": "SPGI",
+"sector": "Financials",
+"industry": "Financial Exchanges & Data",
+"cik": "0000064040"
+},
+{
+"sym": "COP",
+"sector": "Energy",
+"industry": "Oil & Gas Exploration & Production",
+"cik": "0001163165"
+},
+{
+"sym": "ADI",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0000006281"
+},
+{
+"sym": "MAS",
+"sector": "Industrials",
+"industry": "Building Products",
+"cik": "0000062996"
+},
+{
+"sym": "ACN",
+"sector": "Information Technology",
+"industry": "IT Consulting & Other Services",
+"cik": "0001467373"
+},
+{
+"sym": "KO",
+"sector": "Consumer Staples",
+"industry": "Soft Drinks & Non-alcoholic Beverages",
+"cik": "0000021344"
+},
+{
+"sym": "APTV",
+"sector": "Consumer Discretionary",
+"industry": "Automotive Parts & Equipment",
+"cik": "0001521332"
+},
+{
+"sym": "HD",
+"sector": "Consumer Discretionary",
+"industry": "Home Improvement Retail",
+"cik": "0000354950"
+},
+{
+"sym": "HPQ",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0000047217"
+},
+{
+"sym": "AME",
+"sector": "Industrials",
+"industry": "Electrical Components & Equipment",
+"cik": "0001037868"
+},
+{
+"sym": "KKR",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0001404912"
+},
+{
+"sym": "PEP",
+"sector": "Consumer Staples",
+"industry": "Soft Drinks & Non-alcoholic Beverages",
+"cik": "0000077476"
+},
+{
+"sym": "CSCO",
+"sector": "Information Technology",
+"industry": "Communications Equipment",
+"cik": "0000858877"
+},
+{
+"sym": "DOW",
+"sector": "Materials",
+"industry": "Commodity Chemicals",
+"cik": "0001751788"
+},
+{
+"sym": "PFE",
+"sector": "Health Care",
+"industry": "Pharmaceuticals",
+"cik": "0000078003"
+},
+{
+"sym": "OKE",
+"sector": "Energy",
+"industry": "Oil & Gas Storage & Transportation",
+"cik": "0001039684"
+},
+{
+"sym": "LUV",
+"sector": "Industrials",
+"industry": "Passenger Airlines",
+"cik": "0000092380"
+},
+{
+"sym": "NWS",
+"sector": "Communication Services",
+"industry": "Publishing",
+"cik": "0001564708"
+},
+{
+"sym": "IVZ",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0000914208"
+},
+{
+"sym": "LITE",
+"sector": "Information Technology",
+"industry": "Communications Equipment",
+"cik": "0001633978"
+},
+{
+"sym": "INTC",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0000050863"
+},
+{
+"sym": "LYB",
+"sector": "Materials",
+"industry": "Specialty Chemicals",
+"cik": "0001489393"
+},
+{
+"sym": "FAST",
+"sector": "Industrials",
+"industry": "Trading Companies & Distributors",
+"cik": "0000815556"
+},
+{
+"sym": "CHRW",
+"sector": "Industrials",
+"industry": "Air Freight & Logistics",
+"cik": "0001043277"
+},
+{
+"sym": "FANG",
+"sector": "Energy",
+"industry": "Oil & Gas Exploration & Production",
+"cik": "0001539838"
+},
+{
+"sym": "WAB",
+"sector": "Industrials",
+"industry": "Construction Machinery & Heavy Transportation Equipment",
+"cik": "0000943452"
+},
+{
+"sym": "NDSN",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000072331"
+},
+{
+"sym": "BMY",
+"sector": "Health Care",
+"industry": "Pharmaceuticals",
+"cik": "0000014272"
+},
+{
+"sym": "CRWD",
+"sector": "Information Technology",
+"industry": "Systems Software",
+"cik": "0001535527"
+},
+{
+"sym": "PKG",
+"sector": "Materials",
+"industry": "Paper & Plastic Packaging Products & Materials",
+"cik": "0000075677"
+},
+{
+"sym": "IT",
+"sector": "Information Technology",
+"industry": "IT Consulting & Other Services",
+"cik": "0000749251"
+},
+{
+"sym": "NTAP",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0001002047"
+},
+{
+"sym": "GWW",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000277135"
+},
+{
+"sym": "YUM",
+"sector": "Consumer Discretionary",
+"industry": "Restaurants",
+"cik": "0001041061"
+},
+{
+"sym": "MGM",
+"sector": "Consumer Discretionary",
+"industry": "Casinos & Gaming",
+"cik": "0000789570"
+},
+{
+"sym": "CDNS",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000813672"
+},
+{
+"sym": "SNA",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000091440"
+},
+{
+"sym": "DIS",
+"sector": "Communication Services",
+"industry": "Movies & Entertainment",
+"cik": "0001744489"
+},
+{
+"sym": "EOG",
+"sector": "Energy",
+"industry": "Oil & Gas Exploration & Production",
+"cik": "0000821189"
+},
+{
+"sym": "FISV",
+"sector": "Financials",
+"industry": "Transaction & Payment Processing Services",
+"cik": "0000798354"
+},
+{
+"sym": "ALB",
+"sector": "Materials",
+"industry": "Specialty Chemicals",
+"cik": "0000915913"
+},
+{
+"sym": "BX",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0001393818"
+},
+{
+"sym": "CPRT",
+"sector": "Industrials",
+"industry": "Diversified Support Services",
+"cik": "0000900075"
+},
+{
+"sym": "INTU",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000896878"
+},
+{
+"sym": "ETN",
+"sector": "Industrials",
+"industry": "Electrical Components & Equipment",
+"cik": "0001551182"
+},
+{
+"sym": "NVR",
+"sector": "Consumer Discretionary",
+"industry": "Homebuilding",
+"cik": "0000906163"
+},
+{
+"sym": "PNR",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000077360"
+},
+{
+"sym": "HPE",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0001645590"
+},
+{
+"sym": "LLY",
+"sector": "Health Care",
+"industry": "Pharmaceuticals",
+"cik": "0000059478"
+},
+{
+"sym": "TEL",
+"sector": "Information Technology",
+"industry": "Electronic Manufacturing Services",
+"cik": "0001385157"
+},
+{
+"sym": "PTC",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000857005"
+},
+{
+"sym": "COO",
+"sector": "Health Care",
+"industry": "Health Care Supplies",
+"cik": "0000711404"
+},
+{
+"sym": "KHC",
+"sector": "Consumer Staples",
+"industry": "Packaged Foods & Meats",
+"cik": "0001637459"
+},
+{
+"sym": "BAX",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0000010456"
+},
+{
+"sym": "HAS",
+"sector": "Consumer Discretionary",
+"industry": "Leisure Products",
+"cik": "0000046080"
+},
+{
+"sym": "IQV",
+"sector": "Health Care",
+"industry": "Life Sciences Tools & Services",
+"cik": "0001478242"
+},
+{
+"sym": "GPC",
+"sector": "Consumer Discretionary",
+"industry": "Distributors",
+"cik": "0000040987"
+},
+{
+"sym": "JCI",
+"sector": "Industrials",
+"industry": "Building Products",
+"cik": "0000833444"
+},
+{
+"sym": "CRM",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0001108524"
+},
+{
+"sym": "PANW",
+"sector": "Information Technology",
+"industry": "Systems Software",
+"cik": "0001327567"
+},
+{
+"sym": "MKC",
+"sector": "Consumer Staples",
+"industry": "Packaged Foods & Meats",
+"cik": "0000063754"
+},
+{
+"sym": "MCHP",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0000827054"
+},
+{
+"sym": "ILMN",
+"sector": "Health Care",
+"industry": "Life Sciences Tools & Services",
+"cik": "0001110803"
+},
+{
+"sym": "ROP",
+"sector": "Information Technology",
+"industry": "Electronic Equipment & Instruments",
+"cik": "0000882835"
+},
+{
+"sym": "CMI",
+"sector": "Industrials",
+"industry": "Construction Machinery & Heavy Transportation Equipment",
+"cik": "0000026172"
+},
+{
+"sym": "EMR",
+"sector": "Industrials",
+"industry": "Electrical Components & Equipment",
+"cik": "0000032604"
+},
+{
+"sym": "PODD",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0001145197"
+},
+{
+"sym": "DLTR",
+"sector": "Consumer Staples",
+"industry": "Consumer Staples Merchandise Retail",
+"cik": "0000935703"
+},
+{
+"sym": "CNC",
+"sector": "Health Care",
+"industry": "Managed Health Care",
+"cik": "0001071739"
+},
+{
+"sym": "FIS",
+"sector": "Financials",
+"industry": "Transaction & Payment Processing Services",
+"cik": "0001136893"
+},
+{
+"sym": "RSG",
+"sector": "Industrials",
+"industry": "Environmental & Facilities Services",
+"cik": "0001060391"
+},
+{
+"sym": "IR",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0001699150"
+},
+{
+"sym": "HAL",
+"sector": "Energy",
+"industry": "Oil & Gas Equipment & Services",
+"cik": "0000045012"
+},
+{
+"sym": "WMB",
+"sector": "Energy",
+"industry": "Oil & Gas Storage & Transportation",
+"cik": "0000107263"
+},
+{
+"sym": "BKR",
+"sector": "Energy",
+"industry": "Oil & Gas Equipment & Services",
+"cik": "0001701605"
+},
+{
+"sym": "NVDA",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0001045810"
+},
+{
+"sym": "HWM",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000004281"
+},
+{
+"sym": "SWK",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000093556"
+},
+{
+"sym": "ISRG",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0001035267"
+},
+{
+"sym": "AMZN",
+"sector": "Consumer Discretionary",
+"industry": "Broadline Retail",
+"cik": "0001018724"
+},
+{
+"sym": "KLAC",
+"sector": "Information Technology",
+"industry": "Semiconductor Materials & Equipment",
+"cik": "0000319201"
+},
+{
+"sym": "BSX",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0000885725"
+},
+{
+"sym": "AZO",
+"sector": "Consumer Discretionary",
+"industry": "Automotive Retail",
+"cik": "0000866787"
+},
+{
+"sym": "TSN",
+"sector": "Consumer Staples",
+"industry": "Packaged Foods & Meats",
+"cik": "0000100493"
+},
+{
+"sym": "TER",
+"sector": "Information Technology",
+"industry": "Semiconductor Materials & Equipment",
+"cik": "0000097210"
+},
+{
+"sym": "MPWR",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0001280452"
+},
+{
+"sym": "OXY",
+"sector": "Energy",
+"industry": "Oil & Gas Exploration & Production",
+"cik": "0000797468"
+},
+{
+"sym": "CI",
+"sector": "Health Care",
+"industry": "Health Care Services",
+"cik": "0001739940"
+},
+{
+"sym": "CTSH",
+"sector": "Information Technology",
+"industry": "IT Consulting & Other Services",
+"cik": "0001058290"
+},
+{
+"sym": "BDX",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0000010795"
+},
+{
+"sym": "FTNT",
+"sector": "Information Technology",
+"industry": "Systems Software",
+"cik": "0001262039"
+},
+{
+"sym": "EL",
+"sector": "Consumer Staples",
+"industry": "Personal Care Products",
+"cik": "0001001250"
+},
+{
+"sym": "MTD",
+"sector": "Health Care",
+"industry": "Life Sciences Tools & Services",
+"cik": "0001037646"
+},
+{
+"sym": "UBER",
+"sector": "Industrials",
+"industry": "Passenger Ground Transportation",
+"cik": "0001543151"
+},
+{
+"sym": "TRGP",
+"sector": "Energy",
+"industry": "Oil & Gas Storage & Transportation",
+"cik": "0001389170"
+},
+{
+"sym": "LVS",
+"sector": "Consumer Discretionary",
+"industry": "Casinos & Gaming",
+"cik": "0001300514"
+},
+{
+"sym": "PH",
+"sector": "Industrials",
+"industry": "Industrial Machinery & Supplies & Components",
+"cik": "0000076334"
+},
+{
+"sym": "AVY",
+"sector": "Materials",
+"industry": "Paper & Plastic Packaging Products & Materials",
+"cik": "0000008818"
+},
+{
+"sym": "ORLY",
+"sector": "Consumer Discretionary",
+"industry": "Automotive Retail",
+"cik": "0000898173"
+},
+{
+"sym": "EW",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0001099800"
+},
+{
+"sym": "EFX",
+"sector": "Industrials",
+"industry": "Research & Consulting Services",
+"cik": "0000033185"
+},
+{
+"sym": "TROW",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0001113169"
+},
+{
+"sym": "AMD",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0000002488"
+},
+{
+"sym": "BA",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000012927"
+},
+{
+"sym": "VEEV",
+"sector": "Health Care",
+"industry": "Health Care Technology",
+"cik": "0001393052"
+},
+{
+"sym": "MSFT",
+"sector": "Information Technology",
+"industry": "Systems Software",
+"cik": "0000789019"
+},
+{
+"sym": "EBAY",
+"sector": "Consumer Discretionary",
+"industry": "Broadline Retail",
+"cik": "0001065088"
+},
+{
+"sym": "CRL",
+"sector": "Health Care",
+"industry": "Life Sciences Tools & Services",
+"cik": "0001100682"
+},
+{
+"sym": "ADBE",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000796343"
+},
+{
+"sym": "PG",
+"sector": "Consumer Staples",
+"industry": "Personal Care Products",
+"cik": "0000080424"
+},
+{
+"sym": "LHX",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000202058"
+},
+{
+"sym": "ABT",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0000001800"
+},
+{
+"sym": "WSM",
+"sector": "Consumer Discretionary",
+"industry": "Homefurnishing Retail",
+"cik": "0000719955"
+},
+{
+"sym": "ARES",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0001176948"
+},
+{
+"sym": "GE",
+"sector": "Industrials",
+"industry": "Aerospace & Defense",
+"cik": "0000040545"
+},
+{
+"sym": "RVTY",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0000031791"
+},
+{
+"sym": "T",
+"sector": "Communication Services",
+"industry": "Integrated Telecommunication Services",
+"cik": "0000732717"
+},
+{
+"sym": "DDOG",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0001561550"
+},
+{
+"sym": "CPAY",
+"sector": "Financials",
+"industry": "Transaction & Payment Processing Services",
+"cik": "0001175454"
+},
+{
+"sym": "FIX",
+"sector": "Industrials",
+"industry": "Construction & Engineering",
+"cik": "0001035983"
+},
+{
+"sym": "DAL",
+"sector": "Industrials",
+"industry": "Passenger Airlines",
+"cik": "0000027904"
+},
+{
+"sym": "STE",
+"sector": "Health Care",
+"industry": "Health Care Equipment",
+"cik": "0001757898"
+},
+{
+"sym": "PM",
+"sector": "Consumer Staples",
+"industry": "Tobacco",
+"cik": "0001413329"
+},
+{
+"sym": "EXPE",
+"sector": "Consumer Discretionary",
+"industry": "Hotels, Resorts & Cruise Lines",
+"cik": "0001324424"
+},
+{
+"sym": "FOX",
+"sector": "Communication Services",
+"industry": "Broadcasting",
+"cik": "0001754301"
+},
+{
+"sym": "NUE",
+"sector": "Materials",
+"industry": "Steel",
+"cik": "0000073309"
+},
+{
+"sym": "PYPL",
+"sector": "Financials",
+"industry": "Transaction & Payment Processing Services",
+"cik": "0001633917"
+},
+{
+"sym": "PAYX",
+"sector": "Industrials",
+"industry": "Human Resource & Employment Services",
+"cik": "0000723531"
+},
+{
+"sym": "MO",
+"sector": "Consumer Staples",
+"industry": "Tobacco",
+"cik": "0000764180"
+},
+{
+"sym": "ROL",
+"sector": "Industrials",
+"industry": "Environmental & Facilities Services",
+"cik": "0000084839"
+},
+{
+"sym": "ROK",
+"sector": "Industrials",
+"industry": "Electrical Components & Equipment",
+"cik": "0001024478"
+},
+{
+"sym": "CHTR",
+"sector": "Communication Services",
+"industry": "Cable & Satellite",
+"cik": "0001091667"
+},
+{
+"sym": "UAL",
+"sector": "Industrials",
+"industry": "Passenger Airlines",
+"cik": "0000100517"
+},
+{
+"sym": "STT",
+"sector": "Financials",
+"industry": "Asset Management & Custody Banks",
+"cik": "0000093751"
+},
+{
+"sym": "WDC",
+"sector": "Information Technology",
+"industry": "Technology Hardware, Storage & Peripherals",
+"cik": "0000106040"
+},
+{
+"sym": "NXPI",
+"sector": "Information Technology",
+"industry": "Semiconductors",
+"cik": "0001413447"
+},
+{
+"sym": "SNPS",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000883241"
+},
+{
+"sym": "TSCO",
+"sector": "Consumer Discretionary",
+"industry": "Other Specialty Retail",
+"cik": "0000916365"
+},
+{
+"sym": "F",
+"sector": "Consumer Discretionary",
+"industry": "Automobile Manufacturers",
+"cik": "0000037996"
+},
+{
+"sym": "JBL",
+"sector": "Information Technology",
+"industry": "Electronic Manufacturing Services",
+"cik": "0000898293"
+},
+{
+"sym": "DPZ",
+"sector": "Consumer Discretionary",
+"industry": "Restaurants",
+"cik": "0001286681"
+},
+{
+"sym": "VRSK",
+"sector": "Industrials",
+"industry": "Research & Consulting Services",
+"cik": "0001442145"
+},
+{
+"sym": "ADSK",
+"sector": "Information Technology",
+"industry": "Application Software",
+"cik": "0000769397"
+},
+{
+"sym": "LOW",
+"sector": "Consumer Discretionary",
+"industry": "Home Improvement Retail",
+"cik": "0000060667"
+},
+{
+"sym": "LEN",
+"sector": "Consumer Discretionary",
+"industry": "Homebuilding",
+"cik": "0000920760"
+},
+{
+"sym": "LH",
+"sector": "Health Care",
+"industry": "Health Care Services",
+"cik": "0000920148"
+},
+{
+"sym": "APD",
+"sector": "Materials",
+"industry": "Industrial Gases",
+"cik": "0000002969"
+},
+{
+"sym": "APH",
+"sector": "Information Technology",
+"industry": "Electronic Components",
+"cik": "0000820313"
+},
+{
+"sym": "CF",
+"sector": "Materials",
+"industry": "Fertilizers & Agricultural Chemicals",
+"cik": "0001324404"
+},
+{
+"sym": "CTAS",
+"sector": "Industrials",
+"industry": "Diversified Support Services",
+"cik": "0000723254"
+}
+]
+}

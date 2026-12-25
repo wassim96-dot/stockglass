@@ -475,7 +475,7 @@ section("Indicator audit 18 Dec 2026");
     b: { value: "7", dimensions: { concept: "air:EBIT", entity: "x", period: "2025-01-01T00:00:00/2026-01-01T00:00:00", unit: "iso4217:EUR" } },
     c: { value: "5", dimensions: { concept: "ifrs-full:CurrentAssets", entity: "x", period: "2026-01-01T00:00:00", unit: "iso4217:EUR", "ifrs-full:SegmentsAxis": "y" } } } };
   const p = E.parseXbrlJson(j);
-  ok(E.PARSER_V === 4 && p.rows.get("2025-12-31").rev === 100 && p.cand.op[0] === "air:EBIT" && p.cand.ca[0] === "ifrs-full:CurrentAssets (dimension)" && p.rows.get("2025-12-31").ca == null,
+  ok(E.PARSER_V === 5 && p.rows.get("2025-12-31").rev === 100 && p.cand.op[0] === "air:EBIT" && p.cand.ca[0] === "ifrs-full:CurrentAssets (dimension)" && p.rows.get("2025-12-31").ca == null,
     "ESEF: look-alike concepts of empty fields are listed for index.json gaps (company tags, dimensioned totals); totals rule unchanged");
 }
 
@@ -1375,6 +1375,37 @@ section("coin phases and alert texts (22 Dec 2026, clean-up audit)");
   const text = p => { fs.writeFileSync(path.join(T, "data/market.json"), JSON.stringify({ ...m0, phase: p, phase_label: p })); fs.writeFileSync(path.join(T, "data/alert-state.json"), JSON.stringify({ fear: { phase: "x", label: "x" } })); execFileSync("node", [path.join(T, "scripts/phase-alert.mjs"), "fear"], { stdio: "pipe" }); const D = path.join(T, "alerts"); return fs.readdirSync(D).map(f => fs.readFileSync(path.join(D, f), "utf8")).join("\n"); };
   let t = {}; try { t = { fading: text("fading"), early: text("early"), fading_unconfirmed: text("fading_unconfirmed") }; } catch (x) { t.e = x.message; } fs.rmSync(T, { recursive: true, force: true });
   ok(/🟢/.test(t.fading) && !/🔴/.test(t.fading) && /🔴/.test(t.early) && !/🟢/.test(t.early) && /🟡/.test(t.fading_unconfirmed) && /not investment advice/.test(t.fading) && !/\b(wait for|partial entries|before entering|entry|buying|building)\b/i.test(Object.values(t).join(" ")), "fear alert: history only, no instruction; green only when fading fear is confirmed, red in early fear, amber when unconfirmed" + (t.e ? ": " + t.e : ""));
+}
+
+section("Independent audit of 25 Dec 2026: forward test, first published figures, lease debt, dated rates");
+{
+  const SS = await import(P("scripts/sec-statements.mjs")), ES = await import(P("scripts/esef-statements.mjs")), RA = await import(P("scripts/rates.mjs")), FP = await import(P("scripts/forward_prices.mjs"));
+  const y = (val, filed, yr = 2023) => ({ start: `${yr}-01-01`, end: `${yr}-12-31`, val, filed, form: "10-K" }), u = l => ({ units: { USD: l } }), qf = (end, start, val, filed) => ({ start, end, val, filed, form: "10-Q" });
+  const cf = { facts: { "us-gaap": { Assets: u([{ end: "2022-12-31", val: 900, filed: "2023-02-10", form: "10-K" }, { end: "2023-12-31", val: 950, filed: "2024-02-10", form: "10-K" }]),
+    Revenues: u([y(1200, "2023-02-10", 2022), y(1100, "2023-08-01", 2022), y(1300, "2024-02-10", 2023), qf("2023-06-30", "2023-04-01", 300, "2023-08-05")]), NetIncomeLoss: u([y(120, "2023-02-10", 2022), y(60, "2023-08-01", 2022), y(130, "2024-02-10", 2023), y(55, "2024-02-15", 2022), qf("2023-06-30", "2023-04-01", 100, "2023-08-05"), qf("2023-06-30", "2023-04-01", 20, "2024-03-20")]) } } };
+  const st = SS.withHistory(cf, "T"), r22 = st.income.annualReports.find(r => r.fiscalDateEnding === "2022-12-31"), q2 = st.income.quarterlyReports.find(r => r.fiscalDateEnding === "2023-06-30");
+  const at = (r, day) => (r.history || []).slice().reverse().reduce((o, h) => h.before > day ? { ...o, ...h.v } : o, { ...r });
+  ok(+at(r22, "2023-06-01").netIncome === 120 && +at(r22, "2023-06-01").totalRevenue === 1200 && +at(r22, "2023-09-01").netIncome === 60 && +at(r22, "2024-01-10").totalRevenue === 1100 && +at(r22, "2024-06-01").netIncome === 55, "a year corrected twice reads right on every date (F26)", JSON.stringify(r22.history));
+  ok(q2 && +q2.netIncome === 20 && +at(q2, "2023-10-01").netIncome === 100 && +at(q2, "2024-04-01").netIncome === 20 && !st.income.annualReports.find(r => r.fiscalDateEnding === "2023-12-31").history && st.history_from === "2023-02-10", "a corrected quarter reads right too; a year never corrected has no history", JSON.stringify(q2));
+  const lg = [], e = ES.mergeFilings([{ rows: new Map([["2025-12-31", { rev: 100, ni: 5, lcur: 7, lnc: 33 }], ["2024-12-31", { rev: 90, ni: 5, lcur: 7 }]]) }], lg);
+  ok(e.find(r => r.end === "2025-12-31").leasedebt === 40 && e.find(r => r.end === "2024-12-31").leasedebt === undefined && !("lcur" in e[0]), "ESEF: lease debt = current + non-current, never one part alone (F15)");
+  const get = async id => ({ DGS10: new Map([["2026-12-23", 4.9]]), IRLTLT01DEM156N: new Map([["2026-11-01", 3.1]]), DEXUSEU: new Map([["2026-12-17", 1.1], ["2026-12-18", 1.2]]), DEXSZUS: new Map([["2026-12-17", .8]]), DEXUSUK: new Map([["2026-12-17", 1.32], ["2026-12-18", 1.31]]) })[id] || null;
+  const { out } = await RA.build(get, { y10: { USD: { v: 5, date: "2026-12-22" }, GBP: { v: 5, date: "2026-11-30" } } });
+  ok(out.y10.USD.v === 4.9 && out.y10.EUR.date === "2026-11-30" && out.y10.GBP.v === 5 && out.fx.date === "2026-12-17" && Math.abs(out.fx.per_eur.CHF - .88) < 1e-9 && Math.abs(out.fx.per_eur.GBP - 1.1 / 1.32) < 1e-6, "rates: a month is dated by its last day, currencies all of one day, a failed series keeps its old date (F04, F25)");
+  const D = J("data/rates.json"); ok(["USD", "EUR", "CHF", "GBP", "SEK", "NOK", "DKK", "PLN", "CAD", "JPY"].every(c => D.y10[c] && D.y10[c].v > -3 && /^\d{4}-\d\d-\d\d$/.test(D.y10[c].date) && /^https:/.test(D.y10[c].source)), "data/rates.json: ten currencies, each dated and sourced");
+  const m = FP.merge({ "2026-12-07": 100, "2026-12-14": 100 }, { "2026-12-07": 10, "2026-12-14": 10, "2026-12-21": 11 }), k = FP.merge({ "2026-12-14": 100 }, { "2026-12-14": 101, "2026-12-21": 99 });
+  ok(m.split === .1 && m.w["2026-12-07"] === 10 && k.split === null && k.w["2026-12-14"] === 100, "forward prices: a split rescales the past, a small correction never rewrites a saved week");
+  const py = code => { try { return execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(P("scripts"))})\nimport forward_test as F\n${code}`], { encoding: "utf8" }).trim(); } catch (x) { return "ERR " + String(x.stderr || x.message).slice(-300); } };
+  ok(py("print(round(F.sign_flip_p([.02]*8),4), round(F.sign_flip_p([.02,-.02]*4),2))") === "0.0078 1.0", "forward test: exact sign test on whole periods");
+  ok(py("import datetime as dt\nd=[(dt.date(2027,1,1)+dt.timedelta(weeks=k)).isoformat() for k in range(156)]\nb=F.pick_blocks(d,13)\nprint(len(b),min((dt.date.fromisoformat(y)-dt.date.fromisoformat(x)).days for x,y in zip(b,b[1:])))") === "12 91", "forward test: 156 weekly runs give 12 periods of 13 weeks that do not overlap");
+  const fa = +py("import io,contextlib\nwith contextlib.redirect_stdout(io.StringIO()): r=F.cmd_check(1000)\nprint(r)"); ok(fa >= .03 && fa <= .07, "forward test: 3 to 7% false alarms at 5% when there is nothing to find (F03)", String(fa));
+  ok(py("g=dict(primary=True,look='first look',ic=.05,p=.0078,p_labels=.005)\nprint(F.verdict(g,{'ic':.1},{'ic':.05}),F.verdict({**g,'ic':-.05},{'ic':.1},{'ic':.05}),F.verdict({**g,'p_labels':.2},{'ic':.1},{'ic':.05}),F.verdict(g,{'ic':.04},{'ic':.05}))") === "True False False False", "forward test: every condition of the rule can refuse");
+  // the rule is read on the first 8 and the first 12 periods only; a company that leaves the market keeps its last price
+  const rows = n => `rows=[]\nimport datetime as dt\nfor b in range(${n}):\n  d=(dt.date(2027,1,8)+dt.timedelta(weeks=13*b)).isoformat()\n  for i in range(60): rows.append(dict(run=d,sym=f"S{i}",sector="A" if i%2 else "B",state="below" if i<20 else "price_high" if i<40 else "in_range",exp=.1-i/1000,oey=.05+(i*7%60)/1000,r13=(.03 if i<20 else 0)*(1 if b<12 else -9)+(i%5)/500+(b%3)/100,r52=None))\n`;
+  ok(py(rows(12) + "a=F.u_tests(rows)[0]\n" + rows(16) + "b=F.u_tests(rows)[0]\nprint(a['blocks'],b['blocks'],b['finished'],a['ic']==b['ic'],a['p']==b['p'],a['look'],a['passed']==b['passed'])") === "12 12 16 True True final True", "forward test: after 12 periods the answer never changes", py(rows(12) + "print(F.u_tests(rows)[0])"));
+  ok(py(rows(12).replace("1 if b<12", "1 if b<8").replace("else -9", "else -1.2") + "a=F.u_tests(rows)[0]\nprint(a['look'],a['passed_first_look'],a['passed'],a['p']<.045)") === "final True True False", "forward test: a pass at the first look stands", py(rows(12).replace("1 if b<12", "1 if b<8").replace("else -9", "else -1.2") + "print(F.u_tests(rows)[0])"));
+  ok(py(rows(9) + "a=F.u_tests(rows)[0]\nprint(a['blocks'],a['finished'],a['look'])") === "8 9 first look", "forward test: the first look reads 8 periods, not 9");
+  const L = J("data/forward/universe-list.json").stocks; ok(L.length === 200 && new Set(L.map(x => x.cik)).size === 200 && L.every(x => fs.existsSync(P(`data/edgar/facts/CIK${x.cik}.json`))), "forward test: 200 different companies, each with saved SEC accounts");
 }
 
 section("copies of shared rules");

@@ -66,11 +66,11 @@ export function trimForPage(j, C, now = new Date()) {
       if (Object.keys(units).length) (facts[ns] = facts[ns] || {})[name] = { units };
     }
   }
-  /* sg_v 9 (25 Dec 2026, audit F07): `nodebt` = the filing has no debt line the job knows. sg_v 8 (25 Dec 2026): debt of filers that tag their bonds alone as Borrowings (Novartis). sg_v 7 (23 Dec 2026): sales of the 12 months before (`ttm.rev_prev`). sg_v 6 (23 Dec 2026): write-downs, gains on businesses sold and discontinued businesses (`wd`, `gain`, `disc`) in `sg_d`. sg_v 5 (23 Dec 2026): 12-month sales also from a second tag that equals the chosen one in the latest year. sg_v 4 (22 Dec 2026, clean-up audit): the newest balance sheet also has assets, current assets, current liabilities and inventory; interest no longer
+  /* sg_v 10 (25 Dec 2026, independent audit F15): lease debt of IFRS filers. sg_v 9 (25 Dec 2026, audit F07): `nodebt` = the filing has no debt line the job knows. sg_v 8 (25 Dec 2026): debt of filers that tag their bonds alone as Borrowings (Novartis). sg_v 7 (23 Dec 2026): sales of the 12 months before (`ttm.rev_prev`). sg_v 6 (23 Dec 2026): write-downs, gains on businesses sold and discontinued businesses (`wd`, `gain`, `disc`) in `sg_d`. sg_v 5 (23 Dec 2026): 12-month sales also from a second tag that equals the chosen one in the latest year. sg_v 4 (22 Dec 2026, clean-up audit): the newest balance sheet also has assets, current assets, current liabilities and inventory; interest no longer
      falls back to IFRS finance costs. sg_v 3 (22 Dec 2026, audit P0-04/06): `sg_d` = annual rows, last 12 months and newest balance sheet for the decision file, with cash, interest,
      pay in shares, software and debt due; same concepts and same revenue rule as data/sec (the skill) */
   let sg_d = null; try { sg_d = decisionRows(toStatements(j, "")); if (!sg_d.annual.length) sg_d = null; } catch (e) { console.log(`CIK ${j.cik}: decision rows not built (${e.message})`); }
-  return { cik: j.cik, entityName: j.entityName, sg_v: 9, sg_d, facts };   // sg_v 2 (18 Dec 2026): the copy carries the cost-of-revenue concepts (page: noGross)
+  return { cik: j.cik, entityName: j.entityName, sg_v: 10, sg_d, facts };   // sg_v 2 (18 Dec 2026): the copy carries the cost-of-revenue concepts (page: noGross)
 }
 
 // concepts that look like a field the latest rows lack (22 Dec 2026): data/edgar/gaps.json lists them, so a missing tag can be added by hand
@@ -177,7 +177,7 @@ async function main() {
     }
     console.log(`facts: ${want.size} companies wanted, ${written} written, ${same} unchanged, ${missing} without XBRL facts`);
     writeIfChanged(path.join(OUT, "gaps.json"), gaps);
-    ix.facts = { v: 9, companies: written + same, missing, bulk_last_modified: process.env.SEC_ZIP_LM || ix.facts?.bulk_last_modified || null, updated: new Date().toISOString() };
+    ix.facts = { v: 10, companies: written + same, missing, bulk_last_modified: process.env.SEC_ZIP_LM || ix.facts?.bulk_last_modified || null, updated: new Date().toISOString() };
   }
 
   // filing lists for the watchlist (the filing check): one request per company, 150 ms apart; a 403 stops the loop, files kept

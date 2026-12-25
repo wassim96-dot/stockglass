@@ -1,0 +1,71 @@
+{
+ "what": "10-year government yields (percent) and exchange rates (units of the currency for 1 euro), each with its date. A monthly average carries the last day of its month: it was not known before; EUR = German government bonds.",
+ "saved": "2026-12-25",
+ "y10": {
+  "USD": {
+   "v": 5.02,
+   "date": "2026-12-22",
+   "source": "https://fred.stlouisfed.org/series/DGS10"
+  },
+  "EUR": {
+   "v": 3.2955,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01DEM156N"
+  },
+  "CHF": {
+   "v": 0.58,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01CHM156N"
+  },
+  "GBP": {
+   "v": 5.1974,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01GBM156N"
+  },
+  "SEK": {
+   "v": 3.03214,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01SEM156N"
+  },
+  "NOK": {
+   "v": 4.1704,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01NOM156N"
+  },
+  "DKK": {
+   "v": 3.228,
+   "date": "2026-10-31",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01DKM156N"
+  },
+  "PLN": {
+   "v": 6.18,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01PLM156N"
+  },
+  "CAD": {
+   "v": 3.723,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01CAM156N"
+  },
+  "JPY": {
+   "v": 2.64,
+   "date": "2026-11-30",
+   "source": "https://fred.stlouisfed.org/series/IRLTLT01JPM156N"
+  }
+ },
+ "fx": {
+  "date": "2026-12-18",
+  "source": "Federal Reserve H.10 through FRED (DEXUSEU, DEXSZUS, DEXUSUK, DEXSDUS, DEXNOUS, DEXDNUS, DEXCAUS, DEXJPUS)",
+  "per_eur": {
+   "USD": 1.0693,
+   "EUR": 1,
+   "CHF": 0.928473,
+   "GBP": 0.83624,
+   "SEK": 11.252885,
+   "NOK": 10.669155,
+   "DKK": 7.47569,
+   "CAD": 1.541717,
+   "JPY": 172.873731
+  }
+ }
+}

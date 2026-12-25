@@ -74,6 +74,7 @@ export const MAP = {
     longTermDebt: [[G, "LongTermDebtNoncurrent"], [G, "LongTermDebtAndCapitalLeaseObligations"], [G, "LongTermNotesPayable"], [G, "SeniorLongTermNotes"], [G, "UnsecuredLongTermDebt"], [G, "ConvertibleLongTermNotesPayable"], [G, "ConvertibleNotesPayableNoncurrent"], [G, "LongTermLineOfCredit"], [G, "SeniorNotes"], [I, "NoncurrentPortionOfNoncurrentBorrowings"], [I, "LongtermBorrowings"]],
     shortTermDebt: [[G, "DebtCurrent"], [G, "LongTermDebtAndCapitalLeaseObligationsCurrent"], [I, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"]],
     totalShareholderEquity: [[G, "StockholdersEquity"], [G, "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], [I, "EquityAttributableToOwnersOfParent"], [I, "Equity"]],
+    leaseLiabilities: [[I, "LeaseLiabilities"]],   // IFRS filers (25 Dec 2026, independent audit F15): profit leaves the rent out, so the lease debt belongs in the debt tests
     retainedEarnings: [[G, "RetainedEarningsAccumulatedDeficit"], [I, "RetainedEarnings"]],
     commonStockSharesOutstanding: [[G, "CommonStockSharesOutstanding"]],
   },
@@ -183,7 +184,7 @@ export function decisionRows(st) {
   const row = (i, b, c) => { const l = N(b.longTermDebt), k = N(b.shortTermDebt), sw = N(c.capitalizedSoftware), ig = N(c.purchaseOfIntangibles), rv = N(i.totalRevenue), nd = st.no_debt_tagged && l == null && k == null && !(Math.abs(N(i.interestExpense) || 0) > .005 * (rv || Infinity)), d1 = N(b.debtDueNextYear), d2 = N(b.debtDueYearTwo);
     const o = { end: i.fiscalDateEnding, filed: i.filed, rev: N(i.totalRevenue), gross: N(i.grossProfit), op: N(i.operatingIncome), ni: N(i.netIncome), eps: N(i.dilutedEPS), dsh: N(i.dilutedAverageShares), int: N(i.interestExpense), dep: N(i.depreciationAndAmortization), pretax: N(i.incomeBeforeTax), tax: N(i.incomeTaxExpense),
       shares: N(b.commonStockSharesOutstanding), debt: nd ? 0 : l == null && (k == null || ltdKnown || Math.abs(N(i.interestExpense) || 0) > .15 * k) ? null : (l || 0) + (k || 0), cash: N(b.cashAndShortTermInvestments), equity: N(b.totalShareholderEquity), due12: nd ? 0 : k != null ? k : d1, due24: d1 != null && d2 != null ? Math.max(d1, k || 0) + d2 : null, nodebt: nd ? 1 : null,   // sg_v 9 (audit F07): "no debt line found" is not proof of no debt, so the decision file checks it
-      ocf: N(c.operatingCashflow), capex: N(c.capitalExpenditures), intang: sw == null && ig == null ? null : Math.abs(sw || 0) + Math.abs(ig || 0), sbc: N(c.stockBasedCompensation), lease: N(c.leasePrincipalFinancing), intfin: N(c.interestPaidFinancing),
+      ocf: N(c.operatingCashflow), capex: N(c.capitalExpenditures), intang: sw == null && ig == null ? null : Math.abs(sw || 0) + Math.abs(ig || 0), sbc: N(c.stockBasedCompensation), leasedebt: N(b.leaseLiabilities), lease: N(c.leasePrincipalFinancing), intfin: N(c.interestPaidFinancing),
       div: N(c.dividendPayout) ?? N(c.dividendPayoutCommonStock), buy: N(c.paymentsForRepurchaseOfCommonStock) ?? N(c.paymentsForRepurchaseOfEquity) };
     for (const k2 in o) if (o[k2] == null) delete o[k2]; return o; };
   const all = kind => st.income[kind].map((x, q) => row(x, st.balance[kind][q] || {}, st.cashflow[kind][q] || {})).reverse();
@@ -191,7 +192,7 @@ export function decisionRows(st) {
   if (t) { for (const k in t) if (t[k] == null) delete t[k]; if (b.dsh > 0) t.dsh = b.dsh; if (la && t.end <= la.end) t.end = null; }
   /* (23 Dec 2026) sales of the 12 months before those: eight quarters in a row, else left out. Shown beside the decision ("now"), read by no test */
   if (t && t.end && t.rev != null) { const p = Q.slice(-8, -4), z = p.length === 4 && ttm(p, ["rev"]); if (z && z.rev > 0 && days(z.end, t.end) >= 355 && days(z.end, t.end) <= 375) t.rev_prev = z.rev; }
-  const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "nodebt", "cash", "equity", "shares", "due12"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
+  const bal = b && la && b.end > la.end ? b : la, balance = bal ? Object.fromEntries(["end", "debt", "nodebt", "cash", "equity", "shares", "due12", "leasedebt"].filter(k => bal[k] != null).map(k => [k, bal[k]])) : null;
   /* (22 Dec 2026, item 3) the rest of the same balance sheet, so the page can put 12-month profit over capital of the same dates */
   if (balance) { const raw = [...(st.balance.quarterlyReports || []), ...(st.balance.annualReports || [])].find(r => r.fiscalDateEnding === balance.end) || {};
     for (const [k, f] of [["assets", "totalAssets"], ["ca", "totalCurrentAssets"], ["cl", "totalCurrentLiabilities"], ["inv", "inventory"]]) if (N(raw[f]) != null) balance[k] = N(raw[f]); }
@@ -283,7 +284,7 @@ export function toStatements(cf, symbol) {
   const q = arr => arr.filter((_, k) => keepQ[k]);
   // fields the latest annual report leaves empty (so a run knows what to take from elsewhere), and the revenue concept used
   const latest = { ...(ia[0] || {}), ...(ba[0] || {}), ...(ca[0] || {}) };
-  const missing = Object.keys(latest).filter(k => latest[k] === "None" && !["shortLongTermDebtTotal", "grossProfit", "inventory", "capitalExpenditures", "dilutedEPS", "dilutedAverageShares"].includes(k));
+  const missing = Object.keys(latest).filter(k => latest[k] === "None" && !["shortLongTermDebtTotal", "grossProfit", "inventory", "capitalExpenditures", "dilutedEPS", "dilutedAverageShares", "leaseLiabilities"].includes(k));
   /* (23 Dec 2026) one-off items, shown beside the decision and read by no test: write-downs (the largest of the tags, which overlap), gain on businesses sold, and
      the result of discontinued businesses, which says that a gain may sit outside operating profit. Each year, and the 12 months to the newest quarter =
      year + year to date − same months a year earlier. A period without the tag counts as zero: companies tag these lines only when there is an amount */
@@ -303,6 +304,31 @@ export function toStatements(cf, symbol) {
     balance: { symbol, annualReports: ba, quarterlyReports: q(bq) },
     cashflow: { symbol, annualReports: ca, quarterlyReports: q(cq) },
   };
+}
+
+// Rows with their corrections (25 Dec 2026, independent audit F26): the statements are built again as of every filing date, and a row whose figures changed gets
+// `history: [{ before: "2024-08-01", v: { totalRevenue: "1200" } }, …]` = the values it had before that day, newest change last. To read a past date, undo every entry whose day is later,
+// newest first (skill: sec_statements.py --as-of). Yearly and quarterly rows; a value that was not published yet reads "None".
+export function withHistory(cf, symbol) {
+  const days = new Set(); for (const o of Object.values(cf.facts || {})) for (const c of Object.values(o || {})) for (const l of Object.values(c.units || {})) for (const f of l) if (f.filed) days.add(f.filed);
+  const st = toStatements(cf, symbol), H = {}, row = (s, kind, per) => new Map(s[kind][per].map(r => [r.fiscalDateEnding, r])), KINDS = ["income", "balance", "cashflow"], PER = ["annualReports", "quarterlyReports"];
+  const until = d => ({ ...cf, facts: Object.fromEntries(Object.entries(cf.facts || {}).map(([ns, o]) => [ns, Object.fromEntries(Object.entries(o || {}).map(([n, c]) => [n, { ...c, units: Object.fromEntries(Object.entries(c.units || {}).map(([u, l]) => [u, l.filter(f => (f.filed || "") <= d)])) }]))])) });
+  let next = st, day = null;
+  for (const d of [...days].sort().reverse()) {   // from today backwards: what did this day's filings change?
+    if (day) {
+      let was; try { was = toStatements(until(d), symbol); } catch { break; }
+      if (was.reportedCurrency !== st.reportedCurrency) break;   // figures in another currency cannot be compared
+      for (const k of KINDS) for (const q of PER) { const now = row(next, k, q); for (const [end, old] of row(was, k, q)) {
+        const r = now.get(end); if (!r) continue; const v = {};
+        for (const f of new Set([...Object.keys(r), ...Object.keys(old)])) if (!["fiscalDateEnding", "reportedCurrency", "filed"].includes(f) && (old[f] ?? "None") !== (r[f] ?? "None")) v[f] = old[f] ?? "None";
+        if (Object.keys(v).length) (H[`${k}|${q}|${end}`] = H[`${k}|${q}|${end}`] || []).unshift({ before: day, v });
+      } }
+      next = was;
+    }
+    day = d;
+  }
+  for (const k of KINDS) for (const q of PER) for (const r of st[k][q]) { const h = H[`${k}|${q}|${r.fiscalDateEnding}`]; if (h) r.history = h; }
+  st.history_from = [...days].sort()[0] || null; return st;   // tells a reader that a row without `history` was never changed
 }
 
 async function secJSON(url) {
@@ -345,7 +371,7 @@ async function main() {
     try {
       if (!cf) cf = await secJSON(`https://data.sec.gov/api/xbrl/companyfacts/CIK${c.cik}.json`);
       if (!cf) { console.log(`${t}: no XBRL facts`); skipped++; continue; }
-      const st = toStatements(cf, t), file = path.join(OUT, `${t}.json`);
+      const st = withHistory(cf, t), file = path.join(OUT, `${t}.json`);
       const nA = st.income.annualReports.length;
       let prevA = 0, prevCur = null; try { const o = JSON.parse(fs.readFileSync(file, "utf8")); prevA = o.income.annualReports.length; prevCur = o.reportedCurrency; } catch {}
       // fewer annual years than the saved file → keep it, unless the reporting currency changed (then the new file replaces it)

@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """Forward test of the scores (20 Dec 2026, audit of 20 Dec, P2). Protocol: docs/forward-test.md (read it before changing anything here).
 
-Two steps, both offline (saved files only, no network), run by the weekly job after the watchlist run:
+Three steps, all offline (saved files only, no network), run by the weekly job after the watchlist run:
   python3 scripts/forward_test.py log      append one row per equity of each saved run (data/runs/<date>.json) to data/forward/log.json:
                                            the scores as published, the engine that made them, simple comparison signals measured on the
                                            same day, then the 4-, 13- and 52-week price returns once those weeks exist in data/bars
                                            (filled once, never rewritten; a row is never deleted or re-scored).
-  python3 scripts/forward_test.py report   data/forward/report.json: for each signal and horizon, the mean of the weekly cross-sectional
-                                           rank correlations (Spearman) with the return in excess of the regional benchmark (for
-                                           the price state: the gap between stocks below and above their range), a Newey-West 95% interval and, for the two pre-registered tests, a Holm-adjusted p-value.
-                                           Until enough run dates have matured it says "not yet" and shows no statistic.
+  python3 scripts/forward_test.py universe the pre-registered test (25 Dec 2026, independent audit F03): the decision file (scripts/decision_v13.py) on a fixed list of 200 companies
+                                           (data/forward/universe-list.json), one row per company and week in data/forward/universe-log.json, with weekly closes from
+                                           scripts/forward_prices.mjs and the accounts in data/edgar/facts.
+  python3 scripts/forward_test.py report   data/forward/report.json. Only periods that do not overlap are compared (13 weeks for the main test), with an exact test that flips the sign
+                                           of whole periods; the price state also has to beat the same labels put on other stocks of the same sector. The older version
+                                           read overlapping 52-week returns with a Newey-West interval: with no skill at all it cried success about 33% of the time at a nominal 1% (first look) and 31% at 4.5% (final look).
+  python3 scripts/forward_test.py check    how often the test cries success when there is nothing to find.
 
 Returns are price returns in the listing currency from the weekly closes saved in data/bars (the close of the run's week, then the close
 h weeks later); benchmarks: SPY (US), ^STOXX (Europe), ^GSPTSE (Canada). Dividends, taxes, costs and FX are not included: this is a test
 of ranking, not a portfolio result. Equities only (funds, indices and crypto are left out).
 """
-import json, math, os, sys, datetime as dt
+import json, math, os, random, sys, datetime as dt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -23,9 +26,10 @@ LOG, REPORT = P("data", "forward", "log.json"), P("data", "forward", "report.jso
 HORIZONS = (4, 13, 52)                       # weeks
 FROZEN = "2026-12-25 v12 decision file"       # the engine frozen for the pre-registered tests (docs/forward-test.md, amendment of 22/12/2026)
 OLD = "2026-12-25 v4 corrected 2"               # the older 0–10 scores on repaired data: comparison signals only
-PRIMARY = (("gap", 52), ("exp", 52))         # the two pre-registered tests: price state (below minus above the range) and base-case return, both at 52 weeks
-MIN_DATES = 26                               # matured run dates needed before a statistic is shown
-LOOKS = (104, 156)                           # weeks with a matured 52-week return at which the decision rule is read: first look, final
+U_ENGINE = "2026-12-25 v13 decision file"      # the engine frozen for the pre-registered test on the fixed list (amendment of 25/12/2026)
+U_H = (13, 52)                               # weeks: the main test, then one for information
+MIN_BLOCKS = 4                               # periods that do not overlap, needed before a statistic is shown
+LOOKS_B = (8, 12)                            # periods of 13 weeks at which the rule is read: two years, three years
 MIN_STATE = 5                                # stocks needed in each of the two states of a week
 BENCH = {"US": "SPY", "EU": "_STOXX", "CA": "_GSPTSE"}
 
@@ -136,14 +140,53 @@ def spearman(x, y):
     return sxy / (sx * sy) if sx and sy else None
 
 
-def nw_se(v, lag):
-    n = len(v); m = sum(v) / n; e = [x - m for x in v]; s = sum(x * x for x in e) / n
-    for k in range(1, min(lag, n - 1) + 1): s += 2 * (1 - k / (lag + 1)) * sum(e[t] * e[t - k] for t in range(k, n)) / n
-    return math.sqrt(max(s, 0) / n)
+def sign_flip_p(v):
+    """Two-sided exact p: how often blocks of the same size with random signs average as far from zero. Needs no formula for overlapping returns, because the blocks do not overlap."""
+    v = [float(x) for x in v]; n = len(v); t = abs(sum(v)) - 1e-12
+    if not n: return None
+    if n <= 16:
+        s = [0.0]
+        for x in v: s = [y + x for y in s] + [y - x for y in s]
+        return sum(abs(y) >= t for y in s) / len(s)
+    R = random.Random(7); m = 20000; return (1 + sum(abs(sum(x if R.random() < .5 else -x for x in v)) >= t for _ in range(m))) / (m + 1)
 
 
-def norm_p(z):
-    return math.erfc(abs(z) / math.sqrt(2))
+def pick_blocks(days, h):
+    """Run days whose h-week returns do not overlap: the first run, then the first run at least h weeks after the last one kept. Only the calendar decides, never a result."""
+    out = []
+    for d in sorted(days):
+        if not out or (dt.date.fromisoformat(monday(d)) - dt.date.fromisoformat(monday(out[-1]))).days >= 7 * h: out.append(d)   # weeks, not days: returns run from week to week
+    return out
+
+
+def gap_of(v):
+    """Mean return of the stocks below their range minus that of the stocks above it. v = [(state 1 or 0, return)]"""
+    a, b = [y for x, y in v if x == 1], [y for x, y in v if x == 0]
+    return sum(a) / len(a) - sum(b) / len(b) if min(len(a), len(b)) >= MIN_STATE else None
+
+
+def label_p(cells, draws=4000):
+    """Second check of the gap: would the same labels on other stocks of the same sector do as well? cells = {day: {sym: (state or None, return or None)}}, sector = {sym: sector} in cells["_"].
+    A stock keeps its whole history when it is swapped, so labels that last for months do not count as many observations."""
+    sec = cells["_"]; days = [d for d in cells if d != "_"]; G = {}
+    for s in sorted(sec): G.setdefault(sec[s], []).append(s)
+    def stat(to):
+        g = [gap_of([(lab, cells[d][to[s]][1]) for s, (lab, _) in cells[d].items() if lab in (0, 1) and to[s] in cells[d] and cells[d][to[s]][1] is not None]) for d in days]; g = [x for x in g if x is not None]
+        return sum(g) / len(g) if g else 0.0
+    real = abs(stat({s: s for s in sec})) - 1e-12; R = random.Random(11); hit = 0
+    for _ in range(draws):
+        to = {}
+        for g in G.values(): q = g[:]; R.shuffle(q); to.update(zip(g, q))
+        hit += abs(stat(to)) >= real
+    return (1 + hit) / (draws + 1)
+
+
+T975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086)
+def interval(v):
+    n = len(v); m = sum(v) / n
+    if n < 2: return m, None, None
+    se = math.sqrt(sum((x - m) ** 2 for x in v) / (n - 1) / n); q = T975[n - 2] if n - 2 < len(T975) else 1.96 + 2.5 / (n - 1)
+    return m, m - q * se, m + q * se
 
 
 SAFE = ("below", "in_range", "price_high")   # states with a price verdict: data, safety and quality passed
@@ -153,45 +196,133 @@ def signal(r, s):
     return r["base"].get(s) if s in ("trend", "mom", "ey", "gpa") else r.get(s)
 
 
+# ---------- the fixed list of 200 companies: the pre-registered test (25 Dec 2026, independent audit F03) ----------
+U_LIST, U_PRICES, U_LOG = (P("data", "forward", f) for f in ("universe-list.json", "universe.json", "universe-log.json"))
+
+
+def u_input(x, g, dei, wk, splits, rate, day):
+    """What decision.py reads for one company, from the saved SEC copy and the weekly closes. None when the price or the accounts are missing."""
+    W = sorted((w, c) for w, c in wk.items() if w <= day)
+    if not g or not g.get("annual") or not W or (dt.date.fromisoformat(day) - dt.date.fromisoformat(W[-1][0])).days > 13: return None
+    px = W[-1][1]; fri = (dt.date.fromisoformat(W[-1][0]) + dt.timedelta(days=4)).isoformat()
+    ann = [dict(r) for r in g["annual"] if not r.get("filed") or r["filed"] <= day]; last = ann[-1] if ann else {}
+    bal, ttm = g.get("balance") or None, g.get("ttm") or None; dsh = (ttm or {}).get("dsh") or last.get("dsh")
+    cov = [(e.get("end"), e["val"]) for e in (((dei or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}).get("shares", []) if e.get("val")]; end, sh = max(cov) if cov else (last.get("end"), None)
+    if not sh or dsh and not .75 < sh / dsh < 1.33: end, sh = (ttm or last).get("end"), dsh   # the filing cover counts one share class only: the diluted count
+    if not sh: return None
+    for q in splits:   # a split seen in the prices after the share count was published
+        if q["sym"] == x["sym"] and end and q["seen"] > end: sh /= q["ratio"]
+    r = [math.log(b[1] / a[1]) for a, b in zip(W[-157:], W[-156:]) if (dt.date.fromisoformat(b[0]) - dt.date.fromisoformat(a[0])).days == 7]; m = sum(r) / len(r) if r else 0
+    vol = math.sqrt(sum((v - m) ** 2 for v in r) / (len(r) - 1) * 52) if len(r) >= 140 else None
+    return {"ticker": x["sym"], "sector": x["sector"], "industry": x["industry"], "today": day, "price": px, "price_date": min(fri, day), "shares": sh, "annual": ann, "ttm": ttm, "balance": bal, "splits": None, "ifrs": bool(g.get("ifrs")),
+            "currency_ok": g.get("currency") == "USD", "filing_flags": None, "rate": {"cur": "USD", "y10": rate["v"] / 100, "date": rate["date"]} if rate else None, "vol3y": vol, "settings": {}}
+
+
+def cmd_universe(day=None):
+    """One row per company of the fixed list and week, with the engine of scripts/decision_v13.py. A row is never rewritten; returns are filled once."""
+    import decision_v13 as DX
+    day = day or dt.date.today().isoformat(); L, U = json.load(open(U_LIST)), json.load(open(U_PRICES)); RT = json.load(open(P("data", "rates.json")))["y10"].get("USD"); T = DX.load_routes(P("data", "sector-routes.json"))
+    if DX.ENGINE != U_ENGINE: sys.exit(f"the engine in scripts/decision_v13.py is {DX.ENGINE}, the test is frozen on {U_ENGINE}")
+    G = json.load(open(U_LOG)) if os.path.exists(U_LOG) else {"protocol": "docs/forward-test.md", "engine": U_ENGINE, "rows": []}
+    mon = monday(day); n = 0
+    if not any(monday(r["run"]) == mon for r in G["rows"]):   # one run per calendar week: the first one stays
+        for x in L["stocks"]:
+            f = P("data", "edgar", "facts", f"CIK{x['cik']}.json"); d = None
+            if os.path.exists(f): j = json.load(open(f)); d = u_input(x, j.get("sg_d"), (j.get("facts") or {}).get("dei"), U["weeks"].get(x["sym"]) or {}, U.get("splits") or [], RT, day)
+            if not d: continue
+            o = DX.decide(d, T); p = o.get("price") or {}
+            G["rows"].append({"run": day, "week": max(w for w in U["weeks"][x["sym"]] if w <= day), "sym": x["sym"], "sector": x["sector"], "state": o["state"], "exp": num(p.get("expected")), "oey": num(p.get("oe_yield")), "price": d["price"], **{f"r{h}": None for h in U_H}}); n += 1
+    full = 0; newest = max(U["weeks"].get("SPY") or {"": 0})
+    for r in G["rows"]:
+        w = U["weeks"].get(r["sym"]) or {}; a = w.get(r["week"])
+        for h in U_H:
+            b = w.get((dt.date.fromisoformat(r["week"]) + dt.timedelta(weeks=h)).isoformat())
+            if r[f"r{h}"] is None and a and b: r[f"r{h}"] = round(b / a - 1, 6); full += 1
+            elif r[f"r{h}"] is None and a and newest >= (dt.date.fromisoformat(r["week"]) + dt.timedelta(weeks=h + 4)).isoformat():   # no price four weeks after the period although the market has one: left the market
+                k = max(x for x in w if r["week"] <= x < (dt.date.fromisoformat(r["week"]) + dt.timedelta(weeks=h)).isoformat()); r[f"r{h}"] = round(w[k] / a - 1, 6); r[f"r{h}_last"] = k; full += 1   # its last price counts, the stock is never dropped
+    G["updated"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"); tmp = U_LOG + ".tmp"; json.dump(G, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, U_LOG)
+    print(f"fixed list: {n} new rows, {full} returns filled, {len(G['rows'])} rows")
+
+
+monday = lambda d: (dt.date.fromisoformat(d) - dt.timedelta(days=dt.date.fromisoformat(d).weekday())).isoformat()
+
+
+def u_tests(rows, cap=None):
+    """The pre-registered test (price state, 13 weeks) and its companions, from the rows of the fixed list."""
+    by = {}
+    for r in rows: by.setdefault(r["run"], []).append(r)
+    out = []
+    for s, h in [(a, b) for b in U_H for a in ("gap", "exp", "oey")]:
+        done = [d for d, v in by.items() if sum(r[f"r{h}"] is not None for r in v) >= .8 * len(v)]; days = [d for d in pick_blocks(by, h) if d in done]; vals = []; cells = {"_": {r["sym"]: r["sector"] for r in rows}}
+        for d in days:
+            v = [r for r in by[d] if r[f"r{h}"] is not None]
+            if s == "gap":
+                lab = {"below": 1, "price_high": 0}; g = gap_of([(lab.get(r["state"]), r[f"r{h}"]) for r in v])
+                if g is not None: vals.append(g); cells[d] = {r["sym"]: (lab.get(r["state"]), r[f"r{h}"]) for r in v}
+            else:
+                q = [(r[s], r[f"r{h}"]) for r in v if r.get(s) is not None and (s != "exp" or r["state"] in SAFE)]; g = spearman([a for a, _ in q], [b for _, b in q]) if len(q) >= 20 else None
+                if g is not None: vals.append(g)
+        main = h == U_H[0]; seen = len(vals)   # the 13-week figures are read twice only: on the first 8 periods, then on the first 12, and never again
+        if main and seen >= LOOKS_B[0]: n = cap or (LOOKS_B[1] if seen >= LOOKS_B[1] else LOOKS_B[0]); vals = vals[:n]; cells = {"_": cells["_"], **{d: cells[d] for d in [d for d in cells if d != "_"][:n]}}
+        t = {"list": "fixed list of 200", "signal": s, "horizon_weeks": h, "unit": "return, below minus above" if s == "gap" else "rank correlation", "cohort": U_ENGINE, "primary": s == "gap" and h == U_H[0], "blocks": len(vals), "finished": seen, "dates": len(vals)}
+        if len(vals) < MIN_BLOCKS: t["status"] = f"not yet: {len(vals)}/{MIN_BLOCKS} periods of {h} weeks finished"
+        else:
+            m, lo, hi = interval(vals); t.update(status="ok", ic=round(m, 4), low=round(lo, 4), high=round(hi, 4), p=round(sign_flip_p(vals), 4))
+            if s == "gap": t["p_labels"] = round(label_p(cells), 4)
+            if t["primary"]: t["look"] = "final" if len(vals) >= LOOKS_B[1] else "first look" if len(vals) >= LOOKS_B[0] else f"early view, the rule is read after {LOOKS_B[0]} periods"
+        out.append(t)
+    p = out[0]
+    if p["status"] == "ok" and p["look"] in ("first look", "final"): p["passed"] = verdict(p, next(t for t in out if t["signal"] == "exp" and t["horizon_weeks"] == U_H[0]), next(t for t in out if t["signal"] == "oey" and t["horizon_weeks"] == U_H[0]))
+    if p.get("look") == "final" and not cap:   # a pass at the first look stands: it is worked out again from the same first 8 periods, which are never rewritten
+        p["passed_first_look"] = bool(u_tests(rows, LOOKS_B[0])[0].get("passed")); p["passed"] = p["passed"] or p["passed_first_look"]
+    return out
+
+
+def verdict(gap, exp, oey):
+    """The rule of docs/forward-test.md: both p-values under the limit of this look, the right sign, and the base-case return ranks better than the plain owner-earnings yield."""
+    lim = .01 if gap["look"] == "first look" else .045
+    return bool(gap["ic"] > 0 and gap["p"] < lim and gap["p_labels"] < lim and exp.get("ic") is not None and oey.get("ic") is not None and exp["ic"] > oey["ic"])
+
+
 def cmd_report():
-    L = json.load(open(LOG)) if os.path.exists(LOG) else {"rows": []}
-    rows = L["rows"]; out = {"protocol": "docs/forward-test.md", "frozen_engine": FROZEN, "min_dates": MIN_DATES, "looks": LOOKS, "made": dt.date.today().isoformat(), "tests": []}
-    # one run per week: when a week has two runs (a re-run), only its latest run counts, so overlapping copies are not two observations
-    wk = lambda d: (dt.date.fromisoformat(d) - dt.timedelta(days=dt.date.fromisoformat(d).weekday())).isoformat()
+    L = json.load(open(LOG)) if os.path.exists(LOG) else {"rows": []}; UR = json.load(open(U_LOG))["rows"] if os.path.exists(U_LOG) else []
+    rows = L["rows"]; out = {"protocol": "docs/forward-test.md", "frozen_engine": U_ENGINE, "watchlist_engine": FROZEN, "min_blocks": MIN_BLOCKS, "looks": LOOKS_B, "made": dt.date.today().isoformat(), "tests": u_tests(UR)}
+    # the watchlist, for information: one run per week (the latest), and only periods that do not overlap
     last = {}
-    for r in rows: last[wk(r["run"])] = max(last.get(wk(r["run"]), ""), r["run"])
-    rows = [r for r in rows if last[wk(r["run"])] == r["run"]]
-    tests = [("gap", h, True) for h in HORIZONS] + [("exp", h, True) for h in HORIZONS] + [("oey", h, True) for h in HORIZONS] + [("lt", h, OLD) for h in HORIZONS] + [("setup", h, OLD) for h in HORIZONS] + [(s, h, False) for s in ("trend", "mom", "ey", "gpa") for h in HORIZONS]
-    for s, h, frozen_only in tests:
+    for r in rows: last[monday(r["run"])] = max(last.get(monday(r["run"]), ""), r["run"])
+    rows = [r for r in rows if last[monday(r["run"])] == r["run"]]
+    tests = [(s, h, True) for s in ("gap", "exp", "oey") for h in HORIZONS] + [(s, h, OLD) for s in ("lt", "setup") for h in HORIZONS] + [(s, h, False) for s in ("trend", "mom", "ey", "gpa") for h in HORIZONS]
+    for s, h, cohort in tests:
         by = {}
         for r in rows:
-            if frozen_only is True and (r.get("dec") or {}).get("engine") != FROZEN: continue
-            if frozen_only == OLD and r.get("engine") != OLD: continue
+            if cohort is True and (r.get("dec") or {}).get("engine") != FROZEN: continue
+            if cohort == OLD and r.get("engine") != OLD: continue
             if s == "lt" and r.get("lt_level") != "full": continue      # provisional and withheld scores are not part of the long-term test
             x, y, b = {"below": 1, "price_high": 0}.get((r.get("dec") or {}).get("state")) if s == "gap" else signal(r, s), r.get(f"r{h}"), r.get(f"b{h}")
             if x is None or y is None or b is None: continue
             by.setdefault(r["run"], []).append((x, y - b))
-        if s == "gap":   # mean excess return of the stocks below their range minus those above it, one value per week
-            av = lambda v, k: [c for a, c in v if a == k]
-            ics = [sum(av(v, 1)) / len(av(v, 1)) - sum(av(v, 0)) / len(av(v, 0)) for d, v in sorted(by.items()) if min(len(av(v, 1)), len(av(v, 0))) >= MIN_STATE]
-        else: ics = [spearman([a for a, _ in v], [c for _, c in v]) for d, v in sorted(by.items()) if len(v) >= 10]
-        ics = [c for c in ics if c is not None]
-        t = {"signal": s, "horizon_weeks": h, "unit": "excess return, below minus above" if s == "gap" else "rank correlation",
-             "cohort": FROZEN if frozen_only is True else OLD if frozen_only else "all engines (signal does not depend on the engine)",
-             "primary": (s, h) in PRIMARY, "dates": len(ics), "pairs": sum(len(v) for v in by.values())}
-        if len(ics) < MIN_DATES:
-            t["status"] = f"not yet: {len(ics)}/{MIN_DATES} matured run dates"
-        else:
-            m = sum(ics) / len(ics); se = nw_se(ics, max(h - 1, 1))   # weekly runs, h-week returns: h-1 overlapping weeks
-            t.update({"status": "ok", "ic": round(m, 4), "low": round(m - 1.96 * se, 4), "high": round(m + 1.96 * se, 4), "p": round(norm_p(m / se), 4) if se else None})
-            if t["primary"]: t["look"] = "final" if len(ics) >= LOOKS[1] else "first look" if len(ics) >= LOOKS[0] else f"early view, the rule is read at {LOOKS[0]} weeks"
+        days = pick_blocks(by, h); v = [gap_of(by[d]) if s == "gap" else spearman([a for a, _ in by[d]], [c for _, c in by[d]]) if len(by[d]) >= 10 else None for d in days]; v = [x for x in v if x is not None]
+        t = {"list": "watchlist", "signal": s, "horizon_weeks": h, "unit": "excess return, below minus above" if s == "gap" else "rank correlation", "cohort": FROZEN if cohort is True else OLD if cohort else "all engines (signal does not depend on the engine)",
+             "primary": False, "blocks": len(v), "dates": len(v), "pairs": sum(len(by[d]) for d in days)}
+        if len(v) < MIN_BLOCKS: t["status"] = f"not yet: {len(v)}/{MIN_BLOCKS} periods of {h} weeks finished"
+        else: m, lo, hi = interval(v); t.update(status="ok", ic=round(m, 4), low=round(lo, 4), high=round(hi, 4), p=round(sign_flip_p(v), 4))
         out["tests"].append(t)
-    prim = sorted([t for t in out["tests"] if t["primary"] and t.get("p") is not None], key=lambda t: t["p"])
-    for k, t in enumerate(prim): t["holm_p"] = round(min(1.0, max(t["p"] * (len(PRIMARY) - k), max([q.get("holm_p", 0) for q in prim[:k]] or [0]))), 4)
     os.makedirs(os.path.dirname(REPORT), exist_ok=True); json.dump(out, open(REPORT, "w"), indent=1)
     for t in out["tests"]:
-        if t["primary"]: print(f'{t["signal"]} @ {t["horizon_weeks"]}w: {t["status"]}' + (f' {t["unit"]} {t["ic"]:+.3f} [{t["low"]:+.3f}, {t["high"]:+.3f}] Holm p {t.get("holm_p")}' if t["status"] == "ok" else ""))
+        if t["primary"]: print(f'{t["signal"]} @ {t["horizon_weeks"]}w: {t["status"]}' + (f' {t["unit"]} {t["ic"]:+.3f} [{t["low"]:+.3f}, {t["high"]:+.3f}] p {t["p"]}, labels p {t["p_labels"]}, {t["look"]}' if t["status"] == "ok" else ""))
+
+
+def cmd_check(n=1000):
+    """False alarms when the engine has no skill at all: groups of about 60 stocks a side whose style is in and out of favour from period to period. Prints the share of worlds in which the test would cry success at 5%.
+    The full simulation (labels, sectors, styles, both p-values, power) is scripts/sim_forward_test.py."""
+    R = random.Random(3); bad = 0; K = 12
+    for _ in range(n):
+        v = []
+        for _ in range(K):   # a period: the label group carries a style whose return changes from period to period
+            style = R.gauss(0, .03); v.append(style + R.gauss(0, .08 * math.sqrt(2 / 60)))
+        bad += sign_flip_p(v) < .05
+    print(f"no skill, {n} worlds, {K} periods: {bad / n:.1%} false alarms at 5%"); return bad / n
 
 
 if __name__ == "__main__":
-    {"log": cmd_log, "report": cmd_report}.get((sys.argv[1:] or [""])[0], lambda: sys.exit(__doc__))()
+    {"log": cmd_log, "universe": cmd_universe, "report": cmd_report, "check": cmd_check}.get((sys.argv[1:] or [""])[0], lambda: sys.exit(__doc__))()
