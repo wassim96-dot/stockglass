@@ -5,7 +5,7 @@ Usage: python3 decision.py input.json [--routes sector-routes.json] [--out decis
 Money in one currency and full units, flows as positive amounts, rates as decimals, dates ISO. Rule-based screen, not investment advice."""
 import datetime as dt, json, math, os, re, sys
 
-ENGINE = "2026-12-25 v13 decision file"
+ENGINE = "2026-12-25 v14 decision file"
 DEFAULTS = {"req_low": .08, "req_high": .10, "disc": .09, "g_lt": .04, "g_cap": .20, "g_floor": -.20, "years": 5, "cap": .05, "loss_budget": .02, "cost": .001,
             # v13 (25 Dec 2026, independent audit F01, F04-F07, F14, F20; reasons in references/decision-file.md, "Changes of v13")
             "prem_low": .03, "prem_high": .05, "g_gap": .01, "rate_age": 100, "loss_floor": .50, "loss_floor_fin": .60, "lev_add": .005, "lev_max": .015, "cash_need": .02, "sure": .70, "lease_years": 5,
@@ -33,7 +33,8 @@ def _d(s): return dt.date.fromisoformat(str(s)[:10])
 def days(a, b): return (_d(b) - _d(a)).days
 def age_of(a, b):
     """days between two dates, None when one of them is not a full date"""
-    try: return days(a, b) if a else None
+    if not re.match(r"\d{4}-\d\d-\d\d", str(a or "")): return None   # same as JS: 20261222 is not a full date here
+    try: return days(a, b)
     except (TypeError, ValueError): return None
 def r1(v):   # half away from zero, same as JS r1
     s = f"{math.floor(abs(v) * 10 + .5) / 10 * (-1 if v < 0 else 1):.1f}"; return "0.0" if s == "-0.0" else s
@@ -496,7 +497,7 @@ def decide(d, table):
     elif not {"g_lt", "req_low", "req_high", "disc"} <= own: no_rate = f"the 10-year government yield{' for ' + str(rt['cur']) if rt.get('cur') else ''} is {'too old' if ok(y) and seen is not None and seen > c['rate_age'] else 'not known'}: growth and required return depend on the currency"
     # accounts in another currency than the price: their growth holds that currency's inflation, so it is moved by the gap between the two yields before it meets a required return in the currency of the price
     ra = d.get("rate_acc"); kx = 1.0
-    if ra:
+    if ra is not None:
         ya, sa = ra.get("y10"), age_of(ra.get("date"), today)
         if out["rate"] and ok(ya) and -.03 <= ya <= .30 and sa is not None and -1 <= sa <= c["rate_age"]:
             kx = (1 + y) / (1 + math.floor(ya * 1000 + .5) / 1000)
@@ -614,6 +615,8 @@ def decide(d, table):
         if known: notes.append(f"pay in shares missing in some years: the highest known share of sales used ({r1(hi_s * 100)}%)")
         else: gaps.append(f"pay in shares not published in the data: tried at 0 and at {r1(hi_s * 100)}% of sales")
     if R.get("caution"): notes.append(R["caution"])
+    # (v14) worked out on several readings and one of them has the price above its range: whatever the others say, no largest position
+    if X["state"] != "price_high" and any(q["state"] == "price_high" for v in W0 for q in v): doubt.append("one of the readings puts the price above its range")
     if len(V0) > 1:
         a, b = V0[0], X["base"]; b["heavy"] = True
         gaps.append(f"heavy investment: owner earnings are {r1(b['margin_latest'] * 100)}% of sales over the latest 12 months against {r1(b['margin_3y'] * 100)}% on the 3-year average; the figures shown use the average")

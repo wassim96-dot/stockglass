@@ -10,7 +10,7 @@
    predict returns. Rule-based screen, not investment advice. */
 (function (W) {
   "use strict";
-  const ENGINE = "2026-12-25 v13 decision file";
+  const ENGINE = "2026-12-25 v14 decision file";
   const DEFAULTS = { req_low: .08, req_high: .10, disc: .09, g_lt: .04, g_cap: .20, g_floor: -.20, years: 5, cap: .05, loss_budget: .02, cost: .001,
     /* v13 (25 Dec 2026, independent audit; reasons in docs/decision-file.md, "Changes of v13") */
     prem_low: .03, prem_high: .05, g_gap: .01, rate_age: 100, loss_floor: .50, loss_floor_fin: .60, lev_add: .005, lev_max: .015, cash_need: .02, sure: .70, lease_years: 5,
@@ -460,6 +460,8 @@
     gaps.push(...X.gaps); if (X.base) { X.base.sbc_known = !unknown; X.base.sbc_allowance = unknown ? hiS : null; }
     if (unknown) (known.length ? notes : gaps).push(known.length ? `pay in shares missing in some years: the highest known share of sales used (${r1(hiS * 100)}%)` : `pay in shares not published in the data: tried at 0 and at ${r1(hiS * 100)}% of sales`);
     if (R.caution) notes.push(R.caution);
+    /* (v14) worked out on several readings and one of them has the price above its range: whatever the others say, no largest position */
+    if (X.state !== "price_high" && W0.some(v => v.some(q => q.state === "price_high"))) doubt.push("one of the readings puts the price above its range");
     if (V0.length > 1) { const a = V0[0], b = X.base; b.heavy = true; gaps.push(`heavy investment: owner earnings are ${r1(b.margin_latest * 100)}% of sales over the latest 12 months against ${r1(b.margin_3y * 100)}% on the 3-year average; the figures shown use the average`);
       const both = q => q.state !== X.state && (q.state === "close" || X.state === "close") && PRICED.includes(q.state) && PRICED.includes(X.state);
       if (both(a)) return end("close", [...X.why, "a year of heavy investment moves the result"]);

@@ -556,9 +556,9 @@ if STK:
     top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + (tl(cnt("close"), "too close to call", "g-close", "var(--tm)") if cnt("close") else "") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
             + tl(cnt("unsafe", "weak"), "not safe or low quality", "g-unsafe", "var(--bad)") + tl(cnt("none"), "no conclusion", "g-none", "var(--ink2)") + "</div>")
     chg_ = [t for t in STK if t.get("decision_was") and t["decision_was"]["state"] != t["decision"]["state"]]
-    seen_ = any(t.get("decision_was") for t in STK)
+    seen_ = any(t.get("decision_was") for t in STK); new_ = any(t["decision_was"].get("engine") != t["decision"].get("engine") for t in chg_)   # a new set of rules also moves states: said, not hidden
     top_ += box("What changed this week", HDR + "".join(line(t, f'{DTXT[t["decision_was"]["state"]]} → {DTXT[t["decision"]["state"]].lower()}', "b", True) for t in chg_) if chg_
-                else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>')
+                else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>', "The rules changed since the last run, so some of these changes come from the rules, not from the company." if new_ else "")
 def why_none(t):   # the no-conclusion stocks by the reason that would have to be solved
     r0 = (t["decision"]["reasons"] or ["?"])[0]
     return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
@@ -572,7 +572,7 @@ if OWNED:
 if STK:
     near_ = sorted(((limit(t), t) for t in STK if limit(t) and limit(t)[0] <= 5), key=lambda x: x[0][0])
     pair_ += box("Close to a range limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) if near_ else '<p class="none">No sound business is within 5% of a limit.</p>',
-                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the state changes, with the same accounts.' if near_ else "")
+                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the base case returns exactly the required amount, with the same accounts.' if near_ else "")
 top_ += f'<div class="pair">{pair_}</div>' if pair_ else ""
 def two(L): return f'<div class="two">{"".join(mcard(t) for t in L)}</div>'   # one column on a phone, two on a wide screen
 def grp(k, title, L, body=None): return "" if not L else f'<details class="gp" id="g-{k}"><summary><span class="ht">{title}</span><b>{len(L)}</b><span class="chev" aria-hidden="true"></span></summary>{HD2}{body if body is not None else two(L)}</details>'
@@ -674,7 +674,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 <div id="top">{top_}</div>
 <div id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
 <h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
-<p class="ft">Tap a line for its full analysis. The range is what returns 8–10% a year in the base case; the state is not proven to predict returns. Long-term and timing are the older scores. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
+<p class="ft">Tap a line for its full analysis. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); the state is not proven to predict returns. Long-term and timing are the older scores. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
 (function(){{

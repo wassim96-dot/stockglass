@@ -9,11 +9,13 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v13 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v14 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
 - The 0–10 scores (engine `2026-12-25 v5 independent audit`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v14 (25 Dec 2026, independent check of the move to v13; "Changes of v14"): several readings (heavy investment, unknown pay in shares) and one of them `price_high` → no size. Page: `noL` in `decInput()` (Yahoo's debt already holds
+  the leases: `leasedebt` 0); `fx.more` in `data/rates.json` = the ECB table for currencies the H.10 lacks.
 - v13 (25 Dec 2026, the independent audit, F01–F27; "Changes of v13"): required return = 10-year yield of the price's currency + 3 to + 5 points (`rate`, from `data/rates.json`, at most 100 days old; `rate_acc` for the
   accounts' currency); 625 fixed sets of assumptions (`spreadOf`) → `price.chance`, and under 70% outside the range = state `close`; size on max(severe case, 1-in-20 fall over 3 years from `vol3y`, 50% / 60%), none above the
   range; spare cash counted once, the better of two readings (`view()`); lease debt (`leasedebt`) in the debt tests; share count up to 10% apart; French tax on share purchases (`buyTax`, `data/ftt-fr.json`).
@@ -85,8 +87,8 @@ issue per job per day (`scripts/job-failed.sh`, last step `if: failure()`; only 
 so that step still runs). A push that fails 3 times fails the step. Optional secret `FRED_API_KEY` (free) → FRED's API.
 
 ## Architecture
-- `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; short-term setup =
-  0.5 × Minervini full check + 0.5 × technicals, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
+- `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; trend strength =
+  technicals only since 25 Dec 2026, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
   page functions that collect the data (see "Page look" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same mini cards as the Watchlist Review (7 Dec 2026: search + sector filter, long-term/timing with weekly change, prices when added / last week / now with dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
 - **Page look "No cards" (23 Dec 2026, owner's pick, replaces "Calendar tiles"; `view.js` + `view.css`, byte-equal in the skill's `assets/`)**: index.html and the skill's verdict page only collect data; `view.js` (`window.SGView`)
   holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
@@ -169,7 +171,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   "Watchlist: add|remove SYM"; `watchlist-edit.yml` (issues opened by the repo owner only, title passed through env) runs
   `scripts/watchlist-edit.mjs` (strict symbol pattern; adds under "# --- Added from the page ---", removes the symbol's line),
   commits watchlist.txt, comments and closes the issue. No token in the page.
-- Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FX`/`AU_FIN`/`AU_CYC`) in index.html,
+- Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FIN`/`AU_CYC`; dollars through `fxTo`) in index.html,
   shown as a fold of `prevCard`; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
   ROIC ≥ 12%, FCF/NI ≥ 90% over ≤ 5 yrs, FCF yield ≥ 6%, revenue ≥ 5%/yr with ≤ 1 down year, reverse-DCF growth ≤ delivered − 2 pt,
   2 of 3 recovery signs), stage (trap / 1–4 / none), five-year hurdle (FCF/share growth for +150% at min(P/FCF, 20×)). $0.25–15 bn
@@ -194,7 +196,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
 | trend strength (`setupScore`, `SETUP_W` = 0 for the Minervini half since 25 Dec 2026, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
 | Long-term volatility (`ltVol`, `LV_W`, `LV_ABS`, `LV_REL`) | `index.html` ↔ skill `scripts/ltvol.py` (`lt_vol`); fixtures in `lvFixtures()` |
-| Aurelion card rules (`aurelionCheck`, `AU_FX`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
+| Aurelion card rules (`aurelionCheck`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
 | RSI context line under RSI 14 (`rsiSeries`, `rsiNote`: weekly RSI 14 + 14-day path) | `index.html` ↔ skill `scripts/score.py` (`rsi_series`, `rsi_note`); fixtures in `rsiFixtures()` |
 | Weekly Bollinger context line under Bollinger %B (`bollNote`: weekly %B, 20-week band ±2σ, not scored) | `index.html` ↔ skill `scripts/score.py` (`boll_note`); fixtures in `rsiFixtures()` |
 | Bar windows (`barWin`: 12-1 momentum, 1-month return, 1-year volatility) and weekly beta (`weeklyBeta`) | `index.html` ↔ skill `scripts/score.py` (`bar_windows`, `weekly_beta`); fixtures in `barFixtures()`, `betaFixtures()` |

@@ -1,7 +1,7 @@
-# Decision file v13 (25/12/2026)
+# Decision file v14 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-25 v13 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v14 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -32,6 +32,12 @@ States: `close` Sound business, too close to call · `none` Cannot conclude · `
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
+- **Changes of v14 (25/12/2026, after an independent check of the move to v13; no rule of v13 changes otherwise)**
+  - **One reading above the range.** Some files are worked out more than once: on two margins in a year of heavy investment, and with and without pay in shares when it is not published. If the readings disagree and one is only
+    "too close to call", the state is `close`. v13 then kept the position size of the kinder reading even when another reading had the price far above its range. Now there is no size as soon as one reading is above the range.
+  - **Dates.** A yield dated `20261222`, without dashes, is not a full date in either language.
+  - Outside the engine, the page's input: Yahoo's total debt already holds the lease debt (Inditex: 2 million euros of debt in its filing, 35% of its equity at Yahoo; Hermès: 34 million against 12%), so lease debt is added only to debt read from a filing.
+    Exchange rates the Federal Reserve lacks (zloty) come from the European Central Bank's table, with its own date; the Australian yield and dollar are read too.
 - **Changes of v13 (25/12/2026, after the independent audit of that day, 27 findings; F-numbers are its own)**
   - **Position size (F01).** The severe case was mildest for the cheapest shares, so they got the largest weight. The loss used is now the largest of: the model's severe case; the share's own 1-in-20 fall over 3 years
     (1 − exp(−1.645 × yearly volatility × √3), from its weekly closes); 50% (60% for banks and insurers). No size above the range (too close to call or not), nor without the volatility. The 50% floor is a choice.
@@ -201,7 +207,7 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 
 ## What is not proven
 - The state has not been shown to predict returns. In the audit's backtest the gap between "below" and "above" was 3.3 points a year with t = 1.6,
-  which can be luck. The forward test (`docs/forward-test.md` in StockGlass) follows v13 on a fixed list of 200 US companies, over 13-week periods that do not overlap, read after two and three years. Even a real gap of
+  which can be luck. The forward test (`docs/forward-test.md` in StockGlass) follows v13 (a frozen copy) on a fixed list of 200 US companies, over 13-week periods that do not overlap, read after two and three years. Even a real gap of
   8 points a year would be recognised in only about 1 of 4 cases by then, so "not proven" may stay the honest answer for long.
 - The 3 and 5 points over the yield, 5%, 2%, the 50% floor, the 70% needed for a label, the portfolio limits, every threshold, the four scenarios and the fade rates are choices, not findings. Some can be changed on the page
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
