@@ -158,6 +158,9 @@ async function main() {
     try { map = JSON.parse(fs.readFileSync(path.join(OUT, "tickers.json"), "utf8")); } catch { throw Error("no ticker → CIK map (SEC refused and none saved)"); }
   }
   const want = new Map(); for (const t of U.all) if (map[t]) want.set(map[t], t);
+  /* (25 Dec 2026) a company taken off the watchlist keeps its file on the site, so the file is still refreshed: 36 had stayed in an older format */
+  { const tick = Object.fromEntries(Object.entries(map).reverse().map(([t, c]) => [c, t])); let files = []; try { files = fs.readdirSync(path.join(OUT, "facts")); } catch {}
+    for (const f of files) { const c = (f.match(/^CIK(\d{10})\.json$/) || [])[1]; if (c && !want.has(c)) want.set(c, tick[c] || c); } }
   const watchCiks = new Set([...U.watch].map(t => map[t]).filter(Boolean));
 
   let written = 0, same = 0, missing = 0; const gaps = {};

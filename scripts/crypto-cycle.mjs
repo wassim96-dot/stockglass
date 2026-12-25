@@ -4,15 +4,16 @@
 //   average · bear: below it. Phase age: days since the current phase began, ignoring interruptions shorter than
 //   GAP days (MVRV often crosses 1 back and forth). Past accumulation phases (merged the same way, at least 5 days)
 //   are listed so the current one can be compared with them.
-export const GAP = 14;
+export const GAP = 14, MIN_DAYS = 365;   // MIN_DAYS (third audit, Q07): days since the first known ratio before a rank over them means anything
+const ratios = (R, c) => R.map(r => r[c.CapMVRVCur]).map(v => typeof v === "number" && v > 0 ? v : null);   // (third audit, Q08) a ratio of two values is positive: anything else is a wrong figure and counts as missing
 const pctOf = (arr, x) => arr.filter(a => a < x).length / arr.length;
 export function phaseSeries(R, c) {
-  const P = R.map(r => r[c.PriceUSD]), M = R.map(r => r[c.CapMVRVCur]), out = new Array(R.length).fill(null);
+  const P = R.map(r => r[c.PriceUSD]), M = ratios(R, c), out = new Array(R.length).fill(null);
   let s200 = 0;
   for (let i = 0; i < R.length; i++) {
     s200 += P[i]; if (i >= 200) s200 -= P[i - 200];
     if (i < 730 || M[i] == null || i < 199) continue;
-    const w = M.slice(Math.max(0, i - 1460), i + 1), hist = w.filter(v => v != null), mp = pctOf(hist, M[i]); if (hist.length < .95 * (w.length - w.findIndex(v => v != null))) continue;   // a rank over a series full of holes says nothing (audit F46)
+    const w = M.slice(Math.max(0, i - 1460), i + 1), hist = w.filter(v => v != null), mp = pctOf(hist, M[i]); const n = w.length - w.findIndex(v => v != null); if (n < MIN_DAYS || hist.length < .95 * n) continue;   // a rank over a series full of holes says nothing (audit F46)
     out[i] = M[i] <= 1 ? "accumulation" : mp >= .9 ? "distribution" : P[i] > s200 / 200 ? "bull" : "bear";
   }
   return out;
@@ -43,7 +44,7 @@ export function cycleReading(rows, cols) {   // rows: [date, ...METRICS]
   if (R.length < 250) return null;
   const i = R.length - 1, x = R[i], px = x[c.PriceUSD], w200 = R.slice(-200), ma200 = w200.reduce((a, r) => a + r[c.PriceUSD], 0) / 200;
   const out = { date: x[0], price: px, ma200: +ma200.toPrecision(6), above_200d: px > ma200, ret_1y: R[i - 365] ? +((px / R[i - 365][c.PriceUSD] - 1) * 100).toFixed(1) : null };
-  const M = R.map(r => r[c.CapMVRVCur]);
+  const M = ratios(R, c);
   if (M[i] != null && R.length > 730) {   // the same first day as phaseSeries (audit F46)
     const ph = phaseSeries(R, c), cur = ph[i], hist = M.slice(Math.max(0, i - 1460), i + 1).filter(v => v != null), mp = pctOf(hist, M[i]);
     const adr = R.map(r => r[c.AdrActCnt]), a30 = adr.slice(-30), a30y = adr.slice(i - 394, i - 364);

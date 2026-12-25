@@ -9,11 +9,15 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v11 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v12 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-25 v4 corrected`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- The 0–10 scores (engine `2026-12-25 v4 corrected 2`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v12 (25 Dec 2026, a third external audit; "Changes of v12"): no due date at all and debt not covered within a year → no size; `nodebt` also checks the short-term liabilities (Trex: credit line there, no debt tag); an older zero debt is
+  tested, never carried; severe case never above the bear case, size from the worst of the four; `BOUNDS` = every setting known, a number, in range; price dated a day ahead → no size; `filings_open` (US listing) without the check → no size;
+  `lender: false`. **Rule behind it: a missing figure must never give a better result than any value it could have.** Same PR, outside the engine: `MIN_DAYS` (coin rank and phase need a year of known ratios), a ratio ≤ 0 is missing,
+  no crash of the stop panel on a flat price, a fund's possible score range printed, sec-bulk keeps refreshing files of companies that left the watchlist.
 - v11 (25 Dec 2026, a second external audit; "Changes of v11"): `nodebt` (no debt line in the filing: both debt tests must pass with the other long-term liabilities as debt; `sg_v` 9); older debt, interest and profit pass only
   with a margin (`old_margin`); debt due with a missing date; `nosize` = why there is no largest position (card: "Not given"); exit multiple at `disc` 9%, not at the owner's required return; growth floor −20% (`g_floor`);
   price dated after the run → none. Same PR, outside the engine: `gateLimit` keeps a second reason and `limited` (no top label for a fund without valuation, a coin on Bitcoin's cycle); unknown fund valuation counts as 5;
@@ -35,7 +39,7 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v11 decision file`.
+- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v12 decision file`.
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded
