@@ -638,9 +638,11 @@ function reportAccounts(R,E,qc){
  return{d:{currency:R.currency,ifrs:R.standard==="IFRS",annual:A,ttm,balance:B?flat(B):null,...(latest?{latest}:{})},src,notes}}
 
 /* ---------- SEC filing check (context, not scored): were the last three reports filed on time? ---------- */
-/* Deadlines after period end: 10-Q 40 d (45 small filers), 10-K 60/75/90 d, 20-F/40-F 120 d; a weekend deadline moves to Monday. */
-const FDL={"10-Q":{L:40,A:40,N:45},"10-K":{L:60,A:75,N:90},"20-F":120,"40-F":120};
+/* Deadlines after period end: 10-Q 40 d (45 small filers), 10-K 60/75/90 d, 20-F/40-F 4 months; a weekend deadline moves to Monday. */
+const FDL={"10-Q":{L:40,A:40,N:45},"10-K":{L:60,A:75,N:90},"20-F":"4m","40-F":"4m"};
 const dAdd=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);const w=d.getUTCDay();if(w===6)d.setUTCDate(d.getUTCDate()+2);if(w===0)d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)};
+/* the same day n months later; a month end gives a month end (skill months_after) */
+const mAdd=(s,n)=>{const[y,m,d]=s.split("-").map(Number),L=(a,b)=>new Date(Date.UTC(a,b,0)).getUTCDate(),t=m-1+n,Y=y+Math.floor(t/12),M=t%12+1,e=L(Y,M);return `${Y}-${String(M).padStart(2,"0")}-${String(d===L(y,m)?e:Math.min(d,e)).padStart(2,"0")}`};
 const edgarIdx=(cik,acc)=>`https://www.sec.gov/Archives/edgar/data/${+cik}/${acc.replace(/-/g,"")}/${acc}-index.htm`;
 async function filingTask(sym,g){
  if(/[.^=]/.test(sym)){S.fil={na:true};stat("fil").className="st nf";return}
@@ -653,7 +655,7 @@ async function filingTask(sym,g){
    return{cik,cat:j.category||"",F,via}});
   if(g!==S.gen)return;
   const today=new Date().toISOString().slice(0,10),tier=/large accelerated/i.test(d.cat)?"L":/accelerated/i.test(d.cat)?"A":"N";
-  const dl=(f,pe)=>{const x=FDL[f];return x&&pe?dAdd(pe,typeof x==="number"?x:x[tier]):null};
+  const dl=(f,pe)=>{const x=FDL[f];return x&&pe?typeof x==="string"?dAdd(mAdd(pe,+x[0]),0):dAdd(pe,x[tier]):null};
   const per=d.F.filter(x=>FDL[x.f]&&x.rd).sort((a,b)=>a.fd<b.fd?-1:1);
   const res8=d.F.filter(x=>x.f==="8-K"&&/2\.02/.test(x.it)).sort((a,b)=>a.fd<b.fd?-1:1);
   const rows=per.map(x=>{const rr=res8.filter(t=>t.fd>x.rd&&t.fd<=x.fd).pop(),D=dl(x.f,x.rd);

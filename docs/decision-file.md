@@ -1,7 +1,7 @@
-# Decision file v8 (23/12/2026)
+# Decision file v9 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-23 v8 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v9 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -18,18 +18,32 @@ It answers four questions in order and stops at the first one that fails. **Rule
 2. **Sector route** (`data/sector-routes.json`, 34 routes): the model that fits, what to look at, a cautious allowance for pay in shares.
    Banks and insurers have their own models since v7 (section below). Lenders, property companies, holdings, utilities, renewables and loss-making biotech still need one: "Cannot conclude" with the reason.
 3. **Safety**, 6 tests, the first 3 critical: cash earned over 3 years; more cash than debt, or operating profit ≥ 3× interest; net debt ≤ 4 years of EBITDA; debt due
-   covered; share count ≤ +3% a year; no filing warning. A failed test = "Fails the safety screen"; an unknown critical test = "Cannot conclude".
+   covered, within 12 months and within 24; share count ≤ +3% a year; no filing warning. A failed test = "Fails the safety screen"; an unknown critical test = "Cannot conclude".
 4. **Business quality**, 6 facts → high, normal or low (4 known facts needed). A judgement by fixed rules, not a measure of the moat. In the skill
    a reader can overrule it with a written reason (`quality_view`); the card says so.
-5. **Price range**: the highest prices that still return 10% and 8% a year over 5 years in the base case, with the base-case selling multiple of that day
-   held fixed. Below, inside or above. Half of that multiple follows the day's price, so the range moves the same way as the price at each run:
-   Walmart at 122 had a range of 41–45; at 45 the range would be 31–34. Read the state, and use the range for that day only, never as a price to wait for.
+5. **Price range**: the highest prices that still return 10% and 8% a year over 5 years in the base case. Below, inside or above. Half of the base-case
+   selling multiple follows the price, so since v9 the scenario is built again at every price tried: the two ends are the prices at which the state really changes, as long as the accounts stay
+   the same. Up to v8 the multiple of the day was held and the printed limit was too close to the price: Mastercard at 654.80 showed 583–636, but the state only changed at 616 (v9: 516–616).
+   A new report, another growth rate or other limits move the range. It is a calculation, never a target.
 6. **Size**: the largest weight that keeps a severe case within 2% of the portfolio, never above 5%.
 
 States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Business quality too low for this method · `price_high` / `in_range` /
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
+- **Changes of v9 (25/12/2026, after the external audit of 23/12/2026; each one reproduced first)**
+  - The range is solved with the multiple rebuilt at each price (step 5).
+  - Starting growth is never above the newest growth: last 12 months against the 12 before, else the newest half-year or nine months, else the last full year. A 3-year average hid sales that had stopped growing
+    (Novo Nordisk). The card says when this counts. It can only lower the range.
+  - Debt due: the part due within 12 months must be covered by cash and one year of owner earnings, as well as the 24 months by two years.
+  - A split explains a jump in the share count only when it is dated after the older of the two years.
+  - The newest balance sheet that has the debt is used even when its cash flow is missing; never one dated after the day of the run. When the newest report has no interest, the last full year's is raised as much as the debt.
+  - "3 years" means three years in a row: with one missing between them the fact or the critical cash test is unknown (three figures that add up to a loss still fail).
+  - Negative capital: return on capital is unknown, not met. Only a company that needs little capital with a positive one is judged by that rule.
+  - When growth is under the long-run rate (or a bank's return under the required one), the bear case takes the slower recovery and the bull case the faster one: before, bear could beat base.
+  - Money left after the 15% yearly limit on buybacks stays in cash and counts in the return.
+  - No position size for "none", "unsafe" and "weak". A reader's quality level counts only when 4 facts are known. Limits set by hand that cannot work (a required return within 1 point of long-run growth) → "Cannot conclude".
+  - Insurers: a solvency ratio on a basis other than Solvency II or US statutory is unknown. A bank exactly 1.0 point above its requirement passes (a rounding error failed it).
 - **Owner earnings** = operating cash flow − all investment (software and other intangibles too) − pay in shares − IFRS lease repayments and
   interest booked under financing.
 - **Margin** = the lower of the latest 12 months and the 3-year average. Cyclical sectors: 5-year average (4 years at least) and the lower of
@@ -54,7 +68,7 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   gain) is probably outside operating profit: shown, not taken off (Sonoco 2025: 978 m$, mostly the packaging business already reported apart). SEC filers only. No state changes, so the engine string stays.
 - **Not tagged in the filing** (TotalEnergies: investment, operating and pre-tax profit): the vendor's figure of the same year, only when both sources agree
   within 5% on operating cash flow (for investment) or net income (for pre-tax profit); named in the notes.
-- **Splits**: every year brought to today's basis (`splitBasis`) with the price source's list, else, only when the source gave no list at all, with usual ratios
+- **Splits**: only a split dated after the older year counts (v9). Every year brought to today's basis (`splitBasis`) with the price source's list, else, only when the source gave no list at all, with usual ratios
   flagged as guessed. With a list, a jump it does not explain is a real share issue.
   A guess in the last 3 years: the share-count test is unknown, never "met". A plain factor is wrong when a year was already restated (Alphabet 2020).
 - **One revenue concept** per company (`oneSeries`): a second one fills a gap only when it agrees in the years both have.
@@ -102,7 +116,7 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 - **Base case**: the return drifts toward 9% (the middle of the 8–10% limits) and keeps 90% of the gap each year. Capital grows 4% a year, the rest is paid out: dividends in the usual share of
   profit, buybacks for the remainder, at the price before the payout leaves. Sold after 5 years halfway between today's price to book and the one that the faded return is worth, never above today's.
 - **Price to book a return is worth** (`pb_of`): exactly 1.0 when the return equals the required one. Hand check in the tests: a bank earning 9% bought at its book value returns 9% a year less costs.
-- **Bear**: return 12% lower, keeps 80% of the gap. **Bull**: 4% higher, keeps 95%, same multiple. **Severe**: no profit in year 1, then 30, 50, 60 and 70% of the usual return, sold at 0.5× book.
+- **Bear**: return 12% lower, keeps 80% of the gap. **Bull**: 4% higher, keeps 95%, same multiple (the two swap when the return is under the required one, v9). **Severe**: no profit in year 1, then 30, 50, 60 and 70% of the usual return, sold at 0.5× book.
 - **"Return the price needs"**: the return on book that, put in the base case instead of the one used, makes it pay 9% a year at today's price. Same calculation as the range, so the two
   cannot contradict each other.
 
