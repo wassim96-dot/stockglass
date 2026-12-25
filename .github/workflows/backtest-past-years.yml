@@ -1,0 +1,41 @@
+name: Past-years test data (branch only)
+# Runs only on the test branch backtest-past-years; downloads the raw SEC file, prices and yields and commits them to that branch. Never merged.
+on:
+  push:
+    branches: [backtest-past-years]
+    paths: ["backtest/fetch.mjs", ".github/workflows/backtest-past-years.yml"]
+permissions:
+  contents: write
+concurrency: { group: backtest-past-years, cancel-in-progress: true }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with: { node-version: "22" }
+      - name: SEC bulk file
+        timeout-minutes: 25
+        env: { SEC_UA: "${{ secrets.SEC_UA }}" }
+        run: |
+          UA="${SEC_UA:-StockGlass personal research wassim96-dot@users.noreply.github.com}"
+          [ -f backtest/data/facts-0.json.gz ] || curl -fsSL --max-time 1400 --retry 2 -A "$UA" -o "$RUNNER_TEMP/cf.zip" https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
+      - name: Accounts
+        timeout-minutes: 15
+        run: "[ -f backtest/data/facts-0.json.gz ] || node --max-old-space-size=6000 backtest/fetch.mjs $RUNNER_TEMP/cf.zip accounts"
+      - name: Yields and exchange rates
+        timeout-minutes: 10
+        env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}" }
+        run: "[ -f backtest/data/rates.json ] || node backtest/fetch.mjs - rates"
+      - name: Save what is there
+        run: |
+          git config user.name stockglass-bot; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backtest/data; git diff --cached --quiet || { git commit -qm "Past-years data: accounts, yields [skip ci]"; git push -q origin HEAD:backtest-past-years; }
+      - name: Prices
+        timeout-minutes: 55
+        run: "[ -f backtest/data/prices.json.gz ] || node backtest/fetch.mjs - prices"
+      - name: Commit
+        if: always()
+        run: |
+          git add backtest/data; git diff --cached --quiet || { git commit -qm "Past-years data: prices [skip ci]"; git push -q origin HEAD:backtest-past-years; }
