@@ -9,7 +9,7 @@
  "submissions": {
   "companies": 18,
   "kept": 0,
-  "updated": "2026-12-25T15:29:32.411Z"
+  "updated": "2026-12-25T16:50:01.395Z"
  },
  "source": "SEC EDGAR (companyfacts bulk file, submissions API), public domain; trimmed for the page by scripts/sec-bulk.mjs"
 }
