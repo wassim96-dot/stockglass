@@ -49,6 +49,7 @@ def make(r):
     A = g["annual"]; L = A[-1]; ttm = g.get("ttm"); dsh = (ttm or {}).get("dsh") or L.get("dsh"); end, sh = r["cover"] or (L["end"], None)
     if not sh or dsh and not .75 < sh / dsh < 1.33: end, sh = (ttm or L)["end"], dsh   # as scripts/forward_test.py: one share class on the cover → the diluted count
     if not sh: end, sh = L["end"], L.get("shares")
+    if not sh and L.get("eps") and L.get("ni") and L["ni"] / L["eps"] > 1e6: sh = L["ni"] / L["eps"]   # no count in the filing copy (ESEF, two share classes): profit over profit per share
     if sh: sh *= math.prod([s["ratio"] for s in spl if s["date"] > end] or [1])
     W = w[max(0, i - 156):i + 1]; n = 12 if p.get("monthly") else 52; R = [] if n == 12 else [math.log(y[1] / x[1]) for x, y in zip(W, W[1:]) if 4 <= (D8(y[0]) - D8(x[0])).days <= 10]; m = sum(R) / len(R) if R else 0
     vol = math.sqrt(sum((x - m) ** 2 for x in R) / (len(R) - 1) * 52) if len(R) >= 140 else None
