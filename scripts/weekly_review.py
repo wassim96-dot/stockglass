@@ -608,9 +608,9 @@ if _FT:
     for _t in _FT.get("tests", []):
         if not _t.get("primary"): continue
         _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
-        _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, Holm p {_t.get("holm_p")}), {_t["dates"]} weeks; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
-    fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) are in report.json. Price returns vs the regional index, no costs or dividends.</p>',
-                    "Each weekly run is logged with its scores; returns are added when 4, 13 and 52 weeks have passed. Pre-registered on 22/12/2026: price state and base-case return at 52 weeks; shown from 26 matured weeks, judged at 104 and 156. A test of the method, not a portfolio result.")
+        _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, p {_t.get("p")}, same labels on other stocks p {_t.get("p_labels")}), {_t["blocks"]} periods; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
+    fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) and the watchlist figures are in report.json. Price returns, no costs or dividends.</p>',
+                    "A fixed list of 200 US companies is run every week with the decision file; returns are added when 13 and 52 weeks have passed. Pre-registered on 25/12/2026: stocks below their range against stocks above it, over periods of 13 weeks that do not overlap; shown after 4 periods, judged after 8 and 12 (two and three years). A test of the method, not a portfolio result.")
 _sec = {}
 for t in ALL:
     k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1

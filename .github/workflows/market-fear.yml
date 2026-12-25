@@ -27,7 +27,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # above the two step limits (15 + 12) plus the alert and commit, so a slow day still alerts and saves
+    timeout-minutes: 48   # above the three step limits (15 + 12 + 8) plus the alert and commit, so a slow day still alerts and saves
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to a commit
         with:
@@ -47,6 +47,12 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: node scripts/market-regime.mjs
+      - name: Government yields and exchange rates (dated, for the decision file of the skill)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: node scripts/rates.mjs
       - name: Phase-change alert (GitHub issue → phone notification)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +66,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/market.json data/market-history.json
           git add data/regime.json 2>/dev/null || true
+          git add data/rates.json 2>/dev/null || true
           git add data/alert-state.json
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           git commit -m "Market fear $(date -u +%F)"

@@ -86,7 +86,15 @@ jobs:
         if: steps.guard.outputs.go == 'true'
         timeout-minutes: 5
         # 20 Dec 2026 (audit P2, docs/forward-test.md): one row per equity and run, returns filled once they mature; never blocks the save
-        run: python3 scripts/forward_test.py log && python3 scripts/forward_test.py report || echo "forward test log failed, continuing"
+        run: python3 scripts/forward_test.py log || echo "forward test log failed, continuing"
+
+      - name: Forward test on the fixed list (prices, one row per company, report)
+        if: steps.guard.outputs.go == 'true'
+        timeout-minutes: 15
+        # 25 Dec 2026 (independent audit F03): 200 companies fixed in advance, periods that do not overlap; never blocks the save
+        run: |
+          node scripts/forward_prices.mjs && python3 scripts/forward_test.py universe || echo "::warning::forward test on the fixed list failed, continuing"
+          python3 scripts/forward_test.py report || echo "::warning::forward test report failed, continuing"
 
       - name: Commit results
         if: steps.guard.outputs.go == 'true'

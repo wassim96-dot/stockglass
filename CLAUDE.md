@@ -66,7 +66,9 @@ node scripts/market-regime.mjs         # rates + inflation → data/regime.json 
 node scripts/crypto-data.mjs           # Coin Metrics / OKX / alternative.me → data/crypto.json, crypto-history.json
 node scripts/daily-minervini.mjs       # daily light Minervini check → data/daily/
 python3 scripts/weekly_review.py --out /tmp/review   # weekly review page (needs data/runs)
-python3 scripts/forward_test.py log|report           # forward test: data/forward/log.json, report.json (docs/forward-test.md)
+python3 scripts/forward_test.py log|universe|report|check   # forward test (what it can find: scripts/sim_forward_test.py): watchlist log, the fixed list of 200 (engine frozen in scripts/decision_v13.py: never edit it), report, false-alarm check
+node scripts/forward_prices.mjs                      # weekly closes of the fixed list → data/forward/universe.json
+node scripts/rates.mjs                               # dated 10-year yields and exchange rates → data/rates.json (read by the skill's market_rates.py)
 gh workflow run market-fear.yml --ref <branch>       # test a job on a branch (it commits data to that branch)
 ```
 Jobs (cron in UTC; GitHub starts them 6–10 hours late, so each has backups and a once-per-period guard):
