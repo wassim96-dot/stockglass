@@ -1,6 +1,6 @@
 {
  "source": "SEC EDGAR companyfacts (XBRL), public domain",
- "updated": "2026-12-24T16:52:30.466Z",
+ "updated": "2026-12-25T09:49:52.368Z",
  "symbols": {
   "AAPL": {
    "sec": "AAPL",
@@ -352,7 +352,7 @@
    "currency": "USD",
    "last_annual": "2025-12-31",
    "last_quarter": "2025-06-30",
-   "updated": "2026-12-23T08:38:31.452Z"
+   "updated": "2026-12-25T09:49:52.361Z"
   },
   "GSK.L": {
    "sec": "GSK",
