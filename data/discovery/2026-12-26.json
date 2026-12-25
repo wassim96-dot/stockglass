@@ -1,0 +1,228 @@
+{
+ "date": "2026-12-26",
+ "run_at": "2026-12-25T23:15:15.560Z",
+ "rule": "decision state below or in_range",
+ "results": [
+  {
+   "sym": "LRCX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Lam Research Corporation",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0504913,
+   "over": 0.3104,
+   "why": null,
+   "lt": 7.3,
+   "st": 3.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "na": "market cap about $223.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "CDE",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Coeur Mining, Inc.",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "today's share count and the accounts' differ by more than 45% and no split explains it",
+   "lt": 8,
+   "st": 2.7,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Downtrend",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "NTAP",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "NetApp, Inc.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0428279,
+   "over": 0.3352,
+   "why": null,
+   "lt": 7.6,
+   "st": 6.2,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "market cap about $40.3 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "COF",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "Capital One Financial Corporation",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "Needs a lender model: loan growth takes the cash flow.",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "FCX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Freeport-McMoRan Inc.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0224497,
+   "over": 0.7079,
+   "why": null,
+   "lt": 6,
+   "st": 3.7,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "na": "market cap about $73.4 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "UMI.BR",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Industrials",
+   "name": "Umicore SA",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.1,
+   "st": 3.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "BWY.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "Bellway p.l.c.",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6.6,
+   "st": 5.1,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 2,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "ACA.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Crédit Agricole S.A.",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SGE.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "The Sage Group plc",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.3,
+   "st": 6.8,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  },
+  {
+   "sym": "SECT-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Sectra AB (publ)",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 6.3,
+   "st": 6.5,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null
+  }
+ ],
+ "alerts": []
+}
