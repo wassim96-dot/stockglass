@@ -30,10 +30,10 @@ if NEWGEN:
 def DEC(r):   # the range counts only when safety and quality are passed: else it stays in the saved run and is not shown
     d = (r or {}).get("decision")
     if not isinstance(d, dict): return None
-    return d if d["state"] in ("below", "in_range", "price_high") else {**d, "price": None, "size": None}
-DORD = {"below": 0, "in_range": 1, "price_high": 2, "weak": 3, "unsafe": 4, "none": 5}
-DTXT = {"below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
-DCOL = {"below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
+    return d if d["state"] in ("below", "in_range", "close", "price_high") else {**d, "price": None, "size": None}
+DORD = {"below": 0, "in_range": 1, "close": 2, "price_high": 3, "weak": 4, "unsafe": 5, "none": 6}
+DTXT = {"close": "Too close to call", "below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
+DCOL = {"close": "var(--tm)", "below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
 def fd(d):   # 12 Dec 2026: every date reads dd/mm/yyyy (same as the pages and the skill); text that is not a date is kept
     try: return D(str(d)[:10]).strftime("%d/%m/%Y")
     except Exception: return str(d) if d is not None else ""
@@ -553,12 +553,12 @@ def pc1(v): return "under 1%" if v < 1 else f"{v:.0f}%"
 top_ = pair_ = ""
 if STK:
     tl = lambda n, txt, go, colr: f'<button type="button" class="tl" data-open="{go}"><b style="color:{colr}">{n}</b><span>{txt}</span></button>'
-    top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
+    top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + (tl(cnt("close"), "too close to call", "g-close", "var(--tm)") if cnt("close") else "") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
             + tl(cnt("unsafe", "weak"), "not safe or low quality", "g-unsafe", "var(--bad)") + tl(cnt("none"), "no conclusion", "g-none", "var(--ink2)") + "</div>")
     chg_ = [t for t in STK if t.get("decision_was") and t["decision_was"]["state"] != t["decision"]["state"]]
-    seen_ = any(t.get("decision_was") for t in STK)
+    seen_ = any(t.get("decision_was") for t in STK); new_ = any(t["decision_was"].get("engine") != t["decision"].get("engine") for t in chg_)   # a new set of rules also moves states: said, not hidden
     top_ += box("What changed this week", HDR + "".join(line(t, f'{DTXT[t["decision_was"]["state"]]} → {DTXT[t["decision"]["state"]].lower()}', "b", True) for t in chg_) if chg_
-                else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>')
+                else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>', "The rules changed since the last run, so some of these changes come from the rules, not from the company." if new_ else "")
 def why_none(t):   # the no-conclusion stocks by the reason that would have to be solved
     r0 = (t["decision"]["reasons"] or ["?"])[0]
     return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
@@ -572,7 +572,7 @@ if OWNED:
 if STK:
     near_ = sorted(((limit(t), t) for t in STK if limit(t) and limit(t)[0] <= 5), key=lambda x: x[0][0])
     pair_ += box("Close to a range limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) if near_ else '<p class="none">No sound business is within 5% of a limit.</p>',
-                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the state changes, with the same accounts.' if near_ else "")
+                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the base case returns exactly the required amount, with the same accounts.' if near_ else "")
 top_ += f'<div class="pair">{pair_}</div>' if pair_ else ""
 def two(L): return f'<div class="two">{"".join(mcard(t) for t in L)}</div>'   # one column on a phone, two on a wide screen
 def grp(k, title, L, body=None): return "" if not L else f'<details class="gp" id="g-{k}"><summary><span class="ht">{title}</span><b>{len(L)}</b><span class="chev" aria-hidden="true"></span></summary>{HD2}{body if body is not None else two(L)}</details>'
@@ -581,7 +581,7 @@ for t in STK:
     if t["decision"]["state"] == "none": _nn.setdefault(why_none(t), []).append(t)
 _by = lambda k: [t for t in STK if t["decision"]["state"] == k]
 none_body = "".join(f'<h3 class="wy">{e(k)}<b>{len(v)}</b></h3>' + two(sorted(v, key=lambda t: short(t["name"], t["sym"]).lower())) for k, v in sorted(_nn.items(), key=lambda x: (x[0].startswith("Other"), -len(x[1]))))
-cards = ("".join(grp(k, ti, _by(k)) for k, ti in (("below", "Below the range"), ("in_range", "Inside the range"), ("price_high", "Above the range"), ("weak", "Low quality"), ("unsafe", "Not safe")))
+cards = ("".join(grp(k, ti, _by(k)) for k, ti in (("below", "Below the range"), ("in_range", "Inside the range"), ("close", "Too close to call"), ("price_high", "Above the range"), ("weak", "Low quality"), ("unsafe", "Not safe")))
          + grp("none", "No conclusion", _by("none"), none_body)
          + (grp("rest", "ETFs, indices and coins", REST) if STK else grp("rest", "All", REST)))
 cov_card = ""
@@ -607,7 +607,7 @@ if _FT:
     _lines = []
     for _t in _FT.get("tests", []):
         if not _t.get("primary"): continue
-        _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
+        _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Trend strength"}.get(_t["signal"], _t["signal"])
         _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, p {_t.get("p")}, same labels on other stocks p {_t.get("p_labels")}), {_t["blocks"]} periods; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
     fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) and the watchlist figures are in report.json. Price returns, no costs or dividends.</p>',
                     "A fixed list of 200 US companies is run every week with the decision file; returns are added when 13 and 52 weeks have passed. Pre-registered on 25/12/2026: stocks below their range against stocks above it, over periods of 13 weeks that do not overlap; shown after 4 periods, judged after 8 and 12 (two and three years). A test of the method, not a portfolio result.")
@@ -674,7 +674,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 <div id="top">{top_}</div>
 <div id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
 <h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
-<p class="ft">Tap a line for its full analysis. The range is what returns 8–10% a year in the base case; the state is not proven to predict returns. Long-term and timing are the older scores. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
+<p class="ft">Tap a line for its full analysis. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); the state is not proven to predict returns. Long-term and timing are the older scores. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
 (function(){{

@@ -53,12 +53,12 @@ fs.writeFileSync(path.join(ROOT, "data", "crypto-history.json"), JSON.stringify(
 //   bull: price above its 200-day average · bear: price below it. Coins without on-chain data use Bitcoin's phase.
 // Scores (backtest 2012–2026 BTC, 2017–2026 ETH, see the skill's references/crypto.md; shrunk towards 5 for few cycles):
 export const CPH = {
-  accumulation: { lt: 8.5, tm: 6.5, label: "Accumulation", note: "Price is below the average cost of all coins (MVRV ≤ 1): holders are at a loss on average. In 2012–2026 Bitcoin was higher one year later on 98–100% of such days, but those days come from few bear markets: counted once per episode, it was higher in 5 of 7 cases, Ethereum in 4 of 11. The phase can last months." },
+  accumulation: { lt: 6, tm: 5.5, label: "Accumulation", note: "Price is below the average cost of all coins (MVRV ≤ 1): holders are at a loss on average. In 2012–2026 Bitcoin was higher one year later on 98–100% of such days, but those days come from few bear markets: counted once per episode, it was higher in 5 of 7 cases, Ethereum in 4 of 11. The phase can last months." },
   bull: { lt: 6, tm: 6, label: "Bull market", note: "Price above its 200-day average with holders in profit but not euphoric: the trend phase of the cycle." },
   bear: { lt: 3.5, tm: 4, label: "Bear market", note: "Price below its 200-day average while holders are still in profit on average (MVRV > 1): historically weak — Bitcoin's median one-year return from such days was −9%, Ethereum's −26%. The cycle usually ends with a drop into accumulation (price under the average cost)." },
   distribution: { lt: 3.5, tm: 5, label: "Distribution", note: "MVRV in the top 10% of its last 4 years: holders sit on large profits and long-term holders sell into strength. Momentum can carry prices higher for weeks, but one-year returns from here have been poor since 2019." }
 };
-const RD = { updated: out.updated, method: "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 8.5, bull 6, bear 3.5, distribution 3.5; timing: 6.5, 6, 4, 5.", phases: CPH, assets: {} };
+const RD = { updated: out.updated, method: "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 6, bull 6, bear 3.5, distribution 3.5; timing: 5.5, 6, 4, 5.", phases: CPH, assets: {} };
 for (const [a, A] of Object.entries(out.assets)) RD.assets[a] = cycleReading(A.rows, A.columns);
 const btc = RD.assets.btc;
 for (const a of Object.keys(RD.assets)) { const r = RD.assets[a]; if (r && !r.phase && btc?.phase) Object.assign(r, { phase: btc.phase, phase_source: "Bitcoin's cycle (no on-chain data for this coin)" }); }

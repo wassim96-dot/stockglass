@@ -70,7 +70,7 @@
     const v = F.vix, p = F.vix_pct, up = F.market && F.market.above_200d, bear = F.market && F.market.bear_state;
     let z;
     if (F.phase === "early") z = ["Bearish phase starting", C.bad, "Fear has just begun. In past stress episodes the deepest follow-on drops came after the first days of fear."];
-    else if (F.phase === "peak" && v >= 40) z = ["Panic zone: extreme fear", C.warn, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."];
+    else if (F.phase === "peak" && v >= 40) z = ["Panic zone: extreme fear", C.warn, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2015, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."];
     else if (F.phase === "peak") z = ["Stress peak", C.warn, "Fear is at a stress level. After past peaks markets often retested their lows; nothing here says the decline is over."];
     else if (F.phase === "fading") z = ["Fear fading, credit stable", C.good, "Fear is fading with credit stable and no new low, as in the 2009, 2016, 2020 and 2022–23 recoveries; in other episodes the easing did not last. Easing fear does not show that the decline is over."];
     else if (F.phase === "fading_unconfirmed") z = ["Fear easing, credit not confirming", C.warn, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."];

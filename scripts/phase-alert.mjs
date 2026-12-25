@@ -20,7 +20,7 @@ const FEAR_OPP = {
   calm: "⚪ **History: no signal from fear.**"
 };
 const CRYPTO_OPP = {
-  accumulation: "🟢 **History: favourable over 1 year.** Price is below holders' average cost: the best one-year returns came after such days (STAT). The trend was usually still down, and the phase lasted months at times.",
+  accumulation: "🟡 **History: few cases.** Price is below holders' average cost. STAT, but these days come from only a handful of separate cycles, so this says little about the next one. The trend was usually still down, and the phase lasted months at times.",
   bull: "🟡 **History: trend phase.** Holders in profit but not euphoric: positive on average, with more risk late in the trend.",
   bear: "🔴 **History: the weakest phase.** Median one-year return: Bitcoin −9%, Ethereum −26%. Past bull markets returned only after price fell below holders' average cost (accumulation).",
   distribution: "🔴 **History: unfavourable.** Holders sit on large profits; one-year returns from here have been poor since 2019."

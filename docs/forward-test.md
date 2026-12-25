@@ -118,3 +118,11 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
      whole rule says "useful" in 2.0%. If a style in favour tends to stay in favour (30% of a quarter carries over): 8.7% and 4.2%. **What it can miss** (400 histories each): a real gap of 8 points a year is recognised in
      about 23%, one of 16 points in about 72%. "Not proven" is therefore a likely answer even if a small effect exists.
   7. For information only: 52-week periods, base-case return, owner-earnings yield, the watchlist.
+- 25/12/2026, sixth change of the day: the page, the weekly run and Discovery move from engine v12 to `2026-12-25 v14 decision file` (`decision.js` = `scripts/decision.py`): the rules of the frozen v13 copy, except that
+  no largest position is given when one of several readings has the price above its range (states and base-case returns are the same, and the test uses only those).
+  No return of any engine had matured and the registered test had not made its first run, so no result was known. Its list, its engine copy `scripts/decision_v13.py`, its two p-values and its reading dates stay as they are.
+  **One correction of the registered rule, before its first run:** "the base-case return ranks the companies better than the plain owner-earnings yield" compared two different groups, because the base case left out companies that are
+  "too close to call" and the yield also counted companies without a verdict. Both are now ranked on the same companies: those with a price verdict, `close` included.
+  The watchlist figures, shown for information only, start again under v14; its new state "too close to call" (`close`) belongs to neither side of the price-state comparison. The comparison scores are now named
+  `2026-12-25 v5 independent audit` (short-term score = technicals only, volatility measured on one scale). Same saved inputs of 22/12/2026, v12 against v14, on the 142 watchlist shares of that day with a saved price file:
+  of the 54 that get a verdict, three change state (NFLX from below to too close to call, AGS.BR from above to inside, HEI from no conclusion to above). Shares above their range no longer get a largest position.

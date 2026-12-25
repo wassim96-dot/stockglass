@@ -33,6 +33,8 @@ export function keyOf(url) {
 }
 
 export async function runPage({ html, symbols, answers, now, sources = {} }) {
+  // dated yields and exchange rates (engine v13): fixed test figures unless a test gives its own
+  const d2 = new Date(Date.parse(now) - 2 * 864e5).toISOString().slice(0, 10); answers = { "data/rates.json": { y10: Object.fromEntries([["USD", 5], ["EUR", 3.3], ["GBP", 5.2], ["CHF", .6], ["DKK", 3.2], ["SEK", 3], ["NOK", 4.2], ["CAD", 3.7], ["JPY", 2.6], ["PLN", 6.2]].map(([c, v]) => [c, { v, date: d2 }])), fx: { date: d2, per_eur: { EUR: 1, USD: 1.17, GBP: .87, CHF: .93, DKK: 7.47, SEK: 11, NOK: 11.6, CAD: 1.61, JPY: 183, PLN: 4.23, HKD: 9.1 } } }, "data/ftt-fr.json": JSON.parse(fs.readFileSync(path.join(ROOT, "data/ftt-fr.json"), "utf8")), ...answers };
   const src = f => sources[f] ?? fs.readFileSync(path.join(ROOT, f), "utf8"), T0 = Date.parse(now), real = Date.now();
   // frozen clock that still moves on a little, so timeouts and "seconds" behave
   class D extends Date { constructor(...a) { a.length ? super(...a) : super(T0 + (Date.now() - real)); } static now() { return T0 + (Date.now() - real); } }

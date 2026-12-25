@@ -24,8 +24,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 LOG, REPORT = P("data", "forward", "log.json"), P("data", "forward", "report.json")
 HORIZONS = (4, 13, 52)                       # weeks
-FROZEN = "2026-12-25 v12 decision file"       # the engine frozen for the pre-registered tests (docs/forward-test.md, amendment of 22/12/2026)
-OLD = "2026-12-25 v4 corrected 2"               # the older 0–10 scores on repaired data: comparison signals only
+FROZEN = "2026-12-25 v14 decision file"       # the engine of the watchlist figures, for information (docs/forward-test.md, amendments)
+OLD = "2026-12-25 v5 independent audit"               # the older 0–10 scores on repaired data: comparison signals only
 U_ENGINE = "2026-12-25 v13 decision file"      # the engine frozen for the pre-registered test on the fixed list (amendment of 25/12/2026)
 U_H = (13, 52)                               # weeks: the main test, then one for information
 MIN_BLOCKS = 4                               # periods that do not overlap, needed before a statistic is shown
@@ -189,7 +189,7 @@ def interval(v):
     return m, m - q * se, m + q * se
 
 
-SAFE = ("below", "in_range", "price_high")   # states with a price verdict: data, safety and quality passed
+SAFE = ("below", "in_range", "close", "price_high")   # states with a price verdict: data, safety and quality passed
 def signal(r, s):
     if s == "exp": return (r.get("dec") or {}).get("exp") if (r.get("dec") or {}).get("state") in SAFE else None
     if s == "oey": return (r.get("dec") or {}).get("oey")
@@ -260,7 +260,7 @@ def u_tests(rows, cap=None):
                 lab = {"below": 1, "price_high": 0}; g = gap_of([(lab.get(r["state"]), r[f"r{h}"]) for r in v])
                 if g is not None: vals.append(g); cells[d] = {r["sym"]: (lab.get(r["state"]), r[f"r{h}"]) for r in v}
             else:
-                q = [(r[s], r[f"r{h}"]) for r in v if r.get(s) is not None and (s != "exp" or r["state"] in SAFE)]; g = spearman([a for a, _ in q], [b for _, b in q]) if len(q) >= 20 else None
+                q = [(r[s], r[f"r{h}"]) for r in v if r["state"] in SAFE and r.get("exp") is not None and r.get("oey") is not None]; g = spearman([a for a, _ in q], [b for _, b in q]) if len(q) >= 20 else None
                 if g is not None: vals.append(g)
         main = h == U_H[0]; seen = len(vals)   # the 13-week figures are read twice only: on the first 8 periods, then on the first 12, and never again
         if main and seen >= LOOKS_B[0]: n = cap or (LOOKS_B[1] if seen >= LOOKS_B[1] else LOOKS_B[0]); vals = vals[:n]; cells = {"_": cells["_"], **{d: cells[d] for d in [d for d in cells if d != "_"][:n]}}

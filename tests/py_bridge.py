@@ -47,13 +47,16 @@ def main():
     fns = {"weekly.credit_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "credit_read")}
     if opt("--score"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(opt("--score"))))   # its imports (catalyst, ownership, flows) resolve from the skill folder
-        fns["skill_score.consts"] = lambda: (lambda: load_consts(opt("--score"), {"WI", "LENS", "LENS_ETF", "LENS_CRYPTO", "TM_TIERS", "TM_TIERS_ETF", "SETUP_W"}))
+        fns["skill_score.consts"] = lambda: (lambda: {k: getattr(_sm(), k) for k in ("WI", "LENS", "LENS_ETF", "LENS_CRYPTO", "TM_TIERS", "TM_TIERS_ETF", "SETUP_W", "CRYPTO_PH")})
         fns["skill_score.setup_score"] = lambda: load_function(opt("--score"), "setup_score", load_consts(opt("--score"), {"SETUP_W", "SETUP_MIN"}))
         fns["skill_score.rsi_note"] = lambda: load_function(opt("--score"), "rsi_note", {"rsi_series": load_function(opt("--score"), "rsi_series")})
         fns["skill_score.boll_note"] = lambda: load_function(opt("--score"), "boll_note")   # weekly Bollinger context line, 18 Dec 2026
         fns["skill_score.bar_windows"] = lambda: load_function(opt("--score"), "bar_windows")   # bar-count windows, 18 Dec 2026
         fns["skill_score.weekly_beta"] = lambda: load_function(opt("--score"), "weekly_beta")   # weekly beta, 18 Dec 2026
-        fns["skill_score.aurelion_check"] = lambda: load_function(opt("--score"), "aurelion_check", load_consts(opt("--score"), {"AU_FX", "AU_FIN", "AU_CYC"}))
+        fns["skill_score.aurelion_check"] = lambda: load_function(opt("--score"), "aurelion_check", load_consts(opt("--score"), {"AU_FIN", "AU_CYC"}))
+        import datetime as _dt
+        fns["skill_score.fx_to"] = lambda: (lambda cur, to, R, day: _sm().fx_to(cur, to, R, _dt.date.fromisoformat(day)))            # dated exchange rates (25 Dec 2026)
+        fns["skill_score.buy_tax"] = lambda: (lambda name, sym, day: _sm().buy_tax({"name": name, "ticker": sym}, _dt.date.fromisoformat(day)))   # French tax on share purchases
         fns["skill_score.gate_core"] = lambda: load_function(opt("--score"), "gate_core", load_consts(opt("--score"), {"GATE", "MIN_COVERAGE"}))   # coverage gate, 11 Dec 2026
         fns["skill_score.gate_limit"] = lambda: load_function(opt("--score"), "gate_limit")   # what a score is about must be measured, 25 Dec 2026
         _sm = lambda: load_module(opt("--score"), "skill_score_full")   # periods and Piotroski (11 Dec 2026, audit M07/M13): whole module, they share helpers

@@ -2,10 +2,10 @@
 
 A free, rule-based stock screen that runs in your browser. Type a ticker and StockGlass reads the stock from public data:
 
-- **Decision file (stocks):** checks the data, then safety (6 tests), business quality (6 facts), the price range that would return 8–10% a year, and the largest position that keeps a severe case within a set loss. The result is one of six plain states, and "Cannot conclude" is one of them. Not proven to predict returns: a [forward test](docs/forward-test.md) follows it since 22/12/2026. Method and limits: [docs/decision-file.md](docs/decision-file.md).
+- **Decision file (stocks):** checks the data, then safety (6 tests), business quality (6 facts), the price range that would return the 10-year government yield of the currency plus 3 to 5 points a year, and the largest position that keeps a severe case within a set loss. The result is one of seven plain states, and "Cannot conclude" is one of them. Not proven to predict returns: a [forward test](docs/forward-test.md) follows it since 22/12/2026. Method and limits: [docs/decision-file.md](docs/decision-file.md).
 - **Older 0–10 scores,** kept folded for comparison (still the reading for ETFs and coins):
   - **Long-term score (1–3 years):** is this a good business at a sensible price? It covers growth, profitability, financial health, valuation, quality, dividend, technicals and market data.
-  - **Short-term setup score (2–12 weeks):** half Mark Minervini's full check (trend template plus entry points), half technicals. It describes the trend; in our 2012–2026 backtest it did not predict returns.
+  - **Trend strength (now, not a forecast):** technicals only since 25/12/2026. Mark Minervini's full check is shown beside it and no longer counts, because it repeated the same trend. In our 2012–2026 backtest neither predicted returns.
 - **Market backdrop:** fear (VIX phase, variance risk premium), credit spreads, index trend, interest rates and inflation. This is context only and never part of a score.
 
 Every title, row and line can be tapped for a plain explanation of the measure and its levels.

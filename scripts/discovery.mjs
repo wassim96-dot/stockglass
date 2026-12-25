@@ -17,7 +17,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UDIR = path.join(ROOT, "data", "universe"), DDIR = path.join(ROOT, "data", "discovery");
 export const HIT = new Set(["below", "in_range"]);                     // decision states that are starred
 export const NEAR = .15;                                                // near miss: sound business, price at most 15% above the range
-export const STATE_TXT = { below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
+export const STATE_TXT = { close: "too close to call", below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
 export const PER_REGION = +process.env.DISCOVERY_PER_REGION || 5;      // stocks per region per day (3 new + 1 near miss + 1 re-check at 5)
 const SITE = "https://wassim96-dot.github.io/stockglass/", REPO = "wassim96-dot/stockglass";
 const DAY = 864e5, days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
@@ -126,7 +126,7 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
   const nNew = Math.max(0, n - 2);
   for (let i = 0; i < nNew; i++) newPick("new");
   if (chosen.length < n) {   // near miss: sound business priced at most 15% above its range, checked 30+ days ago, closest first
-    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30 && H(u.sym).state === "price_high" && H(u.sym).over != null && H(u.sym).over <= NEAR)
+    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30 && ["price_high", "close"].includes(H(u.sym).state) && H(u.sym).over > 0 && H(u.sym).over <= NEAR)
       .sort((a, b) => H(a.sym).over - H(b.sym).over || (H(a.sym).checked < H(b.sym).checked ? -1 : 1) || (a.sym < b.sym ? -1 : 1));
     if (nm.length) take(nm[0], "near miss");
   }
@@ -164,9 +164,9 @@ export function summaryTitle(results, today) { const n = results.filter(r => HIT
 export function summaryBody(results, today) {
   const pc = v => v == null ? "∅" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%", cell = s => String(s).replace(/\|/g, "/");
   const rows = results.map(r => { const hit = HIT.has(r.state), b = x => hit ? `**${x}**` : x;
-    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(STATE_TXT[r.state] || "∅")}${hit ? " ★" : ""} | ${hit || r.state === "price_high" ? pc(r.exp) : "∅"} |`; });
-  const why = results.filter(r => r.why && !HIT.has(r.state) && r.state !== "price_high").map(r => `- ${cell(r.sym)}: ${cell(r.why)}`);
-  return [`Today's ${results.length} stocks off the watchlist (${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}). ★ = data, safety and quality passed, and the price is inside or below the range for 8 to 10% a year in the base case.`, "",
+    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(STATE_TXT[r.state] || "∅")}${hit ? " ★" : ""} | ${hit || ["price_high", "close"].includes(r.state) ? pc(r.exp) : "∅"} |`; });
+  const why = results.filter(r => r.why && !HIT.has(r.state) && !["price_high", "close"].includes(r.state)).map(r => `- ${cell(r.sym)}: ${cell(r.why)}`);
+  return [`Today's ${results.length} stocks off the watchlist (${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}). ★ = data, safety and quality passed, and the price is inside the range for the required return in the base case (10-year yield of the currency plus 3 to 5 points), or clearly below it.`, "",
     "| Region | Stock | Decision file | Base case, a year |", "|---|---|---|---|", ...rows, "", ...(why.length ? ["Why no price verdict:", ...why, ""] : []),
     ...(results.some(r => r.intraday) ? ["US stocks were read during the US session (live price, not a close).", ""] : []),
     "The price state is not proven to predict returns. Rule-based screen, not investment advice.", "", MENTION].join("\n");
