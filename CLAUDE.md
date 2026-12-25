@@ -9,11 +9,15 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
-## Decision file v12 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
+## Decision file v13 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
 The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-25 v4 corrected 2`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- The 0–10 scores (engine `2026-12-25 v5 independent audit`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- v13 (25 Dec 2026, the independent audit, F01–F27; "Changes of v13"): required return = 10-year yield of the price's currency + 3 to + 5 points (`rate`, from `data/rates.json`, at most 100 days old; `rate_acc` for the
+  accounts' currency); 625 fixed sets of assumptions (`spreadOf`) → `price.chance`, and under 70% outside the range = state `close`; size on max(severe case, 1-in-20 fall over 3 years from `vol3y`, 50% / 60%), none above the
+  range; spare cash counted once, the better of two readings (`view()`); lease debt (`leasedebt`) in the debt tests; share count up to 10% apart; French tax on share purchases (`buyTax`, `data/ftt-fr.json`).
+  Page: `X13` in `decInput()`, `fxTo()` (dated rates; null when older than 30 days). `scripts/decision_v13.py` is the test's frozen copy: a later engine changes `decision.js` and `scripts/decision.py`, never that file.
 - v12 (25 Dec 2026, a third external audit; "Changes of v12"): no due date at all and debt not covered within a year → no size; `nodebt` also checks the short-term liabilities (Trex: credit line there, no debt tag); an older zero debt is
   tested, never carried; severe case never above the bear case, size from the worst of the four; `BOUNDS` = every setting known, a number, in range; price dated a day ahead → no size; `filings_open` (US listing) without the check → no size;
   `lender: false`. **Rule behind it: a missing figure must never give a better result than any value it could have.** Same PR, outside the engine: `MIN_DAYS` (coin rank and phase need a year of known ratios), a ratio ≤ 0 is missing,
@@ -39,7 +43,7 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - "Now" beside the figures (23 Dec 2026, owner's request; display only, no engine change): `decNow(input)` in view.js works out the newest sales growth, margin, return on capital, cash conversion, last year's share
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
-- Changing any rule or threshold needs a new engine string: the forward test is frozen on `2026-12-25 v12 decision file`.
+- Changing any rule or threshold needs a new engine string and a dated line in `docs/forward-test.md`; the registered test runs on its own frozen copy (`scripts/decision_v13.py`).
 - Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
 - Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded
@@ -188,7 +192,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | page look, texts, colours, danger rules | `view.js`, `view.css` = skill `assets/view.js`, `assets/view.css` (byte-equal) |
 | glossary | `data/glossary.json` = skill `assets/glossary.json` |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |
-| short-term setup score (`setupScore`, `SETUP_W`, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
+| trend strength (`setupScore`, `SETUP_W` = 0 for the Minervini half since 25 Dec 2026, labels `TM_T_S`/`TM_T_F`) | `index.html` ↔ skill `scripts/score.py` (`setup_score`, `TM_TIERS`/`TM_TIERS_ETF`; rounding = JS `Math.round`) |
 | Long-term volatility (`ltVol`, `LV_W`, `LV_ABS`, `LV_REL`) | `index.html` ↔ skill `scripts/ltvol.py` (`lt_vol`); fixtures in `lvFixtures()` |
 | Aurelion card rules (`aurelionCheck`, `AU_FX`, `AU_FIN`, `AU_CYC`) | `index.html` ↔ skill `scripts/score.py` (`aurelion_check`); fixtures in `auFixtures()` |
 | RSI context line under RSI 14 (`rsiSeries`, `rsiNote`: weekly RSI 14 + 14-day path) | `index.html` ↔ skill `scripts/score.py` (`rsi_series`, `rsi_note`); fixtures in `rsiFixtures()` |
@@ -213,7 +217,7 @@ names the 200-day indicator `e200`, the skill `s200`. A new rule copy → add it
 
 ## Gotchas
 - Backtests (`docs/backtest-timing.md`; code and data on branch `backtest-timing`, never merge or delete): no score predicted 2–12 week returns in 2012–2026; the setup
-  score is shown as trend quality (smaller dips), never as a forecast. Minervini's full check also differs slightly by data: the
+  score is shown as trend strength, never as a forecast. Minervini's full check also differs slightly by data: the
   page uses daily bars for the RS line and the sector ETF, the skill weekly bars.
 - Yahoo refuses GitHub's servers and browsers' CORS: always go through the relays (`race`/`yCh` in index.html; jina,
   allorigins, codetabs, corsproxy in the scripts).

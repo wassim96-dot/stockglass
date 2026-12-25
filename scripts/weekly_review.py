@@ -30,10 +30,10 @@ if NEWGEN:
 def DEC(r):   # the range counts only when safety and quality are passed: else it stays in the saved run and is not shown
     d = (r or {}).get("decision")
     if not isinstance(d, dict): return None
-    return d if d["state"] in ("below", "in_range", "price_high") else {**d, "price": None, "size": None}
-DORD = {"below": 0, "in_range": 1, "price_high": 2, "weak": 3, "unsafe": 4, "none": 5}
-DTXT = {"below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
-DCOL = {"below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
+    return d if d["state"] in ("below", "in_range", "close", "price_high") else {**d, "price": None, "size": None}
+DORD = {"below": 0, "in_range": 1, "close": 2, "price_high": 3, "weak": 4, "unsafe": 5, "none": 6}
+DTXT = {"close": "Too close to call", "below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
+DCOL = {"close": "var(--tm)", "below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
 def fd(d):   # 12 Dec 2026: every date reads dd/mm/yyyy (same as the pages and the skill); text that is not a date is kept
     try: return D(str(d)[:10]).strftime("%d/%m/%Y")
     except Exception: return str(d) if d is not None else ""
@@ -553,7 +553,7 @@ def pc1(v): return "under 1%" if v < 1 else f"{v:.0f}%"
 top_ = pair_ = ""
 if STK:
     tl = lambda n, txt, go, colr: f'<button type="button" class="tl" data-open="{go}"><b style="color:{colr}">{n}</b><span>{txt}</span></button>'
-    top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
+    top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + (tl(cnt("close"), "too close to call", "g-close", "var(--tm)") if cnt("close") else "") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
             + tl(cnt("unsafe", "weak"), "not safe or low quality", "g-unsafe", "var(--bad)") + tl(cnt("none"), "no conclusion", "g-none", "var(--ink2)") + "</div>")
     chg_ = [t for t in STK if t.get("decision_was") and t["decision_was"]["state"] != t["decision"]["state"]]
     seen_ = any(t.get("decision_was") for t in STK)
@@ -581,7 +581,7 @@ for t in STK:
     if t["decision"]["state"] == "none": _nn.setdefault(why_none(t), []).append(t)
 _by = lambda k: [t for t in STK if t["decision"]["state"] == k]
 none_body = "".join(f'<h3 class="wy">{e(k)}<b>{len(v)}</b></h3>' + two(sorted(v, key=lambda t: short(t["name"], t["sym"]).lower())) for k, v in sorted(_nn.items(), key=lambda x: (x[0].startswith("Other"), -len(x[1]))))
-cards = ("".join(grp(k, ti, _by(k)) for k, ti in (("below", "Below the range"), ("in_range", "Inside the range"), ("price_high", "Above the range"), ("weak", "Low quality"), ("unsafe", "Not safe")))
+cards = ("".join(grp(k, ti, _by(k)) for k, ti in (("below", "Below the range"), ("in_range", "Inside the range"), ("close", "Too close to call"), ("price_high", "Above the range"), ("weak", "Low quality"), ("unsafe", "Not safe")))
          + grp("none", "No conclusion", _by("none"), none_body)
          + (grp("rest", "ETFs, indices and coins", REST) if STK else grp("rest", "All", REST)))
 cov_card = ""
@@ -607,7 +607,7 @@ if _FT:
     _lines = []
     for _t in _FT.get("tests", []):
         if not _t.get("primary"): continue
-        _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Short-term setup score"}.get(_t["signal"], _t["signal"])
+        _nm = {"gap": "Price state (below minus above the range)", "exp": "Base-case return", "lt": "Long-term score", "setup": "Trend strength"}.get(_t["signal"], _t["signal"])
         _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, p {_t.get("p")}, same labels on other stocks p {_t.get("p_labels")}), {_t["blocks"]} periods; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
     fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) and the watchlist figures are in report.json. Price returns, no costs or dividends.</p>',
                     "A fixed list of 200 US companies is run every week with the decision file; returns are added when 13 and 52 weeks have passed. Pre-registered on 25/12/2026: stocks below their range against stocks above it, over periods of 13 weeks that do not overlap; shown after 4 periods, judged after 8 and 12 (two and three years). A test of the method, not a portfolio result.")

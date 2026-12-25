@@ -17,7 +17,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UDIR = path.join(ROOT, "data", "universe"), DDIR = path.join(ROOT, "data", "discovery");
 export const HIT = new Set(["below", "in_range"]);                     // decision states that are starred
 export const NEAR = .15;                                                // near miss: sound business, price at most 15% above the range
-export const STATE_TXT = { below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
+export const STATE_TXT = { close: "too close to call", below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
 export const PER_REGION = +process.env.DISCOVERY_PER_REGION || 5;      // stocks per region per day (3 new + 1 near miss + 1 re-check at 5)
 const SITE = "https://wassim96-dot.github.io/stockglass/", REPO = "wassim96-dot/stockglass";
 const DAY = 864e5, days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);

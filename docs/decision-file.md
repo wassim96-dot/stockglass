@@ -1,7 +1,7 @@
-# Decision file v12 (25/12/2026)
+# Decision file v13 (25/12/2026)
 
 What the page, the weekly run, Discovery and the stock-verdict skill say about a stock. Engine: `decision.js` = `scripts/decision.py`
-(string `2026-12-25 v12 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
+(string `2026-12-25 v13 decision file`). It replaces the 0–10 scores as the main reading; those stay folded, for comparison only.
 It answers four questions in order and stops at the first one that fails. **Rule-based screen, not investment advice.**
 
 ## Why the scores were replaced (audit of 22/12/2026)
@@ -20,17 +20,40 @@ It answers four questions in order and stops at the first one that fails. **Rule
 3. **Safety**, 6 tests, the first 3 critical: cash earned over 3 years; more cash than debt, or operating profit ≥ 3× interest; net debt ≤ 4 years of EBITDA; debt due
    covered, within 12 months and within 24; share count ≤ +3% a year; no filing warning. A failed test = "Fails the safety screen"; an unknown critical test = "Cannot conclude".
 4. **Business quality**, 6 facts → high, normal or low (4 known facts needed). A judgement by fixed rules, not a measure of the moat. In the skill
-   a reader can overrule it with a written reason (`quality_view`); the card says so.
-5. **Price range**: the highest prices that still return 10% and 8% a year over 5 years in the base case. Below, inside or above. Half of the base-case
+   a reader can lower it, never raise it, with a written reason (`quality_view`); the card says so.
+5. **Price range**: the highest prices that still return the required amount a year over 5 years in the base case: the 10-year yield of the currency plus 3 and plus 5 points (8% and 10% in dollars at a 5% yield). Below, inside or above. Half of the base-case
    selling multiple follows the price, so since v9 the scenario is built again at every price tried: the two ends are the prices at which the state really changes, as long as the accounts stay
    the same. Up to v8 the multiple of the day was held and the printed limit was too close to the price: Mastercard at 654.80 showed 583–636, but the state only changed at 616 (v9: 516–616).
    A new report, another growth rate or other limits move the range. It is a calculation, never a target.
-6. **Size**: the largest weight that keeps a severe case within 2% of the portfolio, never above 5%.
+   "Below" and "above" are given only when at least 70% of 625 fixed sets of assumptions agree, else "too close to call"; "inside" needs no majority.
+6. **Size**: the largest weight that keeps a severe loss (never taken under 50%) within 2% of the portfolio, never above 5%; none above the range. Then, in the stock-verdict skill, the portfolio check (`scripts/portfolio.py`).
 
-States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Business quality too low for this method · `price_high` / `in_range` /
+States: `close` Sound business, too close to call · `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Business quality too low for this method · `price_high` / `in_range` /
 `below` Sound business, price above / inside / below the required-return range.
 
 ## Rules decided while building it
+- **Changes of v13 (25/12/2026, after the independent audit of that day, 27 findings; F-numbers are its own)**
+  - **Position size (F01).** The severe case was mildest for the cheapest shares, so they got the largest weight. The loss used is now the largest of: the model's severe case; the share's own 1-in-20 fall over 3 years
+    (1 − exp(−1.645 × yearly volatility × √3), from its weekly closes); 50% (60% for banks and insurers). No size above the range (too close to call or not), nor without the volatility. The 50% floor is a choice.
+  - **Currency (F04).** Required return = 10-year yield + 3 to + 5 points; growth for ever = yield − 1 point, between 0 and 4%; the yield is dated, at most 100 days old, rounded to 0.1 point. The audit suggested growth equal
+    to the yield; one point less keeps the same distance between return and growth in every currency, otherwise euro and franc shares would look cheaper for no business reason. A limit the reader sets stays as it is.
+  - **Range of outcomes (F05).** Starting growth, long-run growth, margin and the rate behind the exit multiple are each tried at 5 values (625 cases, no random draw). `chance` = share of the cases that reach the middle of the required return, with the 10–90% band.
+    Under 70% on the side of "below" or "above" → `close`. "Inside the range" is exempt: its return is around the middle by definition, so its share is often between 30 and 70%. It measures how much the answer depends on assumptions; it is not the probability of a gain.
+  - **Accounts in another currency (F04, second check).** Sales growth and a bank's return hold the inflation of the accounts' currency, so they are moved by the gap between the two yields before they meet a required return
+    in the currency of the price. Before this step the same dollar company looked cheap when quoted in francs. No yield for the accounts' currency → a gap and no size.
+    Growth for ever stops at 4%, so a share in a currency with a yield above 5% (zloty in 2026) is judged a little more strictly than the same company in dollars.
+  - **Cash and debt (F06).** Cash beyond debt and 2% of sales counts at face value and its interest leaves the owner earnings, or it stays inside the business as reported: the better reading for the share counts, so more cash never lowers the range; net debt adds up to 1.5 points to the required return (0.5 point for each year of EBITDA above the first). A first version that
+    also asked a return on the cash made cash-rich companies look dearer than indebted ones, and was dropped. Spare cash above half of the market value → "Cannot conclude": the market then doubts the cash, and this method cannot tell why.
+  - **Second range from cash flows alone (F14).** `cf_low`–`cf_high` value 15 fading years and then long-run growth, without any selling price. It is cautious by construction: it charges the required return for ever, while the main range sells at a multiple worked out at the middle rate, so even a company
+    growing at the long-run rate shows two different ranges (about 5% apart at the low end, 20% at the high end); the audit's 1% test does not apply. When the two ranges disagree, a gap says that the result depends on the exit price. It never changes the state.
+  - **Growth the price assumes (F13)** is solved on the same fading path as the delivered growth, so the two can be compared; `implied_ten` is the constant 10-year figure.
+  - **Lease debt (F15).** IFRS profit leaves the rent out, so lease liabilities count as debt; when they are not in the data, five times the yearly repayments, with a gap.
+  - **Options and convertibles (F20).** The share count is raised by diluted ÷ average basic shares of the newest accounts up to 10%. More than that is seldom options (a merger, shares issued during the year): then the newest diluted count is used when it is above today's, with a gap,
+    and without a size when it is more than 10% above.
+  - **French share-purchase tax (F24)**: 0.4% on the companies of `assets/ftt-fr.json`, paid at purchase, so it lowers the range.
+  - **Profit per share (F23)** keeps 6 significant digits; only the page rounds.
+  - `quality_view` can only lower the level. A reader's opinion must not buy a better label (F19).
+  - `evidence`: every file carries the sentence that the label did not separate returns in the back-test (F02).
 - **Changes of v12 (25/12/2026, after a third external audit, of v11; no state and no range changed on 126 stocks, 15 lose their largest position)**
   - **Both debt dates missing counts like one missing.** v11 withheld the size when one date was unknown and gave it when both were: removing a figure helped. Now, when no due date is published and one year of cash earnings plus cash does not
     cover all the debt, there is no size (Siemens, KLA, Verisign, Medpace, Deutsche Telekom…).
@@ -105,7 +128,7 @@ States: `none` Cannot conclude · `unsafe` Fails the safety screen · `weak` Bus
   flagged as guessed. With a list, a jump it does not explain is a real share issue.
   A guess in the last 3 years: the share-count test is unknown, never "met". A plain factor is wrong when a year was already restated (Alphabet 2020).
 - **One revenue concept** per company (`oneSeries`): a second one fills a gap only when it agrees in the years both have.
-- **Long-run growth** 4% a year after the fade; 1% for concessions (airports, motorways), which end.
+- **Long-run growth** after the fade: the 10-year yield minus 1 point, at most 4% (4% in dollars at a 5% yield); 1% for concessions (airports, motorways), which end.
 - **Too thin**: a price above 150 times owner earnings (Amazon in an investment peak) gives no range: "Cannot conclude". The limit is a choice.
 - **Debt**: a report that tags only its short-term debt, when recent annual reports have long-term debt, is not used; the last full balance sheet is.
 - **Share classes**: when today's count is well under the diluted count of the newest accounts (Heico: one class of two), the accounts' count is used,
@@ -146,7 +169,7 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 **Price range**
 - **Return used** = the lower of the 3- to 5-year average and the last 12 months, on average equity. One good year never sets it. After-tax one-time gains that the company reports outside its
   own underlying profit are taken out (`gain`), because they come once; losses stay in.
-- **Base case**: the return drifts toward 9% (the middle of the 8–10% limits) and keeps 90% of the gap each year. Capital grows 4% a year, the rest is paid out: dividends in the usual share of
+- **Base case**: the return drifts toward the middle of the required return (9% in dollars at a 5% yield) and keeps 90% of the gap each year. Capital grows at the long-run rate (4% in dollars at a 5% yield), the rest is paid out: dividends in the usual share of
   profit, buybacks for the remainder, at the price before the payout leaves. Sold after 5 years halfway between today's price to book and the one that the faded return is worth, never above today's.
 - **Price to book a return is worth** (`pb_of`): exactly 1.0 when the return equals the required one. Hand check in the tests: a bank earning 9% bought at its book value returns 9% a year less costs.
 - **Bear**: return 12% lower, keeps 80% of the gap. **Bull**: 4% higher, keeps 95%, same multiple (the two swap when the return is under the required one, v9). **Severe**: no profit in year 1, then 30, 50, 60 and 70% of the usual return, sold at 0.5× book.
@@ -163,7 +186,7 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 - 0.5× book in the severe case: European and US banks fell from about 2 to 0.5 between 2007 and March 2009
   ([Banco de España](https://www.bde.es/f/webbde/Secciones/Publicaciones/InformesBoletinesRevistas/InformesEstabilidadFinancera/19/ficheros/fsr_2019_2_Box2_1.pdf)); euro-area banks reached just over
   0.3 in spring 2020 ([ECB](https://www.ecb.europa.eu/press/financial-stability-publications/fsr/html/ecb.fsr202005~1b75555f66.en.html)). For insurers the same number is a judgement, without a source.
-- **Judgements, not findings**: 10%, 60%, 55%, 0.5%, 2.5%, half of the profit, the 90% a year kept, 4% growth, the bear and bull steps. They were set before the 13 companies were run and were not changed after. One
+- **Judgements, not findings**: 10%, 60%, 55%, 0.5%, 2.5%, half of the profit, the 90% a year kept, the long-run growth, the bear and bull steps. They were set before the 13 companies were run and were not changed after. One
   calculation was corrected after the first runs, when a hand check failed: buybacks at the price before the payout (ranges moved by under 1%, no state changed).
   The independent review of 23/12/2026 then changed the definition of "return the price needs", asked for 2 figures on old claims instead of 1, and added the typing checks; no range and no state changed.
 
@@ -178,19 +201,20 @@ share count not rising · bank: costs ≤ 55% of income, loan losses ≤ 0.5% of
 
 ## What is not proven
 - The state has not been shown to predict returns. In the audit's backtest the gap between "below" and "above" was 3.3 points a year with t = 1.6,
-  which can be luck. The forward test (`docs/forward-test.md`) follows it from 22/12/2026, with looks after 104 and 156 weeks.
-- 8–10%, 5%, 2%, every threshold, the four scenarios and the fade rates are choices, not findings. The first four can be changed on the page
+  which can be luck. The forward test (`docs/forward-test.md` in StockGlass) follows v13 on a fixed list of 200 US companies, over 13-week periods that do not overlap, read after two and three years. Even a real gap of
+  8 points a year would be recognised in only about 1 of 4 cases by then, so "not proven" may stay the honest answer for long.
+- The 3 and 5 points over the yield, 5%, 2%, the 50% floor, the 70% needed for a label, the portfolio limits, every threshold, the four scenarios and the fade rates are choices, not findings. Some can be changed on the page
   ("Your limits", kept in that browser; the weekly run keeps the defaults).
 - European accounts: annual reports only (ESEF) unless a file in `data/reports/` exists, so many files are older than 200 days or miss pay in shares, and end in "Cannot conclude".
 
 ## Points of the three external audits (23 and 25/12/2026) kept as they are, on purpose
-- **Half of the selling multiple follows today's price** (F28), and owner earnings are an estimate of the cash owners could take, not a promise (F30). Both are the method itself.
-- **The size limits one bad case, not a total loss** (F34): the card says that a total loss costs the whole position. Holdings are not compared with each other.
+- **Half of the selling multiple follows today's price** (F28; since v13 the range from cash flows alone is printed beside it), and owner earnings are an estimate of the cash owners could take, not a promise (F30). Both are the method itself.
+- **The size limits one bad case, not a total loss** (F34): the card says that a total loss costs the whole position. Holdings are compared with each other only in `scripts/portfolio.py` (v13).
 - **Dividends received earn nothing until the sale** (F36): the cautious side, a few tenths of a point a year at most.
 - **Funds and coins**: one score mixes what a fund holds and how it is built (F42); accumulation episodes are few (F45). The Sharpe figure is a proxy and says so (F48).
 - **Scores**: the cost of debt keeps its limits (F52), growth hurdles, correlated factors, labels and news fading are choices without proof (F53, F54, F60, F63). They are context or a folded comparison.
 - **The checker of the written analysis** looks a figure up among all results (F65): it catches a wrong number or sign, not a right number quoted for the wrong thing.
-- **One required return for every stock** (8–10%), no cost of capital per company: a choice the owner can change, not a measured fact. The same goes for the fade rates, the exit multiple and the 5-year horizon.
+- **One required return for every stock of a currency** (plus up to 1.5 points for debt), no cost of capital per company: a choice the owner can change, not a measured fact. The same goes for the fade rates, the exit multiple and the 5-year horizon.
 - **A split between two annual reports can explain a jump in the share count** (F06). Filings restate only the recent years, so refusing it would fail Netflix, ServiceNow and KLA, whose splits are real. A company that issued exactly as
   many shares as a split would, at the same moment, is not told apart; the market-value check is the safeguard.
 - **One missing 8-hour funding payment** does not cancel a week of 21 (F47). **An early "accumulation" reading** still stands without funding, which is context there (N10).

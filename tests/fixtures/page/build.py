@@ -71,7 +71,7 @@ d, sh = us("AAPL"); r1, r0, p = d["annual"][-1], d["annual"][-2], px["AAPL"]
 put("AAPL", "metrics.evEbitda.v", (p * sh + r1["debt"] - r1["cash"]) / (r1["op"] + r1["dep"]), "fiscal year to 26/09/2026, no newer quarter")
 put("AAPL", "metrics.roic.v", r1["op"] * (1 - r1["tax"] / r1["pretax"]) / ((cap(r1) + cap(r0)) / 2) * 100, "operating profit after tax ÷ average capital of the two year-ends")
 d, _ = us("E"); r = d["annual"][-1]; put("ENI.MI", "decision.safety.cover.1", r["op"] / r["int"], "operating profit ÷ interest paid, 2025: 5,010 ÷ 1,269 m€, not ÷ 8,170 of gross finance expense")
-put("ENI.MI", "decision.safety.debt.1", (28e9 - 16e9) / (r["op"] + r["dep"]), "vendor's newer debt − cash (made up) ÷ EBITDA 2025")
+put("ENI.MI", "decision.safety.debt.1", (28e9 - 16e9 + 5 * r["lease"]) / (r["op"] + r["dep"]), "(vendor's newer debt − cash (made up) + 5 × lease repayments of 1,250 m€, no lease debt in the file) ÷ EBITDA 2025")
 d, _ = us("TTE"); r = d["annual"][-1]; last3 = d["annual"][-3:]; ebit = 1.7 * r["ni"] + r["int"]
 put("TTE.PA", "decision.safety.cover.1", ebit / r["int"], "(vendor's pre-tax profit + interest) ÷ interest"); put("TTE.PA", "decision.safety.debt.1", (60e9 - 28e9) / ebit, "(debt − cash) ÷ operating profit, both converted at one rate")
 put("TTE.PA", "decision.safety.oe.1", sum(.4 * x["ocf"] - .02 * x["rev"] for x in last3) * .85, "3 years of operating cash flow − vendor's investment (60%) − 2% of sales for pay in shares, in euros at 0.85")

@@ -52,7 +52,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{out
     <li>Market backdrop: VIX and VIX3M from Cboe's published index files (Yahoo fills days Cboe has not published yet), S&amp;P 500 from Yahoo; credit spreads: ICE BofA option-adjusted spreads (FRED, end of day, 1–2 days late), estimated live from the HYG and LQD bond funds vs Treasuries (IEF) with durations ≈ 3.2, 8.3 and 7 years; rates: US Treasury; inflation: BLS and BEA (BLS API, DBnomics or FRED; monthly changes from the index can differ by 0.05 pt from the rounded headline).</li>
     <li>Fear score = 0.3 × variance risk premium (HAR model) + 0.7 × fear phase. It does not enter any score.</li>
     <li>Decision file: data check, sector route, six safety tests, six quality facts, then a price range for your required return (decision.js; docs/decision-file.md). Limits and scenario rules are judgements. In our test of 22/12/2026 (US stocks, 5.7 years) stocks below the range did 3.3 points a year better than those above it, which may be chance.</li>
-    <li>Older scores, kept for comparison: short-term setup = 0.5 × Minervini full check + 0.5 × technicals. In our 2012–2026 test on 98 large US stocks, higher scores had smaller dips, not higher 2–12 week returns.</li>
+    <li>Older scores, kept for comparison: trend strength = technicals alone; Minervini’s full check is shown beside it. In our 2012–2026 test on 98 large US stocks, higher scores did not have higher 2–12 week returns.</li>
     <li>Minervini: <i>Trade Like a Stock Market Wizard</i> (2013) and <i>Think &amp; Trade Like a Champion</i> (2017); each ingredient has academic support, the full template has no peer-reviewed test.</li>
     <li>Colours are a plain reading of each line, never advice: green strong, amber average, red weak, purple danger (a failed safety test, or a sign that has come with bear markets, recessions or serious stress). A hollow mark is shown for information and counts in no score. ∅ = missing: excluded, never guessed. Tap ⓘ for a plain explanation and the levels to know.</li>
     <li>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis (<a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">FRED terms</a>). ICE BofA series © ICE Data Indices, shown for personal, non-commercial use. Financial stress: St. Louis Fed Financial Stress Index (FRED) and the ECB's CISS (source: ECB statistics). Third-party data stays its owners'; this page only reads it.</li></ul></div>
@@ -250,10 +250,10 @@ M("vol3","risk","Volatility 3y",v=>pc(v,0),null,"Annualised σ of weekly returns
 M("beta3","risk","Beta 3y",v=>v.toFixed(2),null,"Sensitivity to the fund's benchmark (Yahoo)."),
 ...REG_S.filter(m=>m.g==="tech")];
 /* crypto: cycle phase from on-chain data (data/crypto.json, Coin Metrics Community), see the skill's references/crypto.md */
-const CPH_LT={accumulation:8.5,bull:6,bear:3.5,distribution:3.5},CPH_TM={accumulation:6.5,bull:6,bear:4,distribution:5};
+const CPH_LT={accumulation:6,bull:6,bear:3.5,distribution:3.5},CPH_TM={accumulation:5.5,bull:6,bear:4,distribution:5};
 const REG_C=[
-M("cyc","chain","Cycle phase (1-year view)",v=>String(v),null,"Accumulation (price below holders' average cost, MVRV ≤ 1), bull (above the 200-day average), bear (below it) or distribution (MVRV in the top 10% of 4 years). One-year returns after accumulation were the best of the cycle; after bear and distribution the worst (BTC 2012–2026, ETH 2017–2026)."),
-M("cycT","chain","Cycle phase (3-month view)",v=>String(v),null,"Same phase, scored for the next 2–12 weeks: accumulation and bull lean positive, bear negative; distribution can still run on momentum."),
+M("cyc","chain","Cycle phase (1-year view)",v=>String(v),null,"Accumulation (price below holders' average cost, MVRV ≤ 1), bull (above the 200-day average), bear (below it) or distribution (MVRV in the top 10% of 4 years). Counted per episode, one-year results after accumulation were close to those of any day (BTC 5 of 7 higher, ETH 4 of 11); after bear and distribution they were the weakest."),
+M("cycT","chain","Cycle phase (3-month view)",v=>String(v),null,"Same phase, scored for the next 2–12 weeks: bull leans a little positive, accumulation about neutral, bear negative; distribution can still run on momentum."),
 M("mvrv","chain","MVRV (price / average cost)",v=>v.toFixed(2),[[.6,9],[.8,8.5],[1,8],[1.5,6.5],[2.5,4.5],[3.5,2],[5,1]],"Market value / realised value: price divided by the average price at which all coins last moved. Below 1, holders are at a loss on average; above 3.5, euphoric profits."),
 M("mvrvP","chain","MVRV vs its last 4 years",v=>v.toFixed(0)+"th pct",null,"Where today's MVRV sits among the last 4 years; peaks have shrunk each cycle, so the rank adapts. Context: the level and the phase carry the signal."),
 M("adg","chain","Active addresses, 1-year change",pc,null,"Network use (Coin Metrics). Context only: in our test it did not predict returns consistently (positive for BTC, negative for ETH)."),
@@ -350,17 +350,17 @@ const rfFor=cur=>{const y=cur==="USD"?RG&&RG.rates&&RG.rates.y10:cur==="EUR"?RG&
    at their former effective share (tech × 1.25/2.0, mkt × 1.25/1.5). Same as the stock-verdict skill. */
 /* 6 Dec 2026: Technicals left the long-term score; their weight went to Long-term volatility (ltVol below; skill methodology §5u). */
 const LW_S={growth:8,profit:21,health:9,value:22,quality:14,div:3,ltvol:7.5,tech:0,mkt:0};   /* (N08, 12 Dec 2026) share-count change moved to Quality; the market group (all context) leaves the long-term score */
-/* Short-term setup score (2–12 weeks, 28 Nov 2026) = 0.5 × Minervini full check + 0.5 × technicals (setupScore, same as the
+/* Trend strength (2–12 weeks; 25 Dec 2026, independent audit F11) = technicals alone; Minervini's full check says nearly the same thing and is shown beside it (setupScore, same as the
    stock-verdict skill's setup_score). Valuation, the EPS surprise and market fear are context: in the 2012–2026 backtest none of them
-   (nor the old timing score) predicted 2–12 week returns; high setup scores had smaller dips, not higher returns (backtest-timing branch). */
-const TIMING_S={tech:100},SETUP_W=.5,SETUP_MIN=8;   /* (25 Dec 2026, audit F55) the full check counts only with at least 8 of its 11 points measured */
+   (nor the old timing score) predicted 2–12 week returns (backtest-timing branch). */
+const TIMING_S={tech:100},SETUP_W=0,SETUP_MIN=8;   /* (25 Dec 2026, audit F55) the full check counts only with at least 8 of its 11 points measured */
 /* Long-term volatility (6 Dec 2026): the low-risk part of the long-term score, from weekly closes. Each measure is scored half on
    its level and half on its ratio to the sector fund over the same weeks (absolute alone without sector bars). Same rules as the
    skill's scripts/ltvol.py lt_vol (tests/check-copies.mjs). stock, sector = weekly closes OLDEST → newest. */
 const LV_W={vol3y:.45,vol1y:.15,dvol3y:.2,mdd3y:.2};
 const LV_ABS={vol3y:[[12,9.5],[20,8.5],[30,7],[45,5],[65,2.5],[100,.5]],vol1y:[[12,9.5],[20,8.5],[30,7],[45,5],[65,2.5],[100,.5]],
  dvol3y:[[8,9.5],[13,8.5],[20,7],[30,5],[45,2.5],[70,.5]],mdd3y:[[-80,.5],[-60,2],[-45,4],[-30,6],[-20,7.5],[-10,9],[0,9.5]]};
-const LV_REL=[[.6,9.5],[.8,8],[1,6.5],[1.25,4.5],[1.6,2.5],[2.2,.5]],LV_N3=157,LV_MIN3=150,LV_N1=53,LV_MIN1=51,LV_JOIN=.95;   /* (M16, 11 Dec 2026) 95% of each window (was 105 / 27); dated series joined on dates */
+const LV_REL=[[1,9],[1.3,7.5],[1.6,5.5],[2,3.5],[2.6,1.5],[3.5,.5]],LV_N3=157,LV_MIN3=150,LV_N1=53,LV_MIN1=51,LV_JOIN=.95;   /* (M16, 11 Dec 2026) 95% of each window (was 105 / 27); dated series joined on dates */
 function ltVol(stock,sector,name){
  const bd=(v,s)=>{if(v==null)return null;if(v<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++){const[a,x]=s[i-1],[b,y]=s[i];if(v<=b)return x+(y-x)*(v-a)/(b-a)}return s[s.length-1][1]};
  const pos=a=>(a||[]).filter(x=>typeof x==="number"&&isFinite(x)&&x>0);
@@ -391,12 +391,12 @@ function ltVol(stock,sector,name){
 /* Aurelion card (4 Dec 2026, context only, not in any score): checklist inspired by Aurelion Research's published investment
    philosophy. Aurelion publishes the method, not thresholds: every threshold here is ours. Same rules and wording as the skill's
    score.py aurelion_check (tests/check-copies.mjs). Inputs: see the skill's docstring. */
-const AU_FX={"USD":1,"EUR":1.087,"GBP":1.27,"GBp":.0127,"GBX":.0127,"CHF":1.15,"SEK":.095,"NOK":.092,"DKK":.146,"PLN":.25,"CAD":.72,"JPY":.0065,"HKD":.128,"AUD":.65};
+/* (25 Dec 2026) no exchange rate is typed here any more: x.usd = dollars for one unit of the currency, from data/rates.json (fxTo) */
 const AU_FIN="bank|insur|financial services|capital markets|credit services|asset management|reit";
 const AU_CYC="energy|oil|gas|coal|basic materials|materials|mining|metal|gold|silver|copper|steel|alumin|chemical|fertili|shipping|marine|tanker|drilling|paper|forest";
 function aurelionCheck(x){const g=k=>x[k]??null,f1=v=>v.toFixed(1),sg=v=>(v>=0?"+":"")+v.toFixed(1),sec=String(g("sector")||"");
  if(new RegExp(AU_FIN,"i").test(sec))return{na:"banks, insurers and other financials: free cash flow and EBITDA do not apply"};
- const fx=AU_FX[g("cur")||"USD"]??null,mc=g("mcap"),mu=mc!=null&&fx!=null?mc*fx:null;
+ const fx=(g("cur")||"USD")==="USD"?1:g("usd"),mc=g("mcap"),mu=mc!=null&&fx!=null?mc*fx:null;
  if(mu==null)return{na:"market cap in US dollars not available"};
  if(mu<2.5e8||mu>1.5e10)return{na:`market cap about $${f1(mu/1e9)} bn, outside Aurelion's $0.25–15 bn universe`};
  const cyc=new RegExp(AU_CYC,"i").test(sec),fcf=g("fcf"),avg=g("fcf_avg5"),base=cyc&&avg!=null?avg:fcf;
@@ -452,7 +452,7 @@ function aurelionCheck(x){const g=k=>x[k]??null,f1=v=>v.toFixed(1),sg=v=>(v>=0?"
  return{na:null,cyclical:cyc,rows,hurdle:hd,met,known,total:7,stage:st,stage_key:sk,tone:met>=6?"good":met>=4?"warn":"bad"}}
 function setupScore(t,full){if(t==null)return[null,null];const m=full&&full.total>=SETUP_MIN?10*full.passed/full.total:null;
  return m==null?[Math.round(t*10)/10,null]:[Math.round((SETUP_W*m+(1-SETUP_W)*t)*10)/10,Math.round(m*10)/10]}
-const LW_F={cost:20,size:12,divers:13,value:25,risk:10,tech:20},TIMING_F={tech:100},LW_M={risk:40,tech:60},TIMING_M={tech:100},LW_C={chain:40,risk:20,tech:40},TIMING_C={tech:75,chain:25};
+const LW_F={cost:30,size:12,divers:13,value:15,risk:10,tech:20},TIMING_F={tech:100},LW_M={risk:40,tech:60},TIMING_M={tech:100},LW_C={chain:40,risk:20,tech:40},TIMING_C={tech:75,chain:25};
 let LW=LW_S,TIMING=TIMING_S;
 /* Weak valuation weighs more in both scores: below 4/10 its weight × (1 + 2·(4 − v)/4), up to ×3 at 0.
    Stocks priced for high growth fall much harder on disappointments than they rise on beats (Skinner & Sloan 2002). */
@@ -503,15 +503,15 @@ const LT_T_S=[[7.5,"Strong long-term profile","Business quality, growth and bala
  [4.5,"Mixed long-term profile","Strengths and weaknesses roughly offset; the long-term case depends on which of them improves.","#ffb84a","#a86a00"],
  [3,"Weak long-term profile","Fundamentals or valuation are weak enough that a long-term case is hard to make.","#ff8a5c","#c4521f"],
  [-1,"Poor long-term profile","Most fundamental areas score poorly.","#ff6b81","#d62c48"]];
-const TM_T_S=[[7.5,"Strong trend setup","Uptrend, momentum and most of Minervini's checks line up.","#3ddc97","#0e8a57"],
- [6.2,"Good trend setup","The trend leans positive; one or two checks are missing.","#a6e22e","#5d8a00"],
- [4.5,"Mixed setup","Trend signals and Minervini's checks disagree.","#ffb84a","#a86a00"],
- [3,"Weak setup","Trend against the price; few checks met.","#ff8a5c","#c4521f"],
- [-1,"No setup","Downtrend: Minervini's checks fail.","#ff6b81","#d62c48"]];
+const TM_T_S=[[7.5,"Strong uptrend","Price, averages and momentum point up. Not a sign of higher returns.","#3ddc97","#0e8a57"],
+ [6.2,"Uptrend","The trend leans up.","#a6e22e","#5d8a00"],
+ [4.5,"Mixed trend","Trend signals disagree.","#ffb84a","#a86a00"],
+ [3,"Weak trend","The trend leans down.","#ff8a5c","#c4521f"],
+ [-1,"Downtrend","Price, averages and momentum point down.","#ff6b81","#d62c48"]];
 const TC=[["#3ddc97","#0e8a57"],["#a6e22e","#5d8a00"],["#ffb84a","#a86a00"],["#ff8a5c","#c4521f"],["#ff6b81","#d62c48"]],TH=[7.5,6.2,4.5,3,-1];
 const tiers=L=>L.map((x,i)=>[TH[i],x[0],x[1],...TC[i]]);
 const LT_T_F=tiers([["Strong long-term profile","A cheap, large, well-built fund on a market that is reasonably priced and in a healthy trend."],["Favourable long-term profile","A sound fund; one area (often the market's valuation or trend) holds the score back."],["Mixed long-term profile","The fund or its market has clear weaknesses that offset the strengths."],["Weak long-term profile","Costs, structure or the market's valuation and trend make a long-term case hard."],["Poor long-term profile","Most areas score poorly."]]);
-const TM_T_F=tiers([["Strong trend setup","The market held is in a confirmed uptrend with momentum."],["Good trend setup","The trend leans positive; stretch or a weak trend argues for patience."],["Mixed setup","Trend signals disagree."],["Weak setup","The market held is below its trend."],["No setup","Downtrend."]]);
+const TM_T_F=TM_T_S.map(x=>[x[0],x[1],x[2].replace("Price, averages","The market held, its averages"),x[3],x[4]]);
 const LT_T_M=tiers([["Strong trend & risk profile","Long-run return, drawdowns and trend are all healthy. No valuation data: price behaviour only."],["Favourable trend & risk profile","Trend and risk are mostly healthy; one of them holds the score back. Price behaviour only."],["Mixed trend & risk profile","Trend and risk send mixed signals. Price behaviour only."],["Weak trend & risk profile","Weak trend or deep drawdowns. Price behaviour only."],["Poor trend & risk profile","Downtrend with deep drawdowns. Price behaviour only."]]);
 const LT_T_C=tiers([["Strong cycle & trend profile","Early in the crypto cycle (holders near or below their average cost) with a healthy trend and tolerable drawdowns."],["Favourable cycle & trend profile","The cycle or the trend is supportive; the other holds the score back."],["Mixed cycle & trend profile","Cycle, trend and risk point in different directions."],["Weak cycle & trend profile","Late or bearish cycle phase with a weak trend."],["Poor cycle & trend profile","Bear or distribution phase, downtrend and deep drawdowns."]]);
 const TM_T_M=tiers([["Favourable entry conditions","Confirmed uptrend with momentum."],["Mostly favourable entry conditions","The trend leans positive, but stretch or a weak trend argues for patience."],["Neutral entry conditions","No clear trend."],["Unfavourable entry conditions","Price below its trend with fading momentum."],["Poor entry conditions","Downtrend."]]);
@@ -930,7 +930,7 @@ function merge(){
    same year; a gap above 5% (and above 1% of revenue) is a conflict: the field is left empty and listed in Sources & method
    (TotalEnergies 2020 operating income: −6.3 bn in the 20-F vs +42.4 bn elsewhere). */
 const ST_G=[["income",["rev","gross","op","pretax","tax","ni","eps","dsh","sga","dep"],["rev","ni"],["rev","op","ni"]],
- ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares","ltd"],["assets","equity"],["equity"]],
+ ["balance sheet",["assets","equity","ca","cl","inv","ret","ppe","recv","shares","ltd","leasedebt"],["assets","equity"],["equity"]],
  ["cash flow",["ocf","capex","div","buy","iss","fcf","sbc","intang","lease","intfin"],["ocf"],["ocf","capex"]],
  ["debt & cash",["debt","cash","int","ebitda"],[],[]]],ST_ORDER={"debt & cash":["Yahoo","SEC","Nasdaq","ESEF"]};
 const NOFX=new Set(["OrdinarySharesNumber","DilutedAverageShares"]);
@@ -1144,6 +1144,10 @@ function calc(){
  let[debtN,cashN]=bal("debt","cash"),[debtE,eqE]=bal("debt","equity");const[eqN]=bal("equity");
  /* (23 Dec 2026) one source for debt: the decision file is computed first, and debt, cash, operating profit, depreciation and interest are the ones it
     tested, so both cards show one figure (Sonoco: 6.0× here against 2.7× there). Without a safety test (banks, missing accounts) the page's own rows are used. */
+ /* 3 years of weekly closes vs the sector fund over the same weeks; before the decision file, which sizes a position on the stock's own swings (v13) */
+ {const W=S.wk||[],lt=W.length?W[W.length-1].t:0,sw=(S.secWk||[]).filter(x=>x.t<=lt+3*864e5);
+  const dIso=x=>new Date(x.t+12*36e5).toISOString().slice(0,10);   /* (M16) dated weekly closes (local day: +12 h absorbs the time zone of the exchange), joined by week inside ltVol */
+  S.lv=W.length?ltVol(W.map(x=>[dIso(x),x.c]),sw.map(x=>[dIso(x),x.c]),S.secWkN):null;}
  S.mcapV=mcap;S.dec=(!S.kind||S.kind==="equity")?decide_():null;const DI=(S.dec||{}).inputs||null,DX_=DI&&DI.debt!=null&&DI.op!=null?DI:null;
  if(DX_){debtN=DX_.debt;if(DX_.cash!=null)cashN=DX_.cash;if(debtE!=null&&DX_.bal_end&&Math.abs(new Date(DX_.bal_end)-new Date((bNew&&B.debt!=null&&B.equity!=null?B:L).end))/864e5<=20)debtE=DX_.debt;
   if(DX_.dep!=null){ebitda=DX_.op+DX_.dep;ebS={src:`EBITDA = operating profit + depreciation to ${DMY(DX_.end)}, debt at ${DMY(DX_.bal_end)}: the figures the decision file tests`}}}const[caN,clN]=bal("ca","cl"),invB=bal("ca","cl","inv"),invN=invB[0]===caN&&invB[1]===clN?invB[2]:null;   /* (25 Dec 2026, audit F49) the newest current assets and liabilities, whether or not the inventory is there; the quick ratio needs all three of one date */
@@ -1261,10 +1265,7 @@ function calc(){
  set("stack",t.s200!=null?(t.p>t.s200)+(t.s50>t.s200):null);
  set("e200",t.s200>0?(t.p/t.s200-1)*100:null);w200Set(set,t.p);set("vol",t.vol);set("rev1m",t.r1m);set("ext50",t.ext50);set("rvol",t.rvol);
  /* long-term volatility (6 Dec 2026): 3 years of weekly closes vs the sector fund over the same weeks (ltVol) */
- {const W=S.wk||[],lt=W.length?W[W.length-1].t:0,sw=(S.secWk||[]).filter(x=>x.t<=lt+3*864e5);
-  const dIso=x=>new Date(x.t+12*36e5).toISOString().slice(0,10);   /* (M16) dated weekly closes (local day: +12 h absorbs the time zone of the exchange), joined by week inside ltVol */
-  S.lv=W.length?ltVol(W.map(x=>[dIso(x),x.c]),sw.map(x=>[dIso(x),x.c]),S.secWkN):null;
-  for(const k of ["vol3y","vol1y","dvol3y","mdd3y"]){const x=S.lv&&S.lv.m[k];
+ {for(const k of ["vol3y","vol1y","dvol3y","mdd3y"]){const x=S.lv&&S.lv.m[k];
    if(x&&x.v!=null)set(k,x.v,{force:x.score,src:[x.ratio!=null?`vs ${S.lv.sector_name}`:"no sector fund history: level only",S.wkAdj===false?"unadjusted prices (no dividend adjustment)":null,(S.secWk||{}).adj===false&&x.ratio!=null?"sector on unadjusted prices":null].filter(Boolean).join("; ")});else set(k,null)}}
  if(t.m121!=null&&t.vol){const r=t.m121/t.vol;set("mom",r,{dd:(r>=0?"+":"")+r.toFixed(2)+` (12-1: ${t.m121>=0?"+":""}${t.m121.toFixed(1)}%)`,src:"daily closes: price return, dividends not included (M18)"})}else set("mom",null,t.m121!=null?{src:"volatility not available: risk-adjusted momentum left out"}:{});   /* M17: no 30% default */
  set("rs",t.r12!=null&&S.bench&&isN(S.bench.r)?t.r12-S.bench.r:null,S.bench?{src:"vs "+S.bench.n+" (price returns, dividends not included)"}:{});
@@ -1278,7 +1279,7 @@ function calc(){
  S.isFin=(!S.kind||S.kind==="equity")&&S.secKind==="fin";
  /* Aurelion card inputs (stocks only; the rules live in aurelionCheck, shared with the skill) */
  {const vv=k=>V[k]&&isN(V[k].v)?V[k].v:null,fa=A.filter(r=>r.fcf!=null).map(r=>r.fcf).slice(-5),pr=A.filter(r=>r.fcf!=null&&r.ni!=null).slice(-5),rv=A.filter(r=>r.rev!=null).map(r=>r.rev).slice(-6);
-  S.auIn=(!S.kind||S.kind==="equity")?{mcap,cur:pence(S.cur)?"GBP":S.cur,sector:[S.sector,S.industry,S.ySec,S.yInd].filter(Boolean).join(" "),fcf,
+  S.auIn=(!S.kind||S.kind==="equity")?{mcap,cur:pence(S.cur)?"GBP":S.cur,usd:fxTo(pence(S.cur)?"GBP":S.cur,"USD"),sector:[S.sector,S.industry,S.ySec,S.yInd].filter(Boolean).join(" "),fcf,
    fcf_avg5:fa.length>=3?fa.reduce((p,q)=>p+q,0)/fa.length:null,fcf_sum5:pr.length?pr.reduce((p,q)=>p+q.fcf,0):null,ni_sum5:pr.length?pr.reduce((p,q)=>p+q.ni,0):null,n5:pr.length,
    conv:vv("conv"),nd_ebitda:vv("ndEbitda"),net_cash:!!(V.ndEbitda&&V.ndEbitda.d==="net cash"),dilut:vv("dilut"),roic:vv("roic"),rev_cagr5:vv("revCagr5"),
    rev_down5:rv.filter((v,i)=>i>0&&v<rv[i-1]).length,rev_years:rv.length,fcf_cagr5:vv("fcfCagr5"),imp_g:vv("impG"),hi52:vv("hi52"),surprise:S.surp!=null?S.surp:null}:null}
@@ -1305,7 +1306,7 @@ function calc(){
  S.isLender=(!S.kind||S.kind==="equity")&&!S.isFin&&(LENDERS.has(String(S.sym||"").toUpperCase())||S.secKind==="lender"||finKindCore(S.name)==="lender");
  S.gate=ltGate(S.groups,LW,V,WE,S.isFin?"financial":S.isLender?"lender":S.isReit?"reit":S.kind);   /* (M15) banks, insurers and REITs: no generic long-term score */
  S.score=ws&&S.gate.ok?Math.round(ac/ws*10)/10:null;
- /* short-term setup score: technicals (at least half of their weight), then half Minervini's full check when the template can be computed */
+ /* trend strength: technicals (at least half of their weight); Minervini's full check beside it when the template can be computed */
  let ta=0,tw=0;Object.entries(TIMING).forEach(([k,wt])=>{const G=S.groups[k];if(G.sT!=null&&G.covT>=MIN_COV){const e=wt*G.covT*(k==="value"?S.vmT:1);ta+=G.sT*e;tw+=e}});
  const tOK=S.groups.tech.covT>=.5&&(!TIMING.value||REG.filter(m=>m.g==="value"&&V[m.k].s==="ok").length>=2);
  S.tscore=tw&&tOK?Math.round(ta/tw*10)/10:null;S.tech=S.tscore;S.mchk=null;
@@ -1412,7 +1413,7 @@ function dirNoteCrypto(){const V=S.v||{},e2=V.e200&&V.e200.v,mo=V.mom&&V.mom.v,p
  if(S.tscore>=6&&up){l="Long setups favoured";n="Strong uptrend (momentum above half its volatility) and favourable timing."+(ph==="distribution"?" But the cycle is in distribution: holders sit on large profits, so trail the position tightly.":"")}
  else if(S.tscore<=4&&dn&&ph==="bear"){l="Short setups favoured";n="Strong downtrend in a crypto bear phase with holders still in profit: historically the weakest phase. The risk is violent short squeezes."}
  else if(S.tscore<=4&&dn){l="Shorts risky, no long setup";n=ph==="accumulation"?"Downtrend, but price is below holders' average cost (accumulation): the zone where bottoms form and short squeezes are violent. A long entry needs the trend to turn first.":"Downtrend outside a bear phase: no clear edge for shorts. A long entry needs the trend to turn first."}
- else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up."+(ph==="accumulation"?" The cycle is in accumulation: in the past the best one-year returns came after such days, but the low could be months away.":ph==="bear"?" The cycle is still in a bear phase: in past cycles the bull market returned only after price fell below holders' average cost (accumulation).":"")}
+ else{l="Neutral";n="No clear edge for longs or shorts: trend, momentum and timing do not line up."+(ph==="accumulation"?" The cycle is in accumulation: counted per episode, one-year results were close to those of any day, and the low could be months away.":ph==="bear"?" The cycle is still in a bear phase: in past cycles the bull market returned only after price fell below holders' average cost (accumulation).":"")}
  return{label:l,note:n,phase:ph||null}}
 function dirNote(){if(S.tscore==null)return null;if(S.kind==="crypto")return dirNoteCrypto();const V=S.v||{},e2=V.e200&&V.e200.v,mo=V.mom&&V.mom.v,be=V.beta&&V.beta.v,F=S.fear||(S.kind!=="crypto"?MF:null),ph=F?F.phase:null,mk=F&&F.market;
  const up=e2!=null&&e2>0&&mo!=null&&mo>.5,dn=e2!=null&&e2<0&&mo!=null&&mo<-.5,calm=ph==="calm",bull=!!mk&&mk.above_200d===true&&mk.ret_24m>0,noMk=!mk||mk.above_200d==null||mk.ret_24m==null||!ph,hb=be!=null&&be>=1.3,lb=be!=null&&be<=.8,bt=be!=null?` (beta ${be.toFixed(2)})`:"",fad=ph&&ph.startsWith("fading");
@@ -1436,7 +1437,7 @@ function dirNote(){if(S.tscore==null)return null;if(S.kind==="crypto")return dir
    above his 10% maximum stop no size (the old cap at 10% showed 12% for a 20% stop = 2.4% risk). Assumes the stop fills: a gap can lose more. */
 function stopGuide(st){if(st==null||st<=0)return null;const over=st>10;return{over,size:over?null:Math.min(100,1.25/Math.max(st,.1)*100)}}
 const TT_ENTRY=6;   /* entry points: RS line high, not extended, no spike, volume, liquidity, leading sector (skill TT_ENTRY_POINTS) */
-const TT_FX={EUR:1,USD:.92,GBP:1.17,GBp:.0117,GBX:.0117,CHF:1.06,SEK:.087,NOK:.085,DKK:.134,PLN:.23,CAD:.66,JPY:.006,HKD:.118,AUD:.6};
+/* liquidity in euros: dated rate from data/rates.json (fxTo) */
 function ttW(c){const r=n=>c.length>n&&c[c.length-1-n]>0?(last(c)/c[c.length-1-n]-1)*100:null,a=[r(63),r(126),r(189),r(252)];
  return a.every(isN)?{w:.4*a[0]+.2*a[1]+.2*a[2]+.2*a[3],r3:a[0],r6:a[1],r9:a[2],r12:a[3]}:null}
 function trendTemplate(){const d=S.closes||[];if((S.kind&&S.kind!=="equity")||d.length<200)return null;
@@ -1477,7 +1478,7 @@ function trendTemplate(){const d=S.closes||[];if((S.kind&&S.kind!=="equity")||d.
  const vv=d.slice(-50).map(x=>x.v).filter(v=>isN(v)&&v>0);
  if(vv.length>=40){const av=sum(vv)/vv.length,v10=d.slice(-10).map(x=>x.v).filter(isN);X.dry=v10.length?sum(v10)/v10.length/av:null;
   for(let i=d.length-1;i>=Math.max(1,d.length-5);i--)if(d[i].c>d[i-1].c&&isN(d[i].v)){X.upVol=d[i].v/av;X.upDay=ds(d[i].t);break}
-  const to=d.slice(-50).filter(x=>isN(x.v)&&x.v>0).map(x=>x.c*x.v).sort((a,b)=>a-b),med=to[Math.floor(to.length/2)],fx=TT_FX[S.cur];
+  const to=d.slice(-50).filter(x=>isN(x.v)&&x.v>0).map(x=>x.c*x.v).sort((a,b)=>a-b),med=to[Math.floor(to.length/2)],fx=typeof fxTo==="function"?fxTo(S.cur,"EUR"):null;
   X.turn=med;X.turnEur=fx?med*fx:null}
  if(S.benchC&&S.benchN&&S.benchN!==S.mktN&&mw){const bw=ttW(S.benchC);if(bw)X.sector={n:S.benchN,w:bw.w-mw.w}}
  /* second count, "full check": the template blocks plus the context points (weaker evidence, rule-of-thumb thresholds).
@@ -1508,9 +1509,20 @@ function applyFear(){S.tbase=S.tscore;S.fear=S.tscore!=null&&MF&&S.kind!=="crypt
 let rt=null;const soon=()=>{clearTimeout(rt);rt=setTimeout(draw,250)};
 function draw(){if(!S.sym)return;setMode(S.kind||"equity");S.F=merge();calc();render()}
 /* ---------- decision file v5 (22 Dec 2026): input for decision.js ---------- */
+/* dated 10-year yields and exchange rates (data/rates.json, scripts/rates.mjs) and the French tax list (25 Dec 2026, engine v13). Never a rate typed in the code: too old or missing = not used */
+let RATES=null,FTT=null;const ratesReady=(async()=>{const j=async f=>{try{const r=await fetch("data/"+f,{cache:"no-cache"});return r.ok?await r.json():null}catch(e){return null}};[RATES,FTT]=await Promise.all([j("rates.json"),j("ftt-fr.json")])})();
+const ageD=(d,now=Date.now())=>/^\d{4}-\d\d-\d\d/.test(d||"")?Math.floor((now-Date.parse(d.slice(0,10)+"T00:00:00Z"))/864e5):null;
+/* one unit of `cur` in `to`; null without both rates or with a table older than 30 days (skill fx_to) */
+function fxTo(cur,to){const k=pence(cur)?.01:1,c=pence(cur)?"GBP":cur;if(c===to)return k;const F=typeof RATES!=="undefined"&&RATES&&RATES.fx||{},P=F.per_eur||{},a=ageD(F.date);return a==null||a<-1||a>30||!(P[c]>0)||!(P[to]>0)?null:k*P[to]/P[c]}
+const y10Of=c=>{const x=RATES&&RATES.y10&&RATES.y10[c];return{cur:c,y10:x&&isN(x.v)?x.v/100:null,date:x&&x.date||null}};
+/* French tax on share purchases: the company must be on the yearly list; its names are compared word by word (skill buy_tax) */
+function buyTax(name,sym,T=FTT){if(!T||!/\.PA$/i.test(sym||""))return 0;const skip=new Set(["sa","se","s","a","sca","societe","anonyme","groupe","group","compagnie","generale","etablissements","et","and","de","du","des","la","le","les","l","d","international"]);
+ const words=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)/g," ").match(/[a-z0-9]+/g)||[],cut=w=>w.filter(v=>!skip.has(v)),full=words(name),n=new Set(cut(full));if(full.join(" ").includes("caisse regionale"))return 0;
+ const hit=k=>{const w=words(k),d=cut(w);return d.length?d.every(v=>n.has(v)):full.length>0&&w.every((v,i)=>full[i]===v)&&full.slice(w.length).every(v=>["sa","s","a","societe","anonyme"].includes(v))};
+ return T.companies.some(c=>[c,...((T.other_names||{})[c]||[])].some(hit))?T.rate:0}
 let ROUTES=null;const routesReady=(async()=>{try{const r=await fetch("data/sector-routes.json",{cache:"no-cache"});if(r.ok)ROUTES=await r.json()}catch(e){}})();
 const DSET=[["req_low","Required return, low (% a year)",100],["req_high","Required return, high (% a year)",100],["cap","Largest position (% of portfolio)",100],["loss_budget","Loss accepted in a severe case (% of portfolio)",100]];
-const decSet=()=>{const o=BATCH?{}:read("sg_dec",{})||{},D=dx()?dx().DEFAULTS:{},r={};for(const[k]of DSET)if(isN(o[k])&&o[k]>0&&o[k]<=1)r[k]=o[k];const lo=r.req_low??D.req_low,hi=r.req_high??D.req_high;if(!(lo<hi)||(lo+hi)/2<=D.g_lt+.005){delete r.req_low;delete r.req_high}return r};
+const decSet=()=>{const o=BATCH?{}:read("sg_dec",{})||{},D=dx()?dx().DEFAULTS:{},r={};for(const[k]of DSET)if(isN(o[k])&&o[k]>0&&o[k]<=1)r[k]=o[k];const lo=r.req_low??D.req_low,hi=r.req_high??D.req_high;if(r.req_low!=null&&r.req_high!=null&&!(lo<hi)){delete r.req_low;delete r.req_high}return r};   /* one limit alone: the other follows the yield (engine) */
 /* (22 Dec 2026, clean-up item 9) figures a filing does not tag (TotalEnergies: cash investment, operating and pre-tax profit) come from the vendor's row of the
    same year, only when both sources agree within 5% on the line it belongs to: operating cash flow for investment, net income for pre-tax profit. The file says
    so. Rows of both sides are in the quote's currency. A figure the filing gives is never replaced. */
@@ -1525,20 +1537,22 @@ const repSrc=rp=>{if(rp.src==="ESEF")return"Statements: ESEF annual report"+(S.e
 function newerBal(f,v){const gap=(Date.parse(v.end)-Date.parse(f.end))/864e5;return !(gap>0)||gap<=20&&f.debt!=null?f:v.due24==null&&f.due24!=null?{...v,due24:f.due24}:v}
 function decInput(){
  const px=S.price!=null?(pence(S.cur)?S.price/100:S.price):null,qc=pence(S.cur)?"GBP":S.cur,rp=!(S.sec&&S.sec.d)&&!S.secA&&S.rep||null,D_=S.sec&&S.sec.d||S.secA&&S.secA.d||rp&&rp.d,k=D_?(D_.currency===qc?1:fxRate(D_.currency,qc)):null,F=S.F||{A:[],T:{},B:{}};
- const MONEY=["rev","rev_prev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","intfin","int","dep","pretax","tax","debt","cash","equity","assets","cl","div","buy","due12","due24","wd","gain","disc"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
+ const MONEY=["rev","rev_prev","gross","op","ni","eps","ocf","capex","intang","sbc","lease","leasedebt","intfin","int","dep","pretax","tax","debt","cash","equity","assets","cl","div","buy","due12","due24","wd","gain","disc"],cv=r=>{if(!r||k===1)return r;const o={...r};MONEY.forEach(f=>{if(o[f]!=null)o[f]*=k});return o};
  const by=F.B&&F.B.end&&F.B.debt!=null?{...F.B}:null,bs=D_&&k!=null?cv(D_.balance):null,bal=bs&&by?newerBal(bs,by):bs||by;
  const sec=D_&&k!=null&&D_.annual&&D_.annual.length,fl=S.fil,adr=!S.secA&&!rp&&!!(D_&&(D_.currency!=="USD"||D_.ifrs))||S.adrK!=null,ty=x=>{const o={...x};for(const f of["capex","div","buy"])if(o[f]!=null)o[f]=Math.abs(o[f]);return o};
  const cxA=sec?vendorFill(D_.annual.map(cv),F.A):null,cxT=sec&&D_.ttm?vendorFill([cv(D_.ttm)],F.T&&F.T.end?[F.T]:[]):null,vN=(g,u)=>[...new Set(F.A.filter(r=>r.end&&u.includes(r.end.slice(0,4))).map(r=>r._src&&r._src[g]).filter(Boolean))].join(", ")||"the vendor",yrs=u=>{const y=u.filter(x=>/^\d/.test(x)&&x.length===4),t=u.includes("12 months");return[y.length?y[0]+(y.length>1?"–"+last(y):""):null,t?"last 12 months":null].filter(Boolean).join(", ")},
   cxU=cxA?{capex:cxA.used.capex.concat(cxT&&cxT.used.capex.length?["12 months"]:[]),pretax:cxA.used.pretax.concat(cxT&&cxT.used.pretax.length?["12 months"]:[])}:null,
   cxN=cxU?[cxU.capex.length?`investment ${yrs(cxU.capex)} (${vN("cash flow",cxU.capex)})`:null,cxU.pretax.length?`pre-tax profit ${yrs(cxU.pretax)} (${vN("income",cxU.pretax)})`:null].filter(Boolean):[];
  const FF=S.finF,fk=FF?(FF.currency===qc?1:fxRate(FF.currency,qc)):null,fb=FF&&(FF.balance&&FF.balance.shares||last(FF.annual)&&last(FF.annual).shares)||null;
- if(FF)return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,price_date:S.qt?new Date(S.qt).toISOString().slice(0,10):null,shares:S.mcapD>0&&px?S.mcapD/px:fb,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,financial:fk!=null?finInput(FF,fk):null,splits:S.splits??null,currency_ok:fk!=null,
+ const V3=S.lv&&S.lv.m&&S.lv.m.vol3y?S.lv.m.vol3y.v:null,tx=buyTax(S.name,S.sym),ac=FF?FF.currency:D_&&k!=null&&D_.annual&&D_.annual.length?D_.currency:S.yfCur||qc,X13={rate:y10Of(qc),...(ac&&ac!==qc?{rate_acc:y10Of(ac)}:{}),vol3y:V3>0?V3/100:null,buy_tax:tx},
+  txN=/\.PA$/i.test(S.sym||"")&&!tx?["French tax on share purchases: this name is not on the saved list, so none is counted; check it for a company worth more than 1 billion euros"]:[];
+ if(FF)return{...X13,ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,price_date:S.qt?new Date(S.qt).toISOString().slice(0,10):null,shares:S.mcapD>0&&px?S.mcapD/px:fb,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,financial:fk!=null?finInput(FF,fk):null,splits:S.splits??null,currency_ok:fk!=null,
   filing_flags:FF.warning?[FF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
-  notes:[`Figures read from the ${FF.kind==="bank"?"bank":"insurer"}’s own reports on ${DMY(FF.read)}: ${(FF.sources||[]).map(x=>x.title+(x.date?` (${DMY(x.date)})`:"")).join("; ")}`+(fk!==1&&fk!=null?`; ${FF.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""),...(FF.notes||[])],settings:decSet()};
- return{ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,price_date:S.qt?new Date(S.qt).toISOString().slice(0,10):null,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
+  notes:[`Figures read from the ${FF.kind==="bank"?"bank":"insurer"}’s own reports on ${DMY(FF.read)}: ${(FF.sources||[]).map(x=>x.title+(x.date?` (${DMY(x.date)})`:"")).join("; ")}`+(fk!==1&&fk!=null?`; ${FF.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""),...(FF.notes||[]),...txN],settings:decSet()};
+ return{...X13,ticker:S.sym,sector:S.ySec||S.sector,industry:S.yInd||S.industry,today:new Date().toISOString().slice(0,10),price:px,price_date:S.qt?new Date(S.qt).toISOString().slice(0,10):null,shares:S.mcapD>0&&px?S.mcapD/px:null,mcap_ref:S.nd&&S.nd.mcap>0&&qc==="USD"?S.nd.mcap:null,
   annual:sec?cxA.rows:F.A.map(ty),ttm:sec?(cxT?cxT.rows[0]:cv(D_.ttm)):F.T.end?ty(F.T):null,balance:sec?bal:F.B.end?{...F.B}:null,latest:sec&&D_.latest?{...cv(D_.latest),prev:cv(D_.latest.prev)}:F.Q&&(F.Q.op!=null||F.Q.rev!=null)?F.Q:null,ifrs:sec?!!D_.ifrs:!!(S.esef&&F.A.some(r=>r._src&&r._src.income==="ESEF")),splits:sec&&!adr?S.splits??null:[],per_adr:adr,
   currency_ok:!(D_&&k==null&&!F.A.length),filings_open:!/\./.test(S.sym),filing_flags:rp&&rp.src!=="ESEF"&&S.repF.warning?[S.repF.warning]:fl&&!fl.na&&fl.lab?[...fl.flags.filter(f=>f.hard).map(f=>f.t),...fl.rows.filter(r=>/^late/.test(r.st)).map(r=>r.form+" filed late")]:null,
-  notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null].filter(Boolean),settings:decSet()}}
+  notes:[sec?(rp?repSrc(rp):"Statements: SEC filings"+(S.secA?` of ${S.secA.alias} (same company)`:""))+(k!==1?`, ${D_.currency} converted to ${qc} at ${S.fx.rate.toPrecision(4)} (${DMY(S.fx.date)})`:""):F.A.length?"Statements: "+[...new Set(F.A.slice(-3).flatMap(r=>Object.values(r._src||{})))].join(", "):null,...(rp&&sec?rp.notes:[]),cxN.length?`Missing in the saved filing, completed from: ${cxN.join("; ")}. Used only because operating cash flow and net income agree within 5%`:null,...txN].filter(Boolean),settings:decSet()}}
 function decide_(){const D=dx();if(!D)return null;const x=decInput(),r=ROUTES?D.decide(x,ROUTES):{...D.decide({today:x.today},null),reasons:["sector table not loaded"]};r.when={price:S.qt?DMY(S.qt):null,cur:pence(S.cur)?"GBP":S.cur};r.now=SGView.decNow(x);return r}
 const DEC_COL=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[,c]])=>[k,`var(--${c})`])),DEC_CHIP=Object.fromEntries(Object.entries(SGView.CHIP).map(([k,[t]])=>[k,t]));
 /* a limit changed on the page: kept in this browser, the decision is computed again */
@@ -1546,8 +1560,8 @@ function decLimit(k,v){const o=read("sg_dec",{})||{};if(isN(v)&&v>0&&v<=100)o[k]
 /* compact form kept in the weekly run (data/runs, forward test, history, weekly review) */
 function decSnap(d){if(!d)return undefined;const r4=v=>isN(v)?+v.toPrecision(6):null,P=d.price,b=d.base,z=d.size;return{engine:d.engine,state:d.state,label:d.label,reasons:d.reasons,route:d.route?d.route.key:null,route_name:d.route?d.route.name:null,cur:d.when.cur,
  quality:d.quality?{level:d.quality.level,passed:d.quality.passed,known:d.quality.known}:null,safety:Object.fromEntries(d.safety.map(x=>[x.k,[x.pass,r4(x.value)]])),
- price:P?{price:r4(P.price),low:r4(P.low),high:r4(P.high),implied:r4(P.implied),expected:r4(P.expected),growth:r4(P.growth_used),multiple:r4(P.multiple),oe_yield:r4(P.oe_yield),...(P.kind?{kind:P.kind,need:r4(P.need),delivered:r4(P.delivered)}:{})}:null,
- scen:Object.fromEntries(d.scenarios.map(s=>[s.name,r4(s.ann)])),base:b?{end:b.end,rev:r4(b.rev),oe:r4(b.oe_used),margin:r4(b.margin),basis:b.basis,sbc_known:b.sbc_known,...(b.kind?{kind:b.kind,ret:r4(b.ret),ret_latest:r4(b.ret_latest),ret_avg:r4(b.ret_avg),book:r4(b.book)}:{})}:null,size:z?{max_weight:r4(z.max_weight),stress_loss:r4(z.stress_loss)}:null,gaps:d.gaps,notes:d.notes}}
+ price:P?{price:r4(P.price),low:r4(P.low),high:r4(P.high),implied:r4(P.implied),expected:r4(P.expected),growth:r4(P.growth_used),multiple:r4(P.multiple),oe_yield:r4(P.oe_yield),cf_low:r4(P.cf_low),cf_high:r4(P.cf_high),req_low:r4(P.req_low),req_high:r4(P.req_high),chance:P.chance?r4(P.chance.p):null,...(P.kind?{kind:P.kind,need:r4(P.need),delivered:r4(P.delivered)}:{})}:null,
+ scen:Object.fromEntries(d.scenarios.map(s=>[s.name,r4(s.ann)])),base:b?{end:b.end,rev:r4(b.rev),oe:r4(b.oe_used),margin:r4(b.margin),basis:b.basis,sbc_known:b.sbc_known,...(b.kind?{kind:b.kind,ret:r4(b.ret),ret_latest:r4(b.ret_latest),ret_avg:r4(b.ret_avg),book:r4(b.book)}:{})}:null,size:z?{max_weight:r4(z.max_weight),stress_loss:r4(z.stress_loss)}:null,rate:d.rate||null,gaps:d.gaps,notes:d.notes}}
 /* ---------- page ("Calendar tiles", 22 Dec 2026): the cards are drawn by view.js, the functions below only collect their data ---------- */
 let GLO={},VW=null;const GXK=k=>k==="e200"?"s200":k,row_=(...a)=>SGView.row(...a);
 const dOnly=t=>DMY(t),hm=t=>{const x=DMYT(t).split(" ");return x[1]||x[0]},liveTag=t=>t&&nyDate(t)===nyDate(Date.now())?"live "+hm(t):t?dOnly(t):"";
@@ -1575,7 +1589,7 @@ function btcCard(){if(!window.SGRegime||!CH||!CH.assets||!CH.assets.btc)return n
 const ttFolds=T=>SGView.minervini(T,{date:S.qt?dOnly(S.qt):"",cur:S.cur,market:S.mktN,dir:S.kind==="crypto"?S.dir:null}),auFolds=A=>SGView.aurelion(A,S.qt?dOnly(S.qt):"");
 function scoreRows(){const g=S.gate,D=S.qt?dOnly(S.qt):"",pv=!!(S.score!=null&&g&&g.provisional),tOnly=S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),f=v=>v.toFixed(1),lc=t=>t.charAt(0).toUpperCase()+t.slice(1);
  return[row_("Long term, 1 to 3 years",S.sent?S.sent[0]+(pv?", provisional":""):g&&g.sector?"Not scored (sector model)":"Insufficient data",S.score!=null?f(S.score):"None",S.score!=null?pv?"n":SGView.band(S.score):"n",D,"score_lt",S.sent?[pv?`Provisional: built on ${S.covPct}% of the data. Short of a full score: ${g.reasons.join("; ")}.`:"",S.sent[2],`Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`]:g&&!g.ok?[lc((g.reasons||[]).join("; "))+"."]:"" ),
-  row_("Setup, 2 to 12 weeks",S.tsent?S.tsent[0]+(tOnly?", technicals only":""):"Not enough price history",S.tscore!=null?f(S.tscore):"None",S.tscore!=null?SGView.band(S.tscore):"n",D,"score_t",S.tsent?[S.tsent[2],S.mchk!=null?`Minervini check ${f(S.mchk)} (half) and technicals ${f(S.tech)} (half).`:"",`Data confidence: ${S.tconf}. In our 2012–2026 test higher scores had smaller dips, not higher returns.`]:"")]}
+  row_("Trend strength",S.tsent?S.tsent[0]+(tOnly?", technicals only":""):"Not enough price history",S.tscore!=null?f(S.tscore):"None",S.tscore!=null?SGView.band(S.tscore):"n",D,"score_t",S.tsent?[S.tsent[2],S.mchk!=null?`Minervini check ${f(S.mchk)} (half) and technicals ${f(S.tech)} (half).`:"",`Data confidence: ${S.tconf}. In our 2012–2026 test higher scores had smaller dips, not higher returns.`]:"")]}
 function prevCard(){const g=GATES_(),n=[S.score!=null?S.score.toFixed(1):null,S.tscore!=null?S.tscore.toFixed(1):null].filter(Boolean),x=S.xp;
  return{id:"prev",t:"Previous scores",s:"For comparison only",chip:n.join(" and "),c:"n",rows:scoreRows(),folds:[...ttFolds(S.tt),...auFolds(S.au),...(g.rows.length?[{id:"gates",n:"Screening gates",s:`${g.pass} of ${g.tot}`,c:g.pass/g.tot>=.8?"s":g.pass/g.tot<=.4?"w":"a",t:"Simple quality and value limits",rows:g.rows}]:[]),
   {id:"note",n:"In words",s:"",c:"n",t:"What drives the two scores",html:`<p>${esc(note(g.pass,g.tot))}</p>${x&&x.note?`<p>${esc(x.note)}</p>`:""}`}],note:"In our test over 5.7 years these scores did not rank returns."}}
@@ -1670,7 +1684,7 @@ function lvNote(k){const x=S.lv&&S.lv.m[k];if(!x||x.v==null)return"";
 function note(pass,tot){
  if(S.score==null)return`${S.name||S.sym}: not enough reliable data for a verdict. Missing values are excluded, never guessed.`;
  const ok=REG.filter(m=>S.v[m.k].s==="ok"&&WI[m.k][0]>=.75).map(m=>({m,v:S.v[m.k]})),top=[...ok].sort((a,b)=>b.v.sc-a.v.sc).slice(0,2),low=[...ok].sort((a,b)=>a.v.sc-b.v.sc).filter(x=>x.v.sc<5).slice(0,2);
- let t=`${S.name}: long-term ${S.score.toFixed(1)}/10 (${S.sent[0].toLowerCase()}, 1–3 years)`+(S.tscore!=null?`; short-term setup ${S.tscore.toFixed(1)}/10 (${S.tsent[0].toLowerCase()}, 2–12 weeks).`:".");
+ let t=`${S.name}: long-term ${S.score.toFixed(1)}/10 (${S.sent[0].toLowerCase()}, 1–3 years)`+(S.tscore!=null?`; trend strength ${S.tscore.toFixed(1)}/10 (${S.tsent[0].toLowerCase()}, 2–12 weeks).`:".");
  if(top.length)t+=` Strongest: ${top.map(x=>x.m.l+" "+x.v.d).join(", ")}.`;
  if(low.length)t+=` Weakest: ${low.map(x=>x.m.l+" "+x.v.d).join(", ")}.`;
  if(tot)t+=` Passes ${pass} of ${tot} screening gates.`;
@@ -1683,7 +1697,7 @@ function note(pass,tot){
 
 /* ---------- orchestration ---------- */
 async function load(sym,fresh){
- sym=clsSym(sym);if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
+ sym=clsSym(sym);if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;await ratesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
  Object.assign(S,{estCur:null,openDay:null,prevC:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
@@ -1735,7 +1749,7 @@ function snap(){
   chg_1d:ret("1D"),chg_1w:ret("1W"),chg_1m:ret("1M"),chg_1y:ret("1Y"),
   long_term:{score:S.score,label:S.sent?S.sent[0]:S.gate&&!S.gate.ok?(S.gate.sector?"Not scored (sector model)":"Insufficient data"):null,capped:S.ltCap||undefined,confidence:S.score!=null?S.conf:null,coverage:S.gate?Math.round(S.gate.coverage*100)/100:null,withheld:S.gate&&!S.gate.ok?S.gate.reasons:undefined,
    provisional:S.score!=null&&S.gate&&S.gate.provisional?true:undefined,why_provisional:S.score!=null&&S.gate&&S.gate.provisional?S.gate.reasons:undefined,
-   engine:"2026-12-25 v4 corrected 2",   /* (25 Dec 2026, audit N09) the formulas changed on 25 Dec, so the name does too; before: "2026-12-22 v4 repaired", (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
+   engine:"2026-12-25 v5 independent audit",   /* (25 Dec 2026) trend strength without the Minervini half, one volatility scale against the sector, fund weights; before: "2026-12-25 v4 corrected 2". (25 Dec 2026, audit N09) the formulas changed on 25 Dec, so the name does too; before: "2026-12-22 v4 repaired", (22 Dec 2026) same rules as "2026-12-20 audit v4", on repaired data (splits, share scale, one revenue concept, SEC 12 months); comparison only. (20 Dec 2026) same value as the skill ENGINE: one earnings slot, label cap, sizing (v3 18 Dec: latest balance sheet, one quote) */
    group_dates:Object.fromEntries(GR.map(([k])=>[k,grpTime(k)]).filter(x=>x[1])),   // (12 Dec 2026) when each group was measured, dd/mm/yyyy text
    group_data:S.groups?Object.fromEntries(GR.filter(([k])=>LW[k]>0&&S.groups[k]&&S.groups[k].tw>0).map(([k])=>[k,Math.round(S.groups[k].cov*100)/100])):undefined},
   decision:decSnap(S.dec),lt_vol:S.lv,timing:{score:S.tscore,label:S.tsent?S.tsent[0]:null,confidence:S.tscore!=null?S.tconf:null,minervini_check:S.mchk,technicals_only:S.tscore!=null&&S.mchk==null&&(!S.kind||S.kind==="equity"),technicals:S.tech??null,fear_weight:0,direction:S.dir?S.dir.label:null},
@@ -1765,7 +1779,7 @@ async function runBatch(){
   return`<tr><td><a href="?s=${encodeURIComponent(r.sym)}" style="color:inherit">${esc(r.sym)}</a></td><td style="color:var(--ink2)">${esc(r.name)}</td><td style="color:${r.decision?DEC_COL[r.decision.state]:"var(--ink3)"};font-weight:600">${esc(r.decision?DEC_CHIP[r.decision.state]:r.long_term.label||r.status)}</td>${sc(r.long_term.score)}${sc(r.timing.score)}</tr>`};
  const paint=(cur)=>{box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;font-size:16px">Watchlist batch</h2><span style="color:var(--ink3);font-size:12px">${R.length}/${list.length}${cur?" · running "+esc(cur):" · done in "+Math.round((Date.now()-t0)/1000)+" s"}</span>
   <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" id="bj" ${cur?"disabled":""}>JSON</button><button class="btn" id="bc" ${cur?"disabled":""}>CSV</button><a class="btn" href="history.html" style="text-decoration:none;color:inherit">History</a></span></div>
-  <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--ink3)"><th>Ticker</th><th>Name</th><th>Decision file</th><th>Older long-term</th><th>Older setup</th></tr></thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
+  <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--ink3)"><th>Ticker</th><th>Name</th><th>Decision file</th><th>Older long-term</th><th>Older trend</th></tr></thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
   const d=new Date().toISOString().slice(0,10);
   if(!cur){$("bj").onclick=()=>dl(`stockglass-${d}.json`,JSON.stringify(window.SG_BATCH,null,1),"application/json");$("bc").onclick=()=>dl(`stockglass-${d}.csv`,toCSV(R),"text/csv")}};
  for(const sym of list){paint(sym);

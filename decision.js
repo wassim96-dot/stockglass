@@ -1,4 +1,4 @@
-/* Decision file (first version 22 Dec 2026, now v11), loaded by index.html, history.html and the tests; scripts/decision.py is the same engine in Python (the
+/* Decision file (first version 22 Dec 2026, now v13), loaded by index.html, history.html and the tests; scripts/decision.py is the same engine in Python (the
    stock-verdict skill ships that file). Change both copies together: tests/check-copies.mjs compares them on fixtures and on random inputs.
    Why: in the audit of 22 Dec 2026 the 0–10 long-term score did not rank returns (rank correlation −0.03 with the next 52 weeks, 5.7 years, US
    stocks). The decision file puts ordered tests in its place: data → sector route → safety (one failure ends the file) → quality (three levels) →
@@ -6,21 +6,28 @@
    Conventions: money in ONE currency and full units, flows positive as reported (capex, sbc, div, buy: positive amounts), rates as decimals,
    dates ISO. Banks and insurers (v7) read d.financial instead, format in docs/decision-file.md. Rows: {end, rev, op, ni, eps, dsh, shares, ocf, capex, intang, sbc, lease, intfin, int, dep, pretax, tax, debt, cash, equity, div, buy}.
    A missing critical input gives a reason, never a default. The unknown is tried at its least favourable value where a bound exists.
-   Limits (3× cover, 4× debt, 3% dilution, the scenario fade) are judgements, not fitted values; the price state is not proven to predict
-   returns (audit: gap 3.3 points a year between "below" and "above", t 1.6). Rule-based screen, not investment advice. */
+   Limits (3× cover, 4× debt, 3% dilution, the scenario fade, the 50% floor of the severe loss) are judgements, not fitted values; the price state is not proven to
+   predict returns. Rule-based screen, not investment advice. */
 (function (W) {
   "use strict";
-  const ENGINE = "2026-12-25 v12 decision file";
+  const ENGINE = "2026-12-25 v13 decision file";
   const DEFAULTS = { req_low: .08, req_high: .10, disc: .09, g_lt: .04, g_cap: .20, g_floor: -.20, years: 5, cap: .05, loss_budget: .02, cost: .001,
+    /* v13 (25 Dec 2026, independent audit; reasons in docs/decision-file.md, "Changes of v13") */
+    prem_low: .03, prem_high: .05, g_gap: .01, rate_age: 100, loss_floor: .50, loss_floor_fin: .60, lev_add: .005, lev_max: .015, cash_need: .02, sure: .70, lease_years: 5,
     max_age: 200, max_age_flows: 400, old_margin: .25, cover_min: 3, debt_max: 4, dilution_max: .03, max_multiple: 150,
     cet1_min: .01, npl_max: .05, loss_max: .5, lcr_min: 1.1, solv_min: 1.5, solv_us: 2, combined_max: 1 };
-  const STATES = { none: "Cannot conclude", unsafe: "Fails the safety screen", weak: "Business quality too low for this method",
+  const STATES = { close: "Sound business, too close to call", none: "Cannot conclude", unsafe: "Fails the safety screen", weak: "Business quality too low for this method",
     price_high: "Sound business, price above the required-return range", in_range: "Sound business, price inside the required-return range",
     below: "Sound business, price below the required-return range" };
+  const LEVELS = ["low", "normal", "high"], PRICED = ["below", "in_range", "price_high", "close"];   // quality levels, worst first; states with a price range
+  const EVIDENCE = "This label is a description, not a forecast: in a 2020-2026 test on 158 US stocks it did not separate later returns.";
+  const Z5 = [-1.2816, -.5244, 0, .5244, 1.2816];   // middle of five equal parts of a normal curve: a fixed grid instead of random draws, so two runs always agree
   const NO_ROOT = "no price in the range tried gives the required return: no price range";
   const SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50];
   const ok = v => typeof v === "number" && isFinite(v);
   const DAY = 864e5, days = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY);
+  /* days between two dates, null when one of them is not a full date */
+  const ageOf = (a, b) => { const x = String(a || "").slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(x)) return null; const t = Date.parse(x + "T00:00:00Z"); return isNaN(t) || new Date(t).toISOString().slice(0, 10) !== x ? null : days(x, b); };
   const r1 = v => (Math.floor(Math.abs(v) * 10 + .5) / 10 * (v < 0 ? -1 : 1)).toFixed(1).replace(/^-0\.0$/, "0.0");   // same rounding as Python's r1
   const dmy = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
   const near = (list, f) => { let b = null, bd = Infinity; for (const x of list) { const d = f(x); if (d < bd) { bd = d; b = x; } } return b; };
@@ -110,7 +117,8 @@
   /* what each setting may be (v12): anything else, a name that does not exist included, stops the file */
   const BOUNDS = { req_low: [0, 1], req_high: [0, 1], disc: [0, 1], g_lt: [-.05, .1], g_cap: [0, 1], g_floor: [-.9, 0], years: [5, 5], cap: [0, 1], loss_budget: [0, 1], cost: [0, .05],
     max_age: [1, 400], max_age_flows: [1, 800], old_margin: [0, 1], cover_min: [0, 100], debt_max: [0, 100], dilution_max: [0, 1], max_multiple: [1, 1000],
-    cet1_min: [0, 1], npl_max: [0, 1], loss_max: [0, 10], lcr_min: [0, 20], solv_min: [0, 20], solv_us: [0, 20], combined_max: [0, 3] };
+    cet1_min: [0, 1], npl_max: [0, 1], loss_max: [0, 10], lcr_min: [0, 20], solv_min: [0, 20], solv_us: [0, 20], combined_max: [0, 3],
+    prem_low: [0, .3], prem_high: [0, .3], g_gap: [0, .05], rate_age: [1, 400], loss_floor: [0, 1], loss_floor_fin: [0, 1], lev_add: [0, .05], lev_max: [0, .1], cash_need: [0, 1], sure: [.5, 1], lease_years: [0, 20] };
   function route(table, sym, sector, industry, lender) {
     const T = (table && table.routes) || []; if (!T.length) return null; const s = String(sym || "").toUpperCase();
     if (lender === true) return T.find(r => r.key === "lenders") || null;   // an explicit flag wins over the ticker list (v11)
@@ -129,25 +137,39 @@
   }
   const fade = (g0, lt, p, n) => { const o = []; for (let t = 1; t <= n; t++) o.push(lt + (g0 - lt) * Math.pow(p, t)); return o; };
   function dcf(oe0, g, r, lt) { let v = 0, oe = oe0, d = 1; for (const x of g) { oe *= 1 + x; d /= 1 + r; v += oe * d; } return v + oe * (1 + lt) / (r - lt) * d; }
-  /* growth of owner earnings over the next 10 years (then lt) that makes the price fair at the required return r */
-  function impliedGrowth(mcap, oe0, r, lt, years = 10) {
-    if (!(oe0 > 0) || !(mcap > 0)) return null; let lo = -.30, hi = .60; const f = g => dcf(oe0, new Array(years).fill(g), r, lt) - mcap;
+  /* the starting growth with which the same fading path as the base case (15 years, 80% of the gap kept a year) pays r at this multiple (v13): comparable with the growth used */
+  function impliedGrowth(mult, r, lt) {
+    if (!(ok(mult) && mult > 0)) return null; let lo = -.30, hi = .60; const f = g => dcf(1, fade(g, lt, .80, 15), r, lt) - mult;
     if (f(lo) > 0) return lo; if (f(hi) < 0) return hi; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
   }
   /* year by year: sales, owner earnings, dividends, buybacks with what is left (at the price before that money leaves), price on a straight line in the multiple */
-  function path(price, shares, rev, margin, dps0, s, cost) {
+  function path(price, shares, rev, margin, dps0, s, cost, tax = 0) {
     if (!(Math.min(rev, shares, price, margin) > 0)) return null; const m0 = price * shares / (rev * margin), n = s.growth.length, out = []; let R = rev, N = shares, D = dps0, cash = 0, paid = 0;
     s.growth.forEach((g, i) => { const t = i + 1; R *= 1 + g; const mg = margin + (s.margin_end - margin) * t / n, oe = Math.max(R * mg, 0), mult = m0 + (s.exit_multiple - m0) * t / n, val = oe * mult;
       const dv = Math.min(D * N * (1 + g), oe), left = oe - dv, dps = dv / N; N = val > 0 ? Math.max(N * val / (val + left), N * .85) : N; D = dps; const p = val / N; paid += dps; cash += val > 0 ? Math.max(left - .15 * (val + left), 0) / N : 0;   /* above the 15% limit the money stays in cash (v9) */
-      const tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost)); out.push({ year: t, oe, price: p, ann: tot > 0 ? Math.pow(tot, 1 / t) - 1 : -1 }); });
+      const tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost + tax)); out.push({ year: t, oe, price: p, ann: tot > 0 ? Math.pow(tot, 1 / t) - 1 : -1 }); });
     return out;
   }
   /* the price at which the base case returns the target (v9): the scenario is rebuilt at every price tried, because its exit multiple follows the price. So the state
      changes exactly at this price; up to v8 the exit multiple of the day was held and the limit shown was too close to the price */
-  function maxPrice(target, shares, rev, margin, dps, base, cost) {
-    const oe = rev * margin; let lo = .01 * oe / shares, hi = 400 * oe / shares;
-    for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2, s = base(m * shares / oe); if (path(m, shares, rev, margin, dps, s, cost)[s.growth.length - 1].ann > target) lo = m; else hi = m; }
-    const m = (lo + hi) / 2, w = path(m, shares, rev, margin, dps, base(m * shares / oe), cost); return Math.abs(w[w.length - 1].ann - target) <= 1e-6 ? m : null;   /* no price in the range tried gives this return: say so, never print the edge (v11) */
+  function maxPrice(target, shares, rev, margin, dps, base, cost, tax = 0) {
+    const oe = rev * margin, ann = m => { const w = path(m, shares, rev, margin, dps, base(m * shares / oe), cost, tax); return w[w.length - 1].ann; }; let lo = .01 * oe / shares, hi = 400 * oe / shares;
+    for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (ann(m) > target) lo = m; else hi = m; }
+    const m = (lo + hi) / 2; return Math.abs(ann(m) - target) <= 1e-6 ? m : null;   /* no price in the range tried gives this return: say so, never print the edge (v11) */
+  }
+  /* share of the assumption sets that pay at least the middle of the required return, and the 10th and 90th of 100 results */
+  function spreadOf(anns, mid) { const a = [...anns].sort((x, y) => x - y), n = a.length, k = Math.floor(n / 10); return { p: a.filter(x => x >= mid).length / n, lo: a[k], hi: a[n - 1 - k], n }; }
+  /* a label on one side of the range needs 70% of the assumption sets on that side (v13); in between: too close to call */
+  const sureState = (state, P, c) => (state === "below" && P.p < c.sure) || (state === "price_high" && P.p > 1 - c.sure) ? "close" : state;
+  /* largest position (v13): the loss it is sized on is the largest of the model's severe case, the 1-in-20 three-year fall at the stock's own volatility, and a floor. No volatility, no size */
+  function sizeOf(low, vol, floor, c) {
+    if (!(ok(vol) && vol > 0)) return null; const stat = 1 - Math.exp(-1.645 * vol * Math.sqrt(3)), L = Math.max(-low, stat, floor);
+    return { max_weight: Math.min(c.cap, c.loss_budget / L), stress_loss: -L, model_loss: low, vol_loss: -stat, vol, floor };
+  }
+  /* second range, from the cash flows alone (v13): said when it puts the price on the other side */
+  function cross(P, gaps) {
+    const side = (lo, hi) => P.price < lo ? "below" : P.price > hi ? "above" : "inside", a = side(P.low, P.high); P.cf_state = side(P.cf_low, P.cf_high);
+    if (P.cf_state !== a) gaps.push(`depends on the exit price: the price is ${a} the range shown, but ${P.cf_state} the range from the cash flows alone`);
   }
   /* mechanical assumptions, all judgements: growth fades from the delivered rate (at most 20%) to g_lt, keeping 95 / 80 / 50% of the gap each
      year; exit multiple = today's (bull), midway to the justified one (base), the no-growth-premium one (bear); severe = a crash year */
@@ -190,11 +212,11 @@
   /* price to book that pays r when the return starts at ret and drifts to r, keeping p of the gap each year */
   const pbOf = (ret, r, g, p) => Math.max(1 + (ret - r) * p / (1 + r) / (1 - p * (1 + g) / (1 + r)), .1);
   const FIN_LIMITS = { cet1: [0, 1], cet1_req: [0, 1], npl: [0, 1], lcr: [0, 20], solvency: [0, 20], cr: [.2, 3], pyd: [-1, 1], ci: [0, 3], cor: [-.2, .2], ret: [-1, 1] };   // possible values, not limits of a test
-  function finPath(price, shares, book, payout, s, g, cost) {
+  function finPath(price, shares, book, payout, s, g, cost, tax = 0) {
     const m0 = price * shares / book, n = s.returns.length, out = []; let B = book, N = shares, cash = 0, paid = 0;
     s.returns.forEach((ret, i) => { const t = i + 1, ni = B * ret, dist = ni > 0 ? Math.max(ni - B * g, 0) : 0, dv = Math.min(payout * Math.max(ni, 0), dist); B = B + ni - dist;
       const val = B * (m0 + (s.exit_multiple - m0) * t / n), left = dist - dv; paid += dv / N; N = val > 0 ? Math.max(N * val / (val + left), N * .85) : N; if (val > 0) cash += Math.max(left - .15 * (val + left), 0) / N; const p = val / N,   /* shares are bought back at the price before the payout leaves */
-        tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost)); out.push({ year: t, price: p, ann: tot > 0 ? Math.pow(tot, 1 / t) - 1 : -1 }); });
+        tot = ((p + cash) * (1 - cost) + paid) / (price * (1 + cost + tax)); out.push({ year: t, price: p, ann: tot > 0 ? Math.pow(tot, 1 / t) - 1 : -1 }); });
     return out;
   }
   function finScenarios(ret, mult, r, g) {
@@ -206,8 +228,8 @@
       { name: "base", returns: way(ret, .9), exit_multiple: bx },
       { name: "bull", returns: way(bull, pu), exit_multiple: Math.min(mult, 4) }];
   }
-  function financial(d, c, kind, out, end) {
-    const F = d.financial, bank = kind === "bank", { gaps, notes } = out, mid = (c.req_low + c.req_high) / 2, today = d.today, price = d.price, g = c.g_lt, pos = v => ok(v) && v > 0, sum = a => a.reduce((x, y) => x + y, 0), avgOf = a => sum(a) / a.length;
+  function financial(d, c, kind, out, end, doubt) {
+    const F = d.financial, bank = kind === "bank", { gaps, notes } = out, mid = (c.req_low + c.req_high) / 2, today = d.today, price = d.price, g = c.g_lt, tax = d.buy_tax || 0, pos = v => ok(v) && v > 0, sum = a => a.reduce((x, y) => x + y, 0), avgOf = a => sum(a) / a.length;
     const need = bank ? "own capital requirement, capital ratio and loan losses" : "solvency ratio, combined ratio and reserve development";
     if (!F || F.kind !== kind) return end("none", `no ${bank ? "bank" : "insurer"} figures for this company yet: ${need} are only in its own reports`);
     const A = (F.annual || []).filter(r => r && r.end).map(r => ({ ...r })).sort((a, b) => a.end < b.end ? -1 : 1), ytd = F.ytd, old = F.ytd_prev, G = F.reg || {};
@@ -242,7 +264,7 @@
     const Kb = A[A.length - 2], o0 = Kb ? own(Kb) : null, back = 365 - days(L.end, T.end), span = Kb ? days(Kb.end, L.end) : 0;
     const op_ = pos(o0) && pos(o1) && span && back >= 0 && back <= span ? o1 + (o0 - o1) * back / span : o1;   // book at the start of the same 12 months, between the two year ends (v10)
     const rT = T !== L && pos(o1) ? (T.ni - Math.max(gain(T), 0)) / ((op_ + book) / 2) : rl, avg = Y.length ? avgOf(Y) : null;
-    const ret = Y.length < 3 || rl == null ? null : Math.min(avg, rT), basis = ret == null ? null : avg <= rT + 1e-12 ? `average of ${Y.length} years` : "latest 12 months, lower than the average";
+    const ret = Y.length < 3 || rl == null ? null : (1 + Math.min(avg, rT)) * (d._kx || 1) - 1, basis = ret == null ? null : avg <= rT + 1e-12 ? `average of ${Y.length} years` : "latest 12 months, lower than the average";
     if (ret != null && Y.length < 5) gaps.push(`only ${Y.length} years of return on ${word}: no full cycle`);
     const mcap = price * N, mult = mcap / book;
     if (!(mult >= .05 && mult <= 15) || (pos(o1) && !(book / o1 >= 1 / 3 && book / o1 <= 3)) || [...Y, rT].some(x => ok(x) && Math.abs(x) > 1)) return end("none", "price, book value and profit do not fit together: wrong unit or currency in the figures");
@@ -296,19 +318,22 @@
     const K = Q.filter(x => x.pass != null), p = K.filter(x => x.pass).length, q0 = Q[0].pass;
     const lv = K.length < 4 ? null : (q0 === false && avg < .06) || (p <= Math.floor(K.length / 3) && !q0) ? "low" : q0 && p >= K.length - 1 ? "high" : "normal";
     out.quality = { level: lv, passed: p, known: K.length, facts: Q }; const qv = d.quality_view || {};
-    if (lv && ["high", "normal", "low"].includes(qv.level) && qv.why) Object.assign(out.quality, { rule_level: lv, level: qv.level, why: qv.why });
+    if (lv && LEVELS.includes(qv.level) && qv.why) { if (LEVELS.indexOf(qv.level) <= LEVELS.indexOf(lv)) Object.assign(out.quality, { rule_level: lv, level: qv.level, why: qv.why }); else gaps.push("the quality level set by hand is above the rules' level: not used"); }
     /* price */
     if (ret != null && ret > 0) {
       const py = A.slice(-3).filter(r => ok(r.dps) && pos(r.shares) && ok(r.ni) && r.ni - Math.max(gain(r), 0) > 0).map(r => r.dps * r.shares / (r.ni - Math.max(gain(r), 0))), pay = py.length ? Math.min(avgOf(py), 1) : 0;
       if (!pay) gaps.push("dividends not found: all payouts are counted as buybacks");
-      const sc = finScenarios(ret, mult, c.disc, g), annAt = m => finPath(m, N, book, pay, finScenarios(ret, m * N / book, c.disc, g)[2], g, c.cost)[4].ann, top = target => { let lo = .01 * book / N, hi = 40 * book / N;
+      const sc = finScenarios(ret, mult, c.disc, g), annAt = m => finPath(m, N, book, pay, finScenarios(ret, m * N / book, c.disc, g)[2], g, c.cost, tax)[4].ann, top = target => { let lo = .01 * book / N, hi = 40 * book / N;
         for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (annAt(m) > target) lo = m; else hi = m; } const m = (lo + hi) / 2; return Math.abs(annAt(m) - target) <= 1e-6 ? m : null; };
-      for (const s of sc) { const w = finPath(price, N, book, pay, s, g, c.cost); out.scenarios.push({ ...s, ann: w[4].ann, price_end: w[4].price, low: Math.min(...w.map(x => x.price)) / price - 1 }); }
+      for (const s of sc) { const w = finPath(price, N, book, pay, s, g, c.cost, tax); out.scenarios.push({ ...s, ann: w[4].ann, price_end: w[4].price, low: Math.min(...w.map(x => x.price)) / price - 1 }); }
       /* the return on book with which the base case pays the middle of the two limits at today's price */
-      let lo = 0, hi = 5; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (finPath(price, N, book, pay, finScenarios(m, mult, c.disc, g)[2], g, c.cost)[4].ann < mid) lo = m; else hi = m; } const need1 = (lo + hi) / 2;
+      let lo = 0, hi = 5; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (finPath(price, N, book, pay, finScenarios(m, mult, c.disc, g)[2], g, c.cost, tax)[4].ann < mid) lo = m; else hi = m; } const need1 = (lo + hi) / 2;
       out.price = { price, low: top(c.req_high), high: top(c.req_low), multiple: mult, oe_yield: null, growth_used: null, growth_3y: null, growth_5y: null, implied: null, implied_low: null, implied_high: null,
         kind, need: need1, delivered: ret, earn_yield: ret * book / mcap, payout: pay, rare: need1 > Math.max(...Y), expected: out.scenarios[2].ann };
-      const ls = Math.min(...out.scenarios.map(s => s.low)); out.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
+      const spr = Z5.flatMap(a => Z5.flatMap(b => Z5.map(e => finPath(price, N, book, pay, finScenarios(ret * (1 + .10 * a), mult, Math.max(c.disc + .01 * b, g + .0075 * e + .015), g + .0075 * e)[2], g + .0075 * e, c.cost, tax)[4].ann)));
+      const cf = r => pbOf(ret, r, g, .9) * book / N / (1 + c.cost + tax);
+      Object.assign(out.price, { chance: spreadOf(spr, mid), cf_low: cf(c.req_high), cf_high: cf(c.req_low), req_low: c.req_low, req_high: c.req_high, excess_cash: null });
+      out.size = sizeOf(Math.min(...out.scenarios.map(s => s.low)), d.vol3y, c.loss_floor_fin, c); if (!out.size) doubt.push("the 3-year volatility of the stock is not known");
       out.tests = [{ k: "ret", limit: sc[1].returns[0], now: rT }, ...S.filter(x => ["capital", "losses", "solvency", "combined"].includes(x.k)).map(x => ({ k: x.k, limit: x.limit, now: x.value }))];
     }
     notes.push(F.standard === "US GAAP" ? (bank ? "US rules book expected loan losses for the whole life of a loan at once, European rules do so only after the risk has risen: do not compare the two directly" : "US rules and IFRS 17 measure an insurer's equity and profit differently: do not compare the two directly")
@@ -320,16 +345,35 @@
     if (qo.level === "low") return end("weak", qo.why || `${qo.passed} of ${qo.known} quality facts met`);
     if (!out.price) return end("none", Y.length < 3 ? `fewer than 3 years of return on ${word}` : ret == null ? `the return on ${word} of the last year is not known` : `the return on ${word} is zero or negative without one-time gains: no price range`);
     if (out.price.low == null || out.price.high == null) return end("none", NO_ROOT);
-    return end(price < out.price.low ? "below" : price > out.price.high ? "price_high" : "in_range");
+    cross(out.price, gaps);
+    return end(sureState(price < out.price.low ? "below" : price > out.price.high ? "price_high" : "in_range", out.price.chance, c));
   }
 
   /* ---------- the file ---------- */
   function decide(d, table) {
-    const c = { ...DEFAULTS, ...(d.settings || {}) }, today = d.today, why = [], gaps = [], notes = [...(d.notes || [])], mid = (c.req_low + c.req_high) / 2;
-    const out = { engine: ENGINE, state: "none", label: STATES.none, reasons: why, gaps, notes, route: null, base: null, safety: [], inputs: null, oneoff: null, latest: d.latest || null, quality: null, price: null, scenarios: [], size: null, nosize: null, settings: c, tests: [] };
+    const c = { ...DEFAULTS, ...(d.settings || {}) }, today = d.today, why = [], gaps = [], notes = [...(d.notes || [])];
+    const out = { engine: ENGINE, state: "none", label: STATES.none, reasons: why, gaps, notes, route: null, base: null, safety: [], inputs: null, oneoff: null, latest: d.latest || null, quality: null, price: null, scenarios: [], size: null, nosize: null, settings: c, rate: null, evidence: EVIDENCE, tests: [] };
     /* no position size without a price state (v9), nor when the result leans on older or incomplete figures than the newest report (v11): the reasons are in nosize */
-    const doubt = [], end = (s, r) => { if (r) why.push(...[].concat(r)); out.state = s; out.label = STATES[s]; if (["none", "unsafe", "weak"].includes(s)) out.size = null; else if (doubt.length) { out.size = null; out.nosize = doubt; } return out; };
+    const doubt = [], end = (s, r) => { if (r) why.push(...[].concat(r)); out.state = s; out.label = STATES[s]; if (["none", "unsafe", "weak"].includes(s)) out.size = null;
+      else if (s === "price_high") { out.size = null; out.nosize = ["the price is above the range: the base case pays less than the required return"]; }
+      else if (s === "close" && out.price && ok(out.price.high) && d.price > out.price.high) { out.size = null; out.nosize = ["the price is above the range, though too close to call"]; }   /* under the range it keeps its size, as a price inside it does: a lower price never costs the size */
+      else if (doubt.length) { out.size = null; out.nosize = doubt; } return out; };
     const wrong = Object.keys(c).sort().find(k => !BOUNDS[k] || !ok(c[k]) || c[k] < BOUNDS[k][0] || c[k] > BOUNDS[k][1]); if (wrong) return end("none", `the limits set by hand must be numbers in a possible range, over 5 years: check ${wrong}`);
+    /* (v13) growth for ever and the required return belong to a currency: both follow the 10-year government yield of the currency of the price, to 0.1 point. A limit set by the reader is left as it is */
+    const own = new Set(Object.keys(d.settings || {})), rt = d.rate || {}, yo = v => ok(v) && v >= -.03 && v <= .30, near3 = v => Math.floor(v * 1000 + .5) / 1000, fresh = a => a != null && a >= -1 && a <= c.rate_age, seen = ageOf(rt.date, today); let y = rt.y10, noRate = null;
+    if (yo(y) && fresh(seen)) { y = near3(y);
+      if (!own.has("g_lt")) c.g_lt = Math.max(Math.min(c.g_lt, y - c.g_gap), 0);
+      if (!own.has("req_low")) c.req_low = own.has("req_high") ? Math.min(y + c.prem_low, c.req_high) : y + c.prem_low;   // one limit set by the reader: the other still follows the yield
+      if (!own.has("req_high")) c.req_high = Math.max(y + c.prem_high, c.req_low);
+      if (!own.has("disc")) c.disc = y + (c.prem_low + c.prem_high) / 2;
+      out.rate = { cur: rt.cur ?? null, y10: y, date: String(rt.date).slice(0, 10) }; }
+    else if (!["g_lt", "req_low", "req_high", "disc"].every(k => own.has(k))) noRate = `the 10-year government yield${rt.cur ? " for " + rt.cur : ""} is ${ok(y) && seen != null && seen > c.rate_age ? "too old" : "not known"}: growth and required return depend on the currency`;
+    /* accounts in another currency than the price: their growth holds that currency's inflation, so it is moved by the gap between the two yields before it meets a required return in the currency of the price */
+    const ra = d.rate_acc; let kx = 1;
+    if (ra) { if (out.rate && yo(ra.y10) && fresh(ageOf(ra.date, today))) { kx = (1 + y) / (1 + near3(ra.y10));
+        if (Math.abs(kx - 1) > .0005) notes.push(`the accounts are in ${ra.cur} and the price in ${rt.cur}: growth${d.financial ? " and return" : ""} are ${r1(Math.abs(kx - 1) * 100)} points a year ${kx < 1 ? "lower" : "higher"} here than in the accounts, the gap between the two government yields`); }
+      else { gaps.push(`no dated 10-year yield for ${ra.cur || "the currency of the accounts"}: growth in that currency cannot be compared with a return in ${rt.cur || "the currency of the price"}`); doubt.push("growth and required return are in two currencies"); } }
+    d = { ...d, _auto: !own.has("req_low") && !own.has("req_high"), _y: out.rate ? y : 0, _kx: kx }; const mid = (c.req_low + c.req_high) / 2;
     if (!(c.disc - c.g_lt >= .01 - 1e-9 && c.req_low - c.g_lt >= .01 - 1e-9 && c.req_high >= c.req_low && c.req_high <= 1 && c.cap > 0 && c.cap <= 1 && c.loss_budget >= 0 && c.loss_budget <= 1 && c.cost >= 0 && c.cost <= .05))
       return end("none", `the limits set by hand do not work: the required return must start at ${r1((c.g_lt + .01) * 100)}% a year or more, the second limit must not be under the first, and the two position limits lie between 0 and 100%`);
     const pday = d.price_date ? String(d.price_date).slice(0, 10) : null, page = pday ? days(pday, d.today) : 0;
@@ -347,23 +391,33 @@
       if (!(d.shares > 0)) why.push("no share count");
       if (d.currency_ok === false) why.push("accounts and price are in different currencies and no dated rate was found");
       if (oldPrice) why.push(oldPrice);
-      return why.length ? end("none") : financial(d, c, R0.model, out, end);
+      if (noRate) why.push(noRate);
+      return why.length ? end("none") : financial(d, c, R0.model, out, end, doubt);
     }
     const flowsOk = r => r && ok(r.rev) && r.rev > 0 && ok(r.ocf) && ok(r.capex);
     const N0 = L0;   // the newest annual report as published, also when it lacks sales or cash flow
     if (A0.some(flowsOk)) while (!flowsOk(A0[A0.length - 1])) A0.pop();   // a newer year that lacks sales or cash flow: the last complete year is used, its age decides
     if (N0 && A0.length && A0[A0.length - 1].end < N0.end) { gaps.push(`old data: the report of the year to ${dmy(N0.end)} has no complete sales and cash flow in the free sources, so the 3-year tests stop a year earlier`); doubt.push("the newest annual report is incomplete"); }
     if (!(d.price > 0)) why.push("no price"); if (!(d.shares > 0)) why.push("no share count"); if (!L0) why.push("no annual statements");
+    if (noRate) why.push(noRate);
     if (d.currency_ok === false) why.push("accounts and price are in different currencies and no dated rate was found");
     if (why.length) return end("none");
     let shares = d.shares; const sb = shareBasis(d.price, shares, d.mcap_ref);
     if (sb.ok === false) { if (sb.split) { shares = d.mcap_ref / d.price; notes.push(`share count on another split basis (${sb.split}:1): market value used`); } else if (sb.ratio > 1) { shares = d.mcap_ref / d.price; gaps.push(`the market value is ${r1((sb.ratio - 1) * 100)}% above shares × price (probably other share classes): the larger, more cautious value is used`); doubt.push("shares × price and the market value differ by more than 10%"); } else if (sb.ratio >= .6) { gaps.push(`share count ${r1((1 / sb.ratio - 1) * 100)}% above the market value's: the larger, more cautious count is used`); doubt.push("shares × price and the market value differ by more than 10%"); } else return end("none", "shares × price and the market value disagree by more than 40%"); }
     /* one share class counted instead of all (Heico: 55 of 139 million): the diluted count of the newest accounts is used when today's count is well under it */
+    let whole = false, n1 = null;
     { const q = d.ttm && d.ttm.dsh > 0 && d.ttm.end > L0.end ? d.ttm : L0;
-      if (d.splits && !d.per_adr && q.dsh > 0) { const n0 = fixScale(q.dsh, shares)[0], n1 = d.splits.filter(s => s.date > q.end).reduce((a, s) => a * s.ratio, n0), near1 = x => shares >= .85 * x && shares <= 1.45 * x;
-        if (!near1(n0) && !near1(n1) && shares < n1) { shares = n1; gaps.push("today's share count looks like one share class only: the diluted count of the accounts is used"); } } }
+      if (d.splits && !d.per_adr && q.dsh > 0) { const n0 = fixScale(q.dsh, shares)[0]; n1 = d.splits.filter(s => s.date > q.end).reduce((a, s) => a * s.ratio, n0); const near1 = x => shares >= .85 * x && shares <= 1.45 * x;
+        if (!near1(n0) && !near1(n1) && shares < n1) { shares = n1; whole = true; gaps.push("today's share count looks like one share class only: the diluted count of the accounts is used"); } } }
     const B = splitBasis(A0, d.splits ?? null, d.per_adr ? null : shares), A = B.rows, L = A[A.length - 1]; notes.push(...B.notes); out.rows = A;
     if (!B.ok && !d.per_adr) return end("none", "today's share count and the accounts' differ by more than 45% and no split explains it");
+    /* (v13) options, restricted shares and convertibles already issued: the newest year's diluted average over its basic average, applied to today's count */
+    { const K = A[A.length - 2], up = v => ok(v) && v > 0;
+      if (!d.per_adr && !whole && K && up(L.dsh) && up(L.shares) && up(K.shares) && days(K.end, L.end) >= 330 && days(K.end, L.end) <= 400) { const q = L.dsh / ((L.shares + K.shares) / 2) - 1;
+        if (q > .0005 && q <= .10) { shares *= 1 + q; notes.push(`options and similar rights add ${r1(q * 100)}% to the share count`); }
+        else if (q > .10) { const nd = n1 || L.dsh;   // that much is seldom options: shares issued during the year, a merger, a wrong count. Today's count holds those already, so the newest diluted count is used when it is higher
+          if (nd > shares * 1.10) doubt.push("the diluted share count is far above today's");
+          if (nd > shares) { gaps.push(`the accounts' diluted share count is ${r1((nd / shares - 1) * 100)}% above today's: the diluted count is used`); shares = nd; } } } }
     const T = flowsOk(d.ttm) && d.ttm.end > L.end ? d.ttm : null, P = T || (flowsOk(L) ? L : null);
     /* (23 Dec 2026, owner's rule) always the newest report: profit, depreciation and interest come from the newest 12 months (or year) that has a profit,
        even when that report lacks sales or cash flow; one missing line never sends the whole file back to an older report */
@@ -396,18 +450,21 @@
     out.route = { key: R.key, name: R.name, model: R.model, cyclical: R.cyclical, look: R.look, caution: R.caution || null };
     if (R.model === "needs") return end("none", R.caution);
     if (oldPrice) return end("none", oldPrice);
-    if (ok(R.g_lt)) c.g_lt = R.g_lt;   // concessions end: lower long-run growth
+    if (ok(R.g_lt)) c.g_lt = Math.min(c.g_lt, R.g_lt);   // concessions end: lower long-run growth
     /* 3–5 are run twice when pay in shares is unknown: without it and with a cautious allowance; the file concludes only if both agree */
     const unknown = !ok(P.sbc) || A.slice(-3).some(r => !ok(r.sbc)), bound = [hiS].concat(unknown && !known.length ? [0] : []);
     const y3 = String(+L.end.slice(0, 4) - 3), guess = B.guessed.some(y => y >= y3) || (!B.ok && !d.per_adr);   // an unconfirmed split in the last 3 years: dilution cannot be read
     /* a year of unusually heavy investment (latest margin under half of the 3-year average): tried on both margins as well */
     const one = m => { const a = core(d, c, R, A, P, bal, shares, mid, oeAt(m), guess, false, E), b = a.base, heavy = !R.cyclical && b.margin_3y > 0 && b.margin_latest < .5 * b.margin_3y; return heavy ? [a, core(d, c, R, A, P, bal, shares, mid, oeAt(m), guess, true, E)] : [a]; };
-    const W0 = bound.map(one), V0 = W0[0], X = V0[V0.length - 1], run = W0.map(v => v[v.length - 1]); doubt.push(...X.doubt); Object.assign(out, { base: X.base, safety: X.safety, inputs: X.inputs, oneoff: X.oneoff || null, quality: X.quality, price: X.price, scenarios: X.scenarios, size: X.size, tests: X.tests });
+    const W0 = bound.map(one), V0 = W0[0], X = V0[V0.length - 1], run = W0.map(v => v[v.length - 1]); doubt.push(...X.doubt); Object.assign(out, { base: X.base, safety: X.safety, inputs: X.inputs, oneoff: X.oneoff || null, quality: X.quality, price: X.price, scenarios: X.scenarios, size: X.size, tests: X.tests, settings: X.settings });
     gaps.push(...X.gaps); if (X.base) { X.base.sbc_known = !unknown; X.base.sbc_allowance = unknown ? hiS : null; }
     if (unknown) (known.length ? notes : gaps).push(known.length ? `pay in shares missing in some years: the highest known share of sales used (${r1(hiS * 100)}%)` : `pay in shares not published in the data: tried at 0 and at ${r1(hiS * 100)}% of sales`);
     if (R.caution) notes.push(R.caution);
     if (V0.length > 1) { const a = V0[0], b = X.base; b.heavy = true; gaps.push(`heavy investment: owner earnings are ${r1(b.margin_latest * 100)}% of sales over the latest 12 months against ${r1(b.margin_3y * 100)}% on the 3-year average; the figures shown use the average`);
+      const both = q => q.state !== X.state && (q.state === "close" || X.state === "close") && PRICED.includes(q.state) && PRICED.includes(X.state);
+      if (both(a)) return end("close", [...X.why, "a year of heavy investment moves the result"]);
       if (a.state !== X.state && (X.state !== "price_high" || a.state === "unsafe")) return end("none", ["a year of heavy investment decides the result", `on the 3-year average: ${STATES[X.state]}; on the latest 12 months: ${a.state === "none" ? "no price range" : STATES[a.state]}`]); }
+    if (run.length > 1 && run[1].state !== X.state && (run[1].state === "close" || X.state === "close") && PRICED.includes(run[1].state) && PRICED.includes(X.state)) return end("close", [...X.why, "pay in shares is not published in the data and moves the result"]);
     if (run.length > 1 && run[1].state !== X.state) return end("none", ["pay in shares is not published in the data and it decides the result", `with ${r1(hiS * 100)}% of sales: ${STATES[X.state]}; without: ${STATES[run[1].state]}`]);
     return end(X.state, X.why);
   }
@@ -423,7 +480,7 @@
   }
 
   function core(d, c, R, A, P, bal, shares, mid, oeOf, guess, avg, E) {
-    const why = [], gaps = [], o = { state: "none", why, gaps, base: null, safety: [], quality: null, price: null, scenarios: [], size: null, tests: [], doubt: [] };
+    const why = [], gaps = [], o = { state: "none", why, gaps, base: null, safety: [], quality: null, price: null, scenarios: [], size: null, tests: [], doubt: [], settings: c };
     const oeP = oeOf(P), Y = A.filter(r => ok(oeOf(r)) && r.rev > 0), last3 = Y.slice(-3), mg = R0 => R0.reduce((s, r) => s + oeOf(r), 0) / R0.reduce((s, r) => s + r.rev, 0);
     const m3 = last3.length >= 2 ? mg(last3) : null, m5 = Y.length >= 4 ? Y.slice(-5).reduce((s, r) => s + oeOf(r) / r.rev, 0) / Math.min(Y.length, 5) : null, mP = oeP / P.rev;
     const margin = R.cyclical && m5 != null ? m5 : m3 != null ? (avg ? m3 : Math.min(mP, m3)) : mP, basis = R.cyclical && m5 != null ? "5-year average, cyclical sector" : avg ? "3-year average, heavy investment now" : m3 != null && m3 < mP ? "3-year average, lower than the latest" : "latest 12 months";
@@ -433,7 +490,10 @@
     /* safety: pass true / false / null (unknown); the first three are critical */
     const S = o.safety, add = (k, label, critical, pass, value, limit, unit, note) => S.push({ k, label, critical, pass, value: ok(value) ? value : null, limit, unit, note: note || null });
     const oe3 = last3.length === 3 ? last3.reduce((s, r) => s + oeOf(r), 0) : null; add("oe", "Earns cash after investment and stock pay (3 years)", true, oe3 == null || (oe3 > 0 && !inRow(last3)) ? null : oe3 > 0, oe3, 0, "money", oe3 > 0 && !inRow(last3) ? "a year is missing between the three" : null);
-    const debt = bal ? bal.debt : null, cash = bal && ok(bal.cash) ? bal.cash : 0, nd = ok(debt) ? debt - cash : null, op = ebit(E), LA = A[A.length - 1], more = !(debt > 0) || !ok(LA.debt) ? 1 : LA.debt > 0 ? Math.max(debt / LA.debt, 1) : null, old = !ok(E.int) && ok(LA.int) && more != null;
+    const debt = bal ? bal.debt : null, cash = bal && ok(bal.cash) ? bal.cash : 0, LA = A[A.length - 1], lp = [P, LA].filter(x => ok(x.lease)).map(x => Math.abs(x.lease))[0], LD = [bal, d.balance, LA].filter(x => x && ok(x.leasedebt)).map(x => Math.abs(x.leasedebt))[0];
+    /* (v13) IFRS profit leaves the rent out, so the lease debt belongs in the debt tests; not in the data: five years of repayments */
+    let ld = 0; if (d.ifrs && ok(debt) && !bal.nodebt) { if (LD != null) ld = LD; else if (lp && lp > .01 * P.rev) { ld = c.lease_years * lp; gaps.push(`lease debt not in the data: ${+c.lease_years.toFixed(3)} years of lease repayments are counted instead`); } }
+    const nd = ok(debt) ? debt + ld - cash : null, op = ebit(E), more = !(debt > 0) || !ok(LA.debt) ? 1 : LA.debt > 0 ? Math.max(debt / LA.debt, 1) : null, old = !ok(E.int) && ok(LA.int) && more != null;
     let ir = ok(E.int) ? Math.abs(E.int) : old ? Math.abs(LA.int) * more : null;
     if (d.ifrs && debt > 0 && ir != null && ir < .01 * debt) { ir = null; if (nd > 0) gaps.push("interest under 1% of the debt: read as not published"); }   // debt raised late in the year, or another line (v11: also in the engine)
     const opOld = ok(op) && days(E.end, P.end) > 45, intOld = old && ir != null && nd > 0 && E.end > LA.end, stale = !!(bal && bal.stale);
@@ -446,9 +506,9 @@
       else if (ir > 0 && ok(op)) { cv = op / ir; cov = cv >= c.cover_min; } else if (ok(op) && ok(D)) { cv = op / (.10 * D); if (cv >= c.cover_min) { cov = true; cn = "interest not published: passes even at 10% interest on all debt"; } else cv = null; }
       if (ok(nd) && nd <= 0) { dp = true; dn = "net cash"; } else if (ok(nd) && ok(ebitda)) { if (ebitda <= 0) { dp = false; dn = "no operating profit before depreciation"; } else { dv = nd / ebitda; dp = dv <= c.debt_max; if (!dp && dep == null) { dp = null; dn = "depreciation not found"; } } }
       return { cov, cn, cv, dp, dv, dn }; };
-    const DT = debtTests(debt, op, ir); let { cov, cn, cv, dp, dv, dn } = DT;
+    const DT = debtTests(ok(debt) ? debt + ld : null, op, ir); let { cov, cn, cv, dp, dv, dn } = DT;
     /* older figures may fail a test; they pass it only with a margin (v11): 25% more debt, 25% less profit, at least 10% interest */
-    if ((stale || opOld || intOld) && nd > 0) { const X = debtTests(debt * (stale ? 1 + c.old_margin : 1), opOld && op > 0 ? op * (1 - c.old_margin) : op, intOld || stale ? Math.max(ir || 0, .10 * debt) : ir), t = "passes on older figures, but not with a margin for what the newest report leaves out";
+    if ((stale || opOld || intOld) && nd > 0) { const X = debtTests(debt * (stale ? 1 + c.old_margin : 1) + ld, opOld && op > 0 ? op * (1 - c.old_margin) : op, intOld || stale ? Math.max(ir || 0, .10 * debt) : ir), t = "passes on older figures, but not with a margin for what the newest report leaves out";
       if (cov === true && X.cov !== true) { cov = null; cn = t; } if (dp === true && X.dp !== true) { dp = null; dn = t; } if (!stale) o.doubt.push(opOld ? "the newest report has no operating profit" : "the newest report has no interest"); }
     /* no debt line in the filing is not proof of no debt (Textron and NVR use their own tags): all other long-term liabilities (all liabilities when the short-term part is not given) are counted as debt, and the tests must still pass (v11) */
     if (debt === 0 && bal.nodebt) { const most = [bal.assets, bal.equity].every(ok) ? Math.max(bal.assets - bal.equity - (ok(bal.cl) ? bal.cl : 0), 0) : null, X = most == null ? null : debtTests(most, op, null);
@@ -456,7 +516,7 @@
     add("cover", "More cash than debt, or operating profit at least 3 times interest", true, cov, cv, c.cover_min, "×", cn);
     add("debt", "Net debt at most 4 years of profit before depreciation", true, dp, dv, c.debt_max, "×", dn);
     /* (23 Dec 2026) the figures behind the two debt tests: the older scores read these too, one source for both */
-    o.inputs = { end: E.end, bal_end: bal ? bal.end || null : null, debt: ok(debt) ? debt : null, cash: bal && ok(bal.cash) ? bal.cash : null, op: ok(op) ? op : null, dep, int: ir };
+    o.inputs = { end: E.end, bal_end: bal ? bal.end || null : null, debt: ok(debt) ? debt + ld : null, leasedebt: ld, cash: bal && ok(bal.cash) ? bal.cash : null, op: ok(op) ? op : null, dep, int: ir };
     /* (23 Dec 2026, owner's pick) one-off items: a warning only. What the two debt tests would read without write-downs and gains on businesses sold; no test,
        state or price uses it. A gain beside a discontinued business is probably outside operating profit: shown, not taken off */
     { const wd = ok(E.wd) && E.wd > 0 ? E.wd : 0, gain = ok(E.gain) ? E.gain : 0, out = gain !== 0 && ok(E.disc) && Math.abs(E.disc) > .1 * Math.abs(gain), net = (out ? 0 : gain) - wd;
@@ -481,18 +541,37 @@
     if (fg == null && d.filings_open) o.doubt.push("the late-filing and restatement check was not done");   // it can be done for every US listing (v12: the input says so); European companies have no such list
     S.filter(x => x.pass == null && !x.critical).forEach(x => gaps.push("not checked: " + x.label.charAt(0).toLowerCase() + x.label.slice(1)));
     o.quality = quality(A, oeOf, guess);
-    { const v = d.quality_view; if (v && o.quality.level && ["high", "normal", "low"].includes(v.level) && v.why) Object.assign(o.quality, { rule_level: o.quality.level, level: v.level, why: v.why }); }   // a reader's own judgement, with its reason; the facts stay as measured, and four known facts are still needed (v9)
+    { const v = d.quality_view; if (v && o.quality.level && LEVELS.includes(v.level) && v.why) {   // a reader's own judgement, with its reason; the facts stay as measured, and four known facts are still needed (v9). It may lower the level, never raise it (v13)
+        if (LEVELS.indexOf(v.level) <= LEVELS.indexOf(o.quality.level)) Object.assign(o.quality, { rule_level: o.quality.level, level: v.level, why: v.why }); else gaps.push("the quality level set by hand is above the rules' level: not used"); } }
     /* price arithmetic is shown whenever it can be computed, the state decides whether it counts */
-    const g3 = growth(A, "rev", 3), g5 = growth(A, "rev", 5), gl = g3 == null ? g5 : R.cyclical && g5 != null ? Math.min(g3, g5) : g3, gn = newGrowth(d, A), g = gl != null && gn != null ? Math.min(gl, gn.v) : gl, g0 = g == null ? null : Math.max(Math.min(g, c.g_cap), c.g_floor), mcap = shares * d.price;
+    const kx = d._kx || 1, cx = v => v == null ? null : (1 + v) * kx - 1, seen3 = growth(A, "rev", 3), seen5 = growth(A, "rev", 5), g3 = cx(seen3), g5 = cx(seen5), gl = g3 == null ? g5 : R.cyclical && g5 != null ? Math.min(g3, g5) : g3, gn0 = newGrowth(d, A), gn = gn0 && { ...gn0, v: cx(gn0.v), seen: gn0.v };
+    const g = gl != null && gn != null ? Math.min(gl, gn.v) : gl, g0 = g == null ? null : Math.max(Math.min(g, c.g_cap), c.g_floor), price = d.price, mcap = shares * price;
+    /* (v13) cash left after all debt, leases and 2% of sales belongs to the shareholders: it counts at face value, and what is left of the price must earn the required return without the interest
+       of that cash. Debt raises the required return */
+    const tax = d.buy_tax || 0, rc = Math.max(d._y || 0, 0) * .75, clear = !!bal && ok(debt) && ok(bal.cash) && !bal.stale && !bal.nodebt, xs = clear ? Math.max(cash - debt - ld - c.cash_need * P.rev, 0) : 0;
+    const lev = d._auto && dp === true && ok(dv) ? Math.min(Math.max((dv || 0) - 1, 0) * c.lev_add, c.lev_max) : 0;
+    if (lev) { c = o.settings = { ...c, req_low: c.req_low + lev, req_high: c.req_high + lev, disc: c.disc + lev }; mid += lev; }
     if (margin > 0 && g != null) {
       if (g < gl - .005) gaps.push(`sales have slowed: the price range starts from ${r1(g * 100)}% growth (${gn.p}), not from the ${r1(gl * 100)}% a year of the last ${g3 == null ? 5 : gl === g3 ? 3 : 5} years`);
       if (g < c.g_floor - 1e-9) { gaps.push(`sales fell by ${r1(-g * 100)}%: the calculation starts from a fall of ${r1(-c.g_floor * 100)}%, so the range may still be too kind`); o.doubt.push("sales fell faster than the calculation allows for"); }
-      const oe = margin * P.rev, mult = mcap / oe, dps = ok(P.div) ? Math.abs(P.div) / shares : ok(A[A.length - 1].div) ? Math.abs(A[A.length - 1].div) / shares : 0, at = m => scenarios(g, margin, m, c.disc, c), sc = at(mult), base = sc[2], top = t => maxPrice(t, shares, P.rev, margin, dps, m => at(m)[2], c.cost);
-      const hi = top(c.req_low), lo = top(c.req_high);
-      o.scenarios = sc.map(s => { const p = path(d.price, shares, P.rev, margin, dps, s, c.cost); return { ...s, ann: p[p.length - 1].ann, price_end: p[p.length - 1].price, low: Math.min(...p.map(x => x.price)) / d.price - 1 }; });
-      const ig = impliedGrowth(mcap, oe, mid, c.g_lt); o.price = { price: d.price, low: lo, high: hi, multiple: mult, oe_yield: oe / mcap, growth_used: g0, growth_3y: g3, growth_5y: g5, growth_now: gn ? gn.v : null, implied: ig,
-        implied_low: impliedGrowth(mcap, oe, c.req_low, c.g_lt), implied_high: impliedGrowth(mcap, oe, c.req_high, c.g_lt), implied_edge: ig <= -.2999 ? "low" : ig >= .5999 ? "high" : null, rare: ig > .18, expected: o.scenarios[2].ann };
-      const ls = Math.min(...o.scenarios.map(s => s.low)); o.size = { max_weight: ls >= 0 ? c.cap : Math.min(c.cap, c.loss_budget / Math.abs(ls)), stress_loss: ls };
+      const dps = ok(P.div) ? Math.abs(P.div) / shares : ok(LA.div) ? Math.abs(LA.div) / shares : 0, last = w => w[w.length - 1];
+      const view = (m_, xs) => {   // the whole price calculation, with a margin and an amount of spare cash
+        const oe = m_ * P.rev, k = Math.min(xs, .9 * mcap), kp = k / shares, net = price - kp, mult = net * shares / oe, at = m => scenarios(g, m_, m, c.disc, c), sc = at(mult), add = xs / shares;
+        const mp = t => { const v = maxPrice(t, shares, P.rev, m_, dps, m => at(m)[2], c.cost, tax); return v == null ? null : v + add; }, lo = mp(c.req_high), hi = mp(c.req_low);
+        const S_ = sc.map(s => { const w = path(net, shares, P.rev, m_, dps, s, c.cost, tax); return { ...s, ann: last(w).ann, price_end: last(w).price + kp, low: (Math.min(...w.map(x => x.price)) + kp) / price - 1 }; });
+        const draw = (a, b, e, h) => {   // one set of assumptions: long-run growth, starting growth, margin, rate of the exit multiple
+          const ds = c.disc + .01 * h, ck = { ...c, g_lt: Math.min(c.g_lt + .0075 * a, ds - .015) }, mg = m_ * (1 + .10 * e); return last(path(net, shares, P.rev, mg, dps, scenarios(g + .03 * b, mg, net * shares / (mg * P.rev), ds, ck)[2], c.cost, tax)).ann; };
+        const cf = r => (dcf(1, fade(g0, c.g_lt, .80, 15), r, c.g_lt) * oe / (1 + c.cost + tax) + xs) / shares, draws = []; for (const a of Z5) for (const b of Z5) for (const e of Z5) for (const h of Z5) draws.push(draw(a, b, e, h));
+        return { oe, kp, mult, sc, lo, hi, S: S_, draws, cf: [cf(c.req_high), cf(c.req_low)] }; };
+      /* spare cash apart at face value, or left inside the business as reported: the reading that is better for the share is kept. Its interest is worth more than the cash itself at a high multiple,
+         so with the first reading alone a growing company with more cash would look dearer. Taking the better of the two in every case, more cash never lowers the range */
+      const W_ = [view(margin, 0)], m_ = margin - xs * rc / P.rev; if (xs > 0 && m_ > 0) W_.push(view(m_, xs));
+      const V = W_.reduce((a, v) => v.S[2].ann > a.S[2].ann ? v : a), top = f => W_.some(v => f(v) == null) ? null : Math.max(...W_.map(f)), lo = top(v => v.lo), hi = top(v => v.hi), draws = W_[0].draws.map((_, i) => Math.max(...W_.map(v => v.draws[i])));
+      const { oe, kp, mult, sc } = V, base = sc[2], ig = impliedGrowth(mult, mid, c.g_lt), ten = Math.pow(fade(ig, c.g_lt, .80, 10).reduce((p, x) => p * (1 + x), 1), .1) - 1; o.scenarios = V.S;
+      o.price = { price, low: lo, high: hi, multiple: mult, oe_yield: oe / mcap, growth_used: g0, growth_3y: seen3, growth_5y: seen5, growth_now: gn ? gn.seen : null, growth_fx: kx !== 1 ? kx - 1 : null, implied: ig,
+        implied_low: impliedGrowth(mult, c.req_low, c.g_lt), implied_high: impliedGrowth(mult, c.req_high, c.g_lt), implied_edge: ig <= -.2999 ? "low" : ig >= .5999 ? "high" : null, implied_ten: ten, rare: ten > .18, expected: o.scenarios[2].ann,
+        chance: spreadOf(draws, mid), cf_low: top(v => v.cf[0]), cf_high: top(v => v.cf[1]), req_low: c.req_low, req_high: c.req_high, lev_add: lev, excess_cash: kp };
+      o.size = sizeOf(Math.min(...o.scenarios.map(s => s.low)), d.vol3y, c.loss_floor, c); if (!o.size) o.doubt.push("the 3-year volatility of the stock is not known");
       o.tests = [{ k: "growth", limit: base.growth[0] / 2, now: g }, { k: "margin", limit: sc[1].margin_end, now: mP }, dv != null ? { k: "debt", limit: c.debt_max, now: dv } : cv != null ? { k: "cover", limit: c.cover_min, now: cv } : { k: "dilution", limit: c.dilution_max, now: dl }];
     }
     const bad = S.filter(x => x.pass === false); if (bad.length) { o.state = "unsafe"; why.push(...bad.map(x => x.label + ": not met" + (x.note ? " (" + x.note + ")" : ""))); return o; }
@@ -502,11 +581,13 @@
     if (o.price && o.price.multiple > c.max_multiple) { why.push(`owner earnings are only ${r1(margin * 100)}% of sales and the price is ${Math.round(o.price.multiple)} times them: too thin for a price range`); return o; }
     if (!o.price) { why.push(margin > 0 ? "fewer than 3 years of sales history" : "owner earnings of the period are zero or negative: no price range"); return o; }
     if (o.price.low == null || o.price.high == null) { why.push(NO_ROOT); return o; }
-    o.state = d.price < o.price.low ? "below" : d.price > o.price.high ? "price_high" : "in_range"; return o;
+    if (xs > .5 * mcap) { why.push(`spare cash is ${r1(xs / mcap * 100)}% of the market value: the price then says that the cash is not free, is being spent or is not all there, and this method cannot tell`); return o; }
+    cross(o.price, gaps);
+    o.state = sureState(price < o.price.low ? "below" : price > o.price.high ? "price_high" : "in_range", o.price.chance, c); return o;
   }
   /* entry plan: whole amount at once, or equal parts on fixed dates within 12 weeks (no order without an end date) */
   const entryDates = (today, parts) => { const o = []; for (let i = 0; i < parts; i++) o.push(new Date(Date.parse(today + "T00:00:00Z") + Math.round(i * 84 / Math.max(parts - 1, 1)) * DAY).toISOString().slice(0, 10)); return o; };
 
-  W.SGDecision = { ENGINE, DEFAULTS, STATES, SPLITS, fixScale, splitBasis, shareBasis, ttm, growth, oneSeries, route, ownerEarnings, fade, dcf, impliedGrowth, path, maxPrice, scenarios, finPath, finScenarios, newGrowth, quality, decide, entryDates, r1, dmy };
+  W.SGDecision = { ENGINE, DEFAULTS, STATES, PRICED, EVIDENCE, SPLITS, fixScale, splitBasis, shareBasis, ttm, growth, oneSeries, route, ownerEarnings, fade, dcf, impliedGrowth, path, maxPrice, spreadOf, sizeOf, scenarios, finPath, finScenarios, newGrowth, quality, decide, entryDates, r1, dmy };
   if (typeof module !== "undefined") module.exports = W.SGDecision;
 })(typeof window !== "undefined" ? window : globalThis);

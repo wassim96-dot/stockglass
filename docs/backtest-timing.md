@@ -32,7 +32,7 @@ any result), `run.py`, `setup.py`, `setup3.py`, `stats*.json`, `charts/*.csv`, `
 
 ## What it changed
 - No score predicted 2–12 week returns. Since 28 Nov 2026 the short-term setup (0.5 × Minervini full check + 0.5 ×
-  technicals) is shown as **trend quality (smaller dips)**, never as a forecast; market fear and valuation are context only.
+  technicals) is shown as **trend strength**, never as a forecast (technicals only since 25/12/2026; the smaller dips are a past result, not a promise); market fear and valuation are context only.
 - Same rule in the stock-verdict skill (methodology §5r).
 
 Rule-based screen, not investment advice.

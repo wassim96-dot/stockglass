@@ -118,3 +118,8 @@ survivorship bias); delisted stocks keep their last saved bars. This is a rankin
      whole rule says "useful" in 2.0%. If a style in favour tends to stay in favour (30% of a quarter carries over): 8.7% and 4.2%. **What it can miss** (400 histories each): a real gap of 8 points a year is recognised in
      about 23%, one of 16 points in about 72%. "Not proven" is therefore a likely answer even if a small effect exists.
   7. For information only: 52-week periods, base-case return, owner-earnings yield, the watchlist.
+- 25/12/2026, sixth change of the day: the page, the weekly run and Discovery move from engine v12 to `2026-12-25 v13 decision file` (`decision.js` = `scripts/decision.py`), the same rules as the frozen copy.
+  No return of any engine had matured, so no result was known. **The registered test above does not change**: its list, its engine copy `scripts/decision_v13.py` and its rule stay as they are.
+  The watchlist figures, shown for information only, start again under v13; its new state "too close to call" (`close`) belongs to neither side of the price-state comparison. The comparison scores are now named
+  `2026-12-25 v5 independent audit` (short-term score = technicals only, volatility measured on one scale). Same saved inputs of 22/12/2026, v12 against v13, on the 142 watchlist shares of that day with a saved price file:
+  of the 53 that v13 places by price or quality, three change state (NFLX from below to too close to call, AGS.BR from above to inside, HEI from no conclusion to above). Shares above their range no longer get a largest position.

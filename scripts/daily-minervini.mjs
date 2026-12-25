@@ -24,7 +24,9 @@ const html = fs.readFileSync(P("index.html"), "utf8");
 const a = html.indexOf("/* @tt-begin"), b = html.indexOf("/* @tt-end */");
 if (a < 0 || b < 0) throw new Error("trend-template markers not found in index.html");
 const ctx = vm.createContext({ Math, Date, Map, JSON, Number, String, Array, Object, isFinite,
-  sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], isN: v => typeof v === "number" && isFinite(v), S: null, MF: null });
+  sum: x => x.reduce((p, q) => p + q, 0), last: x => x[x.length - 1], isN: v => typeof v === "number" && isFinite(v), S: null, MF: null, RATES: (() => { try { return JSON.parse(fs.readFileSync(P("data/rates.json"), "utf8")); } catch { return null; } })() });
+{ const cut = (from, to) => { const i = html.indexOf(from), j = html.indexOf(to, i); if (i < 0 || j < 0) throw new Error(`index.html: ${from} not found`); return html.slice(i, j); };   // liquidity in euros: the page's own dated rates (25 Dec 2026)
+  vm.runInContext(`const pence=c=>c==="GBp"||c==="GBX";` + cut("const ageD=", "\n") + "\n" + cut("function fxTo(", "\nconst y10Of="), ctx); }
 vm.runInContext(html.slice(a, b), ctx);
 
 // ---- prices ----

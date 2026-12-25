@@ -89,7 +89,7 @@ def fear_zone(F):
     if not F: return None
     v, p = F.get("vix"), F.get("vix_pct"); mk = F.get("market") or {}; up, bear = mk.get("above_200d"), mk.get("bear_state"); ph = F.get("phase")
     if ph == "early": z = ["Bearish phase starting", BAD, "Fear has just begun. In past stress episodes the deepest follow-on drops came after the first days of fear."]
-    elif ph == "peak" and v is not None and v >= 40: z = ["Panic zone: extreme fear", WARN, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."]
+    elif ph == "peak" and v is not None and v >= 40: z = ["Panic zone: extreme fear", WARN, "VIX closes above 40 happened in 2008–09, 2010, 2011, 2015, 2020 and 2025; in late 2008 prices still fell much further after the first one. Extreme fear does not mark a turning point by itself."]
     elif ph == "peak": z = ["Stress peak", WARN, "Fear is at a stress level. After past peaks markets often retested their lows; nothing here says the decline is over."]
     elif ph == "fading": z = ["Fear fading, credit stable", GOOD, "Fear is fading with credit stable and no new low, as in the 2009, 2016, 2020 and 2022–23 recoveries; in other episodes the easing did not last. Easing fear does not show that the decline is over."]
     elif ph == "fading_unconfirmed": z = ["Fear easing, credit not confirming", WARN, "Fear is easing, but credit is still widening, the market made a new low or it is in a bear state: in 2008 and 2022 such pauses were followed by new lows."]

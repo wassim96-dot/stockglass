@@ -101,7 +101,7 @@ export function auFixtures() {
   const base = { mcap: 5e9, cur: "USD", sector: "Technology Software", fcf: 4e8, fcf_avg5: 3e8, fcf_sum5: 1.81e9, ni_sum5: 1.6e9, n5: 5, conv: 110,
     nd_ebitda: 1.04, net_cash: false, dilut: -1.03, roic: 18.2, rev_cagr5: 9.06, rev_down5: 0, rev_years: 6, fcf_cagr5: 12.3, imp_g: 3.07,
     hi52: -12.4, surprise: 4.1, above50: true, rising200: true, mratio: .8 };
-  const V = [{}, { mcap: 2.4e8 }, { mcap: 1.6e10 }, { cur: "EUR", mcap: 1.4e10 }, { cur: "GBp", mcap: 3e10 }, { cur: "XYZ" }, { mcap: null },
+  const V = [{}, { mcap: 2.4e8 }, { mcap: 1.6e10 }, { cur: "EUR", usd: 1.17, mcap: 1.4e10 }, { cur: "GBp", usd: .0134, mcap: 3e10 }, { cur: "XYZ" }, { mcap: null },
     { sector: "Financial Services Banks—Regional" }, { sector: "Insurance" }, { sector: "Energy Oil & Gas E&P" }, { sector: "Basic Materials Gold", fcf_avg5: null },
     { fcf: -2e8 }, { fcf: null }, { fcf: 0 }, { nd_ebitda: 3.21 }, { nd_ebitda: 2.91 }, { nd_ebitda: null }, { nd_ebitda: null, net_cash: true }, { dilut: 5.32 }, { dilut: null },
     { roic: 11.93 }, { roic: null }, { fcf_sum5: 1.4e9 }, { n5: 2, conv: 87.3 }, { ni_sum5: -1e8, conv: null }, { fcf: 2.9e8 }, { fcf: 8.1e8 },
@@ -394,10 +394,16 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   };
   compare("regime.js ↔ scripts/regime.py", cases, python(cases.map(c => c[2])));
 
-  // decision file v5 (22 Dec 2026): decision.js = scripts/decision.py on random companies around every threshold
+  // decision file (22 Dec 2026, v13 on 25 Dec): decision.js = scripts/decision.py on random companies around every threshold
   const DX = require(P("decision.js")), RT = J("data/sector-routes.json"), dc = [];
   const FX = decisionFixtures(); FX.forEach((x, i) => { if (x.ttm && i % 3) Object.assign(x.ttm, { wd: i % 3 === 1 ? Math.abs(x.ttm.op || 1e8) * .6 : 0, gain: i % 2 ? x.ttm.rev * .05 : -x.ttm.rev * .02, disc: i % 5 ? null : x.ttm.rev * .04 }); });   // one-off items
+  /* v13 (25 Dec 2026): a dated yield for every company (none, old, or half a date for a few), volatility, purchase tax, lease debt, accounts in another currency, spare cash, options */
+  const YL = [["USD", .0502], ["EUR", .033], ["CHF", .0058], ["PLN", .0618], ["JPY", -.002], ["USD", .05]];
+  FX.forEach((x, i) => { const [cur, y10] = YL[i % 6], date = i % 41 === 7 ? "2025-06-01" : i % 43 === 9 ? "2026-02" : new Date(Date.parse(x.today) - 9 * 864e5).toISOString().slice(0, 10); if (i % 47 !== 5) x.rate = { cur, y10, date };
+    x.vol3y = i % 11 === 4 ? null : .15 + (i * 7 % 60) / 100; if (i % 5 === 2) x.buy_tax = .004; if (i % 7 === 3) x.rate_acc = i % 3 ? { cur: "USD", y10: .0502, date } : { cur: "TWD", y10: null }; if (i % 6 === 1 && x.balance) x.balance.leasedebt = 1.5e8; if (i % 8 === 5) (x.annual || []).forEach(r => { if (r.rev) r.lease = .03 * r.rev; });
+    if (i % 9 === 4 && (x.annual || []).length) { const L = x.annual.at(-1), B = x.balance && x.balance.debt != null ? x.balance : L; B.cash = (B.debt || 0) + L.rev * (.1 + (i % 4) * .3); } if (i % 10 === 6 && (x.annual || []).length) { const L = x.annual.at(-1); if (L.dsh) L.dsh *= 1 + (i % 50) / 300; } });
   for (const x of [...FX]) { const o = DX.decide(x, RT); if (o.price && !x.mcap_ref) FX.push({ ...x, price: (o.price.low + o.price.high) / 2 }); }   // the same companies priced inside their range
+  for (const x of [...FX]) { const o = DX.decide(x, RT); if (o.price && o.state !== "none" && !x.mcap_ref && o.price.low) FX.push({ ...x, price: o.price.low * .985 }, { ...x, price: o.price.high * 1.015 }); }   // just outside the range: too close to call
   FX.forEach((x, i) => dc.push([`decide #${i}`, DX.decide(x, RT), { fn: "decision.decide", args: [norm(x), RT] }]));
   compare("decision.js ↔ scripts/decision.py", dc, python(dc.map(c => c[2])));
   { const n = {}; dc.forEach(c => n[c[1].state] = (n[c[1].state] || 0) + 1); const miss = Object.keys(DX.STATES).filter(k => !n[k]); log(`${miss.length ? "FAIL" : "ok  "} decision fixtures reach every state (${JSON.stringify(n)})`); if (miss.length) problems.push("decision fixtures never reach: " + miss.join(", ")); }
@@ -412,6 +418,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
       log(`${ok ? "ok  " : "FAIL"} ${label}`); if (!ok) problems.push(`${label}: files differ (or the skill copy is missing)`); };
     eqFile(P("scripts/regime.py"), S("scripts/regime.py"), "scripts/regime.py = skill scripts/regime.py");
     eqFile(P("scripts/decision.py"), S("scripts/decision.py"), "scripts/decision.py = skill scripts/decision.py");
+    eqFile(P("data/ftt-fr.json"), S("assets/ftt-fr.json"), "data/ftt-fr.json = skill assets/ftt-fr.json");
     eqFile(P("data/sector-routes.json"), S("assets/sector-routes.json"), "data/sector-routes.json = skill assets/sector-routes.json");
     compare("regime.js ↔ skill regime.py", cases, python(cases.map(c => c[2]), ["--regime", S("scripts/regime.py")]));
     const gA = J("data/glossary.json"), gB = fs.existsSync(S("assets/glossary.json")) ? JSON.parse(fs.readFileSync(S("assets/glossary.json"), "utf8")) : null;
@@ -452,9 +459,16 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const wb = betaFixtures().map((x, i) => [`weeklyBeta #${i}`, WBf(x[0], x[1]), { fn: "skill_score.weekly_beta", args: x }]);
     compare("index.html weeklyBeta ↔ skill score.py weekly_beta", wb, python(wb.map(c => c[2]), ["--score", S("scripts/score.py")]));
     // Aurelion card (4 Dec 2026): index.html aurelionCheck = skill aurelion_check on inputs that cross every threshold and branch
-    const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FX="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
+    const AUf = vm.runInNewContext(html.slice(html.indexOf("const AU_FIN="), html.indexOf("function aurelionCheck(")) + extract(html, "function aurelionCheck(") + ";aurelionCheck", {});
     const au = auFixtures().map((x, i) => [`aurelionCheck #${i}`, AUf(x), { fn: "skill_score.aurelion_check", args: [x] }]);
     compare("index.html aurelionCheck ↔ skill score.py aurelion_check", au, python(au.map(c => c[2]), ["--score", S("scripts/score.py")]));
+    // dated exchange rates, the French tax on share purchases and the coin phases (25 Dec 2026): index.html fxTo / buyTax / CPH_LT, CPH_TM = skill fx_to / buy_tax / CRYPTO_PH
+    { const day = "2026-12-25", RT_ = { fx: { date: "2026-12-18", per_eur: { EUR: 1, USD: 1.17, GBP: .87, CHF: .93 } } }, R = [RT_, { fx: { ...RT_.fx, date: "2026-10-01" } }, { fx: { ...RT_.fx, date: "2026-12-30" } }, {}], FXc = i => vm.runInNewContext(`const pence=c=>c==="GBp"||c==="GBX",isN=v=>typeof v==="number"&&isFinite(v);` + /const ageD=.*;/.exec(html)[0].replace("now=Date.now()", `now=Date.parse("${day}T00:00:00Z")`) + extract(html, "function fxTo(") + ";fxTo", { RATES: R[i] });
+      const fx = R.flatMap((r, i) => [["USD", "EUR"], ["EUR", "USD"], ["GBp", "USD"], ["GBX", "EUR"], ["GBP", "GBP"], ["CHF", "USD"], ["XYZ", "USD"]].map(([a, b]) => [`fxTo #${i} ${a} ${b}`, FXc(i)(a, b), { fn: "skill_score.fx_to", args: [a, b, r, day] }]));
+      compare("index.html fxTo ↔ skill score.py fx_to", fx, python(fx.map(c => c[2]), ["--score", S("scripts/score.py")]));
+      const FT = J("data/ftt-fr.json"), BT = vm.runInNewContext("const FTT=null;" + extract(html, "function buyTax(") + ";buyTax", {}), nm = [...FT.companies, ...Object.values(FT.other_names).flat(), "Compagnie Générale des Établissements Michelin SCA", "Société Générale Société anonyme", "Societe Generale SA", "Airbus SE", "Générale de Santé", "Caisse Régionale de Crédit Agricole Mutuel de Paris", "Crédit Agricole S.A.", "Ubisoft Entertainment SA", "Apple Inc.", ""];
+      const bt = nm.flatMap(x => ["X.PA", "X"].map(t => [`buyTax ${x} ${t}`, BT(x, t, FT), { fn: "skill_score.buy_tax", args: [x, t, day] }])); compare("index.html buyTax ↔ skill score.py buy_tax", bt, python(bt.map(c => c[2]), ["--score", S("scripts/score.py")]));
+      if (!K.err) for (const [js, k] of [["CPH_LT", 0], ["CPH_TM", 1]]) { const d = same(vm.runInNewContext("(" + new RegExp(js + "=(\\{[^}]*\\})").exec(html)[1] + ")"), Object.fromEntries(Object.entries(K.ok.CRYPTO_PH).map(([p, v]) => [p, v[k]])), js); log(`${d ? "FAIL" : "ok  "} index.html ${js} = skill score.py CRYPTO_PH`); if (d) problems.push(d); } }
     // coverage gate (11 Dec 2026, audit C02): index.html gateCore = skill gate_core
     const GCf = vm.runInNewContext(html.slice(html.indexOf("const MIN_COV="), html.indexOf("\n", html.indexOf("const MIN_COV="))) + html.slice(html.indexOf("const GATE="), html.indexOf("\n", html.indexOf("const GATE="))) + extract(html, "function gateCore(") + ";gateCore", {});
     const gc = gateFixtures().map((x, i) => [`gateCore #${i}`, GCf(...x), { fn: "skill_score.gate_core", args: x }]);
@@ -494,7 +508,7 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
     const lvc = lvFixtures().map((x, i) => [`ltVol #${i}`, LVf(...x), { fn: "skill_ltvol.lt_vol", args: x }]);
     compare("index.html ltVol ↔ skill ltvol.py lt_vol", lvc, python(lvc.map(c => c[2]), ["--score", S("scripts/score.py")]));
     if (!K.err) for (const [js, py] of [["TM_T_S", K.ok.TM_TIERS], ["TM_T_F", K.ok.TM_TIERS_ETF]]) {
-      const m = new RegExp(`const ${js}=`).exec(html), seg = m ? html.slice(m.index + m[0].length, html.indexOf(";", html.indexOf("]]", m.index)) ) : null;
+      const m = new RegExp(`const ${js}=`).exec(html), seg = js === "TM_T_F" && m ? (() => { const st = new RegExp("const TM_T_S=").exec(html), e = html.indexOf(";", html.indexOf("]]", st.index)); return html.slice(m.index + 13, html.indexOf(";", m.index)).replace("TM_T_S", `(${html.slice(st.index + 13, e)})`); })() : m ? html.slice(m.index + m[0].length, html.indexOf(";", html.indexOf("]]", m.index)) ) : null;
       let arr = null; try { arr = vm.runInNewContext(`(()=>{const tiers=a=>a.map(([l,m],i)=>[[7.5,6.2,4.5,3,-1][i],l,m]);return ${seg}})()`, {}); } catch (e) { arr = null; }
       const d = arr ? same(arr.map(x => [x[0], x[1], x[2]]), (py || []).map(x => [x[0], x[1], x[2]]), js) : `${js} not found in index.html`;
       log(`${d ? "FAIL" : "ok  "} index.html ${js} labels = skill score.py`); if (d) problems.push(`labels ${d}`);

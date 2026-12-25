@@ -92,8 +92,8 @@ const KL={fund:"ETF",index:"Index",crypto:"Crypto"};
 // one name per sector (the runs mix Yahoo's and Nasdaq's names); same map as scripts/weekly_review.py SECT
 const SECT={"Health Care":"Healthcare","Finance":"Financial Services","Financials":"Financial Services","Consumer Discretionary":"Consumer Cyclical","Consumer Staples":"Consumer Defensive","Telecommunications":"Communication Services","Information Technology":"Technology","Materials":"Basic Materials","Miscellaneous":"Other"};
 // decision file (22 Dec 2026): the state comes first for stocks; runs made before it keep their prices, their older scores are not compared with the new ones
-const DORD=["below","in_range","price_high","weak","unsafe","none"],DTXT={below:"Below range",in_range:"In range",price_high:"Above range",weak:"Low quality",unsafe:"Not safe",none:"No conclusion"},DCOL={below:"var(--up)",in_range:"var(--tm)",price_high:"#ffb84a",weak:"#ffb84a",unsafe:"var(--dn)",none:"var(--ink3)"};
-const conc=d=>d&&!["below","in_range","price_high"].includes(d.state)?{...d,price:null,size:null}:d;   /* the range counts only when safety and quality are passed: else kept in the saved run, not shown */
+const DORD=["below","in_range","close","price_high","weak","unsafe","none"],DTXT={close:"Too close to call",below:"Below range",in_range:"In range",price_high:"Above range",weak:"Low quality",unsafe:"Not safe",none:"No conclusion"},DCOL={close:"var(--tm)",below:"var(--up)",in_range:"var(--tm)",price_high:"#ffb84a",weak:"#ffb84a",unsafe:"var(--dn)",none:"var(--ink3)"};
+const conc=d=>d&&!["below","in_range","close","price_high"].includes(d.state)?{...d,price:null,size:null}:d;   /* the range counts only when safety and quality are passed: else kept in the saved run, not shown */
 const pct=v=>isN(v)?(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%":"∅",v5=d=>!!DATA[d]&&DATA[d].results.some(r=>r.decision);
 const kindOf=r=>r.kind||(r.sym.startsWith("^")?"index":/-USD$/.test(r.sym)?"crypto":"equity");
 const sectorOf=r=>KL[kindOf(r)]||SECT[r.sector]||r.sector||"Other";
