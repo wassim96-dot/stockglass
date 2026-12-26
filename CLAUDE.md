@@ -59,8 +59,10 @@ One of the two methods read together (section above). It gives a state, not a sc
 - Changing any rule or threshold needs a new engine string and a dated line in `docs/forward-test.md`; the registered test runs on its own frozen copy (`scripts/decision_v13.py`).
 - Discovery: ★★ = passes both methods, ★ = one (`passes`); near miss = at most 15% above the range or a full long-term score of 6.5–7.4, those with both in reach first.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
-- Weekly review layout (22 Dec 2026, owner's pick; on both methods since 26 Dec 2026): counts per reading, what changed, the owner's stocks, close to a limit (range ≤ 5%, score ≤ 0.2), then one folded
-  group per reading with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
+- Watchlist card "four tiles" (26 Dec 2026, owner's pick, replaces the lines and groups of 22 Dec 2026; the same card in `mcard`, weekly_review.py, and `card`, history.html): ticker + name + sector, the reading of the
+  two methods, short notes (why it does not pass, from → to, close to a limit), tiles Decision · Long-term · Price range · Trend (funds, indices, coins: the two scores), Added / Last run / Now, 1 week, since added, "Full analysis".
+  Page #12243d, card #24406a, tile #1a3054, no outlines, text ≥ 13 px; colours as `CHIP` in view.js. The review has one filter: readings with their counts, "This week" (your stocks, changed, close to a limit:
+  range ≤ 5%, score ≤ 0.2), sectors.
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
   format is older (`sg_v` 9, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
@@ -101,7 +103,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 ## Architecture
 - `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; trend strength =
   technicals only since 25 Dec 2026, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
-  page functions that collect the data (see "Page look" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same mini cards as the Watchlist Review (7 Dec 2026: search + sector filter, long-term/timing with weekly change, prices when added / last week / now with dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
+  page functions that collect the data (see "Page look" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same cards as the Watchlist Review ("four tiles" above; search + sector filter, any week, sort, CSV, dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
 - **Page look "No cards" (23 Dec 2026, owner's pick, replaces "Calendar tiles"; `view.js` + `view.css`, byte-equal in the skill's `assets/`)**: index.html and the skill's verdict page only collect data; `view.js` (`window.SGView`)
   holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
   - Look: titles, indexes and texts stand on the page and **never have a ground of their own**; thin lines (`--sep`) separate rows and sections (all tested). Only tiles (chart, two ranges, scores: `--card`), buttons (`--band`)
@@ -165,7 +167,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   W weekly closes, F fiscal year / last 12 months + source and "copy saved <date>" (`savedAt` reads data/edgar|esef/index.json) or "fetched hh:mm",
   S years to, D dividends, E consensus time `S.anaT`, U fund data, C crypto file) plus "calc hh:mm" (`S.calcT`). Same in the
   skill: score.py `data_dates` → `assets/page.js` `wh` (dates only: the skill runs on a snapshot). A new indicator → add its key if its group's code is wrong.
-- today.html and history.html still use the older layout: `regime.js` `foldInit` (cards fold to their title, storage ns `today2`), `glossInit` (tap-to-explain popover, `tint()` value colours, `.gx` hidden details), 12.5 px tags ·
+- today.html still uses the older layout: `regime.js` `foldInit` (cards fold to their title, storage ns `today2`), `glossInit` (tap-to-explain popover, `tint()` value colours, `.gx` hidden details), 12.5 px tags ·
   13 notes · 15 rows · 17 titles. index.html and the skill no longer use them (22 Dec 2026).
 - Recession watch (22 Dec 2026, context only): market-regime.mjs adds `recession` to data/regime.json: `t10y3m` (Treasury 10-year minus 3-month, FRED as fallback), `sahm` (FRED SAHMREALTIME, else computed from the BLS unemployment
   rate by `scripts/lib/recession.mjs` `sahmFrom`; October 2025 was never collected, so one missing past month is accepted), `prob` (FRED RECPROUSM156N; when FRED refuses, the previous value with its own date, first value `FIRST_PROB`).
