@@ -28,13 +28,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{out
 .tools>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 4px;background:none;border:0;border-radius:23px;color:var(--link);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 #drop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;display:none;max-height:60vh;overflow:auto;padding:6px;background:var(--head);border-radius:22px;box-shadow:0 10px 28px rgba(8,14,32,.35)}#drop.open{display:grid;gap:4px}
 .sr{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 14px;border-radius:16px;background:var(--card);cursor:pointer}.sr:hover,.sr.act{box-shadow:inset 0 0 0 2px var(--gold)}.sr b{min-width:76px}.sr span{flex:1;min-width:0;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr i{font-size:14px;color:var(--ink3);font-style:normal}
+.v-chips .wait{flex:1 1 0;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ink3)}.wait b{font-size:15px;font-weight:600;color:var(--ink2)}.v-chips .wait span{padding:0}.wait small{font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .foot{padding:12px;font-size:14px;color:var(--ink3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--card);color:var(--ink);font-size:17px;font-weight:600}
 #banner{display:none;align-items:center;gap:12px;margin:10px 10px 0;padding:10px 10px 10px 16px;border-radius:22px;background:var(--band);color:var(--a)}#banner.show{display:flex}#banner .btn{margin-left:auto}
 #disc{margin:0;padding:16px;font-size:13px;color:var(--ink3);text-align:center}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:none;padding:12px 20px;border-radius:24px;background:var(--ink);color:var(--page);font-weight:600;white-space:nowrap}
 @media(min-width:1000px){#top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px}.searchwrap{min-width:0}.tools{min-width:0;margin-top:0}#page{margin-top:10px}}
-@media(max-width:350px){.tools>*{font-size:13px}}
+@media(max-width:350px){.tools>*{font-size:13px}.wait small span{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1360,7 +1361,7 @@ async function liveCredit(){try{const q=async s=>{const {j}=await race(yCh(s,"1d
  LC=i?{hy:rt(h,i,"h"),ig:rt(l,i,"l"),sp:sp&&sp.c?(sp.p/sp.c-1)*100:null,t:t||Date.now(),stale:t&&Date.now()-t>6*3600e3}:null;
  LCP=i?{HYG:h&&h.p,LQD:l&&l.p,IEF:i.p,t:t||Date.now()}:null}catch(e){LC=null;LCP=null}redraw("market",mktCard)}
 /* LCP: live fund prices for the estimate of the credit spreads. FRED's last spreads moved by the bond funds since that date (regime.js creditLive); null if unavailable */
-let LCP=null;const redraw=(id,f)=>{if(!VW)return;if(id==="market"&&S.sym&&!S.loading)soon();else VW.update(id,safe(f))};
+let LCP=null;const redraw=(id,f)=>{if(!VW)return;if(id==="market"&&S.sym&&!S.loading&&!S.stale)soon();else if(S.sym&&(S.loading||S.stale))compose();else VW.update(id,safe(f))};
 /* ---------- live market fear (27 Nov 2026) ----------
    The fear score is now computed LIVE: today's VIX, VIX3M, S&P 500 and HYG/IEF quotes are appended to the saved daily history
    (data/market-history.json) and run through the same rules as the nightly job (regime.js liveFear = scripts/market-fear.mjs),
@@ -1570,9 +1571,9 @@ let GLO={},VW=null;const GXK=k=>k==="e200"?"s200":k,row_=(...a)=>SGView.row(...a
 const dOnly=t=>DMY(t),hm=t=>{const x=DMYT(t).split(" ");return x[1]||x[0]},liveTag=t=>t&&nyDate(t)===nyDate(Date.now())?"live "+hm(t):t?dOnly(t):"";
 /* change over a period: null (shown ∅) when the price history is shorter than the period */
 function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null;let b=null;if(p==="1D")b=S.prevC===0?null:S.prevC>0?{c:S.prevC}:c[c.length-2];else{const tg=last(c).t-PER[p]*864e5;for(const x of c){if(x.t<=tg)b=x;else break}}return b?(S.price/b.c-1)*100:null}
-function idCard(){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
- return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:wlHTML(),
-  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.flatMap((x,i)=>i===c.length-1&&S.prevC>0&&S.prevC!==c[i-1].c?[[x.t-864e5,S.prevC],[x.t,x.c]]:[[x.t,x.c]]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W||S.loading?"":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
+function idCard(chips){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
+ return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:chips||chipsHTML(),
+  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.flatMap((x,i)=>i===c.length-1&&S.prevC>0&&S.prevC!==c[i-1].c?[[x.t-864e5,S.prevC],[x.t,x.c]]:[[x.t,x.c]]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W?"":S.loading?"Loading":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
 function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",year:perfOf("1Y"),filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
 /* both methods together (26 Dec 2026): the rule and the words are in view.js */
 function bothCard(){if(!S.dec&&S.score==null)return null;const g=S.gate;return SGView.bothCard({d:S.dec,lt:S.score,prov:!!(S.score!=null&&g&&g.provisional),label:S.sent?S.sent[0]:"",why:S.score==null&&g?(g.sector?"Not scored: this sector needs its own model.":(g.reasons||[]).join("; ")):"",tm:S.tscore,tmLabel:S.tsent?S.tsent[0]:"",date:S.qt?dOnly(S.qt):""})}
@@ -1631,12 +1632,41 @@ function srcCard(){const t=[],L=S.F&&last(S.F.A||[]),FN={rev:"revenue",op:"opera
  const st=[...$("srcs").querySelectorAll(".st")].map(e=>[e.textContent,e.classList.contains("ok")?"loaded":e.classList.contains("nf")?"not found":"waiting"]);
  return{id:"src",t:"Sources and method",s:S.calcT?"Computed "+DMYT(S.calcT):"",chip:"",c:"n",rows:[],folds:[],html:`<div class="mu">`+(st.length?`<p>${st.map(([n,s])=>`<span class="c${s==="loaded"?"s":s==="waiting"?"n":"a"}">${esc(n)}: ${s}</span>`).join(", ")}.</p>`:"")+t.map(x=>`<p>${esc(x)}</p>`).join("")+$("method").innerHTML+"</div>"}}
 const safe=f=>{try{return f()}catch(e){console.log("card",e);return null}};
-function compose(){if(!VW)return;const eq=!S.kind||S.kind==="equity",has=S.sym&&!S.loading&&(S.price!=null||S.F&&S.F.A&&S.F.A.length);
+/* ---------- steady loading (26 Dec 2026, owner's request) ----------
+   The page never shows another layout while its sources answer. A symbol opened before: its last finished page is drawn at once, marked "Updating" with the time it was made, and replaced in one go
+   when every source has answered (or kept, marked "Not updated", when they do not). A new symbol: the final layout with empty places. Market and bitcoin cards come from this site and are always current.
+   VIEW_ID = fingerprint of this script and of view.js: a page saved by an older version of the site is never drawn. */
+const VIEW_MAX=12,VIEW_DAYS=7,VIEWS={},VIEW_ID=(()=>{const c=document.currentScript,t=(c&&c.textContent||"")+Object.values(window.SGView||{}).map(String).join("");let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+t.length})();
+const viewKey=s=>"sg2_page_"+s;
+function viewRead(sym){const v=VIEWS[sym]||read(viewKey(sym),null);return v&&v.id===VIEW_ID&&Array.isArray(v.list)&&Date.now()-v.t<VIEW_DAYS*864e5?v:null}
+function viewSave(sym,list){const day=S.qt?DMY(S.qt):"",keep=list.filter(x=>x[2]);
+ /* a saved page never says "live": the day of the price takes its place */
+ const v=JSON.parse(JSON.stringify({id:VIEW_ID,t:S.calcT||Date.now(),list:keep}).replace(/\blive price\b/g,"price").replace(/\blive (\d\d:\d\d)/g,(day+" $1").trim()));VIEWS[sym]=v;
+ const put=()=>{try{localStorage.setItem(viewKey(sym),JSON.stringify(v));return true}catch(e){return false}},keys=f=>Object.keys(localStorage).filter(f);
+ try{const o=keys(k=>k.startsWith("sg2_page_")&&k!==viewKey(sym)).map(k=>[k,(read(k,{})||{}).t||0]).sort((a,b)=>b[1]-a[1]);o.slice(VIEW_MAX-1).forEach(x=>localStorage.removeItem(x[0]));
+  if(!put()){keys(k=>k.startsWith("sg_")&&!k.includes(sym)&&/^\{"t":\d/.test(localStorage.getItem(k)||"")).forEach(k=>localStorage.removeItem(k));put()}}catch(e){}}   /* storage full: downloaded answers of other symbols go first, never a choice of the viewer */
+/* the words beside the watchlist button; the row keeps its height when they leave */
+const waitWord=()=>{const h=S.hold,off=S.stale;return S.loading||off?`<span class="wait" role="status"><b>${off?"Not updated":h?"Updating…":"Loading…"}</b>${h?`<small aria-label="This page was made on ${DMYT(h.t)}">${DMY(h.t)}<span> ${DMYT(h.t).slice(-5)}</span></small>`:""}</span>`:""};
+const chipsHTML=()=>wlHTML()+waitWord();
+function waitId(){if(S.price!=null&&S.closes.length)return idCard();const d="…",bar=n=>`<div class="v-bar"><div>${n}</div><div class="l"><b>${d}</b></div><div class="t"></div><div class="f">Loading</div></div>`;
+ return{identity:`<div class="v-l1"><div class="v-nm"><div><h1>${esc(S.name||S.sym)}</h1><small>${esc(S.sym)}</small></div><div><div class="px">${d}</div><small>&nbsp;</small></div></div><div class="v-chips">${chipsHTML()}</div></div><div class="v-ch"><div><div class="e">Loading the price line</div><div class="v-dt"></div></div><div class="v-pf">${["1D","1W","1M","6M","1Y"].map(p=>`<div>${p}<b>${d}</b></div>`).join("")}</div></div><div class="v-l2">${bar("1-year low and high")}${bar("200-week average")}</div>`}}
+function waitList(m,b){const k=S.kind||(S.sym.startsWith("^")?"index":/-[A-Z]{3}$/.test(S.sym)&&/-(USD|EUR)$/.test(S.sym)?"crypto":"equity"),eq=k==="equity",d="…",t="Loading",shut=(id,t)=>({id,t,s:"Loading",c:"n",rows:[],folds:[]}),
+  G=eq?GR_S:k==="fund"?GR_F:k==="crypto"?GR_C:GR_M,L=eq?LW_S:k==="fund"?LW_F:k==="crypto"?LW_C:LW_M,wait=(id,n)=>({id,n,s:d,c:"n",t,rows:[]});
+ const sc=SGView.scores({groups:G.map(([k,n])=>({k,n,s:null,c:"n",alt:d,sub:t,rows:[]})),checks:[wait("tt","Minervini check"),...(eq?[wait("au","Aurelion check")]:[])],stock:eq,s:"Loading"});if(!eq)sc.rows=["Long-term score","Trend strength"].map(n=>SGView.row(n,t,d));
+ const both={id:"both",grid:1,t:"Both methods",s:"Loading",c:"n",folds:[],rows:[["Decision file","Decision"],["Long-term score","Long-term"],["Price range","Price range"],["Trend strength","Trend"]].map(([n,g])=>SGView.row(n,t,d,"n","",null,"",{g})),note:"The two are not averaged. Neither is proven to predict returns."};
+ m=m||shut("market","Market backdrop");b=b||shut("btc","Bitcoin cycle");
+ return eq?[["id","l",safe(waitId)],["both","l",both],["scores","r",sc],["dec","l",shut("dec","Decision")],["next","l",shut("next","Next report")],["market","e",m],["btc","e",b],["prev","r",shut("prev","Previous scores")],["src","l",shut("src","Sources and method")]]
+  :[["id","l",safe(waitId)],["scores","l",sc],["about","l",shut("about",k==="fund"?"Fund facts":k==="crypto"?"About this coin":"About this index")],["market","r",m],["btc","r",b],["src","r",shut("src","Sources and method")]]}
+const heldList=(m,b)=>S.hold.list.map(([id,side,c])=>id==="id"?[id,side,{identity:String(c.identity).replace("{chips}",chipsHTML())}]:[id,side,id==="market"&&m||id==="btc"&&b||c]);
+let viewT=null;
+function compose(){if(!VW)return;if(!BATCH&&S.sym&&(S.loading||S.stale)){const m=safe(mktCard),b=safe(btcCard);VW.set(S.hold?heldList(m,b):waitList(m,b));foldWord();return}
+ const eq=!S.kind||S.kind==="equity",has=S.sym&&!S.loading&&(S.price!=null||S.F&&S.F.A&&S.F.A.length);
  const a=safe(idCard),m=safe(mktCard),b=safe(btcCard),z=safe(srcCard),L=[["id","l",a]];
  if(!has)L.push(["market","l",m],["btc","r",b]);
  else if(eq)L.push(["both","l",safe(bothCard)],["scores","r",safe(scoresCard)],["dec","l",safe(decCard)],["next","l",safe(nextCard)],["market","e",m],["btc","e",b],["prev","r",safe(prevCard)]);
  else L.push(["scores","l",safe(scoresCard)],["about","l",safe(aboutCard)],["market","r",m],["btc","r",b]);
- L.push(["src",eq?"l":"r",z]);VW.set(L);foldWord()}
+ L.push(["src",eq?"l":"r",z]);VW.set(L);foldWord();
+ if(has&&!BATCH&&S.price!=null){const sym=S.sym;clearTimeout(viewT);viewT=setTimeout(()=>{if(S.sym===sym&&!S.loading)try{viewSave(sym,L.map(x=>x[0]==="id"?["id","l",idCard("{chips}")]:x))}catch(e){}},900)}}
 const foldWord=()=>{const b=$("folds");if(b&&VW)b.textContent=VW.anyOpen()?"Close all":"Open all"};
 function render(){S.calcT=Date.now();S.tt=trendTemplate();
  S.au=S.auIn?aurelionCheck({...S.auIn,above50:S.tt&&S.tt.ma&&S.tt.ma.p!=null&&S.tt.ma.s50!=null?S.tt.ma.p>S.tt.ma.s50:null,rising200:S.tt?S.tt.blocks[1][1]:null,
@@ -1702,23 +1732,25 @@ function note(pass,tot){
 
 /* ---------- orchestration ---------- */
 async function load(sym,fresh){
- sym=clsSym(sym);if(!sym)return;const g=++S.gen;await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;await ratesReady;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
+ sym=clsSym(sym);if(!sym)return;const g=++S.gen;clearTimeout(viewT);
  if(fresh)Object.keys(localStorage).forEach(k=>k.startsWith("sg_")&&k.includes(sym)&&localStorage.removeItem(k));
  Object.assign(S,{estCur:null,openDay:null,prevC:null,fx:null,yfCur:null,conflicts:[],curNote:null,kind:null,fq:null,wk:[],sym,name:"",price:null,prev:null,cur:"USD",ex:"",sector:"",industry:"",ySec:"",yInd:"",desc:"",hi52:null,closes:[],divs:[],splits:null,mcapV:null,dec:null,sec:null,secA:null,esef:null,rep:null,repF:null,finF:null,ndf:null,anaT:null,yf:null,nd:null,est:null,estQ:null,estSrc:null,rev:null,fil:null,surp:null,nextEarn:null,bench:null,benchC:null,benchN:null,secWk:null,secWkN:null,lv:null,mktC:null,mkt:null,F:null,v:{},groups:{},score:null,sent:null,tscore:null,tsent:null,via:{},
   /* (22 Dec 2026) set only for some kinds of asset: a fund or a coin kept those of the stock loaded before it, and a stock the coin's cycle */
   tech:null,mchk:null,au:null,auIn:null,tt:null,cr:null,xp:null,ix:null,clsWarn:null,qWarn:[],adrK:null,mcapSrc:null,mcapD:null,cycNote:null,rsiNote:null,bollNote:null,ltCap:null,splitNotes:null,dir:null,bal:null,nEst:0,qt:null,yfT:null,ndfT:null});
  $("srcs").innerHTML=[["sec","SEC EDGAR"],["ndfin","Nasdaq statements"],["yahoo","Yahoo"],["nasdaq","Nasdaq"],["est","Consensus EPS"],["fil","SEC filings"],["surp","Earnings surprise"],["profile","Sector"],["bench","Benchmark"]].map(([k,l])=>`<span class="st" data-k="${k}">${l}</span>`).join("");
- store("sg_last",sym);$("banner").classList.remove("show");S.loading=true;S.name="Loading "+sym;compose();S.name="";
+ store("sg_last",sym);$("banner").classList.remove("show");S.loading=true;S.stale=false;S.hold=BATCH?null:viewRead(sym);compose();
+ await mfReady;await crReady;await ipeReady;await rgReady;await routesReady;await ratesReady;if(g!==S.gen)return;   /* rgReady: dated risk-free rate for the cost of capital (rfFor) */
+ const wk=wkTask(sym,g);   /* weekly closes: every kind of asset needs them, so they no longer wait for the first answers */
  await Promise.allSettled([secTask(sym,g),esefTask(sym,g),reportTask(sym,g),finTask(sym,g),ndFinTask(sym,g),yahooTask(sym,g),fundTask(sym,g),divTask(sym,g),nasdaqTask(sym,g),filingTask(sym,g),profileTask(sym,g)]);
  await fxTask(g);   // (C04) after the quote currency and Yahoo's statement currency are known
  await yAnalystTask(sym,g);   // after Nasdaq and the price: fills only what is still missing
  if(g===S.gen&&(!S.kind||S.kind==="equity")){if(!S.sector&&S.ySec)S.sector=S.ySec;if(!S.industry&&S.yInd)S.industry=S.yInd}
- if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wkTask(sym,g)])}
+ if(g===S.gen&&S.kind&&S.kind!=="equity"){if(S.kind==='index')S.sector='Index';if(S.kind==='crypto')S.sector='Crypto';await Promise.allSettled([S.kind==="fund"?etfTask(sym,g):null,wk])}
  if(g!==S.gen)return;
- if(!S.F&&S.price==null&&!S.sec){$("banner").classList.add("show");S.name=sym;S.loading=false;draw();return}
+ if(!S.F&&S.price==null&&!S.sec){$("banner").classList.add("show");S.name=sym;S.loading=false;S.stale=!!S.hold;draw();return}
  if(!S.name)S.name=sym;
- await Promise.allSettled([benchTask(sym,g),...(!S.kind||S.kind==="equity"?[wkTask(sym,g),secWkTask(sym,g)]:[])]);if(g!==S.gen)return;
- S.loading=false;draw()}
+ await Promise.allSettled([benchTask(sym,g),...(!S.kind||S.kind==="equity"?[wk,secWkTask(sym,g)]:[])]);if(g!==S.gen)return;
+ S.loading=false;if(S.price==null&&S.hold){S.stale=true;$("banner").classList.add("show")}draw()}
 
 /* ---------- batch mode: run every watchlist ticker, then export all results (JSON / CSV) ---------- */
 const r2=(v,d=2)=>isN(v)?+v.toFixed(d):null;
@@ -1820,6 +1852,7 @@ function init(){
  
  // UPDATED COPY FUNCTION - ONLY ROW INDICES
  $("copy").onclick=()=>{
+    if(S.loading){toast("Still updating, try again in a moment");return}
     if(!S.sym||S.score==null)return;
     
     let text = "";

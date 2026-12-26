@@ -1477,6 +1477,24 @@ section("Faults found by the past-years test (26 Dec 2026)");
   ok(py("print(F.u_count([dict(end='2025-12-31',ni=5e6)],None,[('2019-04-29',103e6)],[],'2026-12-26'))") === "(None, None)", "forward test: no usable count stays missing");
 }
 
+section("steady loading: one layout from the first moment");
+{
+  const { runPage, fixture } = await import("./page.mjs"), F = fixture(), IX = fs.readFileSync(P("index.html"), "utf8"), ids = L => L.map(x => x[0]).join(" "), id = L => (L.find(x => x[0] === "id") || [, , {}])[2].identity || "", word = L => (/class="wait"[^>]*><b>([^<]*)/.exec(id(L)) || [, ""])[1];
+  const visit = (open, o = {}) => runPage({ html: IX, symbols: [], answers: F.answers, now: F.now, open, ...o }), card = (L, k) => (L.find(x => x[0] === k) || [])[2], cells = L => (card(L, "both") || { rows: [] }).rows.map(r => r.v).join("|");
+  const one = await visit("AAPL"), end = one.drawn.at(-1), wait = one.drawn.filter(L => word(L)), seen = L => L.filter(x => x[2]).map(x => x[0]).filter(k => k !== "btc" && k !== "market").join(" ");
+  ok(wait.length && wait.every(L => word(L) === "Loading…" && seen(L) === seen(end) && /200-week average/.test(id(L)) && !/\d/.test(cells(L))), `first visit: the same cards in the same order from the first drawing (${ids(end)}), with empty places and no half-computed score`);
+  ok(wait.every(L => ["both", "scores", "dec", "next", "prev", "src"].every(k => card(L, k).t === card(end, k).t) && card(L, "scores").tiles.map(t => t.n).join() === card(end, "scores").tiles.map(t => t.n).join()), "the empty places carry the titles and the tiles of the final page");
+  ok(!word(end) && /\d/.test(cells(end)), "the finished page has its figures and no waiting word");
+  const two = await visit("AAPL", { store: one.store }), first = two.drawn[0];
+  const bare = L => id(L).replace(/<div class="v-chips">.*?<\/div>/, "");   // without the row of the watchlist button, which holds the waiting word
+  ok(word(first) === "Updating…" && cells(first) === cells(end) && bare(first) === bare(end), "second visit: the last finished page at once, marked \"Updating…\" with the time it was made");
+  ok(!one.store.get("sg2_page_AAPL").match(/\blive \d\d:\d\d/), "a saved page never says \"live\"");
+  const A = Object.fromEntries(Object.entries(F.answers).filter(([k]) => /^data\//.test(k) && !/AAPL|CIK/.test(k))), st = new Map([...one.store].filter(([k]) => !k.startsWith("sg_"))), off = await visit("AAPL", { store: st, answers: A });
+  ok(off.stale && word(off.drawn.at(-1)) === "Not updated" && cells(off.drawn.at(-1)) === cells(end), "no source answers: the saved page stays, marked \"Not updated\"");
+  const old = new Map([...one.store].map(([k, v]) => [k, k === "sg2_page_AAPL" ? v.replace(/"id":"[^"]*"/, '"id":"older"') : v])), up = await visit("AAPL", { store: old });
+  ok(word(up.drawn[0]) === "Loading…", "a page saved by an older version of the site is never drawn");
+}
+
 section("copies of shared rules");
 {
   const i = process.argv.indexOf("--skill"), skill = i > 0 ? path.resolve(process.argv[i + 1]) : null;

@@ -112,6 +112,9 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     the period or does not agree with the change shown).
   - **Opening state (26 Dec 2026, owner's request, replaces every earlier one): only `both` and `scores` start open (`OPEN` in `create()`), every other card closed, news too; no card sets its own.** Order: identity, both, scores, then the
     rest. "Open all / Close all" leaves the two alone; a small page gives its own list (`o.open`, StockGlass Lite: `both`, `fig`); `st.ver` 2 forgets once the choices saved under the older state.
+  - **Steady loading (26 Dec 2026, owner's request): the page never shows another layout while its sources answer** (index.html `waitList`, `viewRead`, `viewSave`, `heldList`, `compose`). A symbol opened in the last 7 days (12 kept,
+    localStorage `sg2_page_<SYM>`): its last finished page at once, "Updating…" + the time it was made, replaced in one go; "Not updated" when no source answers. Else the final layout with empty places, never a half-computed score.
+    A page saved by another version of index.html or view.js is never drawn (`VIEW_ID`). A new card → add its empty place to `waitList` (tested: "steady loading" in run.mjs, `runPage({open})`).
   - "Both methods" = four tiles in the order of the watchlist cards (`grid: 1`, `drawGrid`; 26 Dec 2026, owner's request): Decision · Long-term · Price range · Trend, label over value (row field `g`); a tap opens the row's line, date and
     explanation under its pair.
   - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, stock})`), no longer folds of "Previous scores". Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
