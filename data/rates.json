@@ -58,21 +58,6 @@
   }
  },
  "fx": {
-  "date": "2026-12-18",
-  "source": "Federal Reserve H.10 through FRED",
-  "per_eur": {
-   "EUR": 1,
-   "USD": 1.0693,
-   "CHF": 0.9284732,
-   "GBP": 0.8362399,
-   "SEK": 11.25289,
-   "NOK": 10.66915,
-   "DKK": 7.47569,
-   "CAD": 1.541717,
-   "JPY": 172.8737,
-   "HKD": 8.376255,
-   "AUD": 1.651429
-  },
   "more": {
    "date": "2026-12-24",
    "source": "European Central Bank reference rates",
@@ -98,6 +83,21 @@
     "THB": 36.267,
     "ZAR": 18.9841
    }
+  },
+  "date": "2026-12-18",
+  "source": "Federal Reserve H.10 through FRED",
+  "per_eur": {
+   "EUR": 1,
+   "USD": 1.0693,
+   "CHF": 0.9284732,
+   "GBP": 0.8362399,
+   "SEK": 11.25289,
+   "NOK": 10.66915,
+   "DKK": 7.47569,
+   "CAD": 1.541717,
+   "JPY": 172.8737,
+   "HKD": 8.376255,
+   "AUD": 1.651429
   }
  },
  "saved": "2026-12-26"
