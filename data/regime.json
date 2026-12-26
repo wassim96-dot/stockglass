@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T12:36:31.487Z",
+ "updated": "2026-12-26T02:33:38.366Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -85,7 +85,7 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.75,
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "chg_1w": 0.25,
     "chg_4w": 0.25,
     "source": "ECB"
@@ -108,11 +108,11 @@
   "inflation": {
    "source": "Eurostat HICP via the ECB Data Portal, annual rate of change (not seasonally adjusted)",
    "hicp": {
-    "via": "ECB ICP/M.U2.N.000000.4.ANR",
-    "date": "2025-12-01",
-    "month": "Dec 2025",
-    "yoy": 1.9,
-    "prev_yoy": 2.1
+    "via": "ECB HICP/M.U2.N.000000.4D0.ANR",
+    "date": "2026-11-01",
+    "month": "Nov 2026",
+    "yoy": 3.7,
+    "prev_yoy": 4
    },
    "chicp": {
     "via": "ECB HICP/M.U2.N.XEF000.4D0.ANR",
@@ -164,7 +164,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-25T08:59:02.158Z",
+  "updated": "2026-12-25T12:36:31.487Z",
   "rates": {
    "y2": {
     "value": 4.85,
