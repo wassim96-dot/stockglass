@@ -41,7 +41,7 @@ html{background:var(--page)}body{margin:0;background:var(--page);min-height:100v
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 14px 6px}.v .sg button{min-height:44px;border-radius:14px;background:var(--band);text-align:center;font-size:15px;font-weight:600}.v .sg [aria-pressed="true"]{background:var(--gold);color:var(--ong)}
 .gr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 14px 6px;border-top:1px solid var(--sep)}.gr h2{font-size:22px;line-height:28px;font-weight:700}
 .it{margin:0 14px;border-top:1px solid var(--sep)}.v .it>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;min-height:56px;padding:9px 0 10px}
-.it b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it b+b{text-align:right}.it small{font-size:13px;line-height:18px;color:var(--ink3)}.it small+small{text-align:right;white-space:nowrap}
+.it>button>b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it>button>b+b{text-align:right}.it>button>small{font-size:13px;line-height:18px;color:var(--ink3)}.it>button>small+small{text-align:right;white-space:nowrap}
 .op{margin:0 -14px 10px}.op .v{padding:0}.op .lk{display:inline-flex;align-items:center;min-height:44px;margin:0 14px;font-weight:600}.no{padding:20px 14px;color:var(--ink2)}#foot{padding:18px 14px 0;border-top:1px solid var(--sep);margin-top:16px}
 </style></head><body><div id="app" class="v">
 <header><h1>StockGlass Lite</h1><p id="when"></p></header>
