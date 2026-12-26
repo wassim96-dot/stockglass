@@ -22,7 +22,7 @@ discovery.mjs) = `both_read` in scripts/weekly_review.py (check-copies): decisio
 One of the two methods read together (section above). It gives a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-25 v5 independent audit`) are in `prevCard` ("Previous scores"), read together with the decision file since 26 Dec 2026. Price check withdrawn.
+- The 0–10 scores (engine `2026-12-25 v5 independent audit`) are in the cards "Both methods" and "Scores out of 10", read together with the decision file since 26 Dec 2026. Price check withdrawn.
 - Past-years test (26 Dec 2026, `docs/past-years-test.md`; code and data on branch `backtest-past-years`, never merge or delete): v14 on 30 June 2016–2025. Price state: not shown (+7.3 points over 3 years, p 0.30). Safety + quality separate heavy losses (9.1% against 3.5%, p 0.0005).
   Never tune the engine on it. Left behind: `realSplit` (index.html, forward_prices.mjs: a spin-off listed as a split creates no share), `u_count` (share count of the forward test), old sales tags in `MAP` and `SM`.
 - v14 (25 Dec 2026, independent check of the move to v13; "Changes of v14"): several readings (heavy investment, unknown pay in shares) and one of them `price_high` → no size. Page: `noL` in `decInput()` (Yahoo's debt already holds
@@ -115,9 +115,10 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   - **Steady loading (26 Dec 2026, owner's request): the page never shows another layout while its sources answer** (index.html `waitList`, `viewRead`, `viewSave`, `heldList`, `compose`). A symbol opened in the last 7 days (12 kept,
     localStorage `sg2_page_<SYM>`): its last finished page at once, "Updating…" + the time it was made, replaced in one go; "Not updated" when no source answers. Else the final layout with empty places, never a half-computed score.
     A page saved by another version of index.html or view.js is never drawn (`VIEW_ID`). A new card → add its empty place to `waitList` (tested: "steady loading" in run.mjs, `runPage({open})`).
-  - "Both methods" = four tiles in the order of the watchlist cards (`grid: 1`, `drawGrid`; 26 Dec 2026, owner's request): Decision · Long-term · Price range · Trend, label over value (row field `g`); a tap opens the row's line, date and
+  - "Both methods" = four tiles in the order of the watchlist cards (`grid: 1`, `drawGrid`; 26 Dec 2026, owner's request): Decision · Long-term · Price range · Trend, label over value (row field `g`), the current price under the range (`q`); a tap opens the row's line, date and
     explanation under its pair.
-  - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, stock})`), no longer folds of "Previous scores". Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
+  - The card "Previous scores" is gone (26 Dec 2026, owner's request): the screening gates (`gatesFold`) are the last tile of "Scores out of 10", the data confidence stands behind the Long-term tile; in the skill the third score stands in "News and events".
+  - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, gates, stock})`). Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
     of 7, or "Too big" / "Too small" / "Financial" (`auWord`: $0.25–15 bn, no financials). In no score and in neither method. Lists read both through `SGView.checks` = `checks_read` (weekly_review.py).
   - Groups inside a section are tabs (`tabs()`, state `tab.<card>`): one open at a time, under the row tapped, a second tap closes it; score tiles work the same (two per row). Stacked folds (`drawFold`) only in news, memory,
     market and btc. After a tap `create()` scrolls so that what was tapped keeps its place. The decision's rows are "Key figures" (`rows.dec`). Closed at first: key figures and every group; once its card is opened, news shows in full.
@@ -127,8 +128,8 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
   - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
-    `prevCard` (older scores, gates), `scoresCard` + `scoreRows`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
-  - PC layout from 1000 px (23 Dec 2026, owner's pick): left (`"l"`) = the decision and the next report; right = the older scores (`"r"`), then market, bitcoin and other context (`"e"`, always under every
+    `scoresCard` + `scoreRows` + `gatesFold`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
+  - PC layout from 1000 px (23 Dec 2026, owner's pick): left (`"l"`) = the decision and the next report; right = the scores (`"r"`), then market, bitcoin and other context (`"e"`, always under every
     `"r"` card). The list handed to `set()` stays in the phone's reading order. The top bar uses the same two columns. The skill's `page.js` uses the same sides.
   - Text ≥ 13 px, contrast ≥ 4.5:1 in dark and light, one line per name at 390 px, no overflow from 320 px (tests check sizes, contrast, names and glossary keys). Every row has a date and an explanation.
 - `regime.js`: shared module for both pages: `liveFear` (today's quotes on the saved history, same rules as
