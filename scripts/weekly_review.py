@@ -33,11 +33,11 @@ def DEC(r):   # the range counts only when safety and quality are passed: else i
     return d if d["state"] in ("below", "in_range", "close", "price_high") else {**d, "price": None, "size": None}
 DORD = {"below": 0, "in_range": 1, "close": 2, "price_high": 3, "weak": 4, "unsafe": 5, "none": 6}
 DTXT = {"close": "Too close to call", "below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
-DCOL = {"close": "var(--tm)", "below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
+DCOL = {"close": "var(--warn)", "below": "var(--good)", "in_range": "var(--warn)", "price_high": "var(--bad)", "weak": "var(--bad)", "unsafe": "var(--dang)", "none": "var(--ink2)"}   # same colours as CHIP in view.js
 # both methods (26 Dec 2026, owner's request): same rule as `both` in view.js, checked by tests/check-copies.mjs. Decision file passes = price below or inside the range;
 # long-term score passes = a full score of 7.5 or more; not safe or low quality blocks the score. The two are never averaged.
 BOTH_MIN = 7.5; BOTH = {"both": "Passes both", "dec": "Decision file only", "score": "Long-term score only", "neither": "Passes neither", "none": "Not enough data"}
-BCOL = {"both": "var(--good)", "dec": "var(--tm)", "score": "var(--tm)", "neither": "var(--warn)", "none": "var(--ink3)"}
+BCOL = {"both": "var(--good)", "dec": "var(--warn)", "score": "var(--warn)", "neither": "var(--ink2)", "none": "var(--ink2)"}
 def both_read(state, lt, prov):
     a = None if not state or state == "none" else state in ("below", "in_range"); stop = state in ("unsafe", "weak")
     b = None if not isinstance(lt, (int, float)) or isinstance(lt, bool) or prov else lt >= BOTH_MIN
@@ -423,7 +423,8 @@ if CRY and CRY.get("assets"):
         + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"])}</p>' if btc.get("phase") else "")
         + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(fd(CRY["fng"]["date"]))}), context only.</p>' if CRY.get("fng") else ""),
         "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
-# ---- page (5 Dec 2026, owner's layout v2): search · one mini card per ticker (full analysis behind "Full analysis") · folded market cards ----
+# ---- page (26 Dec 2026, owner's pick "B, four tiles"): search · one filter (readings, this week, sectors) · one card per ticker with four tiles
+# (decision, long-term, price range, trend), three dated prices and "Full analysis" · folded market cards. Same card in history.html ----
 KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
 # one name per sector: the runs mix Yahoo's names (Healthcare, Consumer Cyclical…) and Nasdaq's (Health Care, Consumer Discretionary…)
 SECT = {"Health Care": "Healthcare", "Finance": "Financial Services", "Financials": "Financial Services", "Consumer Discretionary": "Consumer Cyclical",
@@ -433,7 +434,7 @@ sector_of = lambda t: KB.get(t["kind"]) or SECT.get((CUR.get(t["sym"]) or {}).ge
 def bd(v, suf="", dec=1):   # change badge: ▲/▼ pill, "–" when no change
     if not num(v) or abs(v) < .05: return '<span class="bd z">–</span>'
     return f'<span class="bd {"u" if v > 0 else "n"}">{"▲" if v > 0 else "▼"} {abs(v):.{dec}f}{suf}</span>'
-def pb(v): return '<span class="bd z">–</span>' if not num(v) else f'<span class="bd {"u" if v >= 0 else "n"}">{v:+.1f}%</span>'.replace("-", "−")
+def pb(v): return '<span class="bd z">–</span>' if not num(v) else '<span class="bd z">0.0%</span>' if abs(v) < .05 else f'<span class="bd {"u" if v >= 0 else "n"}">{v:+.1f}%</span>'.replace("-", "−")
 def fpx(v): return "∅" if not num(v) else (f"{v:,.0f}" if v >= 1000 else f"{v:,.2f}" if v >= 1 else f"{v:.4f}")
 dm = lambda d: D(d).strftime("%d/%m/%Y")
 def rpx(v): return "∅" if not num(v) else f"{v:,.0f}" if v >= 100 else f"{v:,.1f}" if v >= 10 else f"{v:,.2f}"   # range limits: no false precision
@@ -447,22 +448,33 @@ def wk1(t):   # 1-week price change from the price source, else against the prev
     return v if num(v) else (R_[-1][1] / R_[-2][1] - 1) * 100 if len(R_) >= 2 and R_[-2][1] else None
 FAIL = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "debt due", "dilution": "share count", "filings": "late or flagged filing",
         "capital": "capital", "solvency": "capital", "profit": "yearly profit", "losses": "loan losses", "npl": "bad loans", "lcr": "cash reserve", "combined": "combined ratio", "reserves": "claim reserves"}
-def rng(t): q = (t.get("decision") or {}).get("price") or {}; return f'<span class="nw">{rpx(q["low"])}–{rpx(q["high"])}</span>' if num(q.get("low")) else None
-def line(t, sub, tag="summary", dot=False, mark=True):   # name and one detail · price · 1 week: the same three columns everywhere on the page
-    dc = t.get("decision"); w = wk1(t); own = '<em class="own">owned</em>' if mark and t["sym"].upper() in OWNED else ""
-    d_ = f'<u style="background:{BCOL[t["both"]["k"]]}"></u>' if dot and dc else ""
-    body = (f'<span class="n"><b>{d_}<q>{e(short(t["name"], t["sym"]))}</q>{own}</b><small>{sub}</small></span><span class="p">{fpx(t["price"])}<small>{e(t["cur"] or "")}</small></span>'
-            f'<span class="c" style="color:{"var(--ink3)" if not num(w) or abs(w) < .05 else "var(--good)" if w > 0 else "var(--bad)"}">{"–" if not num(w) else f"{w:+.1f}%".replace("-", "−")}</span>')
-    return f'<summary class="ln">{body}</summary>' if tag == "summary" else f'<button type="button" class="ln" data-go="t-{e(t["sym"])}">{body}</button>'
-def sub_of(t):   # the one detail of a line inside its group
-    dc, s_ = t.get("decision"), e(t["sym"])
-    if not dc:
-        cy = (t.get("crypto") or {}).get("phase_label"); return s_ + (f' · {e(cy)}' if cy else "") + (f' · long-term {f1(t["lt"])}, setup {f1(t["tm"])}' if num(t["lt"]) else f' · setup {f1(t["tm"])}' if num(t["tm"]) else " · no score")
-    st_, sco = DTXT[dc["state"]], f'score {f1(t["lt"])}' + (" (prov.)" if t["provisional"] else "") if num(t["lt"]) else "no score"   # both methods on every line
-    if rng(t): return f"{s_} · {st_}<br>{rng(t)} · {sco}"
-    if dc["state"] == "unsafe": return f'{s_} · {st_}: {e(", ".join(FAIL[k] for k, v in (dc.get("safety") or {}).items() if v[0] is False))}<br>{sco[:1].upper() + sco[1:]}'
-    if dc["state"] == "weak": q = dc.get("quality") or {}; return f'{s_} · {st_}<br>{q.get("passed", 0)} of {q.get("known", 0)} facts · {sco}'
-    return f"{s_} · {st_}<br>{sco[:1].upper() + sco[1:]}"
+def moved(t):   # from → to for the state, else for the reading of the two methods (a score that crossed its limit)
+    if not t.get("decision") or not t.get("decision_was") or not t.get("both_was"): return []
+    a, b, x, y = t["decision_was"]["state"], t["decision"]["state"], t["both_was"]["t"], t["both"]["t"]
+    return [f"{DTXT[a]} → {DTXT[b].lower()}"] * (a != b) + [f"{x} → {y.lower()}"] * (x != y)
+def limit(t):   # distance to the nearest limit of the range, in % of that limit; sound businesses only
+    q = (t.get("decision") or {}).get("price") or {}
+    if not num(q.get("low")) or not num(t["price"]): return None
+    pn = q.get("price") if num(q.get("price")) else t["price"]; lo, hi = q["low"], q["high"]
+    if pn < lo: return (1 - pn / lo) * 100, "{} below the range"
+    if pn > hi: return (pn / hi - 1) * 100, "{} above the range"
+    a_, b_ = (pn / lo - 1) * 100, (1 - pn / hi) * 100
+    return (a_, "Inside, {} over the low end") if a_ <= b_ else (b_, "Inside, {} under the high end")
+def pc1(v): return "under 1%" if v < 1 else f"{v:.0f}%"
+def near(t):   # price within 5% of the range, or a full score within 0.2 of its limit
+    if not t.get("decision") or t["decision"]["state"] in ("unsafe", "weak"): return []
+    l = limit(t); x = l[1].format(pc1(l[0])) if l and l[0] <= 5 else ""
+    return ([x[:1].upper() + x[1:]] if x else []) + ([f'Score {f1(t["lt"])}, passes from {BOTH_MIN}'] if t["both"]["score"] is not None and abs(t["lt"] - BOTH_MIN) < .25 else [])
+def why_none(t):   # why there is no conclusion, in a few words
+    R_ = t["decision"]["reasons"] or ["?"]; r0, al = R_[0], " ".join(R_)
+    return ("Sector model needed" if r0.startswith("Needs") else "A figure is missing" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
+            else "Pay in shares unknown" if r0.startswith("pay in shares") else "Heavy investment decides the result" if r0.startswith(("a year of heavy", "owner earnings")) else "Figures disagree" if "differ" in al or "disagree" in al else "Too little data")
+def notes(t):   # the short lines under the reading: why it does not pass, what changed, how close to a limit
+    dc = t.get("decision")
+    if not dc: cy = (t.get("crypto") or {}).get("phase_label"); return [f"Cycle: {cy}"] if cy else []
+    st_ = dc["state"]; bad = [FAIL[k] for k, v in (dc.get("safety") or {}).items() if v[0] is False]; q = dc.get("quality") or {}
+    return (([f'Not met: {", ".join(bad)}'] if st_ == "unsafe" and bad else [f'Quality: {q.get("passed", 0)} of {q.get("known", 0)} facts'] if st_ == "weak" else [why_none(t)] if st_ == "none" else [])
+            + (["The score alone would pass"] if t["both"]["blocked"] else ["Provisional score, does not count"] if t["provisional"] and num(t["lt"]) else []) + moved(t) + near(t))
 def mcard(t):
     sym, c = t["sym"], t["chg"]; r = CUR.get(sym) or {}; P = t["px"]; runs = P["runs"]
     chip = sector_of(t)
@@ -470,18 +482,21 @@ def mcard(t):
     added = runs[0] if runs else None; now = runs[-1] if runs else None
     prev = runs[-2] if len(runs) >= 2 and runs[-2][0] != (added or [None])[0] else None
     if len(runs) == 2: prev = runs[0]
-    w1 = (now[1] / runs[-2][1] - 1) * 100 if len(runs) >= 2 and runs[-2][1] else None
+    w1 = wk1(t)
     sa = (now[1] / added[1] - 1) * 100 if len(runs) >= 2 and added[1] else None
     cell = lambda nm, x, cur="": f'<div><i>{nm}</i><em>{dm(x[0]) if x else "–"}</em><b>{fpx(x[1]) if x else "–"}</b>{f"<small>{e(cur)}</small>" if cur else ""}</div>'
     dc, dw = t.get("decision"), t.get("decision_was")
     dp = (dc or {}).get("price") or {}; pct = lambda v: "∅" if not num(v) else f"{v * 100:+.1f}%".replace("-", "−")
-    head = (f'<div class="hd"><span class="nm">{e(t["name"] or "")}</span>' + (f'<span class="chip">{e(chip)}</span>' if chip else "") + "</div>"
-            + (f'<p class="ds" style="color:{BCOL[t["both"]["k"]]}">{BOTH[t["both"]["k"]]}</p><p class="leg">Decision file: {DTXT[dc["state"]].lower()}. Long-term score: {f1(t["lt"]) if num(t["lt"]) else "none"}'
-               + (", provisional, so it does not count" if t["provisional"] else f", passes from {BOTH_MIN}" if num(t["lt"]) else "") + (", but the stock is " + ("not safe" if dc["state"] == "unsafe" else "of low quality") if t["both"]["blocked"] else "") + ".</p>" if dc else "")
-            + (f'<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{bd(c["week"]["lt"])}</div></div>'
-            f'<div class="st"><i>{"Trend" if dc else "Timing"}</i><div class="v"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{bd(c["week"]["tm"])}</div></div></div>')
+    k_, tags = t["both"]["k"] if dc else "rest", " ".join(["chg"] * bool(moved(t)) + ["near"] * bool(near(t)) + ["own"] * (sym.upper() in OWNED))
+    tl = lambda nm, v, colr, cls="": f'<div class="st"><i>{nm}</i><div class="v {cls}"><b style="color:{colr}">{v}</b></div></div>'
+    ts = lambda nm, v, d_: f'<div class="st"><i>{nm}</i><div class="v"><b style="color:{col(v)}">{f1(v)}</b>{bd(d_)}</div></div>' if num(v) else tl(nm, "None", "var(--ink2)", "tx")
+    nt = notes(t)
+    head = (f'<div class="hd"><h2>{e(sym)}</h2><span class="nm">{e(short(t["name"], sym))}</span><span class="chip">{e(chip)}</span></div>'
+            f'<p class="rd" style="color:{BCOL[k_] if dc else "var(--ink2)"}">{BOTH[k_] if dc else "Scores only, no decision file"}</p>' + (f'<p class="nt">{"<br>".join(e(x) for x in nt)}</p>' if nt else "")
+            + '<div class="sc">' + (tl("Decision", DTXT[dc["state"]], DCOL[dc["state"]], "tx") if dc else "") + ts("Long-term", t["lt"], c["week"]["lt"])
+            + (tl("Price range", f'{rpx(dp["low"])} – {rpx(dp["high"])}' if num(dp.get("low")) else "None", "var(--ink)" if num(dp.get("low")) else "var(--ink2)", "tx") if dc else "") + ts("Trend", t["tm"], c["week"]["tm"]) + "</div>"
             + f'<div class="pr">{cell("Added", added)}{cell("Last run", prev)}{cell("Now", now, P.get("cur") or "")}</div>'
-            f'<div class="ch"><span>Since last run{pb(w1)}</span><span>Since added{pb(sa)}</span></div>')
+            f'<div class="ch"><span>1 week {pb(w1)}</span><span>Since added {pb(sa)}</span></div>')
     # ---- full analysis (the former big card, regrouped) ----
     lw = c["week"].get("label_was")
     labs = (f'<div class="lb"><span style="color:{col(t["lt"])}">{e(t["ltl"] or "")}</span>' + (f'<span style="color:{col(t["tm"])}">{e(t["tml"])}</span>' if t["tml"] else "")
@@ -538,8 +553,7 @@ def mcard(t):
     if t["warning"]: cx.append(tile("Warning", "⚠ " + e(t["warning"]), "var(--bad)"))
     if cx: out.append(sec("Context · not scored", '<div class="cx">' + "".join(cx) + "</div>"))
     q = e((sym + " " + (t["name"] or "") + " " + chip).lower())
-    was_ = f'<span class="leg">Last week: {DTXT[dw["state"]].lower()}</span>' if dc and dw and dw["state"] != dc["state"] else ""
-    return (f'<details class="mc" id="t-{e(sym)}" data-q="{q}" data-s="{e(chip or "Other")}">{line(t, sub_of(t))}<div class="ex">{was_}{head}{"".join(out)}</div></details>')
+    return (f'<article class="mc" id="t-{e(sym)}" data-q="{q}" data-s="{e(chip)}" data-r="{k_}" data-f="{tags}">{head}<button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button><div class="ex" hidden>{"".join(out)}</div></article>')
 def _ord(t):   # reading of the two methods first, then the state and the base-case return; funds, indices and crypto after the stocks by their score
     q = t.get("decision")
     return (0, list(BOTH).index(t["both"]["k"]), DORD[q["state"]], -((q.get("price") or {}).get("expected") if num((q.get("price") or {}).get("expected")) else -9)) if q else (1, 0, 0, -(t["lt"] if num(t["lt"]) else -1))
@@ -550,59 +564,21 @@ def refold(html_):   # the market cards are built with card(); turn each into a 
     if not html_: return ""
     t0 = html_.index("<h3>") + 4; t1 = html_.index("</h3>")
     return fold(html_[t0:t1], html_[t1 + 5:-len("</section>")])
-# ---- the page's order: counts, changes, the owner's stocks, close to a limit, then one group per state ----
-HDR = '<div class="ln lh"><span class="n">Stock</span><span class="p">Price</span><span class="c">1 week</span></div>'; HD2 = f'<div class="two">{HDR}{HDR}</div>'
+# ---- the filter: readings of the two methods, what matters this week, sectors; the text that goes with a filter is shown under it ----
 STK = [t for t in ALL if t.get("decision")]; REST = [t for t in ALL if not t.get("decision")]
-cnt = lambda *k: sum(1 for t in STK if t["both"]["k"] in k)
-def box(title, body, sub=""): return f'<section class="bx"><h2>{title}</h2>{f"<p class=sub>{sub}</p>" if sub else ""}{body}</section>'
-def limit(t):   # distance to the nearest limit of the range, in % of that limit; sound businesses only
-    q = t["decision"].get("price") or {}
-    if not num(q.get("low")) or not num(t["price"]): return None
-    pn = q.get("price") if num(q.get("price")) else t["price"]; lo, hi = q["low"], q["high"]
-    if pn < lo: return (1 - pn / lo) * 100, "{} below the range"
-    if pn > hi: return (pn / hi - 1) * 100, "{} above the range"
-    a_, b_ = (pn / lo - 1) * 100, (1 - pn / hi) * 100
-    return (a_, "Inside, {} over the low end") if a_ <= b_ else (b_, "Inside, {} under the high end")
-def pc1(v): return "under 1%" if v < 1 else f"{v:.0f}%"
-top_ = pair_ = ""
-if STK:
-    tl = lambda n, txt, go, colr: f'<button type="button" class="tl" data-open="{go}"><b style="color:{colr}">{n}</b><span>{txt}</span></button>'
-    top_ = ('<div class="tls">' + tl(cnt("both"), "pass both methods", "g-both", BCOL["both"]) + tl(cnt("dec"), "pass the decision file only", "g-dec", BCOL["dec"]) + tl(cnt("score"), "pass the long-term score only", "g-score", BCOL["score"])
-            + tl(cnt("neither"), "pass neither", "g-neither", BCOL["neither"]) + (tl(cnt("none"), "not enough data", "g-nodata", "var(--ink2)") if cnt("none") else "") + "</div>"
-            + f'<p class="leg rule">Decision file: the price is below or inside the range. Long-term score: {BOTH_MIN} or more, with at least 70% of the data. Not safe or low quality never passes.</p>')
-    chg_ = [t for t in STK if t.get("decision_was") and (t["decision_was"]["state"] != t["decision"]["state"] or t.get("both_was") and t["both_was"]["k"] != t["both"]["k"])]
-    def moved(t):   # from → to for the state, else for the reading of the two methods (a score that crossed its limit)
-        a, b = t["decision_was"]["state"], t["decision"]["state"]
-        x, y = t["both_was"]["t"], t["both"]["t"]; return "<br>".join([f"{DTXT[a]} → {DTXT[b].lower()}"] * (a != b) + [f"{x} → {y.lower()}"] * (x != y))
-    seen_ = any(t.get("decision_was") for t in STK); new_ = any(t["decision_was"].get("engine") != t["decision"].get("engine") for t in chg_)   # a new set of rules also moves states: said, not hidden
-    top_ += box("What changed this week", HDR + "".join(line(t, moved(t), "b", True) for t in chg_) if chg_
-                else f'<p class="none">{"No stock changed." if seen_ else "This is the first run with states: changes appear from the next one."}</p>', "The rules changed since the last run, so some of these changes come from the rules, not from the company." if new_ else "")
-def why_none(t):   # the no-conclusion stocks by the reason that would have to be solved
-    r0 = (t["decision"]["reasons"] or ["?"])[0]
-    return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
-            else "Pay in shares decides the result" if r0.startswith("pay in shares") else "Heavy investment decides the result" if r0.startswith(("a year of heavy", "owner earnings")) else "Other: too few facts or figures that disagree")
-WHY = {"Needs its own sector model": "sector model needed", "A figure is missing in the free sources": "a figure is missing", "Accounts too old": "accounts too old", "Pay in shares decides the result": "pay in shares unknown",
-       "Heavy investment decides the result": "heavy investment"}
-if OWNED:
-    own_ = [t for t in ALL if t["sym"].upper() in OWNED]; miss_ = sorted(OWNED - {t["sym"].upper() for t in ALL})
-    if own_: pair_ += box("Your stocks", HDR + "".join(line(t, (t["both"]["t"] + (f' · {f1(t["lt"])}' if num(t["lt"]) else "") + "<br>" + DTXT[t["decision"]["state"]] + (f' {rng(t)}' if rng(t) else f': {WHY.get(why_none(t), "figures disagree" if "differ" in " ".join(t["decision"]["reasons"]) or "disagree" in " ".join(t["decision"]["reasons"]) else "too little data")}' if t["decision"]["state"] == "none" else "")) if t.get("decision") else sub_of(t), "b", True, False) for t in own_)
-                         + (f'<p class="leg">Not on the watchlist: {e(", ".join(miss_))}.</p>' if miss_ else ""))
-if STK:
-    near_ = sorted(((limit(t), t) for t in STK if limit(t) and limit(t)[0] <= 5), key=lambda x: x[0][0])
-    nsc_ = sorted((t for t in STK if t["both"]["score"] is not None and abs(t["lt"] - BOTH_MIN) < .25 and t["decision"]["state"] not in ("unsafe", "weak")), key=lambda t: (abs(round(t["lt"] - BOTH_MIN, 1)), t["sym"]))
-    pair_ += box("Close to a limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) + "".join(line(t, f'Score {f1(t["lt"])}, passes from {BOTH_MIN}', "b", True) for t in nsc_[:6]) if near_ or nsc_ else '<p class="none">No sound business is close to a limit.</p>',
-                f'Price within 5% of the range{f" (the 8 closest of {len(near_)})" if len(near_) > 8 else ""}, or long-term score within 0.2 of {BOTH_MIN}. The range limits are the prices at which the base case returns exactly the required amount, with the same accounts.' if near_ or nsc_ else "")
-top_ += f'<div class="pair">{pair_}</div>' if pair_ else ""
-def two(L): return f'<div class="two">{"".join(mcard(t) for t in L)}</div>'   # one column on a phone, two on a wide screen
-def grp(k, title, L, body=None): return "" if not L else f'<details class="gp" id="g-{k}"><summary><span class="ht">{title}</span><b>{len(L)}</b><span class="chev" aria-hidden="true"></span></summary>{HD2}{body if body is not None else two(L)}</details>'
-_nn = {}
-for t in STK:
-    if t["both"]["k"] == "none": _nn.setdefault(why_none(t), []).append(t)
-_by = lambda k: [t for t in STK if t["both"]["k"] == k]
-none_body = "".join(f'<h3 class="wy">{e(k)}<b>{len(v)}</b></h3>' + two(sorted(v, key=lambda t: short(t["name"], t["sym"]).lower())) for k, v in sorted(_nn.items(), key=lambda x: (x[0].startswith("Other"), -len(x[1]))))
-cards = ("".join(grp(k, ti, _by(k)) for k, ti in list(BOTH.items())[:4])
-         + grp("nodata", BOTH["none"], _by("none"), none_body)
-         + (grp("rest", "ETFs, indices and coins", REST) if STK else grp("rest", "All", REST)))
+_sec = {}
+for t in ALL: _sec[sector_of(t)] = _sec.get(sector_of(t), 0) + 1
+opt = lambda v, nm, n: f'<option value="{e(v)}">{e(nm)} ({n})</option>' if n else ""
+_rd = "".join(opt(f"r:{k}", nm, sum(t["both"]["k"] == k for t in STK)) for k, nm in BOTH.items()) + (opt("r:rest", "ETFs, indices and coins", len(REST)) if STK else "")
+chg_, near_, own_ = [t for t in ALL if moved(t)], [t for t in ALL if near(t)], [t for t in ALL if t["sym"].upper() in OWNED]; miss_ = sorted(OWNED - {t["sym"].upper() for t in ALL})
+_wk = opt("f:own", "Your stocks", len(own_)) + opt("f:chg", "Changed since last run", len(chg_)) + opt("f:near", "Close to a limit", len(near_))
+opts = (f'<option value="">All ({len(ALL)})</option>' + (f'<optgroup label="Both methods">{_rd}</optgroup>' if _rd else "") + (f'<optgroup label="This week">{_wk}</optgroup>' if _wk else "")
+        + '<optgroup label="Sector">' + "".join(opt(f"s:{k}", k, n) for k, n in sorted(_sec.items(), key=lambda x: (x[0] in KB.values(), x[0]))) + "</optgroup>")
+new_ = any(t["decision_was"].get("engine") != t["decision"].get("engine") for t in chg_)   # a new set of rules also moves states: said, not hidden
+hint = lambda k, x: f'<p class="hint hid" data-h="{k}">{x}</p>'
+hints = ((hint("f:chg", "The rules changed since the last run, so some of these changes come from the rules, not from the company.") if new_ else "")
+         + (hint("f:near", f"Price within 5% of the range, or long-term score within 0.2 of {BOTH_MIN}.") if near_ else "") + (hint("f:own", f'Not on the watchlist: {e(", ".join(miss_))}.') if own_ and miss_ else ""))
+cards = "".join(mcard(t) for t in ALL)
 cov_card = ""
 if COV:
     _w = COV["withheld"]; _p = COV.get("provisional") or []
@@ -630,85 +606,70 @@ if _FT:
         _lines.append(f'<p>{e(_nm)} vs the next {_t["horizon_weeks"]} weeks: ' + (f'{_t.get("unit") or "rank correlation"} {_t["ic"]:+.3f} (95% {_t["low"]:+.3f} to {_t["high"]:+.3f}, p {_t.get("p")}, same labels on other stocks p {_t.get("p_labels")}), {_t["blocks"]} periods; {_t.get("look") or ""}.' if _t.get("status") == "ok" else e(_t.get("status") or "")) + "</p>")
     fwd_card = card("Forward test", "".join(_lines) + f'<p class=sub>Frozen engine {e(_FT.get("frozen_engine") or "")}; simple comparison signals (200-day trend, 12-1 momentum, earnings yield, gross profit/assets) and the watchlist figures are in report.json. Price returns, no costs or dividends.</p>',
                     "A fixed list of 200 US companies is run every week with the decision file; returns are added when 13 and 52 weeks have passed. Pre-registered on 25/12/2026: stocks below their range against stocks above it, over periods of 13 weeks that do not overlap; shown after 4 periods, judged after 8 and 12 (two and three years). A test of the method, not a portfolio result.")
-_sec = {}
-for t in ALL:
-    k = sector_of(t); _sec[k] = _sec.get(k, 0) + 1
-sector_opts = '<option value="">All sectors</option>' + "".join(f'<option value="{e(k)}">{e(k)}</option>' for k, n in sorted(_sec.items(), key=lambda x: (x[0] in KB.values(), x[0])))
 page = f"""<title>Watchlist Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{{--bg:#12243d;--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#8199ba;--ln:rgba(150,190,240,.2);--good:#3ddc97;--ok:#9be36b;--warn:#ffb84a;--bad:#ff6b81;--lt:#3ddc97;--tm:#5aa9ff;--acc:#9fd0ff;color-scheme:dark}}
+:root{{--bg:#12243d;--card:#24406a;--tile:#1a3054;--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#b7c9e2;--ln:rgba(150,190,240,.2);--good:#3ddc97;--ok:#9be36b;--warn:#ffc268;--bad:#ff94a4;--dang:#d3a6ff;--lt:#3ddc97;--tm:#5aa9ff;--acc:#9fd0ff;color-scheme:dark}}
 *{{box-sizing:border-box}}[hidden],.hid{{display:none!important}}
-body{{margin:0;font:15px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);background-image:linear-gradient(160deg,#10203a 0%,#152a49 55%,#183153 100%);background-attachment:fixed;min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}}
-.w{{max-width:1080px;margin:0 auto;padding-block:16px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
-h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}}h2{{font-size:17px;font-weight:800;margin:22px 0 8px}}
-.sub{{color:var(--ink3);font-size:13px;font-weight:500}}.top{{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}}
-.bar{{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 0;margin-bottom:4px;background:#12243d}}
-.bar input{{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(160,200,245,.3);border-radius:12px;padding:9px 12px;outline:none}}.bar input:focus{{border-color:var(--acc)}}.bar input::placeholder{{color:var(--ink3)}}
-.bar select{{flex:0 1 150px;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(160,200,245,.3);border-radius:12px;padding:9px 8px;outline:none}}.bar select option{{background:#152a49}}
-.bar{{flex-wrap:wrap}}.bar input{{flex-basis:160px}}
-.bt{{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:99px;padding:8px 12px;white-space:nowrap;cursor:pointer}}
-.bx,.gp,details.fc{{background:rgba(70,104,155,.32);border:1px solid rgba(160,200,245,.2);border-radius:16px}}
-.bx{{padding:12px 14px 6px;margin-bottom:10px}}.bx h2{{margin:0 0 2px;font-size:17px;font-weight:700}}.bx .sub{{margin:0 0 4px}}.bx .leg{{margin:4px 0 8px}}p.leg.rule{{margin:0 2px 12px}}
-.tls{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}}.tl{{display:flex;flex-direction:column;font:inherit;color:var(--ink2);text-align:left;background:rgba(70,104,155,.32);border:1px solid rgba(160,200,245,.2);border-radius:14px;padding:9px 12px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.3}}.tl b{{display:block;font-size:26px;font-weight:700;line-height:1.15}}
-.ln{{display:grid;grid-template-columns:minmax(0,1fr) 92px 68px;gap:8px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;list-style:none}}.ln::-webkit-details-marker{{display:none}}
-.ln .n b{{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}}.ln q{{quotes:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.ln small{{display:block;font-size:13.5px;font-weight:400;color:var(--ink2);line-height:1.35}}
-.ln .p,.ln .c{{text-align:right;white-space:nowrap}}.ln .p small{{color:var(--ink3);font-size:12.5px}}.ln .c{{font-weight:600}}.ln u{{flex:none;width:9px;height:9px;border-radius:50%}}.own{{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:var(--acc);border:1px solid rgba(159,208,255,.45);border-radius:99px;padding:0 7px}}
-.lh{{min-height:0;padding:4px 0;border-top:0;font-size:13px;color:var(--ink3);cursor:default}}.lh .c{{font-weight:400}}
-.gp{{padding:0 14px;margin-bottom:8px;scroll-margin-top:66px}}.gp>summary{{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;font-size:17px;font-weight:700}}.gp>summary::-webkit-details-marker{{display:none}}.gp[open]{{padding-bottom:4px}}
-.nw{{white-space:nowrap}}.none{{padding:4px 0 8px;margin:0}}.two+.two .lh{{display:none}}.two>.lh+.lh{{display:none}}
-.wy{{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--acc);margin:12px 0 4px}}
-.mc{{min-width:0;scroll-margin-top:70px}}.mc[open]>.ln{{border-bottom:0}}.mc.flash>.ln{{background:rgba(159,208,255,.14)}}
-@media(max-width:620px){{.tls{{grid-template-columns:1fr 1fr}}}}@media(min-width:900px){{.pair,.two{{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}}.pair{{column-gap:10px}}.two>.lh+.lh{{display:grid}}.two>.mc[open]{{grid-column:1/-1}}.ex{{grid-template-columns:1fr 1fr;align-items:start}}}}
-.hd{{display:flex;align-items:center;gap:8px}}.hd b{{font-size:17px;font-weight:800;white-space:nowrap}}.hd .nm{{color:var(--ink2);font-size:14px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.chip{{font-size:12.5px;font-weight:600;color:var(--ink2);border:1px solid var(--ln);background:rgba(255,255,255,.06);border-radius:99px;padding:1px 8px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}}
-.sc{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}}.st{{background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:12px;padding:7px 10px}}
-.st i,.pr i,.sec>h4{{display:block;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}}
-.st .v{{display:flex;align-items:baseline;gap:8px}}.st .v b{{font-size:22px;font-weight:800;line-height:1.15}}.st .dv{{flex-wrap:wrap;gap:2px 8px}}.st .dv b{{font-size:17px;line-height:1.35}}.ds{{font-size:15px;font-weight:700;margin:0 0 4px}}.ds+.leg{{margin:0 0 8px}}
-.bd{{font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 7px;white-space:nowrap}}.bd.u{{color:var(--good);background:rgba(61,220,151,.14)}}.bd.n{{color:var(--bad);background:rgba(255,107,129,.14)}}.bd.z{{color:var(--ink3);background:rgba(255,255,255,.06)}}
-.pr{{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}}.pr div{{padding:0 6px;min-width:0}}.pr div+div{{border-left:1px solid var(--ln)}}.pr div:first-child{{padding-left:0}}
-.pr em{{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}}.pr b{{font-size:15px;font-weight:700}}.pr small{{font-size:12.5px;color:var(--ink3);margin-left:3px}}
-.ch{{display:flex;gap:6px 10px;margin-top:8px;flex-wrap:wrap}}.ch>span{{font-size:12.5px;color:var(--ink3)}}.ch .bd{{margin-left:5px}}
-.ex{{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 0 16px}}.ex>*{{min-width:0}}.pr,.sc{{margin-top:0}}.ex .ch{{margin-top:0}}.sec>h4{{margin:0 0 6px}}
-.lb{{display:flex;gap:6px;flex-wrap:wrap}}.lb span{{font-size:12.5px;font-weight:600;border-radius:99px;padding:2px 9px;border:1px solid var(--ln)}}.lb .was{{color:var(--ink3)}}
-.note{{font-size:14px;line-height:1.5;background:rgba(255,255,255,.05);border:1px solid var(--ln);border-left:3px solid var(--tm);border-radius:10px;padding:8px 10px;margin:0}}
-.leg{{font-size:12.5px;color:var(--ink3);margin:2px 0 0}}svg{{width:100%;height:40px;display:block}}
-.gr{{display:grid;grid-template-columns:1fr auto 52px;align-items:center;column-gap:8px;padding:4px 0;font-size:14px}}.gr b{{font-weight:800}}.gr .bd{{justify-self:end}}
-.gr i{{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:3px}}.gr s{{display:block;height:100%;border-radius:2px;opacity:.8}}
-.tabs{{display:inline-flex;background:rgba(255,255,255,.06);border:1px solid var(--ln);border-radius:9px;padding:2px;margin-bottom:4px}}.tabs button{{font:inherit;font-size:12.5px;font-weight:700;padding:4px 10px;border:0;border-radius:7px;color:var(--ink3);background:none;cursor:pointer}}.tabs .on{{background:rgba(255,255,255,.12);color:var(--ink)}}
-.mr{{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:14px}}.mr:last-child{{border:0}}.mr em{{font-style:normal;font-size:13px;color:var(--ink2)}}.mr .bd{{grid-row:1/3;grid-column:2}}
-.kg{{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}}.kv,.cx div{{background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:10px;padding:6px 9px;min-width:0}}.kv i,.cx i{{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);line-height:1.3}}.kv b{{font-size:15px;font-weight:700}}
-.sw{{display:grid;gap:10px}}.sw h5{{margin:0 0 2px;font-size:12.5px;font-weight:700}}.sw ul{{list-style:none;margin:0;padding:0}}.sw li{{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--ln)}}.sw li:last-child{{border:0}}.sw li span{{color:var(--ink2);min-width:0}}.sw li b{{white-space:nowrap}}
-.cx{{display:grid;grid-template-columns:1fr 1fr;gap:6px}}.cx b{{display:block;font-size:14px;font-weight:700;line-height:1.3}}.cx small{{display:block;font-size:12.5px;color:var(--ink3)}}
-.fs{{display:grid;gap:8px;margin-top:4px}}details.fc{{padding:0 14px}}details.fc summary{{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:17px;font-weight:800}}details.fc summary::-webkit-details-marker{{display:none}}
+body{{margin:0;font:15px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}}
+.w{{max-width:1200px;margin:0 auto;padding-block:20px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+h1{{font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.4px;margin:0}}h2.mk{{font-size:20px;font-weight:800;margin:24px 0 8px}}
+.sub{{color:var(--ink2);font-size:13px;font-weight:500}}.top{{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}}.top .sub{{font-size:15px}}
+.bar{{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0;background:var(--bg)}}
+.bar input,.bar select{{height:44px;min-width:0;width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:0 14px;outline:none;text-overflow:ellipsis}}.bar input:focus-visible,.bar select:focus-visible,button:focus-visible{{outline:2px solid var(--acc);outline-offset:2px}}.bar input::placeholder{{color:var(--ink2);opacity:1}}
+.bar select{{appearance:none;padding-right:34px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23b7c9e2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}}.bar select option,.bar select optgroup{{background:#1a3054}}
+.hint{{color:var(--ink2);font-size:15px;margin:2px 2px 12px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:12px;align-items:start}}
+.mc{{background:var(--card);border-radius:18px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:12px;scroll-margin-top:70px}}
+.hd{{display:flex;align-items:baseline;gap:8px}}.hd h2{{margin:0;font-size:20px;line-height:25px;font-weight:800;white-space:nowrap}}.hd .nm{{color:var(--ink2);font-size:15px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.chip{{font-size:13px;font-weight:600;color:var(--ink2);background:var(--tile);border-radius:99px;padding:3px 10px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}}
+.rd{{font-size:17px;line-height:24px;font-weight:700;margin:-10px 0 0}}.nt{{font-size:15px;line-height:20px;color:var(--ink2);margin:-10px 0 0}}
+.sc{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}.st{{background:var(--tile);border-radius:14px;padding:10px 12px;min-width:0}}
+.st i,.pr i,.sec>h4{{display:block;font-style:normal;font-size:13px;line-height:18px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink2)}}
+.st .v{{display:flex;align-items:center;gap:8px;min-height:32px}}.st .v b{{font-size:24px;font-weight:800;line-height:30px}}.st .tx b{{font-size:min(20px,4.9vw);line-height:1.2;letter-spacing:-.2px}}.ds{{font-size:15px;font-weight:700;margin:0 0 4px}}.ds+.leg{{margin:0 0 8px}}
+.bd{{font-size:13px;line-height:18px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap;background:var(--card)}}.bd.u{{color:var(--good)}}.bd.n{{color:var(--bad)}}.bd.z{{color:var(--ink2)}}.ex .bd{{background:var(--tile)}}
+.pr{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 2px}}.pr div{{min-width:0}}
+.pr em{{display:block;font-style:normal;font-size:13px;line-height:18px;color:var(--ink2)}}.pr b{{font-size:17px;line-height:24px;font-weight:700}}.pr small{{font-size:13px;color:var(--ink2);margin-left:4px}}
+@media(max-width:350px){{.pr{{gap:4px}}.pr b{{font-size:15px}}.pr small{{margin-left:2px}}}}
+.ch{{display:flex;gap:4px 16px;padding:0 2px;flex-wrap:wrap}}.ch>span{{font-size:15px;line-height:20px;color:var(--ink2)}}.ch .bd{{font-size:15px;padding:0;background:none;margin-left:4px}}
+.more{{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--tile);border:0;border-radius:14px;cursor:pointer}}
+.cv{{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}}.open .cv{{transform:rotate(-135deg);margin-top:4px}}
+.ex{{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:2px}}.ex>*{{min-width:0}}.sec>h4{{margin:0 0 6px}}
+.lb{{display:flex;gap:6px;flex-wrap:wrap}}.lb span{{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--tile)}}.lb .was{{color:var(--ink2)}}
+.note{{font-size:15px;line-height:1.5;background:var(--tile);border-radius:14px;padding:10px 12px;margin:0}}
+.leg{{font-size:13px;color:var(--ink2);margin:2px 0 0}}svg{{width:100%;height:40px;display:block}}
+.gr{{display:grid;grid-template-columns:1fr auto 60px;align-items:center;column-gap:8px;padding:4px 0;font-size:15px}}.gr b{{font-weight:800}}.gr .bd{{justify-self:end}}
+.gr i{{grid-column:1/-1;height:4px;border-radius:2px;background:var(--tile);margin-top:3px}}.gr s{{display:block;height:100%;border-radius:2px;opacity:.85}}
+.tabs{{display:inline-flex;background:var(--tile);border-radius:12px;padding:3px;margin-bottom:4px}}.tabs button{{font:inherit;font-size:15px;font-weight:700;min-height:38px;padding:4px 12px;border:0;border-radius:10px;color:var(--ink2);background:none;cursor:pointer}}.tabs .on{{background:var(--card);color:var(--ink)}}
+.mr{{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;padding:5px 0;font-size:15px}}.mr em{{font-style:normal;font-size:13px;color:var(--ink2)}}.mr .bd{{grid-row:1/3;grid-column:2}}
+.kg,.cx{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}.kv,.cx div{{background:var(--tile);border-radius:14px;padding:8px 12px;min-width:0;overflow-wrap:anywhere}}.kv i,.cx i{{display:block;font-style:normal;font-size:13px;color:var(--ink2);line-height:1.3}}.kv b,.cx b{{display:block;font-size:15px;font-weight:700;line-height:1.35}}.cx small{{display:block;font-size:13px;color:var(--ink2)}}
+.sw{{display:grid;gap:10px}}.sw h5{{margin:0 0 2px;font-size:13px;font-weight:700}}.sw ul{{list-style:none;margin:0;padding:0}}.sw li{{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:3px 0}}.sw li span{{color:var(--ink2);min-width:0}}.sw li b{{white-space:nowrap}}
+@media(min-width:760px){{.mc.open{{grid-column:1/-1}}.open .ex{{grid-template-columns:1fr 1fr;align-items:start}}}}
+.fs{{display:grid;gap:8px}}details.fc{{background:var(--card);border-radius:18px;padding:0 14px}}details.fc summary{{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:17px;font-weight:700}}details.fc summary::-webkit-details-marker{{display:none}}
 details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px}}details.fc p{{margin:.3em 0 .6em;max-width:72ch}}details.fc p.sub{{font-size:13px}}
 .chev{{width:44px;height:44px;display:grid;place-items:center;margin-right:-10px}}.chev::before{{content:"";width:9px;height:9px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin-top:-4px}}details[open]>summary .chev::before{{transform:rotate(-135deg);margin-top:4px}}
-.none{{color:var(--ink2)}}a{{color:var(--acc)}}.ft{{color:var(--ink3);font-size:13px;margin-top:16px}}
+.none{{color:var(--ink2)}}a{{color:var(--acc)}}.ft{{color:var(--ink2);font-size:13px;margin-top:16px}}
 </style>
 <div class="w">
-<div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} weekly run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
-<div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by sector">{sector_opts}</select></div>
-<div id="top">{top_}</div>
-<div id="cards">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
-<h2>Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
-<p class="ft">Tap a line for its full analysis. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); the state is not proven to predict returns. Long-term and timing are the older scores. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
+<div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
+<div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by reading, this week or sector">{opts}</select></div>
+{hints}<div id="cards" class="grid">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
+<h2 class="mk">Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
+<p class="ft">The decision file passes when the price is below or inside the range; the long-term score passes from {BOTH_MIN} with at least 70% of the data; a stock that is not safe or of low quality never passes. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); neither method is proven to predict returns. Trend is the older Timing score, shown for information. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
 (function(){{
-  var all=function(q,r){{return [].slice.call((r||document).querySelectorAll(q))}},$=function(i){{return document.getElementById(i)}},cards=all('.mc'),groups=all('.gp'),was=null;
+  var all=function(q,r){{return [].slice.call((r||document).querySelectorAll(q))}},$=function(i){{return document.getElementById(i)}},cards=all('.mc');
   all('.tabs').forEach(function(w){{var c=w.closest('.mc');all('button',w).forEach(function(b){{b.onclick=function(){{var k=b.getAttribute('data-t');
     all('button',w).forEach(function(x){{x.classList.toggle('on',x===b)}});all('.tp',c).forEach(function(p){{p.classList.toggle('hid',p.getAttribute('data-p')!==k)}})}}}})}});
-  all('[data-go]').forEach(function(b){{b.onclick=function(){{var c=$(b.getAttribute('data-go'));if(!c)return;c.closest('.gp').open=true;c.open=true;c.scrollIntoView({{block:'start'}});c.classList.add('flash');setTimeout(function(){{c.classList.remove('flash')}},1500)}}}});
-  all('[data-open]').forEach(function(b){{b.onclick=function(){{var g=$(b.getAttribute('data-open'))||(b.getAttribute('data-open')==='g-below'?$('g-in_range'):b.getAttribute('data-open')==='g-unsafe'?$('g-weak'):null);if(g){{g.open=true;g.scrollIntoView({{block:'start'}})}}}}}});
+  cards.forEach(function(c){{var b=c.querySelector('.more'),x=c.querySelector('.ex');b.onclick=function(){{var o=x.hidden;x.hidden=!o;c.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));b.firstElementChild.textContent=o?'Hide analysis':'Full analysis';if(!o)c.scrollIntoView({{block:'nearest'}})}}}});
   var q=$('q'),sf=$('sf');
-  function filt(){{var v=q.value.trim().toLowerCase(),f=sf.value,on=!!(v||f),n=0;
-    if(on&&!was)was=groups.map(function(g){{return g.open}});
-    cards.forEach(function(c){{var m=(!v||c.getAttribute('data-q').indexOf(v)>-1)&&(!f||c.getAttribute('data-s')===f);c.classList.toggle('hid',!m);if(m)n++}});
-    groups.forEach(function(g,i){{var k=all('.mc:not(.hid)',g).length;g.classList.toggle('hid',!k);g.querySelector('summary b').textContent=k;g.open=on?!!k:was?was[i]:g.open;all('.wy',g).forEach(function(h){{h.classList.toggle('hid',on)}})}});
-    if(!on)was=null;$('top').classList.toggle('hid',on);$('nn').classList.toggle('hid',n>0)}}
-  q.addEventListener('input',filt);sf.addEventListener('change',filt);
+  function filt(){{var v=q.value.trim().toLowerCase(),f=sf.value,k=f.charAt(0),w=f.slice(2),n=0;
+    cards.forEach(function(c){{var m=(!v||c.getAttribute('data-q').indexOf(v)>-1)&&(!f||(k==='f'?(' '+c.getAttribute('data-f')+' ').indexOf(' '+w+' ')>-1:c.getAttribute('data-'+k)===w));c.classList.toggle('hid',!m);if(m)n++}});
+    all('.hint').forEach(function(h){{h.classList.toggle('hid',h.getAttribute('data-h')!==f)}});$('nn').classList.toggle('hid',n>0)}}
+  q.addEventListener('input',filt);sf.addEventListener('change',filt);filt();
 }})();
 </script>"""
 open(os.path.join(A.out, "review.html"), "w", encoding="utf-8").write(page)

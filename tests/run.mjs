@@ -742,8 +742,8 @@ section("relay strings");
   ok(/S\.cur=\/\^\(\?:\[A-Z\]\{3\}\|GBp\|GBX\)\$\/\.test\(m\.currency\)/.test(IX), "index.html: Yahoo currency accepted only as an ISO code");
   const q = vm.runInNewContext(line(HI, /const q=v=>.*?;   \/\//).replace(/;   \/\/$/, "") + "\nq", {});
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
-  ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last week"`) && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
-     "history.html (7 Dec 2026): mini cards like the Watchlist Review (sector filter, dated prices, Full analysis), no summary tiles");
+  ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last run"`) && ["Decision", "Long-term", "Price range", "Trend"].every(x => HI.includes(`("${x}",`)) && !HI.includes("border:1px solid") && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
+     "history.html (7 Dec 2026): same cards as the Watchlist Review (four tiles, sector filter, dated prices, Full analysis), no outlines, no summary tiles");
 }
 
 // 6h. SEC statements (scripts/sec-statements.mjs): XBRL facts → Alpha Vantage fields (concept switch, restatement,
@@ -851,27 +851,29 @@ section("watchlist review");
   const err = run("python3", [P("scripts/weekly_review.py"), "--out", out]);
   if (ok(!err, `weekly_review.py renders${err ? ": " + err : ""}`)) {
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
-    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<details class="mc"/g) || []).length, lns = (html.match(/<summary class="ln">/g) || []).length;
-    ok(mcs === n && lns === n, `one line that opens the full analysis per ticker (${mcs} of ${n} tickers)`);
+    const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, lns = (html.match(/<button type="button" class="more" aria-expanded="false">/g) || []).length, stk = Object.values(rj.tickers).filter(t => t.decision).length;
+    ok(mcs === n && lns === n, `one card with "Full analysis" per ticker (${mcs} of ${n} tickers)`);
+    ok((html.match(/<i>Decision<\/i>/g) || []).length === stk && (html.match(/<i>Price range<\/i>/g) || []).length === stk && (html.match(/<i>Long-term<\/i>/g) || []).length === n && (html.match(/<i>Trend<\/i>/g) || []).length === n && !/font-size:1[0-2](\.\d+)?px/.test(html) && !html.includes("border:1px solid"),
+       `four tiles on every stock (${stk}), two on funds, indices and coins, no text under 13 px, no outlines`);
     ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last run<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
-       "review layout: search + sector filter (one name per sector), dd/mm/yyyy dates with three dated prices, folded market cards");
+       "review layout: search + one filter (one name per sector), dd/mm/yyyy dates with three dated prices, folded market cards");
     const C = rj.coverage;
     ok(C && C.stocks > 0 && Array.isArray(C.withheld) && Array.isArray(C.most_missing) && C.most_missing.every(([l, p]) => typeof l === "string" && p > 0 && p <= 100)
        && html.includes(">Data coverage<") && /stocks have a long-term score/.test(html), "audit N03: the review reports scores withheld by the coverage gate and the scored indicators missing most often");
   }
-  /* 22 Dec 2026, layout "A with B's rows": counts, changes, the owner's stocks (command line only), close to a limit, one group per state */
+  /* 26 Dec 2026, layout "B, four tiles": the counts, what changed, the owner's stocks (command line only) and "close to a limit" are choices of the one filter, said on the card itself */
   {
     const R = path.join(out, "repo"), day = ["2026-12-25", "2027-01-01"], st = ["below", "in_range", "price_high", "weak", "unsafe", "none"], L = { below: "Sound business, price below the required-return range", none: "Cannot conclude" };
     fs.mkdirSync(path.join(R, "scripts"), { recursive: true }); fs.cpSync(P("scripts/weekly_review.py"), path.join(R, "scripts/weekly_review.py")); fs.mkdirSync(path.join(R, "data/runs"), { recursive: true });
     const row = (i, s, px) => ({ sym: "T" + i, name: `Test ${i} <b>, Inc.`, kind: "equity", cur: "USD", price: px, chg_1w: i - 3, sector: "Technology", long_term: { score: [7.6, 7.2, 7.5, 6, 9, null][i] }, timing: { score: 5 }, decision: { engine: "x", state: s, label: L[s] || s, reasons: s === "none" ? ["Needs the bank model"] : [], price: { price: px, low: 100, high: 110, expected: .1 }, safety: { oe: [s !== "unsafe", 1] }, quality: { level: "high", passed: 5, known: 6 }, size: { max_weight: .05 }, base: { end: "2026-09-30" } } });
     const A1 = st.map((s, i) => row(i, s, [97, 105, 112, 50, 50, 50][i])), B1 = A1.map((r, i) => i === 0 ? row(0, "in_range", 101) : r);
     [A1, B1].forEach((rs, i) => fs.writeFileSync(path.join(R, "data/runs", day[i] + ".json"), JSON.stringify({ results: rs }))); fs.writeFileSync(path.join(R, "data/runs/index.json"), JSON.stringify({ runs: day }));
-    const e2 = run("python3", [path.join(R, "scripts/weekly_review.py"), "--out", R, "--owned", "T5,ZZZ"]), h = e2 ? "" : fs.readFileSync(path.join(R, "review.html"), "utf8"), top = h.slice(h.indexOf('id="top"'), h.indexOf('id="cards"')), sec = t => { const i = top.indexOf(`<h2>${t}</h2>`); return i < 0 ? "" : top.slice(i, top.indexOf("</section>", i)); };
-    ok(!e2 && /<b[^>]*>1<\/b><span>pass both methods/.test(top) && /<b[^>]*>1<\/b><span>pass the decision file only/.test(top) && /<b[^>]*>1<\/b><span>pass the long-term score only/.test(top) && /<b[^>]*>2<\/b><span>pass neither/.test(top) && (h.match(/<details class="gp"/g) || []).length === 5
-      && /id="g-neither"[\s\S]*id="t-T4"/.test(h) && /score 7\.6/.test(h) && /Score 9\.0/.test(h), `review: counts per reading of the two methods, one folded group for each, both on every line, an unsafe stock never passes${e2 ? ": " + e2 : ""}`);
-    ok(sec("What changed this week").includes("Below range → in range") && (sec("What changed this week").match(/data-go=/g) || []).length === 1, "review: only the stock whose state changed is listed, from → to");
-    ok(sec("Your stocks").includes("No conclusion: sector model needed") && sec("Your stocks").includes("Not on the watchlist: ZZZ") && !fs.readFileSync(path.join(out, "review.html"), "utf8").includes("Your stocks"), "review: the owner's stocks come from the command line only, never from the repository");
-    ok(sec("Close to a limit").includes("Inside, 1% over the low end") && sec("Close to a limit").includes("2% above the range") && !sec("Close to a limit").includes("t-T3"), "review: distance to the nearest range limit, sound businesses only");
+    const e2 = run("python3", [path.join(R, "scripts/weekly_review.py"), "--out", R, "--owned", "T5,ZZZ"]), h = e2 ? "" : fs.readFileSync(path.join(R, "review.html"), "utf8"), card = i => { const a = h.indexOf(`id="t-T${i}"`); return a < 0 ? "" : h.slice(a, h.indexOf("</article>", a)); }, opt = x => h.includes(`>${x}</option>`);
+    ok(!e2 && opt("Passes both (1)") && opt("Decision file only (1)") && opt("Long-term score only (1)") && opt("Passes neither (2)") && opt("Not enough data (1)") && /data-r="neither"/.test(card(4)) && card(4).includes("Not met: cash earned<br>The score alone would pass")
+      && card(4).includes(">9.0</b>") && card(4).includes('<i>Price range</i><div class="v tx"><b style="color:var(--ink2)">None'), `review: counts per reading of the two methods in the filter, an unsafe stock never passes and shows no range${e2 ? ": " + e2 : ""}`);
+    ok(opt("Changed since last run (1)") && card(0).includes("Below range → in range") && [1, 2, 3, 4, 5].every(i => !card(i).includes(" → ")  || !/data-f="[^"]*chg/.test(card(i))) && /data-f="chg near"/.test(card(0)), "review: only the stock whose state changed is marked, from → to");
+    ok(opt("Your stocks (1)") && /data-f="own"/.test(card(5)) && card(5).includes("Sector model needed") && h.includes("Not on the watchlist: ZZZ") && !/Your stocks|data-f="[^"]*own/.test(fs.readFileSync(path.join(out, "review.html"), "utf8")), "review: the owner's stocks come from the command line only, never from the repository");
+    ok(card(0).includes("Inside, 1% over the low end") && card(2).includes("2% above the range") && !/data-f="[^"]*near/.test(card(3)), "review: distance to the nearest range limit, sound businesses only");
     ok(!h.includes("<b>, Inc") && h.includes("Test 0 &lt;b&gt;"), "review: names are escaped, legal forms dropped");
   }
   /* 26 Dec 2026: StockGlass Lite, the artifact page on both methods, made from the saved runs */
