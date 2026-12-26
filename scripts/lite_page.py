@@ -71,7 +71,7 @@ function figures(x){const d=x.d||{},P=d.price,at=V.DMY(x.at),r=[],row=V.row;
  if(x.ne&&x.ne.date)r.push(row("Next results",x.ne.confirmed?"Confirmed date":"Estimated date",V.DMY(x.ne.date),"n"," ",null,"The next report changes the accounts behind both methods."));
  return{id:"fig",t:x.d?"Figures":"Scores",s:x.d&&d.label?d.label:"",chip:"",c:"n",rows:r,folds:[],note:(d.reasons||[]).length?d.reasons.map(z=>z.charAt(0).toUpperCase()+z.slice(1)).join(". ").replace(/\.*$/,"."):""}}
 function detail(x){const el=document.createElement("div");el.className="op";const box=document.createElement("div");el.append(box);const L=[];
- if(x.d)L.push(["both","l",V.bothCard({d:{...x.d,when:{cur:x.cur}},lt:x.lt,prov:x.pv,label:x.ltl,tm:x.tm,tmLabel:x.tml,date:V.DMY(x.at)})]);
+ if(x.d)L.push(["both","l",V.bothCard({d:{...x.d,when:{cur:x.cur}},lt:x.lt,prov:x.pv,px:x.px,label:x.ltl,tm:x.tm,tmLabel:x.tml,date:V.DMY(x.at)})]);
  L.push(["fig","l",figures(x)]);V.create(box,{ns:"lite",gloss:G,open:["both","fig"]}).set(L);
  const a=document.createElement("a");a.className="lk";a.href="https://wassim96-dot.github.io/stockglass/?s="+encodeURIComponent(x.s);a.target="_blank";a.rel="noopener";a.textContent="Open the live page in StockGlass";el.append(a);return el}
 function item(x){const el=document.createElement("div");el.className="it";const b=rd(x),c=x.pv||!isN(x.lt)?"n":x.lt>=V.BOTH_MIN||!x.d?V.band(x.lt):V.band(x.lt)==="w"?"w":"a",on=open===x.s;
