@@ -2,6 +2,7 @@
    by the stock-verdict skill (assets/view.js + view.css, inlined in its page). The caller gives data, this file makes the cards:
      SGView.identity(x)        name, price, price line with five periods, one-year range, 200-week average
      SGView.decision(d, o)     decision file (decide() of decision.js / decision.py) with its folds
+     SGView.both / bothCard     what the decision file and the long-term score say together (26 Dec 2026)
      SGView.nextReport(x)      next results date and what analysts expect
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
      SGView.bitcoin(x)         bitcoin cycle and on-chain data
@@ -229,6 +230,27 @@
     return { id: "dec", t: "Decision", s: d.route ? d.route.name : "", chip, c: cc, head: head + lims, rows, folds, note: `${d.evidence || "Not proven to predict returns."} Rule-based screen, not investment advice.` };
   }
 
+  /* ---------- both methods (26 Dec 2026, owner's request) ----------
+     One reading from the decision file (state) and the long-term score. The same rule everywhere: this page, Discovery, the history, the Minervini page,
+     the skill, and scripts/weekly_review.py `both_read` (checked by tests/check-copies.mjs).
+       decision file passes = price below or inside the range · score passes = a full score of 7.5 or more (Discovery's limit until 22/12/2026)
+       a failed safety test or low quality blocks the score: the past-years test shows that these two checks separate heavy losses
+     No weight, no average of the two: they do not measure the same thing. Not proven to predict returns. */
+  const BOTH_MIN = 7.5, BOTH = { both: ["Passes both", "s"], dec: ["Decision file only", "a"], score: ["Long-term score only", "a"], neither: ["Passes neither", "w"], none: ["Not enough data", "n"] }, BOTH_ORDER = ["both", "dec", "score", "neither", "none"];
+  function both(state, lt, prov) {
+    const a = !state || state === "none" ? null : state === "below" || state === "in_range", stop = state === "unsafe" || state === "weak", b = !isN(lt) || prov ? null : lt >= BOTH_MIN;
+    const k = stop ? "neither" : a && b ? "both" : a ? "dec" : b ? "score" : a === null && b === null ? "none" : "neither";
+    return { k, dec: a, score: b, blocked: stop && b === true, t: BOTH[k][0], c: BOTH[k][1] };
+  }
+  /* x: {d decision, lt, prov, label, tm, tmLabel, date, why reason when there is no long-term score} */
+  function bothCard(x) {
+    const d = x.d || {}, r = both(d.state, x.lt, x.prov), [t, c] = CHIP[d.state] || CHIP.none, P = d.price, cur = d.when && d.when.cur, use = P && ["below", "in_range", "price_high", "close"].includes(d.state), D = x.date || "";
+    const rows = [row("Decision file", use && isN(P.low) ? `Range ${price(P.low, cur)} – ${price(P.high, cur)}` : "Safety, quality, then price", t, c, D, "dec_file", "Passes when the price is below or inside the range."),
+      row("Long-term score", !isN(x.lt) ? "No score for this company" : x.prov ? "Provisional, does not count here" : `Passes from ${num(BOTH_MIN)} out of 10`, !isN(x.lt) ? "None" : num(x.lt), !isN(x.lt) || x.prov ? "n" : x.lt >= BOTH_MIN ? "s" : band(x.lt) === "w" ? "w" : "a", D, "score_lt", [x.label ? x.label + "." : "", x.why || ""]),
+      row("Trend strength", x.tmLabel || "For information", isN(x.tm) ? num(x.tm) : "None", band(x.tm), D, "score_t", "For information: it is in neither method's rule.", { h: isN(x.tm) })];
+    return { id: "both", t: "Both methods", s: "", chip: { dec: "Decision only", score: "Score only" }[r.k] || r.t, c: r.c, rows, folds: [], note: (r.blocked ? `The long-term score passes, but a stock that is ${d.state === "unsafe" ? "not safe" : "of low quality"} does not count as passed. ` : "") + "The two are not averaged. Neither is proven to predict returns." };
+  }
+
   /* ---------- next report ---------- */
   /* x: {date ISO, confirmed, today ISO, seen dd/mm/yyyy, eps:{v,n,cur}, rev:{fy,pct}, target:{v,pct,n}, surprise, outlook:{url,date}, backlog:{v,cur,date}, extra:[rows], folds:[]} */
   function nextReport(x) {
@@ -441,6 +463,6 @@
       anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && isOpen("card." + i, !cards[i].shut)), cards: () => cards
     };
   }
-  W.SGView = { create, identity, decision, decNow, nextReport, market, bitcoin, minervini, aurelion, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  W.SGView = { create, identity, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
   if (typeof module !== "undefined") module.exports = W.SGView;
 })(typeof window !== "undefined" ? window : globalThis);

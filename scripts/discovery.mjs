@@ -1,6 +1,7 @@
 // Discovery (4 Dec 2026): every day, 5 US + 5 European stocks that are not on watchlist.txt go through StockGlass's own scoring
 // (scripts/run-watchlist.mjs with RUN_FILE). 22 Dec 2026 (audit): a stock is starred when the decision file finds a sound business priced
-// inside or below the required-return range, no longer for a long-term score ≥ 7.5 (that score did not rank returns).
+// inside or below the required-return range. 26 Dec 2026 (owner's request): both methods count again. ★★ = the decision file and the long-term
+// score (≥ 7.5, full score) both pass, ★ = one of them; a stock that is not safe or of low quality gets no star. Rule: `both` in view.js.
 //   node scripts/discovery.mjs universe [--force]          refresh data/universe/{us,eu}.txt when older than 28 days
 //   node scripts/discovery.mjs pick --out picks.json       choose today's stocks (smart rotation, seeded by the date)
 //   node scripts/discovery.mjs finish --picks picks.json --run raw.json   history, daily file, alerts
@@ -11,12 +12,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { fetchText, yahooChart, sleep } from "./lib/net.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UDIR = path.join(ROOT, "data", "universe"), DDIR = path.join(ROOT, "data", "discovery");
-export const HIT = new Set(["below", "in_range"]);                     // decision states that are starred
-export const NEAR = .15;                                                // near miss: sound business, price at most 15% above the range
+const { both, BOTH_MIN } = createRequire(import.meta.url)("../view.js");  // the shared rule of the two methods
+export const read2 = r => both(r.state, r.lt, r.prov);
+export const passes = r => { const b = read2(r); return b.blocked ? [] : [b.dec && "dec", b.score && "score"].filter(Boolean); };   // the methods a stock passes
+export const NEAR = .15, NEAR_LT = 6.5;                                 // near miss: price at most 15% above the range, or a long-term score from 6.5
 export const STATE_TXT = { close: "too close to call", below: "below range", in_range: "in range", price_high: "above range", weak: "low quality", unsafe: "not safe", none: "no conclusion" };
 export const PER_REGION = +process.env.DISCOVERY_PER_REGION || 5;      // stocks per region per day (3 new + 1 near miss + 1 re-check at 5)
 const SITE = "https://wassim96-dot.github.io/stockglass/", REPO = "wassim96-dot/stockglass";
@@ -125,9 +129,13 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
   };
   const nNew = Math.max(0, n - 2);
   for (let i = 0; i < nNew; i++) newPick("new");
-  if (chosen.length < n) {   // near miss: sound business priced at most 15% above its range, checked 30+ days ago, closest first
-    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30 && ["price_high", "close"].includes(H(u.sym).state) && H(u.sym).over > 0 && H(u.sym).over <= NEAR)
-      .sort((a, b) => H(a.sym).over - H(b.sym).over || (H(a.sym).checked < H(b.sym).checked ? -1 : 1) || (a.sym < b.sym ? -1 : 1));
+  if (chosen.length < n) {   // near miss, checked 30+ days ago: does not pass both methods yet, and just misses at least one; first those with both in reach, then the closest
+    /* a score saved before 26/12/2026 does not say whether it was provisional: it is left out */
+    const gap = e0 => { const e = e0.prov === undefined ? { ...e0, lt: null } : e0; if (["unsafe", "weak"].includes(e.state) || passes(e).length === 2) return null;   // [methods out of reach, distance to the limits]
+      const p = passes(e), d = p.includes("dec") ? 0 : ["price_high", "close"].includes(e.state) && e.over > 0 && e.over <= NEAR ? e.over / NEAR : null, s = p.includes("score") ? 0 : !e.prov && e.lt != null && e.lt >= NEAR_LT && e.lt < BOTH_MIN ? BOTH_MIN - e.lt : null;
+      return d > 0 || s > 0 ? [(d == null) + (s == null), (d ?? 0) + (s ?? 0)] : null; };
+    const nm = ok.filter(u => !taken.has(u.sym) && H(u.sym).checked && days(H(u.sym).checked, today) >= 30).map(u => ({ u, g: gap(H(u.sym)) })).filter(x => x.g)
+      .sort((a, b) => a.g[0] - b.g[0] || a.g[1] - b.g[1] || (H(a.u.sym).checked < H(b.u.sym).checked ? -1 : 1) || (a.u.sym < b.u.sym ? -1 : 1)).map(x => x.u);
     if (nm.length) take(nm[0], "near miss");
   }
   if (chosen.length < n) {   // re-check: oldest check, 60+ days ago
@@ -140,17 +148,17 @@ export function pickRegion(universe, history, watch, today, region, n = PER_REGI
 }
 
 // ---------- results → history and alerts ----------
-// one star per stock in a HIT state; not again within 30 days unless it moved from "in range" to "below range"
+// new stars: a stock that passes at least one method; not again within 30 days unless it passes a method it did not pass then, or fell from "in range" to "below range"
 export function alertsFor(results, history, today) {
-  return results.filter(r => HIT.has(r.state)).filter(r => {
-    const a = (history[r.sym] || {}).alerted;
-    return !a || days(a.date, today) >= 30 || (r.state === "below" && a.state !== "below");
+  return results.filter(r => passes(r).length).filter(r => {
+    const a = (history[r.sym] || {}).alerted, was = a && (a.m || passes(a));
+    return !a || days(a.date, today) >= 30 || passes(r).some(m => !was.includes(m)) || (r.state === "below" && a.state !== "below");
   });
 }
 export function updateHistory(history, results, today) {
   for (const r of results) {
     const e = history[r.sym] = { ...(history[r.sym] || {}), region: r.region, sector: r.sector || (history[r.sym] || {}).sector || "", name: r.name || (history[r.sym] || {}).name || "", picked: today };
-    if (r.lt != null || (r.state && r.state !== "none")) { e.checked = today; e.lt = r.lt; e.st = r.st; e.state = r.state || null; e.over = r.over ?? null; delete e.fail_until; }
+    if (r.lt != null || (r.state && r.state !== "none")) { e.checked = today; e.lt = r.lt; e.st = r.st; e.prov = !!r.prov; e.state = r.state || null; e.over = r.over ?? null; delete e.fail_until; }
     else { e.fails = (e.fails || 0) + 1; e.fail_until = addDays(today, 90); }
   }
   return history;
@@ -159,17 +167,20 @@ const usSessionOpen = (now = new Date()) => { const ny = new Date(now.toLocaleSt
   return ny.getDay() > 0 && ny.getDay() < 6 && m >= 570 && m < 975; };
 // the owner's @mention is what makes GitHub push a phone notification for an issue opened by github-actions (same as the other alerts)
 const MENTION = "@" + (process.env.ALERT_MENTION || "wassim96-dot");
-// daily summary issue: one table with every stock of the day (hits in bold)
-export function summaryTitle(results, today) { const n = results.filter(r => HIT.has(r.state)).length; return `Discovery ${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}: ${n} starred`; }
+// daily summary issue: one table with every stock of the day, those that pass both methods first (starred ones in bold)
+export function summaryTitle(results, today) { const n = k => results.filter(r => passes(r).length === k).length; return `Discovery ${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}: ${n(2)} pass both methods, ${n(1)} pass one`; }
 export function summaryBody(results, today) {
   const pc = v => v == null ? "∅" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%", cell = s => String(s).replace(/\|/g, "/");
-  const rows = results.map(r => { const hit = HIT.has(r.state), b = x => hit ? `**${x}**` : x;
-    return `| ${r.region === "us" ? "US" : "EU"} | [${b(cell(r.sym))}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")} | ${b(STATE_TXT[r.state] || "∅")}${hit ? " ★" : ""} | ${hit || ["price_high", "close"].includes(r.state) ? pc(r.exp) : "∅"} |`; });
-  const why = results.filter(r => r.why && !HIT.has(r.state) && !["price_high", "close"].includes(r.state)).map(r => `- ${cell(r.sym)}: ${cell(r.why)}`);
-  return [`Today's ${results.length} stocks off the watchlist (${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}). ★ = data, safety and quality passed, and the price is inside the range for the required return in the base case (10-year yield of the currency plus 3 to 5 points), or clearly below it.`, "",
-    "| Region | Stock | Decision file | Base case, a year |", "|---|---|---|---|", ...rows, "", ...(why.length ? ["Why no price verdict:", ...why, ""] : []),
+  const f = v => v == null ? "∅" : v.toFixed(1), priced = r => ["below", "in_range", "price_high", "close"].includes(r.state);
+  const rows = [...results].sort((a, b) => passes(b).length - passes(a).length).map(r => { const p = passes(r), b = (m, x) => p.includes(m) ? `**${x}**` : x;
+    return `| ${"★".repeat(p.length)} | [${p.length ? `**${cell(r.sym)}**` : cell(r.sym)}](${SITE}?s=${encodeURIComponent(r.sym)}) ${cell(r.name || "")}, ${r.region === "us" ? "US" : "EU"} | ${b("dec", STATE_TXT[r.state] || "∅")}${priced(r) && r.exp != null ? ` (${pc(r.exp)})` : ""} | ${b("score", f(r.lt))}${r.prov ? " (prov.)" : ""} | ${f(r.st)} |`; });
+  const why = results.filter(r => r.why && !priced(r)).map(r => `- ${cell(r.sym)}: ${cell(r.why)}`);
+  return [`Today's ${results.length} stocks off the watchlist (${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}). ★★ = passes both methods, ★ = passes one.`, "",
+    "- **Decision file** passes when data, safety and quality are passed and the price is inside the range for the required return in the base case (10-year yield of the currency plus 3 to 5 points), or clearly below it. In brackets: base case return a year.",
+    `- **Long-term score** passes from ${BOTH_MIN} out of 10. "prov." = provisional, on 40–70% of the data: it never counts. A stock that is not safe or of low quality gets no star.`, "",
+    "| | Stock | Decision file | Long-term | Trend |", "|---|---|---|---|---|", ...rows, "", ...(why.length ? ["Why no price verdict:", ...why, ""] : []),
     ...(results.some(r => r.intraday) ? ["US stocks were read during the US session (live price, not a close).", ""] : []),
-    "The price state is not proven to predict returns. Rule-based screen, not investment advice.", "", MENTION].join("\n");
+    "Neither method is proven to predict returns. Rule-based screen, not investment advice.", "", MENTION].join("\n");
 }
 
 // ---------- commands ----------
@@ -206,7 +217,7 @@ async function main() {
         lt_label: r.long_term?.label || null, prov: lt != null && !!r.long_term?.provisional, st_label: r.timing?.label || null, aurelion: r.aurelion || null, intraday: p.region === "us" && open && (lt != null || dp) ? at : null }; });
     const alerts = alertsFor(results, hist.symbols, today);
     updateHistory(hist.symbols, results, today);
-    for (const a of alerts) hist.symbols[a.sym].alerted = { date: today, state: a.state, lt: a.lt };
+    for (const a of alerts) hist.symbols[a.sym].alerted = { date: today, state: a.state, lt: a.lt, m: passes(a) };
     const opened = alerts.map(a => a.sym);   // 10 Dec 2026: no separate issue per hit any more; the daily summary is the only notification
     // daily summary: a new issue with the table; yesterday's summary issues (opened by the job) are closed
     const sT = summaryTitle(results, today), sB = summaryBody(results, today);
@@ -222,8 +233,8 @@ async function main() {
     fs.mkdirSync(DDIR, { recursive: true });
     hist.updated = new Date().toISOString();
     fs.writeFileSync(path.join(DDIR, "history.json"), JSON.stringify(hist));
-    fs.writeFileSync(path.join(DDIR, `${today}.json`), JSON.stringify({ date: today, run_at: new Date().toISOString(), rule: "decision state below or in_range", results, alerts: opened }, null, 1));
-    for (const r of results) console.log(`${r.region} ${r.sym.padEnd(10)} ${r.slot.padEnd(9)} ${r.state || "∅"}  LT ${r.lt ?? "∅"}  ${r.status}${r.intraday ? " (intraday)" : ""}`);
+    fs.writeFileSync(path.join(DDIR, `${today}.json`), JSON.stringify({ date: today, run_at: new Date().toISOString(), rule: `both methods: decision state below or in_range, long-term score >= ${BOTH_MIN} (full)`, results: results.map(r => ({ ...r, passes: passes(r) })), alerts: opened }, null, 1));
+    for (const r of results) console.log(`${r.region} ${r.sym.padEnd(10)} ${r.slot.padEnd(9)} ${r.state || "∅"}  LT ${r.lt ?? "∅"}  ${"★".repeat(passes(r).length)}  ${r.status}${r.intraday ? " (intraday)" : ""}`);
     console.log(`Discovery ${today}: ${results.filter(r => r.state && r.state !== "none").length}/${results.length} with a conclusion, ${alerts.length} starred, summary issue only`);
     return;
   }

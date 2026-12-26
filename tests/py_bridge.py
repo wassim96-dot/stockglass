@@ -44,7 +44,8 @@ def load_consts(path, names):
 def main():
     args = sys.argv[1:]; opt = lambda k: args[args.index(k) + 1] if k in args else None
     mods = {"regime": load_module(opt("--regime") or os.path.join(ROOT, "scripts", "regime.py"), "regime_under_test"), "decision": load_module(os.path.join(ROOT, "scripts", "decision.py"), "decision_under_test")}
-    fns = {"weekly.credit_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "credit_read")}
+    fns = {"weekly.credit_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "credit_read"),
+           "weekly.both_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "both_read", load_consts(os.path.join(ROOT, "scripts", "weekly_review.py"), {"BOTH_MIN", "BOTH"}))}
     if opt("--score"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(opt("--score"))))   # its imports (catalyst, ownership, flows) resolve from the skill folder
         fns["skill_score.consts"] = lambda: (lambda: {k: getattr(_sm(), k) for k in ("WI", "LENS", "LENS_ETF", "LENS_CRYPTO", "TM_TIERS", "TM_TIERS_ETF", "SETUP_W", "CRYPTO_PH")})
@@ -69,6 +70,7 @@ def main():
         fns["skill_score.lt_tier_pick"] = lambda: _sm().lt_tier_pick     # top long-term label guard (20 Dec 2026 audit)
         fns["skill_score.fwd_eps"] = lambda: _sm().fwd_eps               # forward EPS, next-12-month blend (20 Dec 2026 audit)
         fns["skill_score.cls_sym"] = lambda: _sm().cls_sym               # US share classes: BRK.B → BRK-B (23 Dec 2026)
+        fns["skill_score.both_read"] = lambda: _sm().both_read           # both methods (26 Dec 2026)
         fns["skill_score.w200_core"] = lambda: _sm().w200_core           # 200-week average context line (20 Dec 2026)
         fns["skill_ltvol.lt_vol"] = lambda: load_module(os.path.join(os.path.dirname(os.path.abspath(opt("--score"))), "ltvol.py"), "skill_ltvol").lt_vol   # Long-term volatility, 6 Dec 2026
     if opt("--render"): fns["skill_render.credit_read"] = lambda: load_function(opt("--render"), "credit_read")

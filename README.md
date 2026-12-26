@@ -3,9 +3,10 @@
 A free, rule-based stock screen that runs in your browser. Type a ticker and StockGlass reads the stock from public data:
 
 - **Decision file (stocks):** checks the data, then safety (6 tests), business quality (6 facts), the price range that would return the 10-year government yield of the currency plus 3 to 5 points a year, and the largest position that keeps a severe case within a set loss. The result is one of seven plain states, and "Cannot conclude" is one of them. Not proven to predict returns: a [forward test](docs/forward-test.md) follows it since 22/12/2026. Method and limits: [docs/decision-file.md](docs/decision-file.md).
-- **Older 0–10 scores,** kept folded for comparison (still the reading for ETFs and coins):
+- **0–10 scores,** the second method (and the only one for ETFs and coins):
   - **Long-term score (1–3 years):** is this a good business at a sensible price? It covers growth, profitability, financial health, valuation, quality, dividend, technicals and market data.
   - **Trend strength (now, not a forecast):** technicals only since 25/12/2026. Mark Minervini's full check is shown beside it and no longer counts, because it repeated the same trend. In our 2012–2026 backtest neither predicted returns.
+- **Both methods together** (since 26/12/2026): the decision file passes when the price is below or inside its range, the long-term score from 7.5 with a full score; a stock that is not safe or of low quality never passes. The two are never averaged. The watchlist, the history, Discovery (★★ both, ★ one) and the weekly review all use this reading. Neither method is proven to predict returns.
 - **Market backdrop:** fear (VIX phase, variance risk premium), credit spreads, index trend, interest rates and inflation. This is context only and never part of a score.
 
 Every title, row and line can be tapped for a plain explanation of the measure and its levels.
@@ -18,7 +19,7 @@ Rule-based screen on public data, not investment advice.
 |---|---|
 | `index.html` | The full screen for one stock, ETF, index or coin (`index.html?s=MSFT`). |
 | `today.html` | The daily Minervini check of the watchlist (`watchlist.txt`): who meets the template and what changed. |
-| `history.html` | Past weekly watchlist runs: states, ranges and how they moved. |
+| `history.html` | Past weekly watchlist runs on both methods: states, ranges, scores and how they moved. |
 
 The site is static (GitHub Pages, no build step). Quotes come from Yahoo Finance through public relays; crypto on-chain data and exchange flows from Coin Metrics Community, stablecoin supply from DefiLlama; statements from SEC EDGAR (a copy saved daily from SEC's bulk file) and, for European watchlist companies, their ESEF annual reports (filings.xbrl.org); credit spreads from FRED (ICE BofA); rates from the US Treasury; inflation from BLS and BEA.
 

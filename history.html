@@ -31,7 +31,7 @@ input.btn{font-size:16px;font-weight:500;min-width:0;flex:1 1 160px;justify-cont
 .sc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.st{background:var(--tile);border:1px solid var(--ln);border-radius:12px;padding:7px 10px}
 .st i,.pr i,.sec>h4{display:block;font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
 .st .v{display:flex;align-items:baseline;gap:8px}.st .v b{font-size:22px;font-weight:800;line-height:1.15}
-.st .dv{flex-wrap:wrap;gap:2px 8px}.st .dv b{font-size:17px;line-height:1.35}.ds{font-size:15px;font-weight:700;margin:0 0 4px}.ds+.leg{margin:0 0 8px}[hidden]{display:none!important}
+.st .dv{flex-wrap:wrap;gap:2px 8px}.st .dv b{font-size:17px;line-height:1.35}.ds{font-size:15px;font-weight:700;margin:0 0 4px}.ds+.leg{margin:0 0 8px}.bo{margin:8px 0 -4px;font-size:17px}.bo .leg{font-weight:500}.sc+.sc{margin-top:8px}[hidden]{display:none!important}
 .bd{font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 7px;white-space:nowrap}.bd.u{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.bd.n{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}.bd.z{color:var(--ink3);background:var(--tile)}
 .pr{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}.pr div{padding:0 6px;min-width:0}.pr div+div{border-left:1px solid var(--ln)}.pr div:first-child{padding-left:0}
 .pr em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3)}.pr b{font-size:15px;font-weight:700}.pr small{font-size:12.5px;color:var(--ink3);margin-left:3px}
@@ -70,8 +70,8 @@ footer{color:var(--ink3);font-size:13px;margin-top:18px}
  </div>
  <div class="bar2">
   <select class="btn" id="sort" aria-label="Sort">
-   <option value="ds">Decision</option><option value="lt">Older long-term score</option><option value="tm">Timing</option>
-   <option value="dlt">Long-term change</option><option value="dtm">Timing change</option>
+   <option value="bo">Both methods</option><option value="ds">Decision file</option><option value="lt">Long-term score</option><option value="tm">Trend</option>
+   <option value="dlt">Long-term change</option><option value="dtm">Trend change</option>
    <option value="w">1-week price change</option><option value="sa">Since added</option><option value="sym">Ticker</option>
   </select>
   <select class="btn" id="run" aria-label="Week"></select>
@@ -79,8 +79,9 @@ footer{color:var(--ink3);font-size:13px;margin-top:18px}
   <button class="btn" id="csv">CSV</button>
  </div>
  <div class="grid" id="list"><div class="empty">Loading…</div></div>
- <footer>Decision = data, safety, quality, then price against the range that gives the required return in the base case (10-year yield of the currency plus 3 to 5 points; 8–10% a year before 25/12/2026) (not proven to predict returns). The older 0–10 scores are kept for comparison; runs before the decision file are not compared with it. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
+ <footer>Decision = data, safety, quality, then price against the range that gives the required return in the base case (10-year yield of the currency plus 3 to 5 points; 8–10% a year before 25/12/2026). Both methods (since 26/12/2026): the decision file passes when the price is below or inside the range; the long-term score passes from 7.5 with a full score (at least 70% of the data); a stock that is not safe or of low quality never passes. The two are not averaged, and neither is proven to predict returns. Scores of runs before the decision file are not compared with later ones. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
 </div>
+<script src="view.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),isN=v=>typeof v==="number"&&isFinite(v);
@@ -94,6 +95,8 @@ const SECT={"Health Care":"Healthcare","Finance":"Financial Services","Financial
 // decision file (22 Dec 2026): the state comes first for stocks; runs made before it keep their prices, their older scores are not compared with the new ones
 const DORD=["below","in_range","close","price_high","weak","unsafe","none"],DTXT={close:"Too close to call",below:"Below range",in_range:"In range",price_high:"Above range",weak:"Low quality",unsafe:"Not safe",none:"No conclusion"},DCOL={close:"var(--tm)",below:"var(--up)",in_range:"var(--tm)",price_high:"#ffb84a",weak:"#ffb84a",unsafe:"var(--dn)",none:"var(--ink3)"};
 const conc=d=>d&&!["below","in_range","close","price_high"].includes(d.state)?{...d,price:null,size:null}:d;   /* the range counts only when safety and quality are passed: else kept in the saved run, not shown */
+/* both methods (26 Dec 2026): the rule and its words are in view.js; funds, indices and coins have no decision file and keep their scores alone */
+const both=r=>r.dc?SGView.both(r.dc.state,r.lt,r.long_term&&r.long_term.provisional):null,BCOL={both:"var(--up)",dec:"var(--tm)",score:"var(--tm)",neither:"#ffb84a",none:"var(--ink3)"};
 const pct=v=>isN(v)?(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%":"∅",v5=d=>!!DATA[d]&&DATA[d].results.some(r=>r.decision);
 const kindOf=r=>r.kind||(r.sym.startsWith("^")?"index":/-USD$/.test(r.sym)?"crypto":"equity");
 const sectorOf=r=>KL[kindOf(r)]||SECT[r.sector]||r.sector||"Other";
@@ -116,9 +119,9 @@ async function init(){
  $("run").innerHTML=RUNS.slice().reverse().map(d=>`<option value="${d}">${fmtD(d)}</option>`).join("");
  $("run").onchange=e=>{cur=e.target.value;render()};$("sort").onchange=render;$("f").oninput=filt;$("sec").onchange=filt;
  $("fa").onclick=()=>{const o=$("fa").textContent==="Expand all";document.querySelectorAll(".mc:not(.hid)").forEach(c=>setOpen(c,o));label()};
- $("csv").onclick=()=>{const R=rows(),H=["ticker","name","sector","currency","added","price_added","last_week","price_last_week","price","chg_1w_run","chg_since_added","decision","range_low","range_high","base_case","implied_growth","quality","max_weight","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
+ $("csv").onclick=()=>{const R=rows(),H=["ticker","name","sector","currency","added","price_added","last_week","price_last_week","price","chg_1w_run","chg_since_added","both_methods","decision","range_low","range_high","base_case","implied_growth","quality","max_weight","long_term","lt_change","lt_label","timing","tm_change","tm_label","next_earnings","status"];
   const q=v=>{if(v==null)return"";let t=String(v);if(/^[=+\-@\t\r]/.test(t)&&typeof v!=="number")t="'"+t;return/[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};   // a text cell starting with = + - @ would run as a formula in Excel
-  const t=[H.join(","),...R.map(x=>[x.sym,x.name,sectorOf(x),x.cur,x.P.a&&x.P.a.d,x.P.a&&x.P.a.p,x.P.l&&x.P.l.d,x.P.l&&x.P.l.p,x.price,x.w1,x.sa,x.dc&&x.dc.label,...["low","high","expected","implied"].map(k=>x.dc&&x.dc.price?x.dc.price[k]:null),x.dc&&x.dc.quality&&x.dc.quality.level,x.dc&&x.dc.size&&x.dc.size.max_weight,x.lt,x.dlt,x.long_term&&x.long_term.label,x.tm,x.dtm,x.timing&&x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
+  const t=[H.join(","),...R.map(x=>[x.sym,x.name,sectorOf(x),x.cur,x.P.a&&x.P.a.d,x.P.a&&x.P.a.p,x.P.l&&x.P.l.d,x.P.l&&x.P.l.p,x.price,x.w1,x.sa,x.dc?both(x).t:null,x.dc&&x.dc.label,...["low","high","expected","implied"].map(k=>x.dc&&x.dc.price?x.dc.price[k]:null),x.dc&&x.dc.quality&&x.dc.quality.level,x.dc&&x.dc.size&&x.dc.size.max_weight,x.lt,x.dlt,x.long_term&&x.long_term.label,x.tm,x.dtm,x.timing&&x.timing.label,x.next_earnings&&x.next_earnings.date,x.status].map(q).join(","))].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`watchlist-${cur}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),300)};
  render()}
 
@@ -149,16 +152,16 @@ function card(r){
   isN(r.chg_1m)?`<div><i>1 month · 1 year</i><b>${r.chg_1m>=0?"+":""}${r.chg_1m.toFixed(1)}%${isN(r.chg_1y)?` · ${r.chg_1y>=0?"+":""}${r.chg_1y.toFixed(1)}%`:""}</b></div>`:""].join("");
  return`<article class="mc" data-s="${esc(r.sym)}" data-q="${esc((r.sym+" "+(r.name||"")+" "+sectorOf(r)).toLowerCase())}" data-sec="${esc(sectorOf(r))}">
  <div class="hd"><b>${esc(r.sym)}</b><span class="nm">${esc(r.name||"")}</span><span class="chip">${esc(sectorOf(r))}</span></div>
- ${r.dc?`<div class="sc"><div class="st"><i>Decision</i><div class="v dv"><b style="color:${DCOL[r.dc.state]}">${DTXT[r.dc.state]}</b>${r.was?`<span class="bd z">was ${DTXT[r.was].toLowerCase()}</span>`:""}</div></div><div class="st"><i>Range, ${r.dc.price&&isN(r.dc.price.req_low)?(r.dc.price.req_low*100).toFixed(1)+"–"+(r.dc.price.req_high*100).toFixed(1):"8–10"}%</i><div class="v dv"><b>${r.dc.price?px(r.dc.price.low)+" – "+px(r.dc.price.high):"∅"}</b></div></div></div>`:`<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:${isN(r.lt)?col(r.lt):"var(--ink3)"}">${isN(r.lt)?r.lt.toFixed(1):"∅"}</b>${bd(r.dlt)}</div></div>
-  <div class="st"><i>Timing</i><div class="v"><b style="color:${isN(r.tm)?col(r.tm):"var(--ink3)"}">${isN(r.tm)?r.tm.toFixed(1):"∅"}</b>${bd(r.dtm)}</div></div></div>`}
+ ${r.dc?`<p class="ds bo" style="color:${BCOL[both(r).k]}">${both(r).t}${both(r).blocked?`<span class="leg"> score passes, but ${r.dc.state==="unsafe"?"not safe":"low quality"}</span>`:""}</p><div class="sc"><div class="st"><i>Decision</i><div class="v dv"><b style="color:${DCOL[r.dc.state]}">${DTXT[r.dc.state]}</b>${r.was?`<span class="bd z">was ${DTXT[r.was].toLowerCase()}</span>`:""}</div></div><div class="st"><i>Range, ${r.dc.price&&isN(r.dc.price.req_low)?(r.dc.price.req_low*100).toFixed(1)+"–"+(r.dc.price.req_high*100).toFixed(1):"8–10"}%</i><div class="v dv"><b>${r.dc.price?px(r.dc.price.low)+" – "+px(r.dc.price.high):"∅"}</b></div></div></div>`:""}<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:${isN(r.lt)?col(r.lt):"var(--ink3)"}">${isN(r.lt)?r.lt.toFixed(1):"∅"}</b>${bd(r.dlt)}</div></div>
+  <div class="st"><i>${r.dc?"Trend":"Timing"}</i><div class="v"><b style="color:${isN(r.tm)?col(r.tm):"var(--ink3)"}">${isN(r.tm)?r.tm.toFixed(1):"∅"}</b>${bd(r.dtm)}</div></div></div>
  <div class="pr">${cell("Added",P.a)}${cell("Last week",P.l)}${cell("Now",P.n,r.cur)}</div>
  <div class="ch"><span>1 week${pb(r.w1)}</span><span>Since added${pb(r.sa)}</span></div>
  <div class="ex" hidden>
   ${r.dc?decSec(r):""}
-  <div class="lb"${r.dc?" hidden":""}><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}${r.long_term&&r.long_term.provisional?" · provisional":""}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
+  <div class="lb"><span style="color:${isN(r.lt)?col(r.lt):"var(--ink2)"}">${esc(r.long_term&&r.long_term.label||r.status)}${r.long_term&&r.long_term.provisional?" · provisional":""}</span>${r.timing&&r.timing.label?`<span style="color:${isN(r.tm)?col(r.tm):"var(--ink2)"}">${esc(r.timing.label)}</span>`:""}</div>
   ${r.warning?`<div class="warn">⚠ ${esc(r.warning)}</div>`:""}
-  <section class="sec"><h4>${r.dc?"Older scores, for comparison":"Scores at each run"}</h4>${spark(r.sym)}</section>
-  ${g.length?`<section class="sec"><h4>${r.dc?"Older score by group":"Score by group"}</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}
+  <section class="sec"><h4>Scores at each run</h4>${spark(r.sym)}</section>
+  ${g.length?`<section class="sec"><h4>${r.dc?"Long-term score by group":"Score by group"}</h4>${g.map(([n,v,k])=>`<div class="gr"><span>${esc(n)}</span><b style="color:${isN(v)?col(v):"var(--ink3)"}">${isN(v)?v.toFixed(1):"∅"}</b>${bd(isN(v)&&isN(pg[k])?v-pg[k]:null)}<i><s style="width:${isN(v)?v*10:0}%;background:${isN(v)?col(v):"transparent"}"></s></i></div>`).join("")}</section>`:""}
   ${cx?`<section class="sec"><h4>Context · not scored</h4><div class="cx">${cx}</div></section>`:""}
   ${indTable(r)}
   <a class="lnk" href="index.html?s=${encodeURIComponent(r.sym)}">Open in StockGlass →</a>
@@ -182,7 +185,7 @@ function render(){
  const keep=$("sec").value,secs=[...new Set(R.map(sectorOf))].sort((a,b)=>(Object.values(KL).includes(a)-Object.values(KL).includes(b))||a.localeCompare(b));
  $("sec").innerHTML='<option value="">All sectors</option>'+secs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");$("sec").value=secs.includes(keep)?keep:"";
  const k=$("sort").value,num=(v,dir=-1)=>isN(v)?v*dir:Infinity;
- R.sort((a,b)=>k==="ds"?a.ds-b.ds||a.sym.localeCompare(b.sym):k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.w1)-num(b.w1):k==="sa"?num(a.sa)-num(b.sa):num(a[k])-num(b[k]));
+ const bo=r=>r.dc?SGView.BOTH_ORDER.indexOf(both(r).k):9;R.sort((a,b)=>k==="bo"?bo(a)-bo(b)||a.ds-b.ds||a.sym.localeCompare(b.sym):k==="ds"?a.ds-b.ds||a.sym.localeCompare(b.sym):k==="sym"?a.sym.localeCompare(b.sym):k==="w"?num(a.w1)-num(b.w1):k==="sa"?num(a.sa)-num(b.sa):num(a[k])-num(b[k]));
  $("list").innerHTML=R.map(card).join("")+'<div class="empty hid" id="nn">No match.</div>';
  document.querySelectorAll(".mc").forEach(c=>c.querySelector(".more").onclick=()=>{const o=!c.classList.contains("open");setOpen(c,o);if(!o)c.scrollIntoView({block:"nearest"});label()});
  filt();label()}
