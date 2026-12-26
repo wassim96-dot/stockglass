@@ -200,18 +200,34 @@ def signal(r, s):
 U_LIST, U_PRICES, U_LOG = (P("data", "forward", f) for f in ("universe-list.json", "universe.json", "universe-log.json"))
 
 
+def u_count(ann, ttm, cov, seen, day):
+    """Shares outstanding on `day` (26/12/2026, past-years test): the cover of the newest filing, else the diluted count of the accounts. Three traps found on past dates: a figure filed
+    without its scale (Coca-Cola: 4,340 "shares" in 2018, McDonald's 730 in 2024), a cover count many years old (Visa: 2010), and a split counted twice when the cover is already after it."""
+    last = ann[-1] if ann else {}; q = ttm if num((ttm or {}).get("dsh")) else last; pos = lambda v: v if num(v) and v > 0 else None
+    end, sh = max(cov) if cov else (None, None)
+    if end and (dt.date.fromisoformat(q.get("end") or day) - dt.date.fromisoformat(end)).days > 400: end, sh = None, None
+    ne = last["ni"] / last["eps"] if pos(last.get("eps")) and pos(last.get("ni")) else None
+    full = lambda v: v and v * (1e6 if v < 2e4 else 1e3 if v < 2e6 else 1e-6 if v > 5e13 else 1e-3 if v > 5e10 else 1); C = sorted(full(v) for v in map(pos, (sh, q.get("dsh"), last.get("dsh"), last.get("shares"), ne)) if v)
+    if not C: return None, None
+    ref = C[len(C) // 2] if len(C) > 2 else C[-1]; fx = lambda v: v if not v or 2e6 <= v <= 5e10 else min((v * f for f in (1e3, 1e6, 1e-3, 1e-6, 1)), key=lambda z: abs(math.log(z / ref)))
+    sh, dsh = fx(pos(sh)), fx(pos(q.get("dsh"))); late = lambda e: math.prod([r for d, r in seen if e and d > e] or [1])
+    if not sh or dsh and not .75 < sh / dsh < 1.33 and not (late(q.get("end")) != 1 and .75 < sh / (dsh * late(q["end"])) < 1.33): end, sh = q.get("end"), dsh   # the filing cover counts one share class only: the diluted count
+    if not sh: end, sh = last.get("end"), fx(pos(last.get("shares")))
+    if not sh: return None, None
+    k, old = late(end), fx(pos(last.get("dsh")))
+    if k != 1 and old and end and end > last["end"] and abs(math.log(sh / (old * late(last["end"])))) < .25: k = 1   # the cover is already after the split
+    return end, sh * k
+
+
 def u_input(x, g, dei, wk, splits, rate, day):
     """What decision.py reads for one company, from the saved SEC copy and the weekly closes. None when the price or the accounts are missing."""
     W = sorted((w, c) for w, c in wk.items() if w <= day)
     if not g or not g.get("annual") or not W or (dt.date.fromisoformat(day) - dt.date.fromisoformat(W[-1][0])).days > 13: return None
     px = W[-1][1]; fri = (dt.date.fromisoformat(W[-1][0]) + dt.timedelta(days=4)).isoformat()
     ann = [dict(r) for r in g["annual"] if not r.get("filed") or r["filed"] <= day]; last = ann[-1] if ann else {}
-    bal, ttm = g.get("balance") or None, g.get("ttm") or None; dsh = (ttm or {}).get("dsh") or last.get("dsh")
-    cov = [(e.get("end"), e["val"]) for e in (((dei or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}).get("shares", []) if e.get("val")]; end, sh = max(cov) if cov else (last.get("end"), None)
-    if not sh or dsh and not .75 < sh / dsh < 1.33: end, sh = (ttm or last).get("end"), dsh   # the filing cover counts one share class only: the diluted count
-    if not sh: return None
-    for q in splits:   # a split seen in the prices after the share count was published
-        if q["sym"] == x["sym"] and end and q["seen"] > end: sh /= q["ratio"]
+    bal, ttm = g.get("balance") or None, g.get("ttm") or None
+    cov = [(e.get("end"), e["val"]) for e in (((dei or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}).get("shares", []) if e.get("val") and e.get("end")]
+    _, sh = u_count(ann, ttm, cov, [(q["seen"], q["ratio"]) for q in splits if q["sym"] == x["sym"]], day)
     r = [math.log(b[1] / a[1]) for a, b in zip(W[-157:], W[-156:]) if (dt.date.fromisoformat(b[0]) - dt.date.fromisoformat(a[0])).days == 7]; m = sum(r) / len(r) if r else 0
     vol = math.sqrt(sum((v - m) ** 2 for v in r) / (len(r) - 1) * 52) if len(r) >= 140 else None
     return {"ticker": x["sym"], "sector": x["sector"], "industry": x["industry"], "today": day, "price": px, "price_date": min(fri, day), "shares": sh, "annual": ann, "ttm": ttm, "balance": bal, "splits": None, "ifrs": bool(g.get("ifrs")),

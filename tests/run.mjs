@@ -1430,6 +1430,27 @@ section("Independent audit of 25 Dec 2026: forward test, first published figures
   const L = J("data/forward/universe-list.json").stocks; ok(L.length === 200 && new Set(L.map(x => x.cik)).size === 200 && L.every(x => fs.existsSync(P(`data/edgar/facts/CIK${x.cik}.json`))), "forward test: 200 different companies, each with saved SEC accounts");
 }
 
+section("Faults found by the past-years test (26 Dec 2026)");
+{
+  const { toStatements, decisionRows } = await import(P("scripts/sec-statements.mjs")), FP = await import(P("scripts/forward_prices.mjs")), IX = fs.readFileSync(P("index.html"), "utf8");
+  // sales under the tag most goods companies used until 2018 (Coca-Cola, Johnson & Johnson), then the present tag
+  const y = (c, l) => [c, { units: { USD: l.map(([e, v]) => ({ start: `${e}-01-01`, end: `${e}-12-31`, val: v, form: "10-K", filed: `${e + 1}-02-20` })) } }];
+  const cf = { facts: { "us-gaap": Object.fromEntries([y("SalesRevenueGoodsNet", [[2015, 900], [2016, 950], [2017, 1000]]), y("RevenueFromContractWithCustomerExcludingAssessedTax", [[2017, 1000], [2018, 1100]]), y("NetIncomeLoss", [[2015, 90], [2016, 95], [2017, 100], [2018, 110]]), y("Assets", [[2018, 5000]])]) } };
+  ok(JSON.stringify(decisionRows(toStatements(cf, "")).annual.map(r => r.rev)) === "[900,950,1000,1100]", "SEC sales: the tag used until 2018 fills the older years when both agree in a shared year");
+  // spin-offs listed as splits
+  const i = IX.indexOf("function realSplit("), rs = new Function(IX.slice(i, IX.indexOf("\n", i)) + ";return realSplit")();
+  ok([2, 4, 1.5, .1, 1.1, .05, 7, 20, 1.25, 2.002, 50, .0333333333].every(rs) && ![1.196, 1.241, 1.272, 1.841, 2.376, 1.057, 1.0027455, 0, NaN].some(rs), "a spin-off that Yahoo lists as a split (3M 1196:1000) creates no share; real splits and bonus shares stay");
+  const sp = FP.merge({ "2026-12-07": 100, "2026-12-14": 100 }, { "2026-12-07": 54.32, "2026-12-14": 54.32, "2026-12-21": 55 }); ok(sp.split === null && sp.w["2026-12-07"] === 54.32, "forward prices: a large spin-off rescales the saved prices but not the share count");
+  // share count of the forward test
+  const py = code => { try { return execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(P("scripts"))})\nimport forward_test as F\n${code}`], { encoding: "utf8" }).trim(); } catch (x) { return String(x.message).slice(-300); } };
+  const A = "a=[dict(end='2025-12-31',ni=1000e6,eps=2.0,dsh=500e6,shares=495e6)]\n";
+  ok(py(A + "print(F.u_count(a,None,[('2026-10-20',490e6)],[],'2026-12-26')[1])") === "490000000.0", "forward test: the cover of the newest filing is the share count");
+  ok(py(A + "print(round(F.u_count(a,dict(end='2026-09-30',dsh=500.0),[('2026-10-20',490.0)],[],'2026-12-26')[1]))") === "490000000", "forward test: a count filed in millions is put back on its scale (McDonald's)");
+  ok(py(A + "print(round(F.u_count(a,dict(end='2026-09-30',dsh=500e6),[('2010-01-27',117e6)],[],'2026-12-26')[1]))") === "500000000", "forward test: a cover count years older than the accounts is not used (Visa, Ares)");
+  ok(py(A + "c=lambda v,e:round(F.u_count(a,dict(end='2026-09-30',dsh=500e6),[(e,v)],[('2026-11-02',4)],'2026-12-26')[1])\nprint(c(1960e6,'2026-10-20'),c(490e6,'2026-10-20'))") === "1960000000 1960000000", "forward test: a split counts once, whether the cover is before or after it");
+  ok(py("print(F.u_count([dict(end='2025-12-31',ni=5e6)],None,[('2019-04-29',103e6)],[],'2026-12-26'))") === "(None, None)", "forward test: no usable count stays missing");
+}
+
 section("copies of shared rules");
 {
   const i = process.argv.indexOf("--skill"), skill = i > 0 ? path.resolve(process.argv[i + 1]) : null;

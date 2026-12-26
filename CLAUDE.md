@@ -14,6 +14,8 @@ The main reading of a stock is a state, not a score: data → sector route → s
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
 - The 0–10 scores (engine `2026-12-25 v5 independent audit`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- Past-years test (26 Dec 2026, `docs/past-years-test.md`; code and data on branch `backtest-past-years`, never merge or delete): v14 on 30 June 2016–2025. Price state: not shown (+7.3 points over 3 years, p 0.30). Safety + quality separate heavy losses (9.1% against 3.5%, p 0.0005).
+  Never tune the engine on it. Left behind: `realSplit` (index.html, forward_prices.mjs: a spin-off listed as a split creates no share), `u_count` (share count of the forward test), old sales tags in `MAP` and `SM`.
 - v14 (25 Dec 2026, independent check of the move to v13; "Changes of v14"): several readings (heavy investment, unknown pay in shares) and one of them `price_high` → no size. Page: `noL` in `decInput()` (Yahoo's debt already holds
   the leases: `leasedebt` 0); `fx.more` in `data/rates.json` = the ECB table for currencies the H.10 lacks.
 - v13 (25 Dec 2026, the independent audit, F01–F27; "Changes of v13"): required return = 10-year yield of the price's currency + 3 to + 5 points (`rate`, from `data/rates.json`, at most 100 days old; `rate_acc` for the

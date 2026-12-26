@@ -21,7 +21,7 @@ BOUNDS = {"req_low": (0, 1), "req_high": (0, 1), "disc": (0, 1), "g_lt": (-.05, 
           "prem_low": (0, .3), "prem_high": (0, .3), "g_gap": (0, .05), "rate_age": (1, 400), "loss_floor": (0, 1), "loss_floor_fin": (0, 1), "lev_add": (0, .05), "lev_max": (0, .1), "cash_need": (0, 1), "sure": (.5, 1), "lease_years": (0, 20)}
 LEVELS = ("low", "normal", "high")
 PRICED = ("below", "in_range", "price_high", "close")   # states with a price range
-EVIDENCE = "This label is a description, not a forecast: in a 2020-2026 test on 158 US stocks it did not separate later returns."
+EVIDENCE = "This label is a description, not a forecast: tested on 364 US companies at ten dates from 2016 to 2025, it did not separate later returns. The safety and quality checks did: companies that failed them lost half their value more often."
 Z5 = (-1.2816, -.5244, 0, .5244, 1.2816)   # middle of five equal parts of a normal curve: a fixed grid instead of random draws, so two runs always agree
 NO_ROOT = "no price in the range tried gives the required return: no price range"
 SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50]
