@@ -27,6 +27,11 @@ if NEWGEN:
     for _d in RUNS:
         if not V5(_d):
             for _r in DATA[_d].values(): _r.update(long_term={}, timing={}, groups={}, metrics={}, trend_template=None)
+def checks_read(T, A):   # copy of `checks` in view.js (check-copies): Minervini = the full check (points met of those measured), Aurelion = points met of 7 or why it does not apply; in neither method
+    T, A = T or {}, A or None; f = T["full_passed"] / T["full_total"] if T.get("full_total") else None; na = str((A or {}).get("na") or ""); m = re.search(r"\$([\d.]+) bn, outside", na)
+    w = "Financial" if na.startswith("banks") else ("Too big" if float(m[1]) >= 1 else "Too small") if m else "No data"
+    return [{"n": "Minervini", "v": "No data" if f is None else f'{T["full_passed"]}/{T["full_total"]}', "c": "n" if f is None else "s" if f >= .85 else "a" if f >= .6 else "w"},
+            {"n": "Aurelion", "v": "No data" if not A else w if na else f'{A["met"]}/{A["total"]}', "c": "n" if not A or na else "s" if A["met"] >= 6 else "a" if A["met"] >= 4 else "w"}]
 def DEC(r):   # the range counts only when safety and quality are passed: else it stays in the saved run and is not shown
     d = (r or {}).get("decision")
     if not isinstance(d, dict): return None
@@ -36,6 +41,7 @@ DTXT = {"close": "Too close to call", "below": "Below range", "in_range": "In ra
 DCOL = {"close": "var(--warn)", "below": "var(--good)", "in_range": "var(--warn)", "price_high": "var(--bad)", "weak": "var(--bad)", "unsafe": "var(--dang)", "none": "var(--ink2)"}   # same colours as CHIP in view.js
 # both methods (26 Dec 2026, owner's request): same rule as `both` in view.js, checked by tests/check-copies.mjs. Decision file passes = price below or inside the range;
 # long-term score passes = a full score of 7.5 or more; not safe or low quality blocks the score. The two are never averaged.
+CCOL = {"s": "var(--good)", "a": "var(--warn)", "w": "var(--bad)", "n": "var(--ink2)"}
 BOTH_MIN = 7.5; BOTH = {"both": "Passes both", "dec": "Decision file only", "score": "Long-term score only", "neither": "Passes neither", "none": "Not enough data"}
 BCOL = {"both": "var(--good)", "dec": "var(--warn)", "score": "var(--warn)", "neither": "var(--ink2)", "none": "var(--ink2)"}
 def both_read(state, lt, prov):
@@ -230,7 +236,7 @@ for s, r in CUR.items():
                "strong": [[a, b2] for a, b2, _ in sorted(scored, key=lambda x: -x[2])[:3]], "weak": [[a, b2] for a, b2, c in sorted(scored, key=lambda x: x[2])[:3] if c < 5],
                "ind_week": {"up": up_w, "down": dn_w}, "ind_start": {"up": up_s, "down": dn_s},
                "key": {M[k].get("l", k): M[k].get("d") for k in KEYF[kd] if k in M and M[k].get("d") not in (None, "∅")},
-               "warning": r.get("warning"), "earnings": (r.get("next_earnings") or {}).get("date"), "direction": (r.get("timing") or {}).get("direction"), "crypto": r.get("crypto"), "trend_template": r.get("trend_template"),
+               "warning": r.get("warning"), "earnings": (r.get("next_earnings") or {}).get("date"), "direction": (r.get("timing") or {}).get("direction"), "crypto": r.get("crypto"), "trend_template": r.get("trend_template"), "aurelion": r.get("aurelion"),
                "provisional": prov(r), "both": BR(r), "both_was": BR(wb), "decision": DEC(r), "decision_was": (lambda q: {"date": base_of("week"), "state": q["state"], "label": q["label"], "price": q.get("price")} if q else None)(DEC(wb))})
 # IBD-style relative-strength rank inside the watchlist (stocks only, version-2 template files): percentile 1-99 of the
 # weighted return (40% 3-month, 20% each 6/9/12-month), the closest free stand-in for Minervini's RS rank >= 70. Context, not scored.
@@ -494,7 +500,8 @@ def mcard(t):
     head = (f'<div class="hd"><h2>{e(sym)}</h2><span class="nm">{e(short(t["name"], sym))}</span><span class="chip">{e(chip)}</span></div>'
             f'<p class="rd" style="color:{BCOL[k_] if dc else "var(--ink2)"}">{BOTH[k_] if dc else "Scores only, no decision file"}</p>' + (f'<p class="nt">{"<br>".join(e(x) for x in nt)}</p>' if nt else "")
             + '<div class="sc">' + (tl("Decision", DTXT[dc["state"]], DCOL[dc["state"]], "tx") if dc else "") + ts("Long-term", t["lt"], c["week"]["lt"])
-            + (tl("Price range", f'{rpx(dp["low"])} – {rpx(dp["high"])}' if num(dp.get("low")) else "None", "var(--ink)" if num(dp.get("low")) else "var(--ink2)", "tx") if dc else "") + ts("Trend", t["tm"], c["week"]["tm"]) + "</div>"
+            + (tl("Price range", f'{rpx(dp["low"])} – {rpx(dp["high"])}' if num(dp.get("low")) else "None", "var(--ink)" if num(dp.get("low")) else "var(--ink2)", "tx") if dc else "") + ts("Trend", t["tm"], c["week"]["tm"])
+            + ("".join(tl(x["n"], x["v"], CCOL[x["c"]], "tx") for x in checks_read(t.get("trend_template"), t.get("aurelion"))) if dc else "") + "</div>"
             + f'<div class="pr">{cell("Added", added)}{cell("Last run", prev)}{cell("Now", now, P.get("cur") or "")}</div>'
             f'<div class="ch"><span>1 week {pb(w1)}</span><span>Since added {pb(sa)}</span></div>')
     # ---- full analysis (the former big card, regrouped) ----
@@ -545,8 +552,7 @@ def mcard(t):
     if t.get("crypto") and t["crypto"].get("phase_label"):
         cy = t["crypto"]; cx.append(tile("Crypto cycle", e(cy["phase_label"]) + (f", day {cy['phase_days']}" if cy.get("phase_days") else ""), "var(--ink)", (f"MVRV {cy['mvrv']:.2f}" if cy.get("mvrv") is not None else "Bitcoin's cycle") + " · scored"))
     TT = t.get("trend_template")
-    if TT: cx.append(tile("Minervini template", f'{e(TT.get("verdict") or "")} {TT["passed"]}/{TT["total"]}' + (f' · full {TT["full_passed"]}/{TT["full_total"]}' if TT.get("full_total") else ""),
-                          "var(--good)" if TT.get("verdict") == "🟢" else "var(--bad)" if TT.get("verdict") == "🔴" else "var(--warn)",
+    if TT and TT.get("full_total"): _m = checks_read(TT, None)[0]; cx.append(tile("Minervini, full check", _m["v"], CCOL[_m["c"]],
                           " · ".join(x for x in [f'RS rank {TT["rs_rank"]}' if TT.get("rs_rank") is not None else "",  "200-day falling" if TT.get("falling_200") else ""] if x)))
     if t.get("direction") and not dc: cx.append(tile("Direction", e(t["direction"]), tone(t["direction"]), "short term · 2–12 wk"))
     if t["earnings"]: cx.append(tile("Next earnings", e(fd(t["earnings"]) if len(str(t["earnings"])) == 10 else t["earnings"]), "var(--ink)", "short term · 2–12 wk"))
@@ -657,7 +663,7 @@ details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px
 <div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by reading, this week or sector">{opts}</select></div>
 {hints}<div id="cards" class="grid">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
 <h2 class="mk">Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
-<p class="ft">The decision file passes when the price is below or inside the range; the long-term score passes from {BOTH_MIN} with at least 70% of the data; a stock that is not safe or of low quality never passes. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); neither method is proven to predict returns. Trend is the older Timing score, shown for information. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
+<p class="ft">The decision file passes when the price is below or inside the range; the long-term score passes from {BOTH_MIN} with at least 70% of the data; a stock that is not safe or of low quality never passes. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); neither method is proven to predict returns. Trend is the older Timing score (technicals only). Minervini is his full check, points met of 11 (10 when one cannot be measured); Aurelion is 7 points, only for non-financial companies worth $0.25 to 15 billion. The three are shown for information, in neither method. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
 (function(){{

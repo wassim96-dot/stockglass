@@ -81,7 +81,7 @@ footer{color:var(--ink2);font-size:13px;margin-top:18px}
   <button class="btn" id="csv">CSV</button>
  </div>
  <div class="grid" id="list"><div class="empty">Loading…</div></div>
- <footer>Decision = data, safety, quality, then price against the range that gives the required return in the base case (10-year yield of the currency plus 3 to 5 points; 8–10% a year before 25/12/2026). Both methods (since 26/12/2026): the decision file passes when the price is below or inside the range; the long-term score passes from 7.5 with a full score (at least 70% of the data); a stock that is not safe or of low quality never passes. The two are not averaged, and neither is proven to predict returns. Scores of runs before the decision file are not compared with later ones. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
+ <footer>Decision = data, safety, quality, then price against the range that gives the required return in the base case (10-year yield of the currency plus 3 to 5 points; 8–10% a year before 25/12/2026). Both methods (since 26/12/2026): the decision file passes when the price is below or inside the range; the long-term score passes from 7.5 with a full score (at least 70% of the data); a stock that is not safe or of low quality never passes. The two are not averaged, and neither is proven to predict returns. Trend, Minervini (his full check, points met of 11) and Aurelion (7 points, only for non-financial companies worth $0.25 to 15 billion) are shown for information, in neither method. Scores of runs before the decision file are not compared with later ones. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
 </div>
 <script src="view.js"></script>
 <script>
@@ -151,15 +151,15 @@ function card(r){
  const g=Object.entries(r.groups||{}).map(([k,o])=>[o&&o.n||GN[k]||k,o?o.lt:null,k]).sort((a,b)=>(isN(b[1])?b[1]:-1)-(isN(a[1])?a[1]:-1));
  const pg=r._pg||{};
  const TT=r.trend_template,ne=r.next_earnings;
- const cx=[TT&&isN(TT.passed)?`<div><i>Minervini template</i><b style="color:${TT.verdict==="🟢"?"var(--up)":TT.verdict==="🔴"?"var(--dn)":"var(--warn)"}">${esc(TT.verdict||"")} ${TT.passed}/${TT.total}${isN(TT.full_passed)?` · full ${TT.full_passed}/${TT.full_total}`:""}</b></div>`:"",
-  ne?`<div><i>Next earnings</i><b>${esc(dmy(ne.date))}${ne.confirmed?"":" (est.)"}</b></div>`:"",
+ const CK=r.dc?SGView.checks(TT,r.aurelion):[],CC={s:"var(--up)",a:"var(--warn)",w:"var(--dn)",n:"var(--ink2)"};
+ const cx=[ne?`<div><i>Next earnings</i><b>${esc(dmy(ne.date))}${ne.confirmed?"":" (est.)"}</b></div>`:"",
   isN(r.chg_1m)?`<div><i>1 month · 1 year</i><b>${r.chg_1m>=0?"+":""}${r.chg_1m.toFixed(1)}%${isN(r.chg_1y)?` · ${r.chg_1y>=0?"+":""}${r.chg_1y.toFixed(1)}%`:""}</b></div>`:""].join("");
  const B=both(r),nt=[r.was?`${DTXT[r.was]} → ${DTXT[r.dc.state].toLowerCase()}`:"",B&&B.blocked?"The score alone would pass":B&&isN(r.lt)&&r.long_term.provisional?"Provisional score, does not count":""].filter(Boolean);
  const tl=(n,v,c)=>`<div class="st"><i>${n}</i><div class="v tx"><b style="color:${c}">${v}</b></div></div>`,ts=(n,v,d)=>isN(v)?`<div class="st"><i>${n}</i><div class="v"><b style="color:${col(v)}">${v.toFixed(1)}</b>${bd(d)}</div></div>`:tl(n,"None","var(--ink2)");
  return`<article class="mc" data-s="${esc(r.sym)}" data-q="${esc((r.sym+" "+(r.name||"")+" "+sectorOf(r)).toLowerCase())}" data-sec="${esc(sectorOf(r))}">
  <div class="hd"><h2>${esc(r.sym)}</h2><span class="nm">${esc(r.name||"")}</span><span class="chip">${esc(sectorOf(r))}</span></div>
  <p class="rd" style="color:${B?BCOL[B.k]:"var(--ink2)"}">${B?B.t:"Scores only, no decision file"}</p>${nt.length?`<p class="nt">${nt.map(esc).join("<br>")}</p>`:""}
- <div class="sc">${r.dc?tl("Decision",DTXT[r.dc.state],DCOL[r.dc.state]):""}${ts("Long-term",r.lt,r.dlt)}${r.dc?tl("Price range",r.dc.price?rpx(r.dc.price.low)+" – "+rpx(r.dc.price.high):"None",r.dc.price?"var(--ink)":"var(--ink2)"):""}${ts("Trend",r.tm,r.dtm)}</div>
+ <div class="sc">${r.dc?tl("Decision",DTXT[r.dc.state],DCOL[r.dc.state]):""}${ts("Long-term",r.lt,r.dlt)}${r.dc?tl("Price range",r.dc.price?rpx(r.dc.price.low)+" – "+rpx(r.dc.price.high):"None",r.dc.price?"var(--ink)":"var(--ink2)"):""}${ts("Trend",r.tm,r.dtm)}${CK.map(x=>tl(x.n,x.v,CC[x.c])).join("")}</div>
  <div class="pr">${cell("Added",P.a)}${cell("Last run",P.l)}${cell("Now",P.n,r.cur)}</div>
  <div class="ch"><span>1 week ${pb(wk(r))}</span><span>Since added ${pb(r.sa)}</span></div>
  <button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button>

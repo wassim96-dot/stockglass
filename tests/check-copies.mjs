@@ -416,6 +416,10 @@ export function checkCopies({ skill = null, log = console.log } = {}) {
   // both methods (26 Dec 2026): view.js both ↔ weekly_review.py both_read, every state against scores on both sides of the limit
   { const V = createRequire(import.meta.url)(P("view.js")), C = []; for (const s of [null, "none", "below", "in_range", "close", "price_high", "weak", "unsafe"]) for (const l of [null, 0, 6.2, 7.4, 7.5, 7.6, 10]) for (const p of [false, true]) C.push([s, l, p]);
     compare("both view.js ↔ weekly_review.py", C.map(a => { const { c, ...r } = V.both(...a); return [`both ${a}`, r]; }), python(C.map(a => ({ fn: "weekly.both_read", args: a }))));
+    const K = [], naT = v => ({ na: `market cap about $${v} bn, outside Aurelion's $0.25–15 bn universe` });   // Minervini and Aurelion in one word, both sides of each limit
+    for (const T of [null, {}, ...[[2, 11], [6, 10], [6, 11], [7, 11], [8, 10], [9, 11], [10, 11], [11, 11], [0, 9]].map(([a, b]) => ({ passed: 1, total: 5, full_passed: a, full_total: b }))]) K.push([T, null]);
+    for (const A of [null, naT("81.5"), naT("0.2"), naT("1.0"), { na: "banks, insurers and other financials: free cash flow and EBITDA do not apply" }, { na: "market cap in US dollars not available" }, ...[0, 3, 4, 5, 6, 7].map(m => ({ met: m, total: 7, stage: "s2" }))]) K.push([{ full_passed: 8, full_total: 10 }, A]);
+    compare("checks view.js ↔ weekly_review.py", K.map((a, i) => [`checks #${i}`, V.checks(...a)]), python(K.map(a => ({ fn: "weekly.checks_read", args: a }))));
     if (skill) compare("both view.js ↔ skill score.py", C.map(a => { const { c, ...r } = V.both(...a); return [`both ${a}`, r]; }), python(C.map(a => ({ fn: "skill_score.both_read", args: a })), ["--score", path.join(skill, "scripts/score.py")])); }
 
   if (skill) {
