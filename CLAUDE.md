@@ -15,7 +15,7 @@ discovery.mjs) = `both_read` in scripts/weekly_review.py (check-copies): decisio
 22 Dec 2026), never a provisional one; `unsafe` / `weak` never pass, whatever the score. Readings: Passes both · Decision file only · Long-term score only · Passes neither · Not enough data.
 - Never average the two, never add a weight: a display rule outside both engines, so no engine string and no registered test changes. Not proven to predict returns: say so wherever it is shown.
 - Trend strength and Minervini are shown beside it, in neither rule. Funds, indices and coins have no decision file: their scores alone.
-- Page: card `both` (`bothCard`) above the decision. Discovery: ★★ both, ★ one. Weekly review: counts and groups per reading, state + range + score on each line.
+- Page: card `both` (`bothCard`) first, then the score tiles, then the decision. Discovery: ★★ both, ★ one. Weekly review and history: the reading on each card, its counts in the review's filter.
 - StockGlass Lite (private artifact) = `scripts/lite_page.py`, made from the last weekly run and Discovery's files; the "Watchlist review" task republishes it every Saturday.
 
 ## Decision file v14 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
@@ -62,7 +62,7 @@ One of the two methods read together (section above). It gives a state, not a sc
 - Watchlist card "six tiles" (26 Dec 2026, owner's pick, Minervini and Aurelion added the same evening, replaces the lines and groups of 22 Dec 2026; the same card in `mcard`, weekly_review.py, and `card`, history.html): ticker + name + sector, the reading of the
   two methods, short notes (why it does not pass, from → to, close to a limit), tiles Decision · Long-term · Price range · Trend · Minervini · Aurelion (funds, indices, coins: the two scores), Added / Last run / Now, 1 week, since added, "Full analysis".
   Page #12243d, card #24406a, tile #1a3054, no outlines, text ≥ 13 px; colours as `CHIP` in view.js. The review has one filter: readings with their counts, "This week" (your stocks, changed, close to a limit:
-  range ≤ 5%, score ≤ 0.2), sectors.
+  range ≤ 5%, score ≤ 0.2), sectors. A stock whose page failed in a run reads "No figures in this run" (`lost()`), never as a fund.
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
   format is older (`sg_v` 9, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
@@ -111,7 +111,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     Price chart: one line, a dot, one contour, dates below, five period buttons; no grid, level line, price scale or fill (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover
     the period or does not agree with the change shown).
   - **Opening state (26 Dec 2026, owner's request, replaces every earlier one): only `both` and `scores` start open (`OPEN` in `create()`), every other card closed, news too; no card sets its own.** Order: identity, both, scores, then the
-    rest. "Open all / Close all" leaves the two alone; `st.ver` 2 forgets once the choices saved under the older state.
+    rest. "Open all / Close all" leaves the two alone; a small page gives its own list (`o.open`, StockGlass Lite: `both`, `fig`); `st.ver` 2 forgets once the choices saved under the older state.
   - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, stock})`), no longer folds of "Previous scores". Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
     of 7, or "Too big" / "Too small" / "Financial" (`auWord`: $0.25–15 bn, no financials). In no score and in neither method. Lists read both through `SGView.checks` = `checks_read` (weekly_review.py).
   - Groups inside a section are tabs (`tabs()`, state `tab.<card>`): one open at a time, under the row tapped, a second tap closes it; score tiles work the same (two per row). Stacked folds (`drawFold`) only in news, memory,
