@@ -242,13 +242,15 @@
     const k = stop ? "neither" : a && b ? "both" : a ? "dec" : b ? "score" : a === null && b === null ? "none" : "neither";
     return { k, dec: a, score: b, blocked: stop && b === true, t: BOTH[k][0], c: BOTH[k][1] };
   }
-  /* x: {d decision, lt, prov, label, tm, tmLabel, date, why reason when there is no long-term score} */
+  /* x: {d decision, lt, prov, label, tm, tmLabel, date, why reason when there is no long-term score}
+     Four tiles in the order of the watchlist cards (26 Dec 2026, owner's pick): g = the tile's label; a tap opens the row's line, date and explanation */
   function bothCard(x) {
     const d = x.d || {}, r = both(d.state, x.lt, x.prov), [t, c] = CHIP[d.state] || CHIP.none, P = d.price, cur = d.when && d.when.cur, use = P && ["below", "in_range", "price_high", "close"].includes(d.state), D = x.date || "";
-    const rows = [row("Decision file", use && isN(P.low) ? `Range ${price(P.low, cur)} – ${price(P.high, cur)}` : "Safety, quality, then price", t, c, D, "dec_file", "Passes when the price is below or inside the range."),
-      row("Long-term score", !isN(x.lt) ? "No score for this company" : x.prov ? "Provisional, does not count here" : `Passes from ${num(BOTH_MIN)} out of 10`, !isN(x.lt) ? "None" : num(x.lt), !isN(x.lt) || x.prov ? "n" : x.lt >= BOTH_MIN ? "s" : band(x.lt) === "w" ? "w" : "a", D, "score_lt", [x.label ? x.label + "." : "", x.why || ""]),
-      row("Trend strength", x.tmLabel || "For information", isN(x.tm) ? num(x.tm) : "None", band(x.tm), D, "score_t", "For information: it is in neither method's rule.", { h: isN(x.tm) })];
-    return { id: "both", t: "Both methods", s: "", chip: { dec: "Decision only", score: "Score only" }[r.k] || r.t, c: r.c, rows, folds: [], note: (r.blocked ? `The long-term score passes, but a stock that is ${d.state === "unsafe" ? "not safe" : "of low quality"} does not count as passed. ` : "") + "The two are not averaged. Neither is proven to predict returns." };
+    const rows = [row("Decision file", use && isN(P.low) ? `Range ${price(P.low, cur)} – ${price(P.high, cur)}` : "Safety, quality, then price", t, c, D, "dec_file", "Passes when the price is below or inside the range.", { g: "Decision" }),
+      row("Long-term score", !isN(x.lt) ? "No score for this company" : x.prov ? "Provisional, does not count here" : `Passes from ${num(BOTH_MIN)} out of 10`, !isN(x.lt) ? "None" : num(x.lt), !isN(x.lt) || x.prov ? "n" : x.lt >= BOTH_MIN ? "s" : band(x.lt) === "w" ? "w" : "a", D, "score_lt", [x.label ? x.label + "." : "", x.why || ""], { g: "Long-term" }),
+      row("Price range", use ? "Prices that give the required return" : "Only for a safe and good enough company", use ? P && isN(P.low) ? `${price(P.low, cur)} – ${price(P.high, cur)}` : "Not saved" : "None", "n", D, "dec_range", "", { g: "Price range" }),
+      row("Trend strength", x.tmLabel || "For information", isN(x.tm) ? num(x.tm) : "None", band(x.tm), D, "score_t", "For information: it is in neither method's rule.", { h: isN(x.tm), g: "Trend" })];
+    return { id: "both", grid: 1, t: "Both methods", s: D, chip: { dec: "Decision only", score: "Score only" }[r.k] || r.t, c: r.c, rows, folds: [], note: (r.blocked ? `The long-term score passes, but a stock that is ${d.state === "unsafe" ? "not safe" : "of low quality"} does not count as passed. ` : "") + "The two are not averaged. Neither is proven to predict returns." };
   }
 
   /* ---------- next report ---------- */
@@ -415,6 +417,10 @@
       return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${r.h ? HOLLOW[r.c] || "" : r.c === "d" ? MARK.d : ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
     /* the indexes of one title: thin lines between them */
     const drawRows = (rows, id) => (rows || []).length ? `<div class="v-rg">${rows.map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("")}</div>` : "";
+    /* four tiles like a watchlist card: label and value; the tapped one opens its line, date and explanation under its pair */
+    const drawGrid = (rows, id) => { let h = ""; for (let i = 0; i < rows.length; i += 2) { const R = rows.slice(i, i + 2).map((r, j) => ({ r, k: id + "." + (r.k || i + j) + (i + j) })), o2 = R.find(x => x.k === info);
+      h += `<div class="v-mg">${R.map(({ r, k }) => `<button data-i="${esc(k)}" aria-expanded="${info === k}" aria-label="${esc(r.n)}: ${esc(r.v)}${SAY[r.c] ? `, ${SAY[r.c]}` : ""}. Explain"><span class="l">${esc(r.g || r.n)}${INFO}</span><b class="c${r.c}${String(r.v).length > 13 ? " lg" : ""}">${esc(r.v)}</b></button>`).join("")}</div>${o2 ? `<div class="v-tp"><p class="v-ti">${esc(o2.r.t)}, ${esc(o2.r.d)}</p><div class="v-x v-xg">${explain(o2.r)}</div></div>` : ""}`; }
+      return `<div class="v-ta">${h}</div>`; };
     const drawFold = (f, id) => { const k = id + "." + f.id, open = isOpen(k, !!f.op);
       return `<div class="v-g"><button class="v-f" data-o="${esc(k)}" data-def="${f.op ? 1 : 0}" aria-expanded="${open}"><span class="a"><b>${esc(f.n)}</b><span class="s c${f.c}">${esc(f.s)}</span>${PM(open)}</span><span class="t"><span>${esc(f.t)}</span><span class="v-q" aria-hidden="true">${(f.rows || []).filter(r => MARK[r.c]).map(r => `<i class="b${r.c}"></i>`).join("")}</span></span></button>${open ? `<div>${drawRows(f.rows, k)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>` : ""}</div>`; };
     /* tabs (23 Dec 2026): a tap opens one group under its row of names, a second tap closes it, another name replaces it */
@@ -430,9 +436,10 @@
       const open = isOpen("card." + c.id, !shut(c)), on = "card." + c.id;
       let h = `<button class="v-h" data-o="${on}" data-def="${shut(c) ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
       if (!open) return c.head ? `<div class="v-j v-jd">${h}</div>` : h;
-      const own = (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it */
+      const own = !c.grid && (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it */
       if (c.head) { const l = !!st["limits"]; h += `<div class="v-dc">${c.head.replace("{limits}", l).replace("{limword}", l ? "Close" : "Change").replace("{limhid}", l ? "" : "hidden")}</div>`; }
       if (c.head) { const o2 = isOpen("rows." + c.id, false); h = `<div class="${join}">${h}</div>${own ? `<div class="v-j v-kf"><button class="v-h" data-o="rows.${c.id}" data-def="0" aria-expanded="${o2}"><h2>Key figures<small>Return, growth, price and size</small></h2>${PM(o2)}</button>${o2 ? drawRows(c.rows, c.id) : ""}</div>` : ""}`; } else if (own) h = `<div class="${join}">${h}${drawRows(c.rows, c.id)}</div>`;
+      if (c.grid) h += drawGrid(c.rows, c.id);
       if (c.tiles) h += tabs(c, scoreTabs(c)) + `<div class="v-lg"><span class="cs">strong</span><span class="ca">average</span><span class="cw">weak</span><span class="cd">danger</span><span>△ ○ ▽ shown, not in the score</span></div>`;
       if (c.id === "news") h += (c.folds || []).map(f => drawFold({ ...f, op: 1 }, c.id)).join(""); else if (["market", "btc", "memory"].includes(c.id)) h += (c.folds || []).map(f => drawFold({ ...f, op: 0 }, c.id)).join(""); else if ((c.folds || []).length) h += tabs(c, c.folds);
       if (c.html) h += `<div class="v-t">${c.html}</div>`;

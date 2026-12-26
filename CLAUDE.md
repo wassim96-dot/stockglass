@@ -112,12 +112,14 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     the period or does not agree with the change shown).
   - **Opening state (26 Dec 2026, owner's request, replaces every earlier one): only `both` and `scores` start open (`OPEN` in `create()`), every other card closed, news too; no card sets its own.** Order: identity, both, scores, then the
     rest. "Open all / Close all" leaves the two alone; a small page gives its own list (`o.open`, StockGlass Lite: `both`, `fig`); `st.ver` 2 forgets once the choices saved under the older state.
+  - "Both methods" = four tiles in the order of the watchlist cards (`grid: 1`, `drawGrid`; 26 Dec 2026, owner's request): Decision · Long-term · Price range · Trend, label over value (row field `g`); a tap opens the row's line, date and
+    explanation under its pair.
   - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, stock})`), no longer folds of "Previous scores". Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
     of 7, or "Too big" / "Too small" / "Financial" (`auWord`: $0.25–15 bn, no financials). In no score and in neither method. Lists read both through `SGView.checks` = `checks_read` (weekly_review.py).
   - Groups inside a section are tabs (`tabs()`, state `tab.<card>`): one open at a time, under the row tapped, a second tap closes it; score tiles work the same (two per row). Stacked folds (`drawFold`) only in news, memory,
     market and btc. After a tap `create()` scrolls so that what was tapped keeps its place. The decision's rows are "Key figures" (`rows.dec`). Closed at first: key figures and every group; once its card is opened, news shows in full.
-  - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
-    folds, tiles, html, note}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every section and fold has a +/− button; the
+  - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured, g label on a tile}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
+    folds, tiles, grid, html, note}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every section and fold has a +/− button; the
     viewer's choices stay in localStorage `sg_view_<ns>`.
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
