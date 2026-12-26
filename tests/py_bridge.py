@@ -45,6 +45,7 @@ def main():
     args = sys.argv[1:]; opt = lambda k: args[args.index(k) + 1] if k in args else None
     mods = {"regime": load_module(opt("--regime") or os.path.join(ROOT, "scripts", "regime.py"), "regime_under_test"), "decision": load_module(os.path.join(ROOT, "scripts", "decision.py"), "decision_under_test")}
     fns = {"weekly.credit_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "credit_read"),
+           "weekly.checks_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "checks_read", {"re": __import__("re")}),
            "weekly.both_read": lambda: load_function(os.path.join(ROOT, "scripts", "weekly_review.py"), "both_read", load_consts(os.path.join(ROOT, "scripts", "weekly_review.py"), {"BOTH_MIN", "BOTH"}))}
     if opt("--score"):
         sys.path.insert(0, os.path.dirname(os.path.abspath(opt("--score"))))   # its imports (catalyst, ownership, flows) resolve from the skill folder

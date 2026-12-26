@@ -59,8 +59,8 @@ One of the two methods read together (section above). It gives a state, not a sc
 - Changing any rule or threshold needs a new engine string and a dated line in `docs/forward-test.md`; the registered test runs on its own frozen copy (`scripts/decision_v13.py`).
 - Discovery: ★★ = passes both methods, ★ = one (`passes`); near miss = at most 15% above the range or a full long-term score of 6.5–7.4, those with both in reach first.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
-- Watchlist card "four tiles" (26 Dec 2026, owner's pick, replaces the lines and groups of 22 Dec 2026; the same card in `mcard`, weekly_review.py, and `card`, history.html): ticker + name + sector, the reading of the
-  two methods, short notes (why it does not pass, from → to, close to a limit), tiles Decision · Long-term · Price range · Trend (funds, indices, coins: the two scores), Added / Last run / Now, 1 week, since added, "Full analysis".
+- Watchlist card "six tiles" (26 Dec 2026, owner's pick, Minervini and Aurelion added the same evening, replaces the lines and groups of 22 Dec 2026; the same card in `mcard`, weekly_review.py, and `card`, history.html): ticker + name + sector, the reading of the
+  two methods, short notes (why it does not pass, from → to, close to a limit), tiles Decision · Long-term · Price range · Trend · Minervini · Aurelion (funds, indices, coins: the two scores), Added / Last run / Now, 1 week, since added, "Full analysis".
   Page #12243d, card #24406a, tile #1a3054, no outlines, text ≥ 13 px; colours as `CHIP` in view.js. The review has one filter: readings with their counts, "This week" (your stocks, changed, close to a limit:
   range ≤ 5%, score ≤ 0.2), sectors.
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
@@ -103,22 +103,26 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 ## Architecture
 - `index.html`: the whole app (single file): fetch quotes, compute indicators and the two scores (long-term; trend strength =
   technicals only since 25 Dec 2026, `setupScore`; fear, valuation and EPS surprise are context since 28 Nov 2026; Technicals out of the long-term score since 6 Dec 2026),
-  page functions that collect the data (see "Page look" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same cards as the Watchlist Review ("four tiles" above; search + sector filter, any week, sort, CSV, dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
+  page functions that collect the data (see "Page look" below). `today.html`: daily Minervini page. `history.html`: watchlist history, same cards as the Watchlist Review ("six tiles" above; search + sector filter, any week, sort, CSV, dd/mm/yyyy dates, "Full analysis" opens groups, context and the indicator table; sector names merged with `SECT`, same map as weekly_review.py).
 - **Page look "No cards" (23 Dec 2026, owner's pick, replaces "Calendar tiles"; `view.js` + `view.css`, byte-equal in the skill's `assets/`)**: index.html and the skill's verdict page only collect data; `view.js` (`window.SGView`)
   holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
   - Look: titles, indexes and texts stand on the page and **never have a ground of their own**; thin lines (`--sep`) separate rows and sections (all tested). Only tiles (chart, two ranges, scores: `--card`), buttons (`--band`)
     and the inside of the chart (`--plot`, lighter than its tile, contour `--head`) have one; `--gold` = selected. Navy stays: graphite was tried and refused. Text sizes are Apple's only: 28 · 22 · 20 · 17 · 15 · 13 px.
     Price chart: one line, a dot, one contour, dates below, five period buttons; no grid, level line, price scale or fill (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover
     the period or does not agree with the change shown).
+  - **Opening state (26 Dec 2026, owner's request, replaces every earlier one): only `both` and `scores` start open (`OPEN` in `create()`), every other card closed, news too; no card sets its own.** Order: identity, both, scores, then the
+    rest. "Open all / Close all" leaves the two alone; `st.ver` 2 forgets once the choices saved under the older state.
+  - Minervini and Aurelion are tiles of "Scores out of 10" (`scores({checks, stock})`), no longer folds of "Previous scores". Minervini = the FULL check (points met of 11, 10 when one is not measured), never the 5 template blocks; Aurelion = points
+    of 7, or "Too big" / "Too small" / "Financial" (`auWord`: $0.25–15 bn, no financials). In no score and in neither method. Lists read both through `SGView.checks` = `checks_read` (weekly_review.py).
   - Groups inside a section are tabs (`tabs()`, state `tab.<card>`): one open at a time, under the row tapped, a second tap closes it; score tiles work the same (two per row). Stacked folds (`drawFold`) only in news, memory,
-    market and btc. After a tap `create()` scrolls so that what was tapped keeps its place. The decision's rows are "Key figures" (`rows.dec`). Closed at first: key figures, every group, market, btc; news opens in full on every visit.
+    market and btc. After a tap `create()` scrolls so that what was tapped keeps its place. The decision's rows are "Key figures" (`rows.dec`). Closed at first: key figures and every group; once its card is opened, news shows in full.
   - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
-    folds, tiles, html, note, shut}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every section and fold has a +/− button; the
-    viewer's choices stay in localStorage `sg_view_<ns>` (`shut` = closed at first; since 23 Dec 2026, owner's pick: Market backdrop and Bitcoin cycle start closed, Previous scores starts open).
+    folds, tiles, html, note}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every section and fold has a +/− button; the
+    viewer's choices stay in localStorage `sg_view_<ns>`.
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
   - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
-    `prevCard` (older scores, Minervini, Aurelion, gates), `scoresCard` + `scoreRows`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
+    `prevCard` (older scores, gates), `scoresCard` + `scoreRows`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
   - PC layout from 1000 px (23 Dec 2026, owner's pick): left (`"l"`) = the decision and the next report; right = the older scores (`"r"`), then market, bitcoin and other context (`"e"`, always under every
     `"r"` card). The list handed to `set()` stays in the phone's reading order. The top bar uses the same two columns. The skill's `page.js` uses the same sides.
   - Text ≥ 13 px, contrast ≥ 4.5:1 in dark and light, one line per name at 390 px, no overflow from 320 px (tests check sizes, contrast, names and glossary keys). Every row has a date and an explanation.
@@ -186,7 +190,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `scripts/watchlist-edit.mjs` (strict symbol pattern; adds under "# --- Added from the page ---", removes the symbol's line),
   commits watchlist.txt, comments and closes the issue. No token in the page.
 - Aurelion card (4 Dec 2026, context only, not scored): `aurelionCheck` (rules, `AU_FIN`/`AU_CYC`; dollars through `fxTo`) in index.html,
-  shown as a fold of `prevCard`; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
+  shown as a tile of `scoresCard`; inputs `S.auIn` (fundamentals pass) + Minervini (`S.tt`). 7 checks (funds itself,
   ROIC ≥ 12%, FCF/NI ≥ 90% over ≤ 5 yrs, FCF yield ≥ 6%, revenue ≥ 5%/yr with ≤ 1 down year, reverse-DCF growth ≤ delivered − 2 pt,
   2 of 3 recovery signs), stage (trap / 1–4 / none), five-year hurdle (FCF/share growth for +150% at min(P/FCF, 20×)). $0.25–15 bn
   only; financials n/a; cyclicals use 5-yr average FCF. Thresholds are ours (skill methodology §5p). Glossary `p_aurelion`, `au_*`.
@@ -206,6 +210,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 | `creditRead` (credit window) | `today.html`, `scripts/weekly_review.py` (`credit_read`); index.html and the skill read the same rules from `view.js` |
 | fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`); `week7` also in `scripts/crypto-cycle.mjs` |
 | both methods (`both`, `BOTH_MIN`) | `view.js` ↔ `scripts/weekly_review.py` and skill `scripts/score.py` (`both_read`); fixtures in check-copies |
+| Minervini and Aurelion in one word (`checks`, `auWord`) | `view.js` ↔ `scripts/weekly_review.py` (`checks_read`); fixtures in check-copies |
 | page look, texts, colours, danger rules | `view.js`, `view.css` = skill `assets/view.js`, `assets/view.css` (byte-equal) |
 | glossary | `data/glossary.json` = skill `assets/glossary.json` |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |

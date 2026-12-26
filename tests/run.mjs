@@ -742,8 +742,8 @@ section("relay strings");
   ok(/S\.cur=\/\^\(\?:\[A-Z\]\{3\}\|GBp\|GBX\)\$\/\.test\(m\.currency\)/.test(IX), "index.html: Yahoo currency accepted only as an ISO code");
   const q = vm.runInNewContext(line(HI, /const q=v=>.*?;   \/\//).replace(/;   \/\/$/, "") + "\nq", {});
   ok(q("=HYPERLINK(1)") === "'=HYPERLINK(1)" && q(-1.5) === "-1.5" && q('a"b') === '"a""b"', "history.html CSV: formula-like text quoted, numbers kept");
-  ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last run"`) && ["Decision", "Long-term", "Price range", "Trend"].every(x => HI.includes(`("${x}",`)) && !HI.includes("border:1px solid") && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
-     "history.html (7 Dec 2026): same cards as the Watchlist Review (four tiles, sector filter, dated prices, Full analysis), no outlines, no summary tiles");
+  ok(HI.includes('id="sec"') && HI.includes(`cell("Added"`) && HI.includes(`cell("Last run"`) && ["Decision", "Long-term", "Price range", "Trend"].every(x => HI.includes(`("${x}",`)) && HI.includes("SGView.checks(TT,r.aurelion)") && !HI.includes("border:1px solid") && HI.includes("Full analysis") && HI.includes("const SECT=") && !HI.includes('class="tile"'),
+     "history.html (7 Dec 2026): same cards as the Watchlist Review (six tiles, sector filter, dated prices, Full analysis), no outlines, no summary tiles");
 }
 
 // 6h. SEC statements (scripts/sec-statements.mjs): XBRL facts → Alpha Vantage fields (concept switch, restatement,
@@ -853,8 +853,8 @@ section("watchlist review");
     const html = fs.readFileSync(path.join(out, "review.html"), "utf8"), rj = JSON.parse(fs.readFileSync(path.join(out, "review.json"), "utf8"));
     const n = Object.keys(rj.tickers || {}).length, mcs = (html.match(/<article class="mc"/g) || []).length, lns = (html.match(/<button type="button" class="more" aria-expanded="false">/g) || []).length, stk = Object.values(rj.tickers).filter(t => t.decision).length;
     ok(mcs === n && lns === n, `one card with "Full analysis" per ticker (${mcs} of ${n} tickers)`);
-    ok((html.match(/<i>Decision<\/i>/g) || []).length === stk && (html.match(/<i>Price range<\/i>/g) || []).length === stk && (html.match(/<i>Long-term<\/i>/g) || []).length === n && (html.match(/<i>Trend<\/i>/g) || []).length === n && !/font-size:1[0-2](\.\d+)?px/.test(html) && !html.includes("border:1px solid"),
-       `four tiles on every stock (${stk}), two on funds, indices and coins, no text under 13 px, no outlines`);
+    ok((html.match(/<i>Decision<\/i>/g) || []).length === stk && (html.match(/<i>Price range<\/i>/g) || []).length === stk && (html.match(/<i>Long-term<\/i>/g) || []).length === n && (html.match(/<i>Trend<\/i>/g) || []).length === n && (html.match(/<i>Minervini<\/i>/g) || []).length === stk && (html.match(/<i>Aurelion<\/i>/g) || []).length === stk && !/Minervini template/.test(html) && !/font-size:1[0-2](\.\d+)?px/.test(html) && !html.includes("border:1px solid"),
+       `six tiles on every stock (${stk}: decision, long-term, price range, trend, Minervini full check, Aurelion), two on funds, indices and coins, no text under 13 px, no outlines`);
     ok(html.includes('id="q"') && html.includes('id="sf"') && !/<option value="Health Care"/.test(html) && /<em>\d\d\/\d\d\/\d{4}<\/em>/.test(html) && html.includes('<details class="fc">') && html.includes(">Added<") && html.includes(">Last run<") && !html.includes('class="tc"') && !html.includes("<h3>Long-term score up"),
        "review layout: search + one filter (one name per sector), dd/mm/yyyy dates with three dated prices, folded market cards");
     const C = rj.coverage;
@@ -1046,7 +1046,12 @@ section("Page design A 22 Dec 2026");
     ok(sizes === "13,15,17,20,22,28", `look: only Apple's text sizes (${sizes})`); }
   /* PC layout (23 Dec 2026, owner's pick A): the decision on the left; the older scores first on the right, market and bitcoin under them; the phone keeps its reading order */
   { const eq = (IX.match(/else if\(eq\)L\.push\((.*)\);/) || [])[1] || "", o = [...eq.matchAll(/\["(\w+)","(\w)"/g)].map(m => m[1] + ":" + m[2]).join();
-    ok(o === "both:l,dec:l,next:l,market:e,btc:e,prev:r,scores:r" && /class="v-r"><div class="v-m"><\/div><div class="v-e"><\/div><\/div>/.test(VS) && /\.v-l,\.v-r,\.v-m,\.v-e\{display:contents\}/.test(CSS), `PC layout: both methods and the decision left, scores right, market and bitcoin below them; phone order unchanged (${o})`); }
+    ok(o === "both:l,scores:r,dec:l,next:l,market:e,btc:e,prev:r" && /class="v-r"><div class="v-m"><\/div><div class="v-e"><\/div><\/div>/.test(VS) && /\.v-l,\.v-r,\.v-m,\.v-e\{display:contents\}/.test(CSS), `order: both methods, the score tiles, then the rest; on a PC the decision left, scores right, market and bitcoin below them (${o})`);
+    /* opening state (26 Dec 2026, owner's request): both methods and the score tiles open, every other card closed; no card sets its own */
+    ok(/OPEN = \["both", "scores"\], shut = c => !OPEN\.includes\(c\.id\)/.test(VS) && !/\bshut: ?1/.test(VS + IX) && /st\.ver !== 2/.test(VS), "opening state: only Both methods and Scores out of 10 are open at first; choices made under the older state are forgotten once");
+    const tt = V.minervini({ blocks: [["", true], ["", true]], rules: Array(8).fill(["", true]), full: { passed: 9, total: 11, ratio: 9 / 11 }, verdict: ["🟢 Template met"] }, {}), sc = V.scores({ stock: true, groups: [{ k: "tech", n: "Technicals", s: 5 }, { k: "mkt", n: "Market & sentiment", s: null }], checks: [...tt, ...V.aurelion({ na: "market cap about $81.5 bn, outside Aurelion's $0.25–15 bn universe" }, "")] }), T = sc.tiles;
+    ok(T.map(t => t.k).join() === "tech,tt,au,mkt" && T[1].alt === "9/11" && T[1].s === null && Math.abs(T[1].bar - 90 / 11) < 1e-9 && T[2].alt === "Too big" && T[2].bar === 0 && /in no score/.test(T[1].note) && V.scores({ stock: true, groups: [] }).tiles.map(t => t.alt).join() === "No data,No data" && !V.scores({ groups: [] }).tiles.length,
+      "score tiles: Minervini (full check, points of 11) and Aurelion have their own tile, marked as in no score; a missing check says so"); }
   { const B = V.both, k = (...x) => B(...x).k, c = V.bothCard({ d: { state: "below", price: { low: 100, high: 120 }, when: { cur: "USD" } }, lt: 7.6, prov: false, tm: 3.2, date: "25/12/2026" }), z = V.bothCard({ d: { state: "unsafe" }, lt: 8.1, prov: false, tm: null });
     ok(k("below", 7.5) === "both" && k("in_range", 7.4) === "dec" && k("price_high", 7.6) === "score" && k("none", 7.6) === "score" && k("close", 7) === "neither" && k("none", null) === "none" && k("none", 9, true) === "none" && k("in_range", 9, true) === "dec" && k("unsafe", 9) === "neither" && B("weak", 9).blocked,
       "both methods: price below or inside the range, long-term score from 7.5; a provisional score never counts, not safe or low quality never passes");

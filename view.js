@@ -6,7 +6,7 @@
      SGView.nextReport(x)      next results date and what analysts expect
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
      SGView.bitcoin(x)         bitcoin cycle and on-chain data
-     SGView.minervini / aurelion   the two older checks, as folds
+     SGView.minervini / aurelion   the two older checks, as folds (tiles in scores); checks = both in one word, for a list
      SGView.scores(x)          score tiles; a tap opens the group's indicators under its row
      SGView.create(root, o)    draws sections, keeps what is open (localStorage), opens explanations
    Colours are a reading, never advice: s strong, a average, w weak, d danger (purple), n no reading.
@@ -330,7 +330,7 @@
     /* one word for the whole market: danger first, then the same rule as before (fear, credit, trend) */
     const by = i => folds.find(f => f.id === i) || {}, bad = F && F.score <= 4.5 || by("credit").c === "w" || by("trend").c === "w", good = F && F.score >= 6.5 && by("credit").c !== "a" && by("trend").c === "s";
     const danger = ["fear", "trend", "recession"].some(i => by(i).c === "d") || by("credit").s === "Stress";
-    return { id: "market", shut: 1, t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
+    return { id: "market", t: "Market backdrop", s: "The whole market, in no score", chip: danger ? "Danger" : bad && good ? "Mixed" : bad ? "Stress" : good ? "Calm" : "Mixed", c: danger ? "d" : bad && good ? "a" : bad ? "w" : good ? "s" : "a", rows: [], folds, k: "p_regime" };
   }
 
   /* ---------- bitcoin ---------- */
@@ -350,7 +350,7 @@
     if (f && isN(f.bal30)) more.push(row("On exchanges, 30 days", f.bal30 < 0 ? "Falling: less supply to sell" : "Rising: more supply to sell", sgn(f.bal30) + "%", f.bal30 <= -2 ? "s" : f.bal30 >= 2 ? "w" : "a", fd, "oc_exbal"));
     if (f && isN(f.stable30)) more.push(row("Stablecoins, 30 days", "Money waiting in crypto", sgn(f.stable30) + "%", f.stable30 <= -2 ? "w" : "a", DMY(x.flows.stables_date) || fd, "oc_stable"));
     if (x.eth) more.push(row("Ether", "Cycle state", x.eth.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), BC[x.eth.state] || "a", DMY(x.eth.date), "btc_state"));
-    return { id: "btc", shut: 1, t: "Bitcoin cycle", s: `${price(B.price, "USD")}, ${D}`, chip: B.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), c: BC[B.state] || "a", rows, k: "p_btc",
+    return { id: "btc", t: "Bitcoin cycle", s: `${price(B.price, "USD")}, ${D}`, chip: B.state.replace(" (downtrend)", "").replace(" high-risk setup", " setup"), c: BC[B.state] || "a", rows, k: "p_btc",
       folds: [{ id: "more", n: "More bitcoin data", s: `${more.length} lines`, c: "n", t: "Swings, mood, coins, ether", rows: more, note: B.note }, ...(x.folds || [])] };
   }
 
@@ -378,23 +378,34 @@
   }
   const AUN = { au_self: ["Funds itself", "Cash flow and balance sheet"], au_roic: ["Return on capital", "At least 12%"], au_conv: ["Profit becomes cash", "At least 90%"], au_fcfy: ["Free cash flow yield", "At least 6%"], au_growth: ["Sales growth", "At least 5%, one bad year at most"],
     au_expect: ["Low expectations", "2 points under past growth"], au_recov: ["Recovery visible", "Two of three signs"], au_hurdle: ["+150% in 5 years needs", "Cash per share growth a year"] };
+  /* the two checks in one word for a tile (26 Dec 2026): Minervini = the full check, points met of those measured (11), never the 5 template blocks; Aurelion = points met of 7, or why it
+     does not apply (its method is for non-financial companies of $0.25 to 15 bn). T, A = trend_template and aurelion as a run saves them. Copy: checks_read in scripts/weekly_review.py */
+  const auWord = na => { const m = /\$([\d.]+) bn, outside/.exec(na || ""); return /^banks/.test(na || "") ? "Financial" : m ? +m[1] >= 1 ? "Too big" : "Too small" : "No data"; };
+  const checks = (T, A) => { const f = T && T.full_total ? T.full_passed / T.full_total : null; return [
+    { n: "Minervini", v: f == null ? "No data" : `${T.full_passed}/${T.full_total}`, c: f == null ? "n" : f >= .85 ? "s" : f >= .6 ? "a" : "w" },
+    { n: "Aurelion", v: !A ? "No data" : A.na ? auWord(A.na) : `${A.met}/${A.total}`, c: !A || A.na ? "n" : A.met >= 6 ? "s" : A.met >= 4 ? "a" : "w" }]; };
   function aurelion(A, D) {
-    if (!A) return []; if (A.na) return [{ id: "au", n: "Aurelion check", s: "None", c: "n", t: "Not made for this company", rows: [], html: `<p>Not applicable: ${esc(A.na)}.</p>` }];
+    if (!A) return []; if (A.na) return [{ id: "au", n: "Aurelion check", s: auWord(A.na), c: "n", t: "Not made for this company", rows: [], html: `<p>Not applicable: ${esc(A.na)}.</p>` }];
     const r = x => { const N = AUN[x.k] || [x.label, ""]; return row(N[0], N[1], String(x.value).replace(/\/yr.*$| EBITDA$/, "").replace(/^-/, "−").replace("∅", "No data"), x.pass == null ? "n" : x.pass ? "s" : "w", D, x.k, x.detail); };
     return [{ id: "au", n: "Aurelion check", s: `${A.met} of ${A.total}`, c: A.tone === "good" ? "s" : A.tone === "warn" ? "a" : "w", t: A.stage.split(/[:,]/)[0].replace(/\s*·\s*/, ", "), rows: [...A.rows.map(r), ...(A.hurdle ? [r(A.hurdle)] : [])],
       note: `${A.stage}. Inspired by Aurelion Research’s published approach; the limits are ours.${A.cyclical ? " Cyclical: cash flow averaged over 5 years." : ""}` }];
   }
 
   /* ---------- scores ---------- */
-  /* x: {groups: [{k, n, s score, sub, rows, note}], title, s} : tiles, then the opened groups */
-  const scores = x => ({ id: "scores", t: x.title || "Scores out of 10", s: x.s || "", tiles: x.groups, rows: [], folds: [] });
+  /* x: {groups: [{k, n, s score, sub, rows, note}], checks: folds of minervini() and aurelion(), stock, title, s} : tiles, then the opened groups. The two checks have their own
+     tile (26 Dec 2026, owner's request), before the market group: points met, never a score out of 10; a stock always shows both */
+  const scores = x => { const C = Object.fromEntries((x.checks || []).map(f => [f.id, f])), none = (id, n) => ({ id, n, s: "No data", c: "n", t: "Not enough data for this check", rows: [] });
+    const T = [C.tt || x.stock && none("tt", "Minervini check"), C.au || x.stock && none("au", "Aurelion check")].filter(Boolean).map(f => { const m = /^(\d+) of (\d+)$/.exec(f.s); return { k: f.id, n: f.n.replace(" check", ""), s: null, alt: m ? `${m[1]}/${m[2]}` : f.s, bar: m && +m[2] ? m[1] / m[2] * 10 : 0, c: f.c, sub: f.t, rows: f.rows, html: f.html, note: [f.note, "In neither method and in no score."].filter(Boolean).join(" ") }; });
+    const G = x.groups, i = G.findIndex(g => g.k === "mkt"), at = i < 0 ? G.length : i; return { id: "scores", t: x.title || "Scores out of 10", s: x.s || "", tiles: [...G.slice(0, at), ...T, ...G.slice(at)], rows: [], folds: [] }; };
 
   /* ---------- drawing ---------- */
   const INFO = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="7.3"/><path d="M8.5 7.6v4.2M8.5 5v.3" stroke-linecap="round"/></svg>';
   const PM = open => `<svg class="v-pm" viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="${open ? "M6.5 11h9" : "M11 6.5v9M6.5 11h9"}"/></svg>`;
   function create(root, o) {
-    o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument; let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
+    o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument, OPEN = ["both", "scores"], shut = c => !OPEN.includes(c.id);   /* (26 Dec 2026, owner's request) both methods and the score tiles open at first, every other card closed */
+     let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+    if (st.ver !== 2) { for (const k of Object.keys(st)) if (/^(card|rows)\./.test(k)) delete st[k]; st.ver = 2; }   /* choices made under the older opening state are forgotten once */
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window: not remembered */ } };
     root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"><div class="v-m"></div><div class="v-e"></div></div>';
     const [top, left, right] = root.children, [mid, end] = right.children, NEWS = /^(card\.)?news(\.|$)/, ses = {}, box = id => NEWS.test(id) ? ses : st, isOpen = (id, def) => id in box(id) ? !!box(id)[id] : def;   /* news opens in full on every visit: its folds are not remembered */
@@ -411,13 +422,13 @@
       "Open stories": "Stories", "Sector and market": "Sector", "Dates ahead": "Dates", "The business": "Business", "Technical analysis": "Technical", "Technical signals": "Signals", "Next 2 to 12 weeks": "Weeks ahead", "Main risks": "Risks", "Notes of this run": "Notes", "Minervini check": "Minervini", "Aurelion check": "Aurelion", "Other funds, same index": "Peers", "Fund checks": "Checks", "Screening gates": "Gates", "Interest rates": "Rates", "Recession watch": "Recession", "More bitcoin data": "More data" };
     const tabOf = (c, L) => L.some(f => f.id === st["tab." + c.id]) ? st["tab." + c.id] : "";   /* all closed at first */
     const tabs = (c, L) => { const on = tabOf(c, L), n = L.length, w = c.tiles ? 2 : n <= 4 ? n : 3; let h = "";
-      for (let i = 0; i < n; i += w) { const R = L.slice(i, i + w), f = R.find(f => f.id === on); h += c.tiles ? `<div class="v-tg">${R.map(f => { const v = parseFloat(f.s); return `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}"><span class="a"><span>${esc(SHORT[f.n] || f.n)}</span><b class="c${f.c}">${esc(f.s)}</b></span><span class="u"><i class="b${f.c}" style="width:${isN(v) ? Math.max(2, v * 10) : 0}%"></i></span></button>`; }).join("")}</div>` : `<div class="v-tb" style="--cols:${w}">${R.map(f => `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}" class="u${f.c || "n"}"><span>${esc(TABN[f.n] || SHORT[f.n] || f.n)}</span><b class="${f.s ? "c" + (f.c || "n") : "cl"}">${esc(f.s || "Read")}</b></button>`).join("")}</div>`;
+      for (let i = 0; i < n; i += w) { const R = L.slice(i, i + w), f = R.find(f => f.id === on); h += c.tiles ? `<div class="v-tg">${R.map(f => { const v = f.bar != null ? f.bar : parseFloat(f.s); return `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}"><span class="a"><span>${esc(SHORT[f.n] || f.n)}</span><b class="c${f.c}${/^[A-Z][a-z ]{4,}/.test(f.s) ? " wd" : ""}">${esc(f.s)}</b></span><span class="u"><i class="b${f.c}" style="width:${v > 0 ? Math.max(2, v * 10) : 0}%"></i></span></button>`; }).join("")}</div>` : `<div class="v-tb" style="--cols:${w}">${R.map(f => `<button data-t="${esc(f.id)}" aria-expanded="${f.id === on}" class="u${f.c || "n"}"><span>${esc(TABN[f.n] || SHORT[f.n] || f.n)}</span><b class="${f.s ? "c" + (f.c || "n") : "cl"}">${esc(f.s || "Read")}</b></button>`).join("")}</div>`;
         if (f) h += `<div class="v-tp">${f.t ? `<p class="v-ti">${esc(f.t)}</p>` : ""}${drawRows(f.rows, c.id + "." + f.id)}${f.html ? `<div class="v-t">${f.html}</div>` : ""}${f.note ? `<p class="v-p">${esc(f.note)}</p>` : ""}</div>`; }
       return `<div class="v-ta">${h}</div>`; };
-    const scoreTabs = c => c.tiles.map(t => ({ id: t.k, n: t.n, s: isN(t.s) ? num(t.s) : t.alt || "∅", c: t.c || band(t.s), t: t.sub, rows: t.rows, note: t.note }));
+    const scoreTabs = c => c.tiles.map(t => ({ id: t.k, n: t.n, s: isN(t.s) ? num(t.s) : t.alt || "∅", c: t.c || band(t.s), t: t.sub, rows: t.rows, html: t.html, bar: t.bar, note: t.note }));
     function draw(c) {
-      const open = isOpen("card." + c.id, !c.shut), on = "card." + c.id;
-      let h = `<button class="v-h" data-o="${on}" data-def="${c.shut ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
+      const open = isOpen("card." + c.id, !shut(c)), on = "card." + c.id;
+      let h = `<button class="v-h" data-o="${on}" data-def="${shut(c) ? 0 : 1}" aria-expanded="${open}"><h2>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</h2>${c.chip ? `<span class="v-chip b${c.c}">${esc(c.chip)}</span>` : ""}${PM(open)}</button>`;
       if (!open) return c.head ? `<div class="v-j v-jd">${h}</div>` : h;
       const own = (c.rows || []).length > 0, join = c.head ? "v-j v-jd" : own ? "v-j" : "";   /* the title and what stands directly under it */
       if (c.head) { const l = !!st["limits"]; h += `<div class="v-dc">${c.head.replace("{limits}", l).replace("{limword}", l ? "Close" : "Change").replace("{limhid}", l ? "" : "hidden")}</div>`; }
@@ -458,11 +469,11 @@
       set(list) { const ids = new Set(list.map(l => l[0])); root.querySelectorAll("section[data-c]").forEach(e => { if (!ids.has(e.dataset.c)) e.remove(); }); order = list.map(l => [l[0], l[1]]); cards = Object.fromEntries(list.map(l => [l[0], l[2]])); paint(); },
       update(id, card) { cards[id] = card; paint(id); },
       gloss(g) { G = g || {}; paint(); },
-      /* fold or open every card (the button in the page's top bar) */
-      toggleAll() { const ids = order.map(x => x[0]).filter(i => cards[i] && cards[i].identity == null), any = ids.some(i => isOpen("card." + i, !cards[i].shut)); ids.forEach(i => { box("card." + i)["card." + i] = !any; }); save(); paint(); return !any; },
-      anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && isOpen("card." + i, !cards[i].shut)), cards: () => cards
+      /* fold or open every card but the two that start open (the button in the page's top bar) */
+      toggleAll() { const ids = order.map(x => x[0]).filter(i => cards[i] && cards[i].identity == null && !OPEN.includes(i)), any = ids.some(i => isOpen("card." + i, false)); if (!any) OPEN.forEach(i => { box("card." + i)["card." + i] = true; }); ids.forEach(i => { box("card." + i)["card." + i] = !any; }); save(); paint(); return !any; },
+      anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && !OPEN.includes(i) && isOpen("card." + i, false)), cards: () => cards
     };
   }
-  W.SGView = { create, identity, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  W.SGView = { create, identity, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, checks, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
   if (typeof module !== "undefined") module.exports = W.SGView;
 })(typeof window !== "undefined" ? window : globalThis);
