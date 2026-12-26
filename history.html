@@ -11,7 +11,7 @@
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <style>
-:root{color-scheme:dark;--bg:#12243d;--card:#24406a;--tile:#1a3054;--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#b7c9e2;--ln:rgba(150,190,240,.2);--up:#3ddc97;--warn:#ffc268;--dn:#ff94a4;--dang:#d3a6ff;--acc:#9fd0ff;--tm:#5aa9ff}
+:root{color-scheme:dark;--bg:#12243d;--card:#24406a;--tile:#1a3054;--ink:#eef5ff;--ink2:#b7c9e2;--ink3:#b7c9e2;--ln:rgba(150,190,240,.2);--up:#3ddc97;--warn:#ffc268;--dn:#ff94a4;--dang:#d3a6ff;--acc:#9fd0ff;--tm:#7cbcff}
 :root[data-theme="light"]{color-scheme:light;--bg:#dfeaf8;--card:#ffffff;--tile:#edf3fb;--ink:#0f2440;--ink2:#3d5878;--ink3:#3d5878;--ln:rgba(30,70,130,.14);--up:#0b7348;--warn:#8a5200;--dn:#b3263f;--dang:#6d35b5;--acc:#1a5fb4;--tm:#1a5fb4}
 *{box-sizing:border-box}[hidden],.hid{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -80,7 +80,7 @@ footer{color:var(--ink2);font-size:13px;margin-top:18px}
   <button class="btn" id="fa" type="button">Expand all</button>
   <button class="btn" id="csv">CSV</button>
  </div>
- <div class="grid" id="list"><div class="empty">Loading…</div></div>
+ <main class="grid" id="list"><div class="empty">Loading…</div></main>
  <footer>Decision = data, safety, quality, then price against the range that gives the required return in the base case (10-year yield of the currency plus 3 to 5 points; 8–10% a year before 25/12/2026). Both methods (since 26/12/2026): the decision file passes when the price is below or inside the range; the long-term score passes from 7.5 with a full score (at least 70% of the data); a stock that is not safe or of low quality never passes. The two are not averaged, and neither is proven to predict returns. Trend, Minervini (his full check, points met of 11) and Aurelion (7 points, only for non-financial companies worth $0.25 to 15 billion) are shown for information, in neither method. Scores of runs before the decision file are not compared with later ones. Changes compare with the previous weekly run; "Added" is the first weekly run that included the ticker. Run every Friday after the US close by a GitHub Action that opens StockGlass for each ticker in <code>watchlist.txt</code>. Data: prices and fundamentals from Yahoo Finance, SEC EDGAR, ESEF reports (filings.xbrl.org) and Nasdaq; full list in "Sources &amp; method" on the main page. Third-party data stays its owners'. Rule-based screen on public data, not investment advice.</footer>
 </div>
 <script src="view.js"></script>
@@ -158,9 +158,9 @@ function card(r){
  const tl=(n,v,c)=>`<div class="st"><i>${n}</i><div class="v tx"><b style="color:${c}">${v}</b></div></div>`,ts=(n,v,d)=>isN(v)?`<div class="st"><i>${n}</i><div class="v"><b style="color:${col(v)}">${v.toFixed(1)}</b>${bd(d)}</div></div>`:tl(n,"None","var(--ink2)");
  return`<article class="mc" data-s="${esc(r.sym)}" data-q="${esc((r.sym+" "+(r.name||"")+" "+sectorOf(r)).toLowerCase())}" data-sec="${esc(sectorOf(r))}">
  <div class="hd"><h2>${esc(r.sym)}</h2><span class="nm">${esc(r.name||"")}</span><span class="chip">${esc(sectorOf(r))}</span></div>
- <p class="rd" style="color:${B?BCOL[B.k]:"var(--ink2)"}">${B?B.t:"Scores only, no decision file"}</p>${nt.length?`<p class="nt">${nt.map(esc).join("<br>")}</p>`:""}
+ <p class="rd" style="color:${B?BCOL[B.k]:"var(--ink2)"}">${B?B.t:kindOf(r)==="equity"&&v5(cur)?"No figures in this run":"Scores only, no decision file"}</p>${nt.length?`<p class="nt">${nt.map(esc).join("<br>")}</p>`:""}
  <div class="sc">${r.dc?tl("Decision",DTXT[r.dc.state],DCOL[r.dc.state]):""}${ts("Long-term",r.lt,r.dlt)}${r.dc?tl("Price range",r.dc.price?rpx(r.dc.price.low)+" – "+rpx(r.dc.price.high):"None",r.dc.price?"var(--ink)":"var(--ink2)"):""}${ts("Trend",r.tm,r.dtm)}${CK.map(x=>tl(x.n,x.v,CC[x.c])).join("")}</div>
- <div class="pr">${cell("Added",P.a)}${cell("Last run",P.l)}${cell("Now",P.n,r.cur)}</div>
+ <div class="pr">${cell("Added",P.a)}${cell("Last run",P.l)}${cell("Now",isN(r.price)?P.n:null,isN(r.price)?r.cur:"")}</div>
  <div class="ch"><span>1 week ${pb(wk(r))}</span><span>Since added ${pb(r.sa)}</span></div>
  <button type="button" class="more" aria-expanded="false"><span>Full analysis</span><span class="cv"></span></button>
  <div class="ex" hidden>
@@ -175,7 +175,7 @@ function card(r){
  </div>
 </article>`}
 
-function decSec(r){const d=r.dc,P=d.price||{},z=d.size||{},q=d.quality,s=Object.entries(d.safety||{}),N={oe:"cash earned",cover:"interest cover",debt:"debt",due:"debt due",dilution:"share count",filings:"filings",capital:"capital",solvency:"capital",profit:"yearly profit",losses:"loan losses",npl:"bad loans",lcr:"cash reserve",combined:"combined ratio",reserves:"claim reserves"},bk=P.kind==="bank"?"tangible book":"book",bad=s.filter(x=>x[1][0]===false).map(x=>N[x[0]]),un=s.filter(x=>x[1][0]==null).map(x=>N[x[0]]);
+function decSec(r){const d=r.dc,P=d.price||{},z=d.size||{},q=d.quality,s=Object.entries(d.safety||{}),N={oe:"cash earned",cover:"interest cover",debt:"debt",due:"debt due",dilution:"share count",filings:"filings",capital:"capital",solvency:"capital",profit:"yearly profit",losses:"loan losses",npl:"bad loans",lcr:"cash reserve",combined:"combined ratio",reserves:"claim reserves"},bk=P.kind==="bank"?"tangible book":"book",bad=s.filter(x=>x[1][0]===false).map(x=>N[x[0]]||esc(x[0])),un=s.filter(x=>x[1][0]==null).map(x=>N[x[0]]||esc(x[0]));
  const kv=(k,v)=>`<div><i>${k}</i><b>${v}</b></div>`;return`<section class="sec"><h4>Decision file</h4><p class="ds" style="color:${DCOL[d.state]}">${esc(d.label)}</p>${d.reasons&&d.reasons.length?`<p class="leg">${esc(d.reasons.join(". "))}.</p>`:""}<div class="cx">${kv("Base case, a year",pct(P.expected))}${P.kind?kv("Return the price needs",pct(P.need))+kv(`Return on ${bk} used`,pct(P.delivered)):kv("Growth the price assumes",pct(P.implied))+kv("Sales growth delivered",pct(P.growth))}${kv(P.kind?`Price ÷ ${bk}`:"Price ÷ owner earnings",isN(P.multiple)?P.multiple.toFixed(P.kind?2:1)+"×":"∅")}${kv("Quality",q?`${q.level||"∅"} (${q.passed} of ${q.known})`:"∅")}${kv("Safety",s.length?`${s.length-bad.length-un.length} of ${s.length} met${bad.length?"; not met: "+bad.join(", "):""}${un.length?"; unknown: "+un.join(", "):""}`:"∅")}${kv("Largest position",isN(z.max_weight)?(z.max_weight*100).toFixed(1)+"%":"∅")}${kv("Accounts to",d.base?dmy(d.base.end):"∅")}</div></section>`}
 function setOpen(c,o){c.classList.toggle("open",o);c.querySelector(".ex").hidden=!o;const b=c.querySelector(".more");b.setAttribute("aria-expanded",String(o));b.firstElementChild.textContent=o?"Hide analysis":"Full analysis"}
 function label(){$("fa").textContent=document.querySelector(".mc.open")?"Close all":"Expand all"}

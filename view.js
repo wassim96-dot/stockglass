@@ -402,13 +402,13 @@
   const INFO = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="7.3"/><path d="M8.5 7.6v4.2M8.5 5v.3" stroke-linecap="round"/></svg>';
   const PM = open => `<svg class="v-pm" viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="${open ? "M6.5 11h9" : "M11 6.5v9M6.5 11h9"}"/></svg>`;
   function create(root, o) {
-    o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument, OPEN = ["both", "scores"], shut = c => !OPEN.includes(c.id);   /* (26 Dec 2026, owner's request) both methods and the score tiles open at first, every other card closed */
+    o = o || {}; const KEY = "sg_view_" + (o.ns || "page"), D = root.ownerDocument, OPEN = o.open || ["both", "scores"], shut = c => !OPEN.includes(c.id);   /* (26 Dec 2026, owner's request) both methods and the score tiles open at first, every other card closed; o.open = another list, for a small page whose cards are already behind a tap (StockGlass Lite) */
      let G = o.gloss || {}, st = {}, info = null, cards = {}, order = [];
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
     if (st.ver !== 2) { for (const k of Object.keys(st)) if (/^(card|rows)\./.test(k)) delete st[k]; st.ver = 2; }   /* choices made under the older opening state are forgotten once */
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window: not remembered */ } };
     root.classList.add("v"); root.innerHTML = '<div class="v-top"></div><div class="v-l"></div><div class="v-r"><div class="v-m"></div><div class="v-e"></div></div>';
-    const [top, left, right] = root.children, [mid, end] = right.children, NEWS = /^(card\.)?news(\.|$)/, ses = {}, box = id => NEWS.test(id) ? ses : st, isOpen = (id, def) => id in box(id) ? !!box(id)[id] : def;   /* news opens in full on every visit: its folds are not remembered */
+    const [top, left, right] = root.children, [mid, end] = right.children, NEWS = /^news\./, ses = {}, box = id => NEWS.test(id) ? ses : st, isOpen = (id, def) => id in box(id) ? !!box(id)[id] : def;   /* inside News everything shows on every visit: its folds are not remembered, its card is */
     const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);

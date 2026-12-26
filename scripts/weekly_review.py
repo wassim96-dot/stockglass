@@ -80,7 +80,7 @@ def fear_at(d):
 num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
 e = lambda s: html.escape(str(s if s is not None else ""))
 kind = lambda r: r.get("kind") or ("index" if r["sym"].startswith("^") else "crypto" if r["sym"].endswith("-USD") else "equity")
-sc = lambda r, k: (r or {}).get(k, {}).get("score") if r else None
+sc = lambda r, k: ((r or {}).get(k) or {}).get("score")
 lab = lambda r, k: ((r or {}).get(k) or {}).get("label")
 def tier(l):
     l = (l or "").lower()
@@ -429,8 +429,8 @@ if CRY and CRY.get("assets"):
         + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"])}</p>' if btc.get("phase") else "")
         + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(fd(CRY["fng"]["date"]))}), context only.</p>' if CRY.get("fng") else ""),
         "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
-# ---- page (26 Dec 2026, owner's pick "B, four tiles"): search · one filter (readings, this week, sectors) · one card per ticker with four tiles
-# (decision, long-term, price range, trend), three dated prices and "Full analysis" · folded market cards. Same card in history.html ----
+# ---- page (26 Dec 2026, owner's pick "six tiles"): search · one filter (readings, this week, sectors) · one card per ticker with six tiles
+# (decision, long-term, price range, trend, Minervini full check, Aurelion), three dated prices and "Full analysis" · folded market cards. Same card in history.html ----
 KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}
 # one name per sector: the runs mix Yahoo's names (Healthcare, Consumer Cyclical…) and Nasdaq's (Health Care, Consumer Discretionary…)
 SECT = {"Health Care": "Healthcare", "Finance": "Financial Services", "Financials": "Financial Services", "Consumer Discretionary": "Consumer Cyclical",
@@ -478,9 +478,10 @@ def why_none(t):   # why there is no conclusion, in a few words
 def notes(t):   # the short lines under the reading: why it does not pass, what changed, how close to a limit
     dc = t.get("decision")
     if not dc: cy = (t.get("crypto") or {}).get("phase_label"); return [f"Cycle: {cy}"] if cy else []
-    st_ = dc["state"]; bad = [FAIL[k] for k, v in (dc.get("safety") or {}).items() if v[0] is False]; q = dc.get("quality") or {}
+    st_ = dc["state"]; bad = [FAIL.get(k, k) for k, v in (dc.get("safety") or {}).items() if v[0] is False]; q = dc.get("quality") or {}
     return (([f'Not met: {", ".join(bad)}'] if st_ == "unsafe" and bad else [f'Quality: {q.get("passed", 0)} of {q.get("known", 0)} facts'] if st_ == "weak" else [why_none(t)] if st_ == "none" else [])
             + (["The score alone would pass"] if t["both"]["blocked"] else ["Provisional score, does not count"] if t["provisional"] and num(t["lt"]) else []) + moved(t) + near(t))
+def lost(t): return NEWGEN and t["kind"] == "equity" and not t.get("decision")   # a stock whose page failed in this run: said, never shown as a fund
 def mcard(t):
     sym, c = t["sym"], t["chg"]; r = CUR.get(sym) or {}; P = t["px"]; runs = P["runs"]
     chip = sector_of(t)
@@ -493,16 +494,16 @@ def mcard(t):
     cell = lambda nm, x, cur="": f'<div><i>{nm}</i><em>{dm(x[0]) if x else "–"}</em><b>{fpx(x[1]) if x else "–"}</b>{f"<small>{e(cur)}</small>" if cur else ""}</div>'
     dc, dw = t.get("decision"), t.get("decision_was")
     dp = (dc or {}).get("price") or {}; pct = lambda v: "∅" if not num(v) else f"{v * 100:+.1f}%".replace("-", "−")
-    k_, tags = t["both"]["k"] if dc else "rest", " ".join(["chg"] * bool(moved(t)) + ["near"] * bool(near(t)) + ["own"] * (sym.upper() in OWNED))
+    k_, tags = t["both"]["k"] if dc else "err" if lost(t) else "rest", " ".join(["chg"] * bool(moved(t)) + ["near"] * bool(near(t)) + ["own"] * (sym.upper() in OWNED))
     tl = lambda nm, v, colr, cls="": f'<div class="st"><i>{nm}</i><div class="v {cls}"><b style="color:{colr}">{v}</b></div></div>'
     ts = lambda nm, v, d_: f'<div class="st"><i>{nm}</i><div class="v"><b style="color:{col(v)}">{f1(v)}</b>{bd(d_)}</div></div>' if num(v) else tl(nm, "None", "var(--ink2)", "tx")
     nt = notes(t)
     head = (f'<div class="hd"><h2>{e(sym)}</h2><span class="nm">{e(short(t["name"], sym))}</span><span class="chip">{e(chip)}</span></div>'
-            f'<p class="rd" style="color:{BCOL[k_] if dc else "var(--ink2)"}">{BOTH[k_] if dc else "Scores only, no decision file"}</p>' + (f'<p class="nt">{"<br>".join(e(x) for x in nt)}</p>' if nt else "")
+            f'<p class="rd" style="color:{BCOL[k_] if dc else "var(--ink2)"}">{BOTH[k_] if dc else "No figures in this run" if k_ == "err" else "Scores only, no decision file"}</p>' + (f'<p class="nt">{"<br>".join(e(x) for x in nt)}</p>' if nt else "")
             + '<div class="sc">' + (tl("Decision", DTXT[dc["state"]], DCOL[dc["state"]], "tx") if dc else "") + ts("Long-term", t["lt"], c["week"]["lt"])
             + (tl("Price range", f'{rpx(dp["low"])} – {rpx(dp["high"])}' if num(dp.get("low")) else "None", "var(--ink)" if num(dp.get("low")) else "var(--ink2)", "tx") if dc else "") + ts("Trend", t["tm"], c["week"]["tm"])
             + ("".join(tl(x["n"], x["v"], CCOL[x["c"]], "tx") for x in checks_read(t.get("trend_template"), t.get("aurelion"))) if dc else "") + "</div>"
-            + f'<div class="pr">{cell("Added", added)}{cell("Last run", prev)}{cell("Now", now, P.get("cur") or "")}</div>'
+            + f'<div class="pr">{cell("Added", added)}{cell("Last run", prev)}{cell("Now", now, P.get("cur") or "" if now else "")}</div>'
             f'<div class="ch"><span>1 week {pb(w1)}</span><span>Since added {pb(sa)}</span></div>')
     # ---- full analysis (the former big card, regrouped) ----
     lw = c["week"].get("label_was")
@@ -514,7 +515,7 @@ def mcard(t):
     if dc:
         kv = lambda k, v: f'<div class="kv"><i>{k}</i><b>{v}</b></div>'; bs, sz, ql = dc.get("base") or {}, dc.get("size") or {}, dc.get("quality") or {}; sf = dc.get("safety") or {}
         nm_ = {**FAIL, "filings": "filings"}; fin_ = dp.get("kind"); bk_ = "tangible book" if fin_ == "bank" else "book"
-        bad_ = [nm_[k] for k, v in sf.items() if v[0] is False]; unk_ = [nm_[k] for k, v in sf.items() if v[0] is None]
+        bad_ = [nm_.get(k, k) for k, v in sf.items() if v[0] is False]; unk_ = [nm_.get(k, k) for k, v in sf.items() if v[0] is None]
         out.append(sec("Decision file", f'<p class="ds" style="color:{DCOL[dc["state"]]}">{e(dc["label"])}</p>' + (f'<p class="leg">{e(". ".join(dc["reasons"]))}.</p>' if dc.get("reasons") else "") + '<div class="kg">'
             + kv("Base case, a year", pct(dp.get("expected"))) + (kv("Return the price needs", pct(dp.get("need"))) + kv(f"Return on {bk_} used", pct(dp.get("delivered"))) if fin_ else kv("Growth the price assumes", pct(dp.get("implied"))) + kv("Sales growth delivered", pct(dp.get("growth"))))
             + kv(f"Price ÷ {bk_}" if fin_ else "Price ÷ owner earnings", (f'{dp["multiple"]:.2f}×' if fin_ else f'{dp["multiple"]:.1f}×') if num(dp.get("multiple")) else "∅") + kv("Quality", f'{e(ql.get("level") or "∅")} ({ql.get("passed", 0)} of {ql.get("known", 0)})' if ql else "∅")
@@ -537,7 +538,7 @@ def mcard(t):
     mv = lambda L: "".join(f'<div class="mr"><span>{e(a)}</span><em>{e(b)} → {e(nn)}</em>{bd(dd)}</div>' for a, b, nn, dd in L) or '<p class="leg">No indicator moved meaningfully.</p>'
     iw, ist = t["ind_week"], t["ind_start"]
     if iw["up"] or iw["down"] or ist["up"] or ist["down"]:
-        out.append(sec("What moved", '<div class="tabs" role="tablist"><button type="button" class="on" data-t="w">This week</button><button type="button" data-t="s">Since added</button></div>'
+        out.append(sec("What moved", '<div class="tabs" role="group" aria-label="Period"><button type="button" class="on" data-t="w" aria-pressed="true">This week</button><button type="button" data-t="s" aria-pressed="false">Since added</button></div>'
                        f'<div class="tp" data-p="w">{mv(iw["down"] + iw["up"])}</div><div class="tp hid" data-p="s">{mv(ist["down"] + ist["up"])}</div>'))
     if t["key"]: out.append(sec("Key figures", '<div class="kg">' + "".join(f'<div class="kv"><i>{e(k)}</i><b>{e(v)}</b></div>' for k, v in t["key"].items()) + "</div>"))
     swl = lambda L: "".join(f'<li><span>{e(a)}</span><b>{e(b)}</b></li>' for a, b in L)
@@ -575,7 +576,7 @@ STK = [t for t in ALL if t.get("decision")]; REST = [t for t in ALL if not t.get
 _sec = {}
 for t in ALL: _sec[sector_of(t)] = _sec.get(sector_of(t), 0) + 1
 opt = lambda v, nm, n: f'<option value="{e(v)}">{e(nm)} ({n})</option>' if n else ""
-_rd = "".join(opt(f"r:{k}", nm, sum(t["both"]["k"] == k for t in STK)) for k, nm in BOTH.items()) + (opt("r:rest", "ETFs, indices and coins", len(REST)) if STK else "")
+_rd = "".join(opt(f"r:{k}", nm, sum(t["both"]["k"] == k for t in STK)) for k, nm in BOTH.items()) + (opt("r:rest", "ETFs, indices and coins", sum(not lost(t) for t in REST)) + opt("r:err", "No figures in this run", sum(map(lost, REST))) if STK else "")
 chg_, near_, own_ = [t for t in ALL if moved(t)], [t for t in ALL if near(t)], [t for t in ALL if t["sym"].upper() in OWNED]; miss_ = sorted(OWNED - {t["sym"].upper() for t in ALL})
 _wk = opt("f:own", "Your stocks", len(own_)) + opt("f:chg", "Changed since last run", len(chg_)) + opt("f:near", "Close to a limit", len(near_))
 opts = (f'<option value="">All ({len(ALL)})</option>' + (f'<optgroup label="Both methods">{_rd}</optgroup>' if _rd else "") + (f'<optgroup label="This week">{_wk}</optgroup>' if _wk else "")
@@ -648,7 +649,7 @@ h1{{font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.4px;margin:
 .leg{{font-size:13px;color:var(--ink2);margin:2px 0 0}}svg{{width:100%;height:40px;display:block}}
 .gr{{display:grid;grid-template-columns:1fr auto 60px;align-items:center;column-gap:8px;padding:4px 0;font-size:15px}}.gr b{{font-weight:800}}.gr .bd{{justify-self:end}}
 .gr i{{grid-column:1/-1;height:4px;border-radius:2px;background:var(--tile);margin-top:3px}}.gr s{{display:block;height:100%;border-radius:2px;opacity:.85}}
-.tabs{{display:inline-flex;background:var(--tile);border-radius:12px;padding:3px;margin-bottom:4px}}.tabs button{{font:inherit;font-size:15px;font-weight:700;min-height:38px;padding:4px 12px;border:0;border-radius:10px;color:var(--ink2);background:none;cursor:pointer}}.tabs .on{{background:var(--card);color:var(--ink)}}
+.tabs{{display:inline-flex;background:var(--tile);border-radius:12px;padding:3px;margin-bottom:4px}}.tabs button{{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:4px 12px;border:0;border-radius:10px;color:var(--ink2);background:none;cursor:pointer}}.tabs .on{{background:var(--card);color:var(--ink)}}
 .mr{{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;padding:5px 0;font-size:15px}}.mr em{{font-style:normal;font-size:13px;color:var(--ink2)}}.mr .bd{{grid-row:1/3;grid-column:2}}
 .kg,.cx{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}.kv,.cx div{{background:var(--tile);border-radius:14px;padding:8px 12px;min-width:0;overflow-wrap:anywhere}}.kv i,.cx i{{display:block;font-style:normal;font-size:13px;color:var(--ink2);line-height:1.3}}.kv b,.cx b{{display:block;font-size:15px;font-weight:700;line-height:1.35}}.cx small{{display:block;font-size:13px;color:var(--ink2)}}
 .sw{{display:grid;gap:10px}}.sw h5{{margin:0 0 2px;font-size:13px;font-weight:700}}.sw ul{{list-style:none;margin:0;padding:0}}.sw li{{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:3px 0}}.sw li span{{color:var(--ink2);min-width:0}}.sw li b{{white-space:nowrap}}
@@ -656,20 +657,22 @@ h1{{font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.4px;margin:
 .fs{{display:grid;gap:8px}}details.fc{{background:var(--card);border-radius:18px;padding:0 14px}}details.fc summary{{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:17px;font-weight:700}}details.fc summary::-webkit-details-marker{{display:none}}
 details.fc[open]{{padding-bottom:12px}}.ht{{flex:1 1 0}}.ht span{{font-size:13px}}details.fc p{{margin:.3em 0 .6em;max-width:72ch}}details.fc p.sub{{font-size:13px}}
 .chev{{width:44px;height:44px;display:grid;place-items:center;margin-right:-10px}}.chev::before{{content:"";width:9px;height:9px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin-top:-4px}}details[open]>summary .chev::before{{transform:rotate(-135deg);margin-top:4px}}
-.none{{color:var(--ink2)}}a{{color:var(--acc)}}.ft{{color:var(--ink2);font-size:13px;margin-top:16px}}
+.none{{color:var(--ink2)}}a{{color:var(--acc)}}.ft{{color:var(--ink2);font-size:13px;margin-top:16px}}.lk{{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;text-decoration:none}}
 </style>
 <div class="w">
 <div class="top"><h1>Watchlist review</h1><span class="sub">{fd(cur_d)} · {len(CUR)} tickers · {len(RUNS)} run{"s" if len(RUNS) != 1 else ""} since {fd(RUNS[0])}</span></div>
 <div class="bar"><input id="q" type="search" placeholder="Search a stock" autocomplete="off" aria-label="Search a stock"><select id="sf" aria-label="Filter by reading, this week or sector">{opts}</select></div>
-{hints}<div id="cards" class="grid">{cards}</div><p class="none hid" id="nn">No ticker matches.</p>
+{hints}<main id="cards" class="grid">{cards}</main><p class="none hid" id="nn">No ticker matches.</p>
 <h2 class="mk">Market</h2><div class="fs">{refold(fear_card)}{refold(credit_card)}{refold(crypto_card)}{refold(cov_card)}{refold(fwd_card)}</div>
-<p class="ft">The decision file passes when the price is below or inside the range; the long-term score passes from {BOTH_MIN} with at least 70% of the data; a stock that is not safe or of low quality never passes. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); neither method is proven to predict returns. Trend is the older Timing score (technicals only). Minervini is his full check, points met of 11 (10 when one cannot be measured); Aurelion is 7 points, only for non-financial companies worth $0.25 to 15 billion. The three are shown for information, in neither method. Every indicator's history: <a href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">StockGlass watchlist history</a>. Rule-based screen on public data, not investment advice.</p>
+<a class="lk" href="https://wassim96-dot.github.io/stockglass/history.html" target="_blank" rel="noopener">Every indicator's history in StockGlass</a>
+<p class="ft">The decision file passes when the price is below or inside the range; the long-term score passes from {BOTH_MIN} with at least 70% of the data; a stock that is not safe or of low quality never passes. The range is what returns the required amount in the base case (10-year yield of the currency plus 3 to 5 points: 8–10% a year in dollars at a 5% yield); neither method is proven to predict returns. Trend is the older Timing score (technicals only). Minervini is his full check, points met of 11 (10 when one cannot be measured); Aurelion is 7 points, only for non-financial companies worth $0.25 to 15 billion. The three are shown for information, in neither method. Rule-based screen on public data, not investment advice.</p>
 </div>
 <script>
+document.documentElement.lang='en';
 (function(){{
   var all=function(q,r){{return [].slice.call((r||document).querySelectorAll(q))}},$=function(i){{return document.getElementById(i)}},cards=all('.mc');
   all('.tabs').forEach(function(w){{var c=w.closest('.mc');all('button',w).forEach(function(b){{b.onclick=function(){{var k=b.getAttribute('data-t');
-    all('button',w).forEach(function(x){{x.classList.toggle('on',x===b)}});all('.tp',c).forEach(function(p){{p.classList.toggle('hid',p.getAttribute('data-p')!==k)}})}}}})}});
+    all('button',w).forEach(function(x){{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))}});all('.tp',c).forEach(function(p){{p.classList.toggle('hid',p.getAttribute('data-p')!==k)}})}}}})}});
   cards.forEach(function(c){{var b=c.querySelector('.more'),x=c.querySelector('.ex');b.onclick=function(){{var o=x.hidden;x.hidden=!o;c.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));b.firstElementChild.textContent=o?'Hide analysis':'Full analysis';if(!o)c.scrollIntoView({{block:'nearest'}})}}}});
   var q=$('q'),sf=$('sf');
   function filt(){{var v=q.value.trim().toLowerCase(),f=sf.value,k=f.charAt(0),w=f.slice(2),n=0;
