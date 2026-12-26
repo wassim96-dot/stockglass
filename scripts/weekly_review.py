@@ -3,7 +3,7 @@
    and writes review.html (published as the "Watchlist Review" artifact) and review.json (the facts behind the written analysis).
    Usage: python3 scripts/weekly_review.py [--notes-start F] [--notes-month F] [--notes-week F] [--out DIR]
    Page (22 Dec 2026, owner's layout "A with B's rows"): counts per state, what changed this week, the owner's stocks (--owned), stocks close to
-   a range limit, then one folded group per state with one line per ticker (name, range, price, 1 week); a line opens its full analysis
+   a limit, then one folded group per reading of the two methods (26 Dec 2026: decision file + long-term score, `both_read`) with one line per ticker (name, state, range, score, price, 1 week); a line opens its full analysis
    (interpretation from --interp, prices with dates, chart, groups, what moved, key figures, context); market cards folded below.
    --owned is private: give it on the command line, never save holdings in this public repository.
    The --notes-* options are still accepted but no longer shown (the horizon facts stay in review.json)."""
@@ -34,6 +34,15 @@ def DEC(r):   # the range counts only when safety and quality are passed: else i
 DORD = {"below": 0, "in_range": 1, "close": 2, "price_high": 3, "weak": 4, "unsafe": 5, "none": 6}
 DTXT = {"close": "Too close to call", "below": "Below range", "in_range": "In range", "price_high": "Above range", "weak": "Low quality", "unsafe": "Not safe", "none": "No conclusion"}
 DCOL = {"close": "var(--tm)", "below": "var(--good)", "in_range": "var(--tm)", "price_high": "var(--warn)", "weak": "var(--warn)", "unsafe": "var(--bad)", "none": "var(--ink3)"}
+# both methods (26 Dec 2026, owner's request): same rule as `both` in view.js, checked by tests/check-copies.mjs. Decision file passes = price below or inside the range;
+# long-term score passes = a full score of 7.5 or more; not safe or low quality blocks the score. The two are never averaged.
+BOTH_MIN = 7.5; BOTH = {"both": "Passes both", "dec": "Decision file only", "score": "Long-term score only", "neither": "Passes neither", "none": "Not enough data"}
+BCOL = {"both": "var(--good)", "dec": "var(--tm)", "score": "var(--tm)", "neither": "var(--warn)", "none": "var(--ink3)"}
+def both_read(state, lt, prov):
+    a = None if not state or state == "none" else state in ("below", "in_range"); stop = state in ("unsafe", "weak")
+    b = None if not isinstance(lt, (int, float)) or isinstance(lt, bool) or prov else lt >= BOTH_MIN
+    k = "neither" if stop else "both" if a and b else "dec" if a else "score" if b else "none" if a is None and b is None else "neither"
+    return {"k": k, "dec": a, "score": b, "blocked": stop and b is True, "t": BOTH[k]}
 def fd(d):   # 12 Dec 2026: every date reads dd/mm/yyyy (same as the pages and the skill); text that is not a date is kept
     try: return D(str(d)[:10]).strftime("%d/%m/%Y")
     except Exception: return str(d) if d is not None else ""
@@ -162,6 +171,8 @@ for s, r in CUR.items():
     if f: alerts.append({"sym": s, "name": r.get("name"), "kind": kind(r), "flags": f})
 wk = {x["sym"]: x for x in (H["week"].get("rows") or [])}; st = {x["sym"]: x for x in (H["start"].get("rows") or [])}
 def prov(r): return bool((r or {}).get("long_term", {}).get("provisional")) if isinstance((r or {}).get("long_term"), dict) else False   # 12 Dec 2026: score on 40-70% data
+def BR(r):   # reading of the two methods for one stock of a run; None for a fund, an index or a coin
+    return both_read(DEC(r)["state"], sc(r, "long_term"), prov(r)) if DEC(r) else None
 watch = []
 for s, r in CUR.items():
     lt, tm = sc(r, "long_term"), sc(r, "timing")
@@ -175,9 +186,9 @@ if NEWGEN:   # names to look at first: the state changed since last week, else s
         dc, pv_ = DEC(r), DEC(_pd.get(s))
         if not dc: continue
         ch_ = pv_ is not None and pv_["state"] != dc["state"]
-        if ch_ or dc["state"] in ("below", "in_range"):
-            watch.append({"sym": s, "name": r.get("name"), "kind": kind(r), "state": dc["state"], "label": dc["label"], "was": pv_["label"] if ch_ else None, "expected": (dc.get("price") or {}).get("expected")})
-    watch.sort(key=lambda x: (x["was"] is None, DORD[x["state"]], -(x["expected"] if num(x["expected"]) else -9)))
+        if ch_ or BR(r)["k"] in ("both", "dec", "score"):
+            watch.append({"sym": s, "name": r.get("name"), "kind": kind(r), "both": BR(r)["t"], "state": dc["state"], "label": dc["label"], "was": pv_["label"] if ch_ else None, "expected": (dc.get("price") or {}).get("expected")})
+    watch.sort(key=lambda x: (x["was"] is None, list(BOTH.values()).index(x["both"]), DORD[x["state"]], -(x["expected"] if num(x["expected"]) else -9)))
 # ---------- one card per ticker: scores, their changes, groups and the indicator changes behind them ----------
 KEYF = {"fund": ["ter", "aum", "ipe", "top10", "mdd", "cagr3"], "index": ["mdd", "sharpe", "cagr3", "e200", "mom"], "crypto": ["mdd", "sharpe", "cagr3", "e200", "mom"],
         "equity": ["peFwd", "fcfY", "roic", "op", "revCagr3", "e200"]}
@@ -220,7 +231,7 @@ for s, r in CUR.items():
                "ind_week": {"up": up_w, "down": dn_w}, "ind_start": {"up": up_s, "down": dn_s},
                "key": {M[k].get("l", k): M[k].get("d") for k in KEYF[kd] if k in M and M[k].get("d") not in (None, "∅")},
                "warning": r.get("warning"), "earnings": (r.get("next_earnings") or {}).get("date"), "direction": (r.get("timing") or {}).get("direction"), "crypto": r.get("crypto"), "trend_template": r.get("trend_template"),
-               "decision": DEC(r), "decision_was": (lambda q: {"date": base_of("week"), "state": q["state"], "label": q["label"], "price": q.get("price")} if q else None)(DEC(wb))})
+               "provisional": prov(r), "both": BR(r), "both_was": BR(wb), "decision": DEC(r), "decision_was": (lambda q: {"date": base_of("week"), "state": q["state"], "label": q["label"], "price": q.get("price")} if q else None)(DEC(wb))})
 # IBD-style relative-strength rank inside the watchlist (stocks only, version-2 template files): percentile 1-99 of the
 # weighted return (40% 3-month, 20% each 6/9/12-month), the closest free stand-in for Minervini's RS rank >= 70. Context, not scored.
 _rw = [(t, t["trend_template"]["rs_w"]["w"]) for t in TK if isinstance(t.get("trend_template"), dict) and (t["trend_template"].get("rs_w") or {}).get("w") is not None]
@@ -272,7 +283,8 @@ COV = coverage_of(CUR)
 _dc = {}
 for _r in CUR.values():
     if DEC(_r): _dc[DEC(_r)["state"]] = _dc.get(DEC(_r)["state"], 0) + 1
-facts = {"date": cur_d, "engine": next((DEC(r)["engine"] for r in CUR.values() if DEC(r)), None), "states": _dc, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
+_bc = {k: sum(1 for _r in CUR.values() if DEC(_r) and BR(_r)["k"] == k) for k in BOTH}
+facts = {"date": cur_d, "engine": next((DEC(r)["engine"] for r in CUR.values() if DEC(r)), None), "states": _dc, "both": _bc, "first_run": RUNS[0], "coverage": COV, "runs": len(RUNS), "count": len(CUR), "watch": watch, "alerts": alerts,
          "horizons": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in H.items()}, "tickers": TK,
          "crypto_cycle": ({a: {k: v for k, v in (r or {}).items()} for a, r in (CRY.get("assets") or {}).items()} | {"fng": CRY.get("fng")}) if CRY else None,
          "market_fear": {"now": fear_at(cur_d), **{hk: fear_at(H[hk]["from"]) if H[hk]["available"] else None for hk in ("week", "month", "start")},
@@ -438,7 +450,7 @@ FAIL = {"oe": "cash earned", "cover": "interest cover", "debt": "debt", "due": "
 def rng(t): q = (t.get("decision") or {}).get("price") or {}; return f'<span class="nw">{rpx(q["low"])}–{rpx(q["high"])}</span>' if num(q.get("low")) else None
 def line(t, sub, tag="summary", dot=False, mark=True):   # name and one detail · price · 1 week: the same three columns everywhere on the page
     dc = t.get("decision"); w = wk1(t); own = '<em class="own">owned</em>' if mark and t["sym"].upper() in OWNED else ""
-    d_ = f'<u style="background:{DCOL[dc["state"]]}"></u>' if dot and dc else ""
+    d_ = f'<u style="background:{BCOL[t["both"]["k"]]}"></u>' if dot and dc else ""
     body = (f'<span class="n"><b>{d_}<q>{e(short(t["name"], t["sym"]))}</q>{own}</b><small>{sub}</small></span><span class="p">{fpx(t["price"])}<small>{e(t["cur"] or "")}</small></span>'
             f'<span class="c" style="color:{"var(--ink3)" if not num(w) or abs(w) < .05 else "var(--good)" if w > 0 else "var(--bad)"}">{"–" if not num(w) else f"{w:+.1f}%".replace("-", "−")}</span>')
     return f'<summary class="ln">{body}</summary>' if tag == "summary" else f'<button type="button" class="ln" data-go="t-{e(t["sym"])}">{body}</button>'
@@ -446,10 +458,11 @@ def sub_of(t):   # the one detail of a line inside its group
     dc, s_ = t.get("decision"), e(t["sym"])
     if not dc:
         cy = (t.get("crypto") or {}).get("phase_label"); return s_ + (f' · {e(cy)}' if cy else "") + (f' · long-term {f1(t["lt"])}, setup {f1(t["tm"])}' if num(t["lt"]) else f' · setup {f1(t["tm"])}' if num(t["tm"]) else " · no score")
-    if rng(t): return f"{s_} · range {rng(t)}"
-    if dc["state"] == "unsafe": return s_ + " · " + e(", ".join(FAIL[k] for k, v in (dc.get("safety") or {}).items() if v[0] is False))
-    if dc["state"] == "weak": q = dc.get("quality") or {}; return f'{s_} · {q.get("passed", 0)} of {q.get("known", 0)} quality facts'
-    return s_
+    st_, sco = DTXT[dc["state"]], f'score {f1(t["lt"])}' + (" (prov.)" if t["provisional"] else "") if num(t["lt"]) else "no score"   # both methods on every line
+    if rng(t): return f"{s_} · {st_}<br>{rng(t)} · {sco}"
+    if dc["state"] == "unsafe": return f'{s_} · {st_}: {e(", ".join(FAIL[k] for k, v in (dc.get("safety") or {}).items() if v[0] is False))}<br>{sco[:1].upper() + sco[1:]}'
+    if dc["state"] == "weak": q = dc.get("quality") or {}; return f'{s_} · {st_}<br>{q.get("passed", 0)} of {q.get("known", 0)} facts · {sco}'
+    return f"{s_} · {st_}<br>{sco[:1].upper() + sco[1:]}"
 def mcard(t):
     sym, c = t["sym"], t["chg"]; r = CUR.get(sym) or {}; P = t["px"]; runs = P["runs"]
     chip = sector_of(t)
@@ -463,8 +476,10 @@ def mcard(t):
     dc, dw = t.get("decision"), t.get("decision_was")
     dp = (dc or {}).get("price") or {}; pct = lambda v: "∅" if not num(v) else f"{v * 100:+.1f}%".replace("-", "−")
     head = (f'<div class="hd"><span class="nm">{e(t["name"] or "")}</span>' + (f'<span class="chip">{e(chip)}</span>' if chip else "") + "</div>"
-            + ("" if dc else f'<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{bd(c["week"]["lt"])}</div></div>'
-            f'<div class="st"><i>Timing</i><div class="v"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{bd(c["week"]["tm"])}</div></div></div>')
+            + (f'<p class="ds" style="color:{BCOL[t["both"]["k"]]}">{BOTH[t["both"]["k"]]}</p><p class="leg">Decision file: {DTXT[dc["state"]].lower()}. Long-term score: {f1(t["lt"]) if num(t["lt"]) else "none"}'
+               + (", provisional, so it does not count" if t["provisional"] else f", passes from {BOTH_MIN}" if num(t["lt"]) else "") + (", but the stock is " + ("not safe" if dc["state"] == "unsafe" else "of low quality") if t["both"]["blocked"] else "") + ".</p>" if dc else "")
+            + (f'<div class="sc"><div class="st"><i>Long-term</i><div class="v"><b style="color:{col(t["lt"])}">{f1(t["lt"])}</b>{bd(c["week"]["lt"])}</div></div>'
+            f'<div class="st"><i>{"Trend" if dc else "Timing"}</i><div class="v"><b style="color:{col(t["tm"])}">{f1(t["tm"])}</b>{bd(c["week"]["tm"])}</div></div></div>')
             + f'<div class="pr">{cell("Added", added)}{cell("Last run", prev)}{cell("Now", now, P.get("cur") or "")}</div>'
             f'<div class="ch"><span>Since last run{pb(w1)}</span><span>Since added{pb(sa)}</span></div>')
     # ---- full analysis (the former big card, regrouped) ----
@@ -473,7 +488,7 @@ def mcard(t):
             + (f'<span class="was">was {e(lw)}</span>' if lw else "") + "</div>")
     it = INTERP.get(sym.upper())
     sec = lambda h, body, cls="": f'<section class="sec {cls}"><h4>{h}</h4>{body}</section>'
-    out = [] if dc else [labs]
+    out = [labs]
     if dc:
         kv = lambda k, v: f'<div class="kv"><i>{k}</i><b>{v}</b></div>'; bs, sz, ql = dc.get("base") or {}, dc.get("size") or {}, dc.get("quality") or {}; sf = dc.get("safety") or {}
         nm_ = {**FAIL, "filings": "filings"}; fin_ = dp.get("kind"); bk_ = "tangible book" if fin_ == "bank" else "book"
@@ -496,7 +511,7 @@ def mcard(t):
                        + f'</svg><p class="leg">— price {fpx(lo)}–{fpx(hi)}{" · " + format(P["from_hi"], "+.1f") + "% from the high" if num(P.get("from_hi")) and P["from_hi"] < 0 else ""} · <span style="color:var(--lt)">- - long-term score</span></p>'))
     if t["groups"]:
         G = sorted(t["groups"].items(), key=lambda g: -(g[1][0] if num(g[1][0]) else -1))
-        out.append(sec("Older score by group" if dc else "Score by group", "".join(f'<div class="gr"><span>{e(nm)}</span><b style="color:{col(v[0])}">{f1(v[0])}</b>{bd(v[1])}<i><s style="width:{(v[0] or 0) * 10:.0f}%;background:{col(v[0])}"></s></i></div>' for nm, v in G)))
+        out.append(sec("Long-term score by group" if dc else "Score by group", "".join(f'<div class="gr"><span>{e(nm)}</span><b style="color:{col(v[0])}">{f1(v[0])}</b>{bd(v[1])}<i><s style="width:{(v[0] or 0) * 10:.0f}%;background:{col(v[0])}"></s></i></div>' for nm, v in G)))
     mv = lambda L: "".join(f'<div class="mr"><span>{e(a)}</span><em>{e(b)} → {e(nn)}</em>{bd(dd)}</div>' for a, b, nn, dd in L) or '<p class="leg">No indicator moved meaningfully.</p>'
     iw, ist = t["ind_week"], t["ind_start"]
     if iw["up"] or iw["down"] or ist["up"] or ist["down"]:
@@ -519,16 +534,15 @@ def mcard(t):
                           "var(--good)" if TT.get("verdict") == "🟢" else "var(--bad)" if TT.get("verdict") == "🔴" else "var(--warn)",
                           " · ".join(x for x in [f'RS rank {TT["rs_rank"]}' if TT.get("rs_rank") is not None else "",  "200-day falling" if TT.get("falling_200") else ""] if x)))
     if t.get("direction") and not dc: cx.append(tile("Direction", e(t["direction"]), tone(t["direction"]), "short term · 2–12 wk"))
-    if dc and num(t["lt"]): cx.append(tile("Older scores", f'{f1(t["lt"])} · {f1(t["tm"])}', "var(--ink2)", "long-term · setup, comparison only"))
     if t["earnings"]: cx.append(tile("Next earnings", e(fd(t["earnings"]) if len(str(t["earnings"])) == 10 else t["earnings"]), "var(--ink)", "short term · 2–12 wk"))
     if t["warning"]: cx.append(tile("Warning", "⚠ " + e(t["warning"]), "var(--bad)"))
     if cx: out.append(sec("Context · not scored", '<div class="cx">' + "".join(cx) + "</div>"))
     q = e((sym + " " + (t["name"] or "") + " " + chip).lower())
     was_ = f'<span class="leg">Last week: {DTXT[dw["state"]].lower()}</span>' if dc and dw and dw["state"] != dc["state"] else ""
     return (f'<details class="mc" id="t-{e(sym)}" data-q="{q}" data-s="{e(chip or "Other")}">{line(t, sub_of(t))}<div class="ex">{was_}{head}{"".join(out)}</div></details>')
-def _ord(t):   # decision state first, then the base-case return; funds, indices and crypto after the stocks by their score
+def _ord(t):   # reading of the two methods first, then the state and the base-case return; funds, indices and crypto after the stocks by their score
     q = t.get("decision")
-    return (0, DORD[q["state"]], -((q.get("price") or {}).get("expected") if num((q.get("price") or {}).get("expected")) else -9)) if q else (1, 0, -(t["lt"] if num(t["lt"]) else -1))
+    return (0, list(BOTH).index(t["both"]["k"]), DORD[q["state"]], -((q.get("price") or {}).get("expected") if num((q.get("price") or {}).get("expected")) else -9)) if q else (1, 0, 0, -(t["lt"] if num(t["lt"]) else -1))
 ALL = sorted(TK, key=_ord)
 def fold(title, body):
     return f'<details class="fc"><summary><span class="ht">{title}</span><span class="chev" aria-hidden="true"></span></summary>{body}</details>'
@@ -539,7 +553,7 @@ def refold(html_):   # the market cards are built with card(); turn each into a 
 # ---- the page's order: counts, changes, the owner's stocks, close to a limit, then one group per state ----
 HDR = '<div class="ln lh"><span class="n">Stock</span><span class="p">Price</span><span class="c">1 week</span></div>'; HD2 = f'<div class="two">{HDR}{HDR}</div>'
 STK = [t for t in ALL if t.get("decision")]; REST = [t for t in ALL if not t.get("decision")]
-cnt = lambda *k: sum(1 for t in STK if t["decision"]["state"] in k)
+cnt = lambda *k: sum(1 for t in STK if t["both"]["k"] in k)
 def box(title, body, sub=""): return f'<section class="bx"><h2>{title}</h2>{f"<p class=sub>{sub}</p>" if sub else ""}{body}</section>'
 def limit(t):   # distance to the nearest limit of the range, in % of that limit; sound businesses only
     q = t["decision"].get("price") or {}
@@ -553,12 +567,16 @@ def pc1(v): return "under 1%" if v < 1 else f"{v:.0f}%"
 top_ = pair_ = ""
 if STK:
     tl = lambda n, txt, go, colr: f'<button type="button" class="tl" data-open="{go}"><b style="color:{colr}">{n}</b><span>{txt}</span></button>'
-    top_ = ('<div class="tls">' + tl(cnt("below", "in_range"), "below or inside the range", "g-below", "var(--good)") + (tl(cnt("close"), "too close to call", "g-close", "var(--tm)") if cnt("close") else "") + tl(cnt("price_high"), "above the range", "g-price_high", "var(--warn)")
-            + tl(cnt("unsafe", "weak"), "not safe or low quality", "g-unsafe", "var(--bad)") + tl(cnt("none"), "no conclusion", "g-none", "var(--ink2)") + "</div>")
-    chg_ = [t for t in STK if t.get("decision_was") and t["decision_was"]["state"] != t["decision"]["state"]]
+    top_ = ('<div class="tls">' + tl(cnt("both"), "pass both methods", "g-both", BCOL["both"]) + tl(cnt("dec"), "pass the decision file only", "g-dec", BCOL["dec"]) + tl(cnt("score"), "pass the long-term score only", "g-score", BCOL["score"])
+            + tl(cnt("neither"), "pass neither", "g-neither", BCOL["neither"]) + (tl(cnt("none"), "not enough data", "g-nodata", "var(--ink2)") if cnt("none") else "") + "</div>"
+            + f'<p class="leg rule">Decision file: the price is below or inside the range. Long-term score: {BOTH_MIN} or more, with at least 70% of the data. Not safe or low quality never passes.</p>')
+    chg_ = [t for t in STK if t.get("decision_was") and (t["decision_was"]["state"] != t["decision"]["state"] or t.get("both_was") and t["both_was"]["k"] != t["both"]["k"])]
+    def moved(t):   # from → to for the state, else for the reading of the two methods (a score that crossed its limit)
+        a, b = t["decision_was"]["state"], t["decision"]["state"]
+        x, y = t["both_was"]["t"], t["both"]["t"]; return "<br>".join([f"{DTXT[a]} → {DTXT[b].lower()}"] * (a != b) + [f"{x} → {y.lower()}"] * (x != y))
     seen_ = any(t.get("decision_was") for t in STK); new_ = any(t["decision_was"].get("engine") != t["decision"].get("engine") for t in chg_)   # a new set of rules also moves states: said, not hidden
-    top_ += box("What changed this week", HDR + "".join(line(t, f'{DTXT[t["decision_was"]["state"]]} → {DTXT[t["decision"]["state"]].lower()}', "b", True) for t in chg_) if chg_
-                else f'<p class="none">{"No stock changed state." if seen_ else "This is the first run with states: changes appear from the next one."}</p>', "The rules changed since the last run, so some of these changes come from the rules, not from the company." if new_ else "")
+    top_ += box("What changed this week", HDR + "".join(line(t, moved(t), "b", True) for t in chg_) if chg_
+                else f'<p class="none">{"No stock changed." if seen_ else "This is the first run with states: changes appear from the next one."}</p>', "The rules changed since the last run, so some of these changes come from the rules, not from the company." if new_ else "")
 def why_none(t):   # the no-conclusion stocks by the reason that would have to be solved
     r0 = (t["decision"]["reasons"] or ["?"])[0]
     return ("Needs its own sector model" if r0.startswith("Needs") else "A figure is missing in the free sources" if r0.startswith(("missing in", "no share", "no price", "no annual", "no bank", "no insurer")) else "Accounts too old" if r0.startswith("accounts too old")
@@ -567,22 +585,23 @@ WHY = {"Needs its own sector model": "sector model needed", "A figure is missing
        "Heavy investment decides the result": "heavy investment"}
 if OWNED:
     own_ = [t for t in ALL if t["sym"].upper() in OWNED]; miss_ = sorted(OWNED - {t["sym"].upper() for t in ALL})
-    if own_: pair_ += box("Your stocks", HDR + "".join(line(t, (DTXT[t["decision"]["state"]] + (f' · {rng(t)}' if rng(t) else f': {WHY.get(why_none(t), "figures disagree" if "differ" in " ".join(t["decision"]["reasons"]) or "disagree" in " ".join(t["decision"]["reasons"]) else "too little data")}' if t["decision"]["state"] == "none" else "")) if t.get("decision") else sub_of(t), "b", True, False) for t in own_)
+    if own_: pair_ += box("Your stocks", HDR + "".join(line(t, (t["both"]["t"] + (f' · {f1(t["lt"])}' if num(t["lt"]) else "") + "<br>" + DTXT[t["decision"]["state"]] + (f' {rng(t)}' if rng(t) else f': {WHY.get(why_none(t), "figures disagree" if "differ" in " ".join(t["decision"]["reasons"]) or "disagree" in " ".join(t["decision"]["reasons"]) else "too little data")}' if t["decision"]["state"] == "none" else "")) if t.get("decision") else sub_of(t), "b", True, False) for t in own_)
                          + (f'<p class="leg">Not on the watchlist: {e(", ".join(miss_))}.</p>' if miss_ else ""))
 if STK:
     near_ = sorted(((limit(t), t) for t in STK if limit(t) and limit(t)[0] <= 5), key=lambda x: x[0][0])
-    pair_ += box("Close to a range limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) if near_ else '<p class="none">No sound business is within 5% of a limit.</p>',
-                f'Within 5% of a limit{f", the 8 closest of {len(near_)}" if len(near_) > 8 else ""}. The limits are the prices at which the base case returns exactly the required amount, with the same accounts.' if near_ else "")
+    nsc_ = sorted((t for t in STK if t["both"]["score"] is not None and abs(t["lt"] - BOTH_MIN) < .25 and t["decision"]["state"] not in ("unsafe", "weak")), key=lambda t: (abs(round(t["lt"] - BOTH_MIN, 1)), t["sym"]))
+    pair_ += box("Close to a limit", HDR + "".join(line(t, (lambda x: x[:1].upper() + x[1:])(l[1].format(pc1(l[0]))), "b", True) for l, t in near_[:8]) + "".join(line(t, f'Score {f1(t["lt"])}, passes from {BOTH_MIN}', "b", True) for t in nsc_[:6]) if near_ or nsc_ else '<p class="none">No sound business is close to a limit.</p>',
+                f'Price within 5% of the range{f" (the 8 closest of {len(near_)})" if len(near_) > 8 else ""}, or long-term score within 0.2 of {BOTH_MIN}. The range limits are the prices at which the base case returns exactly the required amount, with the same accounts.' if near_ or nsc_ else "")
 top_ += f'<div class="pair">{pair_}</div>' if pair_ else ""
 def two(L): return f'<div class="two">{"".join(mcard(t) for t in L)}</div>'   # one column on a phone, two on a wide screen
 def grp(k, title, L, body=None): return "" if not L else f'<details class="gp" id="g-{k}"><summary><span class="ht">{title}</span><b>{len(L)}</b><span class="chev" aria-hidden="true"></span></summary>{HD2}{body if body is not None else two(L)}</details>'
 _nn = {}
 for t in STK:
-    if t["decision"]["state"] == "none": _nn.setdefault(why_none(t), []).append(t)
-_by = lambda k: [t for t in STK if t["decision"]["state"] == k]
+    if t["both"]["k"] == "none": _nn.setdefault(why_none(t), []).append(t)
+_by = lambda k: [t for t in STK if t["both"]["k"] == k]
 none_body = "".join(f'<h3 class="wy">{e(k)}<b>{len(v)}</b></h3>' + two(sorted(v, key=lambda t: short(t["name"], t["sym"]).lower())) for k, v in sorted(_nn.items(), key=lambda x: (x[0].startswith("Other"), -len(x[1]))))
-cards = ("".join(grp(k, ti, _by(k)) for k, ti in (("below", "Below the range"), ("in_range", "Inside the range"), ("close", "Too close to call"), ("price_high", "Above the range"), ("weak", "Low quality"), ("unsafe", "Not safe")))
-         + grp("none", "No conclusion", _by("none"), none_body)
+cards = ("".join(grp(k, ti, _by(k)) for k, ti in list(BOTH.items())[:4])
+         + grp("nodata", BOTH["none"], _by("none"), none_body)
          + (grp("rest", "ETFs, indices and coins", REST) if STK else grp("rest", "All", REST)))
 cov_card = ""
 if COV:
@@ -591,12 +610,12 @@ if COV:
     for _t in TK:
         if _t.get("decision") and _t["decision"]["state"] == "none": _k = (_t["decision"]["reasons"] or ["?"])[0].split(":")[0]; _nc.setdefault(_k, []).append(_t["sym"])
     cov_card = card("Data coverage", (("<p>" + ", ".join(f'{DTXT[k]}: <b>{_st[k]}</b>' for k in DORD if k in _st) + ".</p>" + "".join(f'<p class=sub>No conclusion, {e(k[0].lower() + k[1:])}: {e(", ".join(v[:14]))}{"…" if len(v) > 14 else ""}.</p>' for k, v in sorted(_nc.items(), key=lambda x: -len(x[1])))) if _st else "")
-                    + f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score (older engine)'
+                    + f'<p>{COV["scored"]} of {COV["stocks"]} stocks have a long-term score'
                     + (f'; <b>{len(_w)}</b> withheld for insufficient data ({e(", ".join(_w[:12]))}{"…" if len(_w) > 12 else ""})' if _w else "")
                     + (f'; <b>{len(_p)}</b> of them provisional (40–70% of the data, listed after full scores)' if _p else "")
                     + (f'. Median data coverage {round(COV["median_coverage"] * 100)}%' if num(COV["median_coverage"]) else "") + ".</p>"
                     + ("<p class=sub>Scored indicators missing most often: " + e(", ".join(f"{l} {p}%" for l, p in COV["most_missing"])) + ".</p>" if COV["most_missing"] else "")
-                    + (f'<p class=sub>Banks, insurers and REITs get no older long-term score (the decision file has its own models for banks and insurers): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
+                    + (f'<p class=sub>Banks, insurers and REITs get no long-term score (the decision file has its own models for banks and insurers): {e(", ".join(COV["sector_model"][:12]))}.</p>' if COV.get("sector_model") else "")
                     + ("<p class=sub>Scored indicators that rank alike across these stocks (rank correlation above 0.8): " + e("; ".join(f"{a} / {b} {c:+.2f}" for a, b, c in COV["correlated"])) + ".</p>" if COV.get("correlated") else ""),
                     "A full long-term score needs 70% data coverage, half of profitability, valuation and financial health, and 12 scored indicators; from 40% (with profitability and valuation present) it is shown as provisional.")
 # forward test (20 Dec 2026, audit P2, docs/forward-test.md): the pre-registered tests from data/forward/report.json, "not yet" until enough weeks matured
@@ -632,7 +651,7 @@ h1{{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}}h2{{font-size
 .bar{{flex-wrap:wrap}}.bar input{{flex-basis:160px}}
 .bt{{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:99px;padding:8px 12px;white-space:nowrap;cursor:pointer}}
 .bx,.gp,details.fc{{background:rgba(70,104,155,.32);border:1px solid rgba(160,200,245,.2);border-radius:16px}}
-.bx{{padding:12px 14px 6px;margin-bottom:10px}}.bx h2{{margin:0 0 2px;font-size:17px;font-weight:700}}.bx .sub{{margin:0 0 4px}}.bx .leg{{margin:4px 0 8px}}
+.bx{{padding:12px 14px 6px;margin-bottom:10px}}.bx h2{{margin:0 0 2px;font-size:17px;font-weight:700}}.bx .sub{{margin:0 0 4px}}.bx .leg{{margin:4px 0 8px}}p.leg.rule{{margin:0 2px 12px}}
 .tls{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}}.tl{{display:flex;flex-direction:column;font:inherit;color:var(--ink2);text-align:left;background:rgba(70,104,155,.32);border:1px solid rgba(160,200,245,.2);border-radius:14px;padding:9px 12px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.3}}.tl b{{display:block;font-size:26px;font-weight:700;line-height:1.15}}
 .ln{{display:grid;grid-template-columns:minmax(0,1fr) 92px 68px;gap:8px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;list-style:none}}.ln::-webkit-details-marker{{display:none}}
 .ln .n b{{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}}.ln q{{quotes:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.ln small{{display:block;font-size:13.5px;font-weight:400;color:var(--ink2);line-height:1.35}}

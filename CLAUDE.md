@@ -9,11 +9,20 @@ Static GitHub Pages site (no build step) plus GitHub Actions jobs that save mark
 - Phone alerts only (GitHub issues opened by the jobs → mobile app). No e-mail notifications.
 - Labels never turn into buy/sell advice; pages end with "rule-based screen, not investment advice".
 
+## Both methods (26 Dec 2026, owner's request)
+Every list and page reads the decision file AND the long-term score together. One rule, `both(state, lt, prov)` in view.js (`SGView.both`, also read by history.html, today.html and
+discovery.mjs) = `both_read` in scripts/weekly_review.py (check-copies): decision file passes = state `below` / `in_range`; score passes = full score ≥ 7.5 (`BOTH_MIN`, Discovery's limit until
+22 Dec 2026), never a provisional one; `unsafe` / `weak` never pass, whatever the score. Readings: Passes both · Decision file only · Long-term score only · Passes neither · Not enough data.
+- Never average the two, never add a weight: a display rule outside both engines, so no engine string and no registered test changes. Not proven to predict returns: say so wherever it is shown.
+- Trend strength and Minervini are shown beside it, in neither rule. Funds, indices and coins have no decision file: their scores alone.
+- Page: card `both` (`bothCard`) above the decision. Discovery: ★★ both, ★ one. Weekly review: counts and groups per reading, state + range + score on each line.
+- StockGlass Lite (private artifact) = `scripts/lite_page.py`, made from the last weekly run and Discovery's files; the "Watchlist review" task republishes it every Saturday.
+
 ## Decision file v14 (25 Dec 2026): read `docs/decision-file.md` before touching a rule
-The main reading of a stock is a state, not a score: data → sector route → safety → quality → price range at the required return → size.
+One of the two methods read together (section above). It gives a state, not a score: data → sector route → safety → quality → price range at the required return → size.
 - Engine `decision.js` (`window.SGDecision`) = `scripts/decision.py`; routes `data/sector-routes.json`. Page: `decInput()` builds the input from
   `S`, `decide_()`, `decCard()` (drawn by view.js), `decSnap()` = what a run keeps (`decision` in `data/runs/*.json`, and in the skill's record).
-- The 0–10 scores (engine `2026-12-25 v5 independent audit`) are kept folded in `prevCard` for comparison and for the forward test. Price check withdrawn.
+- The 0–10 scores (engine `2026-12-25 v5 independent audit`) are in `prevCard` ("Previous scores"), read together with the decision file since 26 Dec 2026. Price check withdrawn.
 - Past-years test (26 Dec 2026, `docs/past-years-test.md`; code and data on branch `backtest-past-years`, never merge or delete): v14 on 30 June 2016–2025. Price state: not shown (+7.3 points over 3 years, p 0.30). Safety + quality separate heavy losses (9.1% against 3.5%, p 0.0005).
   Never tune the engine on it. Left behind: `realSplit` (index.html, forward_prices.mjs: a spin-off listed as a split creates no share), `u_count` (share count of the forward test), old sales tags in `MAP` and `SM`.
 - v14 (25 Dec 2026, independent check of the move to v13; "Changes of v14"): several readings (heavy investment, unknown pay in shares) and one of them `price_high` → no size. Page: `noL` in `decInput()` (Yahoo's debt already holds
@@ -48,10 +57,10 @@ The main reading of a stock is a state, not a score: data → sector route → s
   count and debt tests from the input of the decision (`S.dec.now`; skill: `decision_input` in result.json); `decision()` writes them in each row's small line. Never a value, colour or state. Sales growth = 12 months against the
   12 months before (`ttm.rev_prev`, eight quarters, `sg_v` 7), else the newest quarter / half-year, else the last year, and the ⓘ says which.
 - Changing any rule or threshold needs a new engine string and a dated line in `docs/forward-test.md`; the registered test runs on its own frozen copy (`scripts/decision_v13.py`).
-- Discovery: a star = state `below` or `in_range`; near miss = at most 15% above the range. Its score threshold is gone.
+- Discovery: ★★ = passes both methods, ★ = one (`passes`); near miss = at most 15% above the range or a full long-term score of 6.5–7.4, those with both in reach first.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
-- Weekly review layout (22 Dec 2026, owner's pick): counts per state, what changed, the owner's stocks, close to a range limit (≤ 5%), then one folded
-  group per state with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
+- Weekly review layout (22 Dec 2026, owner's pick; on both methods since 26 Dec 2026): counts per reading, what changed, the owner's stocks, close to a limit (range ≤ 5%, score ≤ 0.2), then one folded
+  group per reading with one line per ticker (`line()`: name + detail · price · 1 week, same columns everywhere) that opens its analysis (`mcard`).
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
   format is older (`sg_v` 9, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
@@ -74,6 +83,7 @@ node scripts/market-regime.mjs         # rates + inflation → data/regime.json 
 node scripts/crypto-data.mjs           # Coin Metrics / OKX / alternative.me → data/crypto.json, crypto-history.json
 node scripts/daily-minervini.mjs       # daily light Minervini check → data/daily/
 python3 scripts/weekly_review.py --out /tmp/review   # weekly review page (needs data/runs)
+python3 scripts/lite_page.py --out /tmp/review       # StockGlass Lite page (artifact), both methods
 python3 scripts/forward_test.py log|universe|report|check   # forward test (what it can find: scripts/sim_forward_test.py): watchlist log, the fixed list of 200 (engine frozen in scripts/decision_v13.py: never edit it), report, false-alarm check
 node scripts/forward_prices.mjs                      # weekly closes of the fixed list → data/forward/universe.json
 node scripts/rates.mjs                               # dated 10-year yields and exchange rates → data/rates.json (read by the skill's market_rates.py)
@@ -193,6 +203,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 |---|---|
 | `creditRead` (credit window) | `today.html`, `scripts/weekly_review.py` (`credit_read`); index.html and the skill read the same rules from `view.js` |
 | fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`); `week7` also in `scripts/crypto-cycle.mjs` |
+| both methods (`both`, `BOTH_MIN`) | `view.js` ↔ `scripts/weekly_review.py` and skill `scripts/score.py` (`both_read`); fixtures in check-copies |
 | page look, texts, colours, danger rules | `view.js`, `view.css` = skill `assets/view.js`, `assets/view.css` (byte-equal) |
 | glossary | `data/glossary.json` = skill `assets/glossary.json` |
 | weights (`WI_S`, `LW_S`), scoring bands | `index.html` ↔ skill `scripts/score.py` (`WI`, `LENS`) |

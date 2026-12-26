@@ -2,8 +2,8 @@ name: Discovery
 
 # Every day, aimed at about 20:00 Paris (GitHub often starts it hours later; any hour counts, once per Paris day): 5 US + 5 European stocks that are not on watchlist.txt (S&P 500 + S&P 400, STOXX Europe 600;
 # smart rotation, scripts/discovery.mjs) go through StockGlass's own scoring. One daily summary issue (one phone notification) lists all 10
-# with both scores; long-term 7.5 or more is in bold (the previous summary is closed). Results: data/discovery/<date>.json and history.json. Stock lists: data/universe/ (refreshed monthly).
-# Change the threshold or the number of stocks per region in the env block below. Run it by hand from Actions → "Run workflow".
+# on both methods, the decision file and the long-term score: ★★ passes both, ★ passes one (the previous summary is closed). Results: data/discovery/<date>.json and history.json. Stock lists: data/universe/ (refreshed monthly).
+# The rule is `both` in view.js; the number of stocks per region is in the env block below. Run it by hand from Actions → "Run workflow".
 on:
   schedule:
     - cron: "0 19 * * *"    # 20:00 Paris in winter (CET)
