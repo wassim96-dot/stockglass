@@ -36,7 +36,7 @@ export function saveFiles(batch, root, day, now = new Date().toISOString()) {
     bix.benchmarks[b] = { file: fname(b), weekly: B.weekly.length, last_weekly: B.weekly.at(-1)?.d || null, saved: now };
   }
   bix.updated = now; aix.updated = now;
-  bix.note = "Price history saved by the weekly run (Yahoo Finance chart). daily: d o h l c v, trading day of the exchange; weekly: d c, adjusted for dividends when weekly_adjusted is true. Read by the stock-verdict skill (scripts/sg_bars.py).";
+  bix.note = "Price history saved by the weekly run (Yahoo Finance chart). daily: d o h l c v, trading day of the exchange; weekly: d c, adjusted for dividends when weekly_adjusted is true, p = the same close without dividends. Read by the stock-verdict skill (scripts/sg_bars.py).";
   aix.note = "Analyst snapshot saved by the weekly run (Nasdaq consensus for US stocks, Yahoo/S&P Global consensus otherwise); history = one row per run. Read by the stock-verdict skill (scripts/sg_analyst.py).";
   fs.writeFileSync(path.join(bdir, "index.json"), JSON.stringify(bix)); fs.writeFileSync(path.join(adir, "index.json"), JSON.stringify(aix));
   return { bars: nb, analyst: na };

@@ -108,7 +108,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   holds every text, colour and danger rule. A change of wording, colour or layout goes in view.js / view.css, then copy both to the skill.
   - Look: titles, indexes and texts stand on the page and **never have a ground of their own**; thin lines (`--sep`) separate rows and sections (all tested). Only tiles (chart, two ranges, scores: `--card`), buttons (`--band`)
     and the inside of the chart (`--plot`, lighter than its tile, contour `--head`) have one; `--gold` = selected. Navy stays: graphite was tried and refused. Text sizes are Apple's only: 28 · 22 · 20 · 17 · 15 · 13 px.
-    Price chart: one line, a dot, one contour, dates below, five period buttons; no grid, level line, price scale or fill (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover
+    Price chart: one line, a dot, one contour, dates below, six period buttons (5Y since 27 Dec 2026, owner's request: `line5`, weekly closes WITHOUT dividends = `S.wk[].p`, saved as `p` in data/bars; opens on 1Y; three per row under 375 px); no grid, level line, price scale or fill (`identity({line: [[ms, close]…]})`; last tap remembered; left out when the history does not cover
     the period or does not agree with the change shown).
   - **Opening state (26 Dec 2026, owner's request, replaces every earlier one): only `both` and `scores` start open (`OPEN` in `create()`), every other card closed, news too; no card sets its own.** Order: identity, both, scores, then the
     rest. "Open all / Close all" leaves the two alone; a small page gives its own list (`o.open`, StockGlass Lite: `both`, `fig`); `st.ver` 2 forgets once the choices saved under the older state.
@@ -127,7 +127,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     viewer's choices stay in localStorage `sg_view_<ns>`.
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs
     that came with bear markets, recessions or serious stress (listed in the comment at the top of view.js; tested in run.mjs).
-  - index.html functions: `idCard` (price, 1D–1Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
+  - index.html functions: `idCard` (price, 1D–5Y, 1-year range, 200-week average against the price), `decCard` (limits above the decision, six safety checks, quality, scenarios, what would change it), `nextCard`, `mktCard`, `btcCard`,
     `scoresCard` + `scoreRows` + `gatesFold`, `aboutCard` (funds, coins), `srcCard`; `compose()` orders them, `render()` draws. The skill's twin is `assets/page.js`.
   - PC layout from 1000 px (23 Dec 2026, owner's pick): left (`"l"`) = the decision and the next report; right = the scores (`"r"`), then market, bitcoin and other context (`"e"`, always under every
     `"r"` card). The list handed to `set()` stays in the phone's reading order. The top bar uses the same two columns. The skill's `page.js` uses the same sides.

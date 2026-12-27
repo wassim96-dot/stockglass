@@ -1,6 +1,6 @@
 /* StockGlass page view, "No cards" (23 Dec 2026). One copy of the look and of the colour rules, used by index.html and, byte-equal,
    by the stock-verdict skill (assets/view.js + view.css, inlined in its page). The caller gives data, this file makes the cards:
-     SGView.identity(x)        name, price, price line with five periods, one-year range, 200-week average
+     SGView.identity(x)        name, price, price line with six periods, one-year range, 200-week average
      SGView.decision(d, o)     decision file (decide() of decision.js / decision.py) with its folds
      SGView.both / bothCard     what the decision file and the long-term score say together (26 Dec 2026)
      SGView.nextReport(x)      next results date and what analysts expect
@@ -85,12 +85,18 @@
   }
 
   /* ---------- identity band ---------- */
-  const DAYS = { "1D": 1, "1W": 7, "1M": 30, "6M": 182, "1Y": 365 }, LONG = { "1D": "Last day", "1W": "Last week", "1M": "Last month", "6M": "Last 6 months", "1Y": "Last year" };
+  const DAYS = { "1D": 1, "1W": 7, "1M": 30, "6M": 182, "1Y": 365, "5Y": 1826 }, LONG = { "1D": "Last day", "1W": "Last week", "1M": "Last month", "6M": "Last 6 months", "1Y": "Last year", "5Y": "Last 5 years" };
   /* path of one period in a 358 × 88 box, x by date; null when the history does not start close to the period's first day, or when it does not
      agree with the change shown (another direction, or more than 5 points apart; 1 point for a day or a week). L: [[ms, close], …] oldest first; the last point is the price now */
+  function first(L, days) {   /* the point the period starts from. 5 years: weekly closes that can begin up to 12 days after that day (the source sends five years, no more) */
+    if (!days || L.length < 2) return -1; const to = L[L.length - 1][0] - days * 864e5; let i = -1; L.forEach((p, j) => { if (p[0] <= to) i = j; });
+    if (i < 0 && days > 1000 && L[0][0] - to <= 12 * 864e5) i = 0; return i < 0 || to - L[i][0] > (days < 10 ? 5 : 12) * 864e5 ? -1 : i;
+  }
+  /* change over 5 years (27 Dec 2026, owner's request): plain price against plain price like the other periods, dividends left out. L: weekly closes without dividends;
+     null when they do not go back 5 years, or when the newest one is too far from the price (another unit, a split since then) */
+  function five(L, now) { const i = first(L, DAYS["5Y"]), z = L.length ? L[L.length - 1][1] : 0; return i < 0 || !(now > 0) || !(L[i][1] > 0) || !(z > 0) || Math.abs(now / z - 1) > .5 ? null : (now / L[i][1] - 1) * 100; }
   function wave(L, now, days, chg) {
-    if (!days || L.length < 2) return null; const end = L[L.length - 1][0], to = end - days * 864e5; let i = -1; L.forEach((p, j) => { if (p[0] <= to) i = j; });
-    if (i < 0 || to - L[i][0] > (days < 10 ? 5 : 12) * 864e5) return null; let v = L.slice(i).map(p => [p[0], p[1]]); if (isN(now)) v[v.length - 1][1] = now;
+    const i = first(L, days); if (i < 0) return null; const end = L[L.length - 1][0]; let v = L.slice(i).map(p => [p[0], p[1]]); if (isN(now)) v[v.length - 1][1] = now;
     if (!isN(chg)) return null; const own = (v[v.length - 1][1] / v[0][1] - 1) * 100;
     if (Math.abs(own - chg) > (days < 10 ? 1 : 5) || (own * chg < 0 && Math.abs(chg) >= .5)) return null;
     const st = Math.max(1, Math.ceil(v.length / 130)), t0 = v[0][0]; v = v.filter((_, j) => j === 0 || (v.length - 1 - j) % st === 0); return { v, t0, end };
@@ -101,16 +107,18 @@
   function chart(w, label) {
     const c = w.v.map(p => p[1]), lo = Math.min(...c), hi = Math.max(...c), sp = w.end - w.t0, days = sp / 864e5;
     const X = t => 3 + (t - w.t0) / sp * 93, Y = v => 12 + 70 * (1 - (hi > lo ? (v - lo) / (hi - lo) : .5)), at = w.v.map(([t, y]) => X(t).toFixed(2) + " " + Y(y).toFixed(2)).join(" L"), T = [];
-    if (days > 100) { const st = days > 250 ? 3 : 1, d = new Date(w.t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); for (; d.getTime() <= w.end; d.setUTCMonth(d.getUTCMonth() + st)) T.push([d.getTime(), MON[d.getUTCMonth()]]); }
+    if (days > 1000) for (let y = new Date(w.t0).getUTCFullYear() + 1, t; (t = Date.UTC(y, 0, 1)) <= w.end; y++) T.push([t, String(y)]);   /* 5 years: a year stands at its 1 January */
+    else if (days > 100) { const st = days > 250 ? 3 : 1, d = new Date(w.t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); for (; d.getTime() <= w.end; d.setUTCMonth(d.getUTCMonth() + st)) T.push([d.getTime(), MON[d.getUTCMonth()]]); }
     else { const n = days > 10 ? 4 : Math.min(4, w.v.length - 1); for (let k = 0; k <= n; k++) { const q = w.v[Math.round(k * (w.v.length - 1) / n)][0]; T.push([q, new Date(q).toISOString().slice(5, 10).split("-").reverse().join("/")]); } }
-    return `<div class="v-gr"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${label}"><path d="M${at}"/></svg><i style="left:96%;top:${Y(c[c.length - 1]).toFixed(2)}%"></i></div><div class="v-dt" aria-hidden="true">${T.filter(([t]) => X(t) > 2 && X(t) < 97).reduceRight((k, q) => k.length && X(k[0][0]) - X(q[0]) < 19 ? k : [q, ...k], []).map(([t, n]) => `<span style="left:${Math.min(93, Math.max(7, X(t))).toFixed(1)}%">${n}</span>`).join("")}</div>`;
+    return `<div class="v-gr"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${label}"><path d="M${at}"/></svg><i style="left:96%;top:${Y(c[c.length - 1]).toFixed(2)}%"></i></div><div class="v-dt" aria-hidden="true">${T.filter(([t]) => X(t) > 2 && X(t) < 97).reduceRight((k, q) => k.length && X(k[0][0]) - X(q[0]) < (days > 1000 ? 14 : 19) ? k : [q, ...k], []).map(([t, n]) => `<span style="left:${Math.min(93, Math.max(7, X(t))).toFixed(1)}%">${n}</span>`).join("")}</div>`;
   }
   function identity(x) {
     const c = x.cur, tone = v => !isN(v) ? "n" : Math.abs(v) < .5 ? "a" : v > 0 ? "s" : "w";
-    const tw = (n, v) => `${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v) + "%" : "∅"}</b>`, P = x.perf || [], L = (x.line || []).filter(p => isN(p[0]) && isN(p[1])), wv = new Map(P.map(([n, v]) => [n, wave(L, x.price, DAYS[n], v)]));
-    /* the price line of each period; {p:1Y} and {h:1Y} are filled in when the card is drawn (the period last tapped, else the longest one with a line) */
+    const tw = (n, v) => `${esc(n)}<b class="c${tone(v)}">${isN(v) ? sgn(v, Math.abs(v) < 99.95 ? 1 : 0) + "%" : "∅"}</b>`, ok = l => (l || []).filter(p => isN(p[0]) && isN(p[1])), L = ok(x.line), L5 = ok(x.line5);
+    const P = [...(x.perf || []), ...(x.line5 ? [["5Y", five(L5, x.price)]] : [])], wv = new Map(P.map(([n, v]) => [n, wave(n === "5Y" ? L5 : L, x.price, DAYS[n], v)]));
+    /* the price line of each period; {p:1Y} and {h:1Y} are filled in when the card is drawn (the period last tapped, else the longest one with a line, 5 years last) */
     const pf = !P.length ? "" : ![...wv.values()].some(Boolean) ? `<div class="v-pf">${P.map(([n, v]) => `<div>${tw(n, v)}</div>`).join("")}</div>`
-      : `<div class="v-ch" data-long="${esc(P.map(p => p[0]).filter(n => wv.get(n)).pop())}">${P.map(([n, v]) => { const w = wv.get(n); return `<div class="c${tone(v)}" {h:${n}}>${w ? chart(w, `Price line, ${(LONG[n] || n).toLowerCase()}`) : `<div class="e">No price line for this period</div>`}</div>`; }).join("")}<div class="v-pf">${P.map(([n, v]) => `<button data-p="${esc(n)}" aria-pressed="{p:${n}}">${tw(n, v)}</button>`).join("")}</div></div>`;
+      : `<div class="v-ch" data-long="${esc(P.map(p => p[0]).filter(n => wv.get(n)).sort((a, b) => (a === "5Y" ? 0 : DAYS[a]) - (b === "5Y" ? 0 : DAYS[b])).pop())}">${P.map(([n, v]) => { const w = wv.get(n); return `<div class="c${tone(v)}" {h:${n}}>${w ? chart(w, `Price line, ${(LONG[n] || n).toLowerCase()}`) : `<div class="e">${n === "5Y" ? "Needs 5 years of prices" : "No price line for this period"}</div>`}</div>`; }).join("")}<div class="v-pf">${P.map(([n, v]) => `<button data-p="${esc(n)}" aria-pressed="{p:${n}}">${tw(n, v)}</button>`).join("")}</div></div>`;
     let bars = "";
     if (isN(x.lo) && isN(x.hi) && x.hi > x.lo && isN(x.price)) {
       const p = Math.min(100, Math.max(0, (x.price - x.lo) / (x.hi - x.lo) * 100)).toFixed(1);
@@ -483,6 +491,6 @@
       anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && !OPEN.includes(i) && isOpen("card." + i, false)), cards: () => cards
     };
   }
-  W.SGView = { create, identity, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, checks, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  W.SGView = { create, identity, five, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, checks, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
   if (typeof module !== "undefined") module.exports = W.SGView;
 })(typeof window !== "undefined" ? window : globalThis);
