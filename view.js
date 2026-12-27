@@ -7,6 +7,7 @@
      SGView.market(x)          fear, credit, trend, rates, inflation, recession watch, euro area
      SGView.bitcoin(x)         bitcoin cycle and on-chain data
      SGView.minervini / aurelion   the two older checks, as folds (tiles in scores); checks = both in one word, for a list
+     SGView.past(x)            today's valuation and margins against the company's own last year and 5 years (shown, never scored)
      SGView.scores(x)          score tiles; a tap opens the group's indicators under its row
      SGView.create(root, o)    draws sections, keeps what is open (localStorage), opens explanations
    Colours are a reading, never advice: s strong, a average, w weak, d danger (purple), n no reading.
@@ -30,7 +31,7 @@
   const band = s => !isN(s) ? "n" : s >= 7 ? "s" : s >= 4 ? "a" : "w";
   const MARK = { s: "▲", a: "●", w: "▼", d: "◆" }, HOLLOW = { s: "△", a: "○", w: "▽", d: "◇" }, SAY = { s: "strong", a: "average", w: "weak", d: "danger" };
   const KIND = { pos: "s", neg: "w", neu: "a", mix: "a" };
-  /* row: n name · t one plain line · v value · c colour · d date · k glossary key · x own explanation (text or list) · h shown, not counted · u link */
+  /* row: n name · t one plain line · v value · c colour · d date · k glossary key · x own explanation (text or list) · h shown, not counted · u link · p cells [label, value] under the line */
   const row = (n, t, v, c, d, k, x, o) => ({ n, t, v, c: c || "n", d: d || "", k, x, ...(o || {}) });
   const worst = rows => ["d", "w", "a", "s"].find(c => rows.some(r => r.c === c)) || "n";
 
@@ -81,7 +82,63 @@
     if (dir) sub = `ADX, ${dir[0] === "↑" ? "rising" : "falling"} direction; under 20 weak`;
     if (m.k === "macd" && /^(bull|bear)/.test(rest)) sub = rest.startsWith("bull") ? "Short trend above long trend" : "Short trend below long trend";
     const c = none ? "n" : isN(m.v) && DANGER[m.k] && DANGER[m.k](m.v) ? "d" : m.k === "adx" && parseFloat(v) < 20 ? "a" : band(m.sc);   /* under 20 there is no trend to call strong or weak */
-    return row(nm, sub, v, c, m.when, m.k, [m.own, rest ? "Detail: " + rest.replace(/^\(|\)$/g, "") + "." : "", ...(m.extra || [])].filter(Boolean), { h: !!m.ctx && !none, w: m.w });
+    const p = none ? null : m.past;
+    return row(nm, sub, v, c, m.when, m.k, [m.own, rest ? "Detail: " + rest.replace(/^\(|\)$/g, "") + "." : "", ...(p ? [p.x] : []), ...(m.extra || [])].filter(Boolean), { h: !!m.ctx && !none, w: m.w, ...(p ? { p: p.p } : {}) });
+  }
+
+  /* ---------- now against its own past (27 Dec 2026, owner's request) ----------
+     Shown on the row, in no score and no colour: on 322 US companies (2018 to 2023, 3 years after) being dear or cheap against one's own past said nothing about the return.
+     x: {hist: rows of histRows (f filing date, e period end, eps, rev, fcf, eb, nd, eq, sh; share figures as filed), annual: fiscal years oldest first (used for the margins, and for the
+     prices when there is no hist: read between two year ends), ttm, balance: the last 12 months and newest balance sheet, used with annual, wk: [[ISO date, close without dividends]…], splits, price, day,
+     vals: {pe, ps, pfcf, evEbitda, fcfY, pb, gross, op, net, fcfM, roic, ndEbitda, de} as shown, fin: bank or insurer} → {key: {m1, m5, gap, p: cells of the row, x: explanation}}
+     Typical = the median. A week counts from the day the accounts were filed. At least 44 of 52 weeks and 208 of 261 with a usable figure, else that part is left out */
+  const PAST = { pe: ["×", 1], ps: ["×", 1], pfcf: ["×", 1], evEbitda: ["×", 1], fcfY: ["%", 1, 1], pb: ["×", 1] }, PAST_Y = { gross: ["%", "pt"], op: ["%", "pt"], net: ["%", "pt"], fcfM: ["%", "pt"], roic: ["%", "pt"], ndEbitda: ["×", "×"], de: ["%", "pt"] };
+  const median = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return !n ? null : n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; };
+  const DMS = 864e5, addDays = (d, n) => new Date(Date.parse(d) + n * DMS).toISOString().slice(0, 10), gapDays = (a, b) => (Date.parse(b) - Date.parse(a)) / DMS;
+  function past(x) {
+    const out = {}, V = x.vals || {}, day = x.day, px = x.price, A = (x.annual || []).filter(r => r && r.end);
+    const fcfOf = r => isN(r.fcf) ? r.fcf : isN(r.ocf) && isN(r.capex) ? r.ocf - Math.abs(r.capex) : null, ebOf = r => isN(r.ebitda) ? r.ebitda : isN(r.op) && isN(r.dep) ? r.op + r.dep : null;
+    const H0 = (x.hist || []).filter(r => r && r.f && r.e && r.f <= day), byYear = H0.length < 5;
+    /* yearly rows can stand on the share basis of today or of their own year: a split since then counts only when the share count jumped with it */
+    const zl = A[A.length - 1], cnt = r => isN(r.dsh) ? r.dsh : r.eps && isN(r.ni) ? r.ni / r.eps : r.shares, basis = r => { const q = (x.splits || []).filter(s => s.date > r.end && s.date <= zl.end && s.ratio > 0).reduce((a, s) => a * s.ratio, 1), j = cnt(zl) / cnt(r); return q !== 1 && j > 0 && Math.abs(Math.log(j / q)) < Math.abs(Math.log(j)) ? q : 1; };
+    /* the last 12 months, when they are newer than the last year, are one more report */
+    const tt = x.ttm && x.ttm.end && zl && x.ttm.end > zl.end ? { ...x.ttm, debt: (x.balance || {}).debt ?? zl.debt, cash: (x.balance || {}).cash ?? zl.cash, equity: (x.balance || {}).equity ?? zl.equity, dsh: x.ttm.dsh ?? (x.ttm.eps && x.ttm.ni ? null : zl.dsh), shares: zl.shares } : null;
+    const H = (byYear ? [...A, ...(tt ? [tt] : [])].map(r => { const k = basis(r), sh = cnt(r); return { e: r.end, eps: isN(r.eps) ? r.eps / k : null, rev: r.rev, fcf: fcfOf(r), eb: ebOf(r), nd: isN(r.debt) && isN(r.cash) ? r.debt - r.cash : null, eq: r.equity, sh: sh > 0 ? sh * k : null, k: 1 }; })
+      : H0.map(r => ({ ...r, k: (x.splits || []).filter(s => s.date > r.f && s.ratio > 0).reduce((a, s) => a * s.ratio, 1) }))).sort((a, b) => byYear ? (a.e < b.e ? -1 : 1) : a.f < b.f ? -1 : a.f > b.f ? 1 : a.e < b.e ? -1 : 1);
+    /* with reports by quarter: the last one filed by that day. With yearly accounts only: the line between two year ends, 75 days earlier (the time to publish); a year-old profit held for
+       twelve months made the past look dearer than it was (Apple: 41.6 for 36.3). A loss at either end = no figure between them */
+    const at = d => { if (!byYear) { let r = null; for (const h of H) { if (h.f > d) break; r = h; } return r && gapDays(r.e, d) <= 400 ? r : null; }
+      const t = addDays(d, -75), i = H.findIndex(h => h.e > t); if (i === 0 || !H.length) return null; if (i < 0) { const z = H[H.length - 1]; return gapDays(z.e, d) <= 520 ? z : null; }
+      const a = H[i - 1], b = H[i], w = gapDays(a.e, t) / gapDays(a.e, b.e), mix = k => isN(a[k]) && isN(b[k]) && (k === "nd" || k === "fcf" || a[k] > 0 && b[k] > 0) ? a[k] + (b[k] - a[k]) * w : null; if (gapDays(a.e, b.e) > 380) return null;
+      return { eps: mix("eps"), rev: mix("rev"), fcf: mix("fcf"), eb: mix("eb"), nd: mix("nd"), eq: mix("eq"), sh: mix("sh"), k: 1 }; };
+    const last = byYear && H.length ? H[H.length - 1] : null;
+    /* a multiple with a loss, or without its inputs, does not exist (null); a cash yield can be negative */
+    const mult = (d, p, r = at(d)) => { if (!r || !(p > 0)) return {}; const m = r.sh > 0 ? p * r.sh * r.k : null, ev = m && isN(r.nd) ? m + r.nd : null, pos = (a, b) => a > 0 && b > 0 ? a / b : null;
+      return { pe: r.eps > 0 ? p * r.k / r.eps : null, ps: pos(m, r.rev), pfcf: pos(m, r.fcf), evEbitda: pos(ev, r.eb), fcfY: m && isN(r.fcf) ? r.fcf / m * 100 : null, pb: pos(m, r.eq) }; };
+    if (H.length && px > 0 && day) {
+      const W = (x.wk || []).filter(w => w[1] > 0 && w[0] <= day && gapDays(w[0], day) <= 1830), S = W.map(w => [gapDays(w[0], day) <= 366, mult(w[0], w[1])]), now = mult(day, px, last || at(day));
+      for (const [k, [u, d, pts]] of Object.entries(PAST)) {
+        const v = V[k], n0 = now[k]; if (!isN(v) || v === 0 || !isN(n0) || n0 === 0 || (x.fin ? !["pe", "pb"].includes(k) : k === "pb")) continue;
+        /* the page may count shares another way (cover page against diluted): the past is put on the basis of the figure shown; more than 10% apart = not the same thing, left out */
+        const b = v / n0; if (!(Math.abs(b - 1) <= .1)) continue;
+        const y5 = S.map(s => s[1][k]).filter(isN), y1 = S.filter(s => s[0]).map(s => s[1][k]).filter(isN), m1 = y1.length >= 44 ? median(y1) * b : null, m5 = y5.length >= 208 ? median(y5) * b : null;
+        if (m1 == null && m5 == null) continue; const gap = m5 == null ? null : pts ? v - m5 : m5 > 0 ? (v / m5 - 1) * 100 : null, gt = pts ? " pt" : "%", f = z => num(z, d) + u;
+        out[k] = { m1, m5, gap, weeks: y5.length, p: [["1y", m1 == null ? "∅" : f(m1)], ["5y", m5 == null ? "∅" : f(m5)], ["vs 5y", gap == null ? "∅" : sgn(gap, pts ? 1 : 0) + gt]],
+          x: `Against its own past: ${[m1 == null ? "" : `usually ${f(m1)} over the last year`, m5 == null ? "5 years are not measured (too little history, or losses)" : `${m1 == null ? "usually " : ""}${f(m5)} over 5 years`].filter(Boolean).join(", ")}${gap == null ? "" : `, so today is ${Math.abs(gap).toFixed(pts ? 1 : 0)}${pts ? " points" : "%"} ${gap >= 0 ? "higher" : "lower"} than its 5-year level`}. ${k === "fcfY" ? "Here lower means a dearer price. " : ""}Middle value of ${m5 == null ? y1.length : y5.length} weeks, ${byYear ? "read between the yearly accounts (no quarterly history here)" : "each with the accounts published by then"}. Shown only: in our test it did not tell which shares did better later.` };
+      }
+    }
+    /* margins, return on capital and debt: the last 5 fiscal years, today's figure against their middle value */
+    const Y = A.slice(-5), Y0 = A.slice(-6), okY = Y.length >= 4 && gapDays(Y[0].end, Y[Y.length - 1].end) <= 365.25 * (Y.length - 1) + 20, per = (f, base) => Y.map(r => isN(f(r)) && base(r) > 0 ? f(r) / base(r) : null);
+    if (okY && !x.fin) {
+      const ic = r => isN(r.debt) && isN(r.equity) && isN(r.cash) && r.equity > 0 ? r.debt + r.equity - r.cash : null, rev = r => r.rev, T = {
+        gross: per(r => r.gross, rev).map(v => v == null ? null : v * 100), op: per(r => r.op, rev).map(v => v == null ? null : v * 100), net: per(r => r.ni, rev).map(v => v == null ? null : v * 100), fcfM: per(fcfOf, rev).map(v => v == null ? null : v * 100),
+        roic: Y.map(r => { const j = Y0.indexOf(r), a = j > 0 ? ic(Y0[j - 1]) : null, c = ic(r), t = r.pretax > 0 && isN(r.tax) ? Math.min(.4, Math.max(0, r.tax / r.pretax)) : null, m = a != null && c != null ? (a + c) / 2 : c; return isN(r.op) && t != null && m > 0 && a > 0 && c > 0 ? r.op * (1 - t) / m * 100 : null; }),
+        ndEbitda: Y.map(r => ebOf(r) > 0 && isN(r.debt) && isN(r.cash) ? (r.debt - r.cash) / ebOf(r) : null), de: Y.map(r => isN(r.debt) && r.equity > 0 ? r.debt / r.equity * 100 : null) };
+      for (const [k, [u, g]] of Object.entries(PAST_Y)) { const v = V[k], a = T[k].filter(isN); if (!isN(v) || a.length < 4) continue; const m5 = median(a), gap = v - m5; if (["gross", "op", "net", "fcfM"].includes(k) && Math.max(Math.abs(v), Math.abs(m5)) > 100) continue;   /* hardly any sales: a margin says nothing */
+        const d = k === "de" ? 0 : 1, dg = d;
+        out[k] = { m1: null, m5, gap, p: [["", ""], ["5y", num(m5, d) + u], ["vs 5y", sgn(gap, dg) + (g === "pt" ? " pt" : g)]], x: `Against its own past: usually ${num(m5, d)}${u} (middle value of the last ${a.length} fiscal years), today ${num(Math.abs(gap), dg)}${g === "pt" ? " points" : g} ${gap >= 0 ? "higher" : "lower"}. Shown only, not in the score.` }; }
+    }
+    return out;
   }
 
   /* ---------- identity band ---------- */
@@ -424,7 +481,7 @@
     const explain = r => { const g = r.k && G[r.k], own = [].concat(r.x || []).filter(Boolean), cap = t => { t = String(t).replace(/^(?:higher|lower)\s*=\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
       return [...(g ? [esc(g.w)] : []), ...own.map(esc), ...(g && g.hi ? [`<b>Higher:</b> ${esc(cap(g.hi))}`] : []), ...(g && g.lo ? [`<b>Lower:</b> ${esc(cap(g.lo))}`] : []), ...(g && g.lv ? [`<b>Levels to know:</b> ${esc(g.lv)}`] : []), ...(!g && !own.length ? [esc(r.t)] : []), ...(r.w ? [`<span class="w">Measured: ${esc(r.w)}</span>`] : [])].map(t => `<p>${t}</p>`).join(""); };
     const drawRow = (r, id) => { const on = info === id, v = r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.v)}</a>` : esc(r.v);
-      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${r.h ? HOLLOW[r.c] || "" : r.c === "d" ? MARK.d : ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
+      return `<div class="v-r_"${r.k ? ` data-k="${esc(r.k)}"` : ""}><div class="a"><span class="n">${esc(r.n)}</span><button class="v-i" data-i="${esc(id)}" aria-expanded="${on}" aria-label="Explain ${esc(r.n)}">${INFO}</button><span class="m c${r.c}"${MARK[r.c] ? ` role="img" aria-label="${SAY[r.c]}"` : ' aria-hidden="true"'}>${r.h ? HOLLOW[r.c] || "" : r.c === "d" ? MARK.d : ""}</span><span class="v_ c${r.c}">${v}</span></div><div class="b"><span>${esc(r.t)}</span><span>${esc(r.d)}</span></div>${r.p ? `<div class="p">${r.p.map(([l, z]) => `<span>${l ? `${esc(l)} <b>${esc(z)}</b>` : ""}</span>`).join("")}</div>` : ""}${on ? `<div class="v-x">${explain(r)}</div>` : ""}</div>`; };
     /* the indexes of one title: thin lines between them */
     const drawRows = (rows, id) => (rows || []).length ? `<div class="v-rg">${rows.map((r, i) => drawRow(r, id + "." + (r.k || i) + i)).join("")}</div>` : "";
     /* four tiles like a watchlist card: label and value; the tapped one opens its line, date and explanation under its pair */
@@ -491,6 +548,6 @@
       anyOpen: () => order.some(([i]) => cards[i] && cards[i].identity == null && !OPEN.includes(i) && isOpen("card." + i, false)), cards: () => cards
     };
   }
-  W.SGView = { create, identity, five, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, checks, scores, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
+  W.SGView = { create, identity, five, decision, decNow, both, bothCard, BOTH, BOTH_ORDER, BOTH_MIN, nextReport, market, bitcoin, minervini, aurelion, checks, scores, past, indicator, row, band, splitValue, NAMES, SHORT, CHIP, BC, DMY, num, sgn, money, price, big, worst };
   if (typeof module !== "undefined") module.exports = W.SGView;
 })(typeof window !== "undefined" ? window : globalThis);

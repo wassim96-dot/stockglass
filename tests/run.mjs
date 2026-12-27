@@ -1539,6 +1539,38 @@ section("Faults found by the past-years test (26 Dec 2026)");
   ok(py("print(F.u_count([dict(end='2025-12-31',ni=5e6)],None,[('2019-04-29',103e6)],[],'2026-12-26'))") === "(None, None)", "forward test: no usable count stays missing");
 }
 
+section("today against its own past (27 Dec 2026)");
+{
+  const V = createRequire(import.meta.url)(P("view.js")), { histRows } = await import(P("scripts/sec-statements.mjs")), iso = t => new Date(t).toISOString().slice(0, 10), day = "2026-12-24", T0 = Date.parse(day);
+  /* 261 weeks: price 100 for 209 weeks, then 150 for the last 52. One report, profit 5 a share, 10 shares, sales 500, free cash 50, core profit 90, net debt 80, equity 250.
+     By hand at 100: P/E 20, P/S 2, P/FCF 20, EV/EBITDA (1000 + 80) / 90 = 12, yield 5%; at 150: 30, 3, 30, (1500 + 80) / 90 = 17.56, yield 3.33% */
+  const wk = Array.from({ length: 261 }, (_, i) => [iso(T0 - (260 - i) * 7 * 864e5), i < 209 ? 100 : 150]), rep = (f, e, o = {}) => ({ f, e, eps: 5, rev: 500, fcf: 50, eb: 90, nd: 80, eq: 250, sh: 10, ...o });
+  const H = Array.from({ length: 21 }, (_, i) => rep(iso(T0 - (1820 - i * 91) * 864e5 - 30 * 864e5), iso(T0 - (1820 - i * 91) * 864e5 - 60 * 864e5))), vals = { pe: 30, ps: 3, pfcf: 30, evEbitda: 17.5556, fcfY: 3.3333, pb: 6 };
+  const o = V.past({ hist: H, wk, price: 150, day, vals }), c = (r, k) => r[k] && r[k].p.map(x => x[1]).join(" ");
+  ok(c(o, "pe") === "30.0× 20.0× +50%" && c(o, "ps") === "3.0× 2.0× +50%" && c(o, "evEbitda") === "17.6× 12.0× +46%" && c(o, "fcfY") === "3.3% 5.0% −1.7 pt" && !o.pb, "multiples: last year, 5 years and the gap as worked out by hand; a yield in points; P/B only for banks and insurers");
+  ok(c(V.past({ hist: H, wk, price: 150, day, vals, fin: true }), "pb") === "6.0× 4.0× +50%" && !V.past({ hist: H, wk, price: 150, day, vals, fin: true }).ps, "a bank or insurer: P/E and P/B only");
+  /* a 2-for-1 split after the tenth report: prices are on today's basis, the older reports are as filed (10 a share, 5 shares) */
+  const cut = iso(Date.parse(H[9].f) + 5 * 864e5), HS = H.map((r, i) => i < 10 ? { ...r, eps: 10, sh: 5 } : r), s = V.past({ hist: HS, splits: [{ date: cut, ratio: 2 }], wk, price: 150, day, vals });
+  ok(c(s, "pe") === c(o, "pe") && c(s, "ps") === c(o, "ps"), "a share split changes nothing");
+  ok(!V.past({ hist: H, wk, price: 150, day, vals: { pe: 40 } }).pe, "a figure more than 10% away from the one on the page is left out (another share class, another currency)");
+  const L2 = V.past({ hist: H.map((r, i) => i < 8 ? { ...r, eps: -1 } : r), wk, price: 150, day, vals: { pe: 30 } }), S2 = V.past({ hist: H, wk: wk.slice(-60), price: 150, day, vals: { pe: 30 } });
+  ok(c(L2, "pe") === "30.0× ∅ ∅" && c(S2, "pe") === "30.0× ∅ ∅" && !V.past({ hist: H, wk: wk.slice(-20), price: 150, day, vals: { pe: 30 } }).pe, "two years of losses, or too few weeks: no 5-year level, never a guess");
+  /* profit doubles in the last report, filed 10 days ago: only the weeks after the filing use it */
+  const N = [...H, rep(iso(T0 - 10 * 864e5), iso(T0 - 85 * 864e5), { eps: 10 })]; ok(c(V.past({ hist: N, wk, price: 150, day, vals: { pe: 15 } }), "pe") === "30.0× 20.0× −25%", "each week uses the accounts published by then");
+  const Y = [2021, 2022, 2023, 2024, 2025].map((y, i) => ({ end: `${y}-12-31`, rev: 1000, gross: 400 + i * 10, op: [100, 120, 110, 200, 130][i], ni: 80, ocf: 90, capex: 40, dep: 20, pretax: 100, tax: 25, debt: 300, cash: 100, equity: 300 })), y = V.past({ annual: Y, vals: { gross: 45, op: 15, roic: 20, de: 120, ndEbitda: 2 }, day });
+  /* by hand: gross 42.0 (middle of 40 to 44), op 12.0; ROIC = op × 0.75 / 500, middle of the four years with a year before (18, 16.5, 30, 19.5) = 18.75; debt / equity 100%; net debt 200 over op + 20: 1.67, 1.43, 1.54, 0.91, 1.33 → 1.43 */
+  ok(c(y, "gross") === " 42.0% +3.0 pt" && c(y, "op") === " 12.0% +3.0 pt" && y.roic.m5 === 18.75 && c(y, "de") === " 100% +20 pt" && c(y, "ndEbitda") === " 1.4× +0.6×", "margins, return on capital and debt against the middle of the last 5 years");
+  const y4 = V.past({ hist: null, annual: Y.map((r, i) => ({ ...r, eps: 5, dsh: i < 4 ? 5 : 10, filed: `${2022 + i}-03-01`, ...(i < 4 ? { eps: 10 } : {}) })), splits: [{ date: "2025-06-10", ratio: 2 }], wk, price: 150, day, vals: { pe: 30 } }); ok(y4.pe && y4.pe.m5 === 20 && /yearly accounts/.test(y4.pe.x), "without the quarterly history the yearly accounts are used, and the explanation says so; a split inside them is seen in the share count");
+  /* the job: a year corrected later is seen only from the day of the correction; an identical second filing adds no row */
+  const u = (n, l, unit = "USD") => ({ [n]: { units: { [unit]: l.map(([start, end, val, filed, form = "10-K"]) => ({ ...(start ? { start } : {}), end, val, filed, form })) } } }), yr = (y2, v, f) => [`${y2}-01-01`, `${y2}-12-31`, v, f];
+  const cf = { facts: { "us-gaap": { ...u("Revenues", [yr(2023, 1000, "2024-02-20"), yr(2024, 1100, "2025-02-20"), yr(2024, 1050, "2025-08-01")]), ...u("NetIncomeLoss", [yr(2023, 100, "2024-02-20"), yr(2024, 120, "2025-02-20")]), ...u("NetCashProvidedByUsedInOperatingActivities", [yr(2023, 150, "2024-02-20"), yr(2024, 170, "2025-02-20")]), ...u("PaymentsToAcquirePropertyPlantAndEquipment", [yr(2023, 50, "2024-02-20"), yr(2024, 60, "2025-02-20")]),
+    ...u("WeightedAverageNumberOfDilutedSharesOutstanding", [yr(2023, 50, "2024-02-20"), yr(2024, 48, "2025-02-20")], "shares"), ...u("StockholdersEquity", [[null, "2023-12-31", 700, "2024-02-20"], [null, "2024-12-31", 800, "2025-02-20"]]) } } };
+  const R = histRows(cf, new Date("2026-12-27")); ok(R.map(r => `${r.f} ${r.rev} ${r.fcf} ${r.eps} ${r.eq}`).join() === "2024-02-20 1000 100 2 700,2025-02-20 1100 110 2.5 800,2025-08-01 1050 110 2.5 800", "SEC job: one row per report with the figures known that day");
+  const { runPage, fixture } = await import("./page.mjs"), F = fixture(), g = await runPage({ html: fs.readFileSync(P("index.html"), "utf8"), symbols: [], answers: F.answers, now: F.now, open: "AAPL" }), sc = g.drawn.at(-1).find(x => x[0] === "scores")[2], rows = sc.tiles.flatMap(t => t.rows || []), pr = rows.filter(r => r.p);
+  ok(pr.some(r => r.k === "pe") && pr.some(r => r.k === "op") && pr.every(r => r.p.length === 3), `StockGlass: ${pr.length} indexes of Apple carry their past (${pr.map(r => r.k).join(", ")})`);
+  const v0 = V.indicator({ k: "pe", d: "30.0×", v: 30, sc: 5, past: o.pe }), v1 = V.indicator({ k: "pe", d: "30.0×", v: 30, sc: 5 }); ok(v0.c === v1.c && v0.v === v1.v && v0.p && !v1.p, "the past changes neither the value nor the colour of an index");
+}
+
 section("steady loading: one layout from the first moment");
 {
   const { runPage, fixture } = await import("./page.mjs"), F = fixture(), IX = fs.readFileSync(P("index.html"), "utf8"), ids = L => L.map(x => x[0]).join(" "), id = L => (L.find(x => x[0] === "id") || [, , {}])[2].identity || "", word = L => (/class="wait"[^>]*><b>([^<]*)/.exec(id(L)) || [, ""])[1];
