@@ -59,13 +59,18 @@ One of the two methods read together (section above). It gives a state, not a sc
 - Changing any rule or threshold needs a new engine string and a dated line in `docs/forward-test.md`; the registered test runs on its own frozen copy (`scripts/decision_v13.py`).
 - Discovery: ★★ = passes both methods, ★ = one (`passes`); near miss = at most 15% above the range or a full long-term score of 6.5–7.4, those with both in reach first.
 - Weekly review and history page: runs before v5 are kept but their scores are not compared with v5 runs.
+- **Today against its own past (27 Dec 2026, owner's request; display only, in no score, no colour, no engine string): `past()` in view.js**, the only copy (index.html `pastOf()` and the skill's page.js hand it the data). Third line of an
+  index row (`p` = three cells: 1y, 5y, vs 5y): P/E, P/S, P/FCF, EV/EBITDA, FCF yield (P/B for banks and insurers only) and, 5 years only, margins, ROIC, net debt / EBITDA, debt / equity. Middle value (median) of the weeks; multiples in %, yields and
+  margins in points. Weekly closes without dividends (`S.wk[].p`) over the accounts published by that week: `hist` in `data/edgar/facts` (`histRows` in sec-statements.mjs, `sg_v` 11: one row per 10-Q / 10-K of the last 6 years, as filed, splits applied
+  by the reader). No `hist` (Europe, SEC live): read between the yearly accounts, and the explanation says so. Left out, never guessed: under 44 of 52 or 208 of 261 weeks, a loss, or a figure of ours more than 10% away from the one shown (share class, currency).
+  Forward P/E and PEG have no free history. Why it is not scored: 322 companies of the S&P 500 of 2016, 23 quarters 2018–2023, 3 years after: rank correlation 0.01 for the P/E against its own 5 years, 0.08 for the plain P/E inside its sector.
 - Watchlist card "six tiles" (26 Dec 2026, owner's pick, Minervini and Aurelion added the same evening, replaces the lines and groups of 22 Dec 2026; the same card in `mcard`, weekly_review.py, and `card`, history.html): ticker + name + sector, the reading of the
   two methods, short notes (why it does not pass, from → to, close to a limit), tiles Decision · Long-term · Price range · Trend · Minervini · Aurelion (funds, indices, coins: the two scores), Added / Last run / Now, 1 week, since added, "Full analysis".
   Page #12243d, card #24406a, tile #1a3054, no outlines, text ≥ 13 px; colours as `CHIP` in view.js. The review has one filter: readings with their counts, "This week" (your stocks, changed, close to a limit:
   range ≤ 5%, score ≤ 0.2), sectors. A stock whose page failed in a run reads "No figures in this run" (`lost()`), never as a fund.
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 9, `PARSER_V` 5). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  format is older (`sg_v` 11, `PARSER_V` 5). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
   investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
 - Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
   what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.
@@ -122,7 +127,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
     of 7, or "Too big" / "Too small" / "Financial" (`auWord`: $0.25–15 bn, no financials). In no score and in neither method. Lists read both through `SGView.checks` = `checks_read` (weekly_review.py).
   - Groups inside a section are tabs (`tabs()`, state `tab.<card>`): one open at a time, under the row tapped, a second tap closes it; score tiles work the same (two per row). Stacked folds (`drawFold`) only in news, memory,
     market and btc. After a tap `create()` scrolls so that what was tapped keeps its place. The decision's rows are "Key figures" (`rows.dec`). Closed at first: key figures and every group; once its card is opened, news shows in full.
-  - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured, g label on a tile}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
+  - Shapes: row `{n name, t one short line, v value, c colour, d date, k glossary key, x extra text behind ⓘ, h hollow, u link, w measured, g label on a tile, p cells of the past}` (built with `row()`); card `{id, t title, s subtitle, chip, c, head, rows,
     folds, tiles, grid, html, note}`; fold `{id, n, s, c, t, rows, html, note, op}`. `SGView.create(root, {ns, gloss, onLimit})` → `set([[id, side, card]…])`, `update(id, card)`, `toggleAll()`. Every section and fold has a +/− button; the
     viewer's choices stay in localStorage `sg_view_<ns>`.
   - Colours: `s` strong green ▲, `a` average amber ●, `w` weak red ▼, `d` danger purple ◆, `n` none; a hollow mark = shown, not in the score. Purple only for: a failed safety test, a losing severe case, and signs

@@ -209,6 +209,34 @@ export function decisionRows(st) {
   return { currency: st.reportedCurrency, ifrs: st.ifrs, revenue_concept: st.revenue_concept, annual, ttm: t && t.end ? t : null, balance, ...(latest ? { latest } : {}), ...(lost ? { securities_lost: lost } : {}) };
 }
 
+/* (27 Dec 2026, owner's request) the accounts as they were known after each report of the last 6 years, for "now against its own past" (SGView.past in view.js):
+   f filing date, e period end, eps, rev, fcf, eb (operating profit + depreciation), nd (debt − cash), eq, sh (diluted shares), each over the last 12 months of that day, else its last
+   fiscal year. Built with the same functions as sg_d from the filings published by that day only; share figures as filed (splits are applied by the reader). Shown, never scored. */
+const HIST_FORMS = /^(10-K|10-KT|10-Q|10-QT|20-F|40-F)(\/A)?$/, HIST_DAYS = 2300;
+export function histRows(cf, now = new Date()) {
+  const facts = cf.facts || {}, use = new Set([MAP.oneoff, MAP.income, MAP.balance, MAP.cashflow].flatMap(o => Object.values(o).flat()).concat(EPS_C, DSH_C, ST_PARTS, FIN_NC, FIN_C, [[I, "Borrowings"], [I, "CurrentPortionOfLongtermBorrowings"], [G, "LongTermDebt"], ["dei", "EntityCommonStockSharesOutstanding"]], ownRevenue(facts)).map(x => x.join(":")));
+  const iso = d => new Date(+now - d * DAY).toISOString().slice(0, 10), from = iso(HIST_DAYS), old = iso(HIST_DAYS + 1500), L = [], D = new Set();
+  const key = new Set([...MAP.income.totalRevenue, ...MAP.income.netIncome, ...MAP.cashflow.operatingCashflow].map(x => x.join(":")));
+  for (const [ns, o] of Object.entries(facts)) for (const [n, c] of Object.entries(o || {})) { const id = ns + ":" + n; if (!use.has(id) && !DEBT_RX.test(n)) continue;
+    for (const [u, l] of Object.entries((c && c.units) || {})) { const k = (l || []).filter(x => x.end >= old && x.filed); if (!k.length) continue; L.push([ns, n, u, k]); if (key.has(id)) for (const x of k) if (x.filed >= from && HIST_FORMS.test(x.form || "")) D.add(x.filed); } }
+  const out = [], r = (v, d) => v == null || !isFinite(v) ? null : +v.toFixed(d), both = (t, y, a, b) => t && t[a] != null && t[b] != null ? t : y;
+  for (const f of [...D].sort()) {
+    const F = {}; for (const [ns, n, u, k] of L) { const x = k.filter(z => z.filed <= f); if (x.length) ((F[ns] = F[ns] || {})[n] = F[ns][n] || { units: {} }).units[u] = x; }
+    let d; try { const st = toStatements({ facts: F }, "");
+      /* sales of the fourth quarter when the year and the quarters carry different tags (Alphabet 2020): the year minus its three quarters */
+      for (const q of st.income.quarterlyReports) { if (q.totalRevenue !== "None") continue; const yr = st.income.annualReports.find(a => a.fiscalDateEnding === q.fiscalDateEnding), p = st.income.quarterlyReports.filter(z => { const n = days(z.fiscalDateEnding, q.fiscalDateEnding); return n > 60 && n < 300 && z.totalRevenue !== "None"; });
+        if (yr && yr.totalRevenue !== "None" && p.length === 3) q.totalRevenue = String(+yr.totalRevenue - p.reduce((s, z) => s + +z.totalRevenue, 0)); }
+      d = decisionRows(st); } catch { continue; }
+    const t = d.ttm, y = d.annual[d.annual.length - 1] || {}, b = d.balance || {}, v = k => t && t[k] != null ? t[k] : y[k], c = both(t, y, "ocf", "capex"), p = both(t, y, "op", "dep"), sh = (t && t.dsh) || y.dsh || y.shares;
+    if (!(t || y.end)) continue;
+    const o = { f, e: (t || y).end, eps: r(t && t.ni != null && sh > 0 ? t.ni / sh : y.eps != null ? y.eps : y.ni != null && sh > 0 ? y.ni / sh : null, 4), rev: r(v("rev"), 0), fcf: c.ocf != null && c.capex != null ? r(c.ocf - Math.abs(c.capex), 0) : null, eb: p.op != null && p.dep != null ? r(p.op + p.dep, 0) : null,
+      nd: [b, y].filter(x => x.debt != null && x.cash != null).map(x => r(x.debt - x.cash, 0))[0] ?? null, eq: r(b.equity, 0), sh: r(sh, 0) };
+    for (const k in o) if (o[k] == null) delete o[k];
+    const z = out[out.length - 1], same = z && Object.keys({ ...z, ...o }).every(k => k === "f" || z[k] === o[k]); if (!same) out.push(o);
+  }
+  return out;
+}
+
 const S = v => v == null || !isFinite(v) ? "None" : String(Math.round(v));
 const S4 = v => v == null || !isFinite(v) ? "None" : String(Math.round(v * 1e4) / 1e4);   // per-share values keep their decimals
 const desc = m => [...m.keys()].sort().reverse();

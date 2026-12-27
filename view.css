@@ -53,6 +53,8 @@ html[data-theme="light"]{color-scheme:light;--page:#dde5f3;--head:#8fa1c4;--band
 .v-r_ .a{display:flex;align-items:center;gap:4px;min-height:26px}.v-r_ .n{min-width:0}.v-r_ .n,.v-r_ .v_{font-weight:600}.v-r_ .v_{white-space:nowrap}.v-r_ .m{margin:0 2px 0 auto;font-size:13px;flex:none}
 .v .v-i{width:44px;height:44px;margin:-9px -8px -9px -9px;display:flex;align-items:center;justify-content:center;flex:none}.v-i svg{stroke:var(--link)}
 .v-r_ .v_ a,.v-t p>a{display:inline-block;padding:11px 0;margin:-11px 0}.v-r_ .b{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:18px;color:var(--ink3)}.v-r_ .b span:last-child{white-space:nowrap}
+/* now against its own past: three columns, the same on every row */
+.v-r_ .p{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:3px;font-size:13px;line-height:18px;color:var(--ink3)}.v-r_ .p span{white-space:nowrap}.v-r_ .p span:last-child{min-width:92px;text-align:right}.v-r_ .p b{font-weight:600;color:var(--ink)}
 .v-x{margin:8px 0 2px!important;font-size:15px;line-height:20px;color:var(--ink2)}.v-x p+p{margin-top:6px}.v-x .w{color:var(--ink3)}
 /* groups inside a section, stacked (news, news memory, market, bitcoin) */
 .v-g{border-top:1px solid var(--sep)}.v .v-f{display:block;width:100%;padding:10px 12px 11px 14px}
