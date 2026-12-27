@@ -7,7 +7,7 @@
    "years": 5,
    "last": "2024-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:43:32.000Z"
+   "read": "2026-12-27T16:17:16.299Z"
   },
   "CS.PA": {
    "lei": "F5WCUMTUM4RKZ1MAIE39",
@@ -25,7 +25,7 @@
    "years": 5,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:45:24.000Z"
+   "read": "2026-12-27T16:21:05.747Z"
   },
   "HO.PA": {
    "lei": "529900FNDVTQJOVVPZ19",
@@ -61,7 +61,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:46:19.000Z"
+   "read": "2026-12-27T16:21:33.988Z"
   },
   "OR.PA": {
    "lei": "529900JI1GG6F7RKVI53",
@@ -196,7 +196,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-20T13:24:55.000Z"
+   "read": "2026-12-27T16:32:00.952Z"
   },
   "AIR.PA": {
    "lei": "MINO79WLOO247M1IL051",
@@ -232,7 +232,7 @@
    "years": 6,
    "last": "2026-03-31",
    "matched": "name",
-   "read": "2026-12-13T23:45:24.000Z"
+   "read": "2026-12-27T16:22:27.980Z"
   },
   "GET.PA": {
    "lei": "9695007ZEQ7M0OE74G82",
@@ -277,7 +277,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-20T13:23:52.000Z"
+   "read": "2026-12-27T16:30:46.680Z"
   },
   "KOG.OL": {
    "lei": "5967007LIEEXZXJ9HK73",
@@ -366,9 +366,20 @@
   "EUDV.PA"
  ],
  "stale": [],
- "left_for_next_run": [],
- "updated": "2026-12-23T14:22:14.458Z",
- "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
+ "left_for_next_run": [
+  "C50.PA",
+  "EUDV.PA",
+  "SU.PA",
+  "TTE.PA",
+  "BVI.PA",
+  "RMS.PA",
+  "SAF.PA",
+  "DLG.MI",
+  "SIVE.ST",
+  "AENA.MC"
+ ],
+ "updated": "2026-12-27T16:36:24.354Z",
+ "note": "read: the last time every report of the company was read; updated: the last run that read something. unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
    "debt": [
@@ -562,6 +573,60 @@
     "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
     "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
     "ifrs-full:DisclosureOfBorrowingsExplanatory"
+   ]
+  },
+  "AI.PA": {
+   "pretax": [],
+   "capex": [],
+   "ca": [],
+   "cl": []
+  },
+  "DG.PA": {
+   "pretax": [
+    "VINCI:Othercomprehensiveincomebeforetaxcashflowhedgesandothercomprehensiveincomebeforetaxhedgesofnetinvestmentsinforeignoperations",
+    "VINCI:Othercomprehensiveincomebeforetaxcostofhedging",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesFromInvestmentsInEquityInstruments",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxHedgesOfNetInvestmentsInForeignOperations",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxCashFlowHedges"
+   ],
+   "capex": [
+    "VINCI:Purchaseofpropertyplantandequipmentandpurchaseofintangibleassetsclassifiedasinvestingactivities"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "ifrs-full:NoncurrentPortionOfOtherNoncurrentBorrowings",
+    "ifrs-full:ShorttermBorrowings",
+    "ifrs-full:ProceedsFromNoncurrentBorrowings",
+    "ifrs-full:RepaymentsOfNoncurrentBorrowings",
+    "ifrs-full:DisclosureOfBorrowingCostsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingCostsExplanatory"
+   ]
+  },
+  "GTT.PA": {
+   "debt": [
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:CashFlowsFromUsedInIncreaseDecreaseInCurrentBorrowings"
+   ]
+  },
+  "SOI.PA": {
+   "debt": [
+    "soitec:NonCurrentFinancialDebt",
+    "soitec:CurrentFinancialDebt",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "soitec:RepaymentsOfBorrowingsIncludingLeases",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory"
+   ]
+  },
+  "SU.PA": {
+   "debt": [
+    "ifrs-full:LongtermBorrowings",
+    "schneiderelectric:IncreaseDecreaseInOtherFinancialDebt",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory"
    ]
   }
  }
