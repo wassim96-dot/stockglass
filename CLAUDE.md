@@ -65,7 +65,7 @@ One of the two methods read together (section above). It gives a state, not a sc
   range ≤ 5%, score ≤ 0.2), sectors. A stock whose page failed in a run reads "No figures in this run" (`lost()`), never as a fund.
   `--owned` lists the owner's tickers on the command line only: holdings are private and this repository is public, never save them here.
 - `sec-statements.yml` / `esef-statements.yml` also start on a push to main that changes their script, and rebuild every file when the saved
-  format is older (`sg_v` 9, `PARSER_V` 4). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
+  format is older (`sg_v` 9, `PARSER_V` 5). `data/edgar/gaps.json` lists what each company does not tag, and `securities_lost` when its short-term
   investments vanish from the newest balance sheet (a renamed tag: add it to `shortTermInvestments` in sec-statements.mjs).
 - Clean-up audit (22 Dec 2026): interest is never IFRS `FinanceCosts`; `T.ebitda` = 12-month operating profit + depreciation; `vendorFill` (index.html) completes
   what a filing does not tag; coins use a 365-day year (`YB()`, skill `bar_windows(c, 365, 30)`); a fund is at least as old as its first price.
@@ -93,7 +93,7 @@ gh workflow run market-fear.yml --ref <branch>       # test a job on a branch (i
 ```
 Jobs (cron in UTC; GitHub starts them 6–10 hours late, so each has backups and a once-per-period guard):
 `market-fear.yml` (weekdays after the US close, then regime step), `crypto-data.yml` (daily), `daily-minervini.yml`
-(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `index-pe.yml` (3rd and 17th of each month: index valuations), `sec-statements.yml` (Tue–Sat: SEC bulk file → `data/edgar/` + `data/sec/`; also started by a "Watchlist: add"), `esef-statements.yml` (Sunday: `data/esef/`), `probe.yml` (Monday or by hand: one request per source from a runner → `data/probe.json` + run summary), the weekly job also runs `forward_test.py` (log + report, offline, never blocks the save), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
+(starts when a scheduled or hand-started market-fear run finishes, via `workflow_run` + a job `if:`, plus one backup cron), `weekly-watchlist.yml` (Friday/Saturday), `index-pe.yml` (3rd and 17th of each month: index valuations), `sec-statements.yml` (Tue–Sat: SEC bulk file → `data/edgar/` + `data/sec/`; also started by a "Watchlist: add"), `esef-statements.yml` (Sunday: `data/esef/`; the other days only what is still owed), `probe.yml` (Monday or by hand: one request per source from a runner → `data/probe.json` + run summary), the weekly job also runs `forward_test.py` (log + report, offline, never blocks the save), `cleanup-branches.yml` (manual or monthly: deletes branches fully merged into main;
 Claude Code sessions cannot delete branches or change repo settings).
 Phase alerts go through `scripts/send-alerts.sh` (5 retries; never blocks the save; a new alert closes the older open
 issue of the same kind, the title up to the first ":"; "Job failed" issues are closed by hand). A failed or timed-out job opens one
@@ -160,6 +160,9 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   `ESEF_BUDGET_MIN` (24) minutes, prints `more=yes` and the workflow starts a follow-up run (only if it saved something). The ticker
   root is matched only as a whole entity name (AIR ≠ Air Liquide). A name not found in the listing country is looked up in the
   Netherlands (Airbus, Ferrari, Ferrovial file there).
+  Outages (27 Dec 2026): the site is often down for hours (its front server accepts, then cuts the connection; `fetch failed` with a TLS or timeout code). A failed company is tried again in up to 3 passes; reports are kept one by
+  one (`filings[].pv` = the parser that really read it); a run that read nothing writes nothing. `symbols[].read` = last complete reading (the page's "copy saved" date), `updated` = last run that read something. A list that
+  could not be read never means "not found". An outage is a warning in the run; the job fails (phone alert) only on the full run when a company has not been read for 21 days. The weekday cron reads only what `owed()` lists.
 - Financial stress (11 Dec 2026, context only): market-regime.mjs adds `stress` to data/regime.json: `us` = FRED STLFSI4 (since 1993), `ea` = ECB CISS
   (`CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX`, since 1999); value, 4-week change, rank against the whole history (`pct`). Page: "Financial stress" section of the Market
   backdrop (glossary `fin_stress`, `stlfsi`, `ciss`; the skill's glossary copy needs the same keys).

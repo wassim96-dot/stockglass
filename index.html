@@ -538,7 +538,7 @@ const dDiff=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
 const CIKP={};
 /* saved SEC files on this site (data/edgar/, sec-statements.yml, daily from SEC's bulk file): read first, SEC live only as a fallback */
 async function siteJSON(p,ok){const r=await fetch(p,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(ok&&!ok(j))throw Error("shape");return{j,via:"SEC EDGAR (copy saved daily on this site)"}}
-const SAVED={};const savedAt=p=>SAVED[p]||(SAVED[p]=fetch(p,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>j&&(j.facts&&j.facts.updated||j.updated)||null).catch(()=>null));
+const SAVED={};const savedAt=(p,sym)=>(SAVED[p]||(SAVED[p]=fetch(p,{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null))).then(j=>j&&(sym&&j.symbols&&j.symbols[sym]&&j.symbols[sym].read||j.facts&&j.facts.updated||j.updated)||null);
 let TICK=null;const tickMap=()=>TICK||(TICK=siteJSON("data/edgar/tickers.json",j=>j&&typeof j==="object"&&j.AAPL).then(x=>x.j).catch(e=>{TICK=null;throw e}));
 function cikOf(sym){if(CIKP[sym])return CIKP[sym];
  CIKP[sym]=(async()=>{let cik=read("sg_cik_"+sym,null);if(cik)return cik;
@@ -610,7 +610,7 @@ async function esefTask(sym,g){
  if(!/\.[A-Z]{1,2}$/.test(sym))return;addStat("esef","ESEF reports");
  try{const r=await fetch(`data/esef/${encodeURIComponent(sym)}.json`,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();
   if(!j||!Array.isArray(j.annual)||!j.annual.length)throw Error("empty");
-  if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity,saved:await savedAt("data/esef/index.json")};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
+  if(g!==S.gen)return;S.esef={annual:j.annual,cur:j.currency,entity:j.entity,saved:await savedAt("data/esef/index.json",sym)};S.via.esef=`filings.xbrl.org (${j.entity||j.lei}, ${j.currency})`;stat("esef").className="st ok"}
  catch(e){if(g===S.gen&&stat("esef"))stat("esef").className="st nf"}soon()}
 /* ---------- figures read by hand from the companies' own reports (22 Dec 2026): data/reports/<SYMBOL>.json, for stocks no free data source covers
    (Switzerland, Germany, Poland…). Full units, currency of the accounts, every row with its document. Only the decision file reads them. ---------- */

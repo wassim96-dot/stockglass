@@ -611,6 +611,49 @@ section("ESEF statements");
   ok(!e && A1 && A1.at(-1).rev === 105 && A1.at(-1).ni === 10 && A1.length === 3 && A2.length === 1 && A2[0].rev === 999, `merge(): ESEF years before Yahoo's when the currency matches the listing, ignored otherwise${e ? ": " + e : ""}`);
 }
 
+// 6f4. ESEF job against a site that is down, unstable, then well (27 Dec 2026): a local server plays filings.xbrl.org
+section("ESEF: the filings site is down or unstable");
+{
+  const E = await import(P("scripts/esef-statements.mjs")), http = await import("node:http"), os = await import("node:os"), { spawn } = await import("node:child_process");
+  const LEI = "529900ABCDEFGHIJKL12", dir = fs.mkdtempSync(path.join(os.tmpdir(), "esef-")), rd = f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { return null; } };
+  const y1 = new Date().getUTCFullYear() - 1, fact = (y, c, v) => ({ value: String(v), dimensions: { concept: "ifrs-full:" + c, entity: "x", period: `${y}-01-01T00:00:00/${y + 1}-01-01T00:00:00`, unit: "iso4217:EUR" } });
+  let mode = "down", lease = 7;
+  const srv = http.createServer((q, r) => {
+    const u = decodeURIComponent(q.url), m = /\/r(\d{4})\.json/.exec(u);
+    if (mode === "down" || (mode === "nl" && /country\]=NL/.test(u)) || (mode === "half" && m && +m[1] < y1)) return q.socket.destroy();
+    const send = j => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(j)); };
+    if (m) return send({ facts: { a: fact(+m[1], "Revenue", 100), b: fact(+m[1], "ProfitLoss", 10), c: fact(+m[1], "PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities", lease) } });
+    if (/fuzzycompletions/.test(u)) return send({ data: /longhi/i.test(u) ? [{ relationships: { "lei-records": { data: { id: LEI } } } }] : [] });
+    if (/country\]=(FR|IT)/.test(u)) return send({ data: [y1, y1 - 1].map(y => ({ id: String(y), type: "filing", attributes: { period_end: `${y}-12-31`, json_url: `/${LEI}/r${y}.json`, processed: `${y + 1}-03-01` }, relationships: { entity: { data: { id: "3" } } } })), included: [{ id: "3", type: "entity", attributes: { identifier: LEI, name: "ZZTEST SA" } }] });
+    send({ data: [] });
+  });
+  await new Promise(k => srv.listen(0, "127.0.0.1", k)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const go = (...a) => new Promise(k => { let o = ""; const c = spawn(process.execPath, [P("scripts/esef-statements.mjs"), ...a], { env: { ...process.env, ESEF_OUT: dir, ESEF_BASE: base, GLEIF_BASE: base, ESEF_WAIT_MS: "1", GITHUB_OUTPUT: "", ESEF_OWED: "" } }); c.stdout.on("data", d => o += d); c.stderr.on("data", d => o += d); c.on("close", code => k({ code, o })); });
+  const before = { symbols: { "ZZTEST.PA": { lei: LEI, read: new Date(Date.now() - 5 * 864e5).toISOString() } }, updated: "2026-12-23T14:22:14.458Z", unmatched: ["C50.PA"] };
+  fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(before));
+  const d = await go("ZZTEST.PA");
+  ok(d.code === 0 && JSON.stringify(rd("index.json")) === JSON.stringify(before) && /is down::/.test(d.o) && /fetch failed: \S+/.test(d.o) && !/Pass 2/.test(d.o), "site down: nothing written, no new date, the network reason in the log, one pass only, no phone alert");
+  fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ ...before, symbols: { "ZZTEST.PA": { lei: LEI, read: new Date(Date.now() - 22 * 864e5).toISOString() } } }));
+  const l = await go("ZZTEST.PA"); ok(l.code === 1 && /not read for over 21 days: ZZTEST\.PA/.test(l.o), "site down and a company not read for over 21 days: the job fails (phone alert)");
+  fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(before));
+  mode = "well"; const w = await go("ZZTEST.PA"), f1 = rd("ZZTEST.PA.json"), i1 = rd("index.json");
+  ok(w.code === 0 && f1?.annual.length === 2 && f1.annual.at(-1).lease === 7 && i1.symbols["ZZTEST.PA"].read > before.symbols["ZZTEST.PA"].read && i1.updated > before.updated && i1.unmatched.join() === "C50.PA", "site well: figures and the date of the reading saved; what an earlier run knew about other symbols stays");
+  f1.filings.forEach(x => { x.pv = E.PARSER_V - 1; delete x.rows[x.period_end].lease; }); f1.annual.forEach(x => delete x.lease); fs.writeFileSync(path.join(dir, "ZZTEST.PA.json"), JSON.stringify(f1)); const r1 = i1.symbols["ZZTEST.PA"].read;
+  mode = "half"; const h = await go("ZZTEST.PA"), f2 = rd("ZZTEST.PA.json"), i2 = rd("index.json");
+  ok(h.code === 0 && f2.annual.length === 2 && f2.annual[1].lease === 7 && f2.annual[0].lease === undefined && f2.filings.map(x => x.pv).join() === [E.PARSER_V - 1, E.PARSER_V].join() && i2.symbols["ZZTEST.PA"].read === r1 && /answered only in part/.test(h.o),
+    "site fails on the way: the newest report is saved, the older one keeps its rows and its parser number, the reading date does not move");
+  mode = "well"; await go("ZZTEST.PA"); const f3 = rd("ZZTEST.PA.json"); ok(f3.annual[0].lease === 7 && f3.filings.every(x => x.pv === E.PARSER_V), "next run: the rest is read");
+  mode = "nl"; fs.writeFileSync(path.join(dir, "QQOTHER.PA.json"), JSON.stringify({ annual: [{ end: "2025-12-31", rev: 1 }], filings: [] })); const n = await go("QQOTHER.PA");
+  ok(!rd("index.json").unmatched.includes("QQOTHER.PA") && /list of the Netherlands could not be read/.test(n.o), "the Dutch list unread: a company is never declared \"not found\"");
+  await go("DLG.MI"); ok(rd("DLG.MI.json")?.lei === LEI, "the Dutch list unread: a company that files at home, known through GLEIF (De'Longhi), is read all the same");
+  srv.close(); fs.rmSync(dir, { recursive: true, force: true });
+  const now = Date.parse("2026-12-28T08:00:00Z"), pv = E.PARSER_V, F = { A: { filings: [{ pv }] }, B: { filings: [{ pv: pv - 1 }] }, C: { filings: [{ pv }] }, E: { filings: [{ pv: 2 }, { pv }, { pv }, { pv }] } }, day = n => new Date(now - n * 864e5).toISOString();
+  const ix = { unmatched: ["U"], symbols: { A: { read: day(1) }, B: { read: day(1) }, C: { read: day(8) }, E: { read: day(1) }, G: { read: day(22) } } };
+  ok(E.owed(["A", "B", "C", "D", "E", "U"], ix, s => F[s] || null, now).join() === "B,C,D", "weekday run: only companies read by an older parser, over 7 days ago, or never; names not found wait for Sunday");
+  ok(E.overdue(["A", "C", "G", "D"], ix, now).join() === "G", "alert only for a known company not read for 21 days");
+  const sv = J("data/esef/index.json"); ok(Object.values(sv.symbols).every(v => /^\d{4}-/.test(v.read || "")), "every saved European company has the date of its last reading");
+}
+
 // 6d9. saved price history and analyst snapshot for the skill (12 Dec 2026)
 section("Bug fixes of 23 Dec 2026: profit per share in the wrong unit, unfinished day, coverage text");
 {
