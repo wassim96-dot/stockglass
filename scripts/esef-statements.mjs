@@ -276,11 +276,11 @@ async function main() {
     const nlOf = async () => { const nl = await listOf("NL"); if (!nl.F) throw Error("the list of the Netherlands could not be read"); return nl; };   // unknown is not "not found"
     let m = manual[sym] ? { lei: manual[sym], name: entities.find(e => e.lei === manual[sym])?.name || null } : find(sym, entities);
     try {
-      if (!m && cc !== "NL" && cc !== "GB") { const nl = await nlOf(), x = find(sym, nl.entities); if (x) { m = x; F = nl.F; console.log(`${sym}: found in the Netherlands`); } }
+      const abroad = cc !== "NL" && cc !== "GB";
+      if (!m && abroad) { const nl = await listOf("NL"), x = nl.F && find(sym, nl.entities); if (x) { m = x; F = nl.F; console.log(`${sym}: found in the Netherlands`); } }
       if (!m) {   // (12 Dec 2026) GLEIF: the company's LEI, if it files in the home country or the Netherlands
         const leis = await gleifCandidates(syms.get(sym) || []);
-        const nl = cc !== "NL" && cc !== "GB" ? await nlOf() : null;
-        const lh = pickByLei(leis, home.F), ln = !lh && nl ? pickByLei(leis, nl.F) : null;
+        const lh = pickByLei(leis, home.F), nl = !lh && abroad ? await nlOf() : null, ln = nl ? pickByLei(leis, nl.F) : null;   // found at home: the Dutch list is not needed
         if (lh || ln) { const L = lh || ln; if (ln) F = nl.F; m = { lei: L, name: (lh ? home : nl).F.find(f => f.lei === L && f.name)?.name || null }; console.log(`${sym}: matched through GLEIF (${L})`); }
       }
       if (!m) { unmatched.push(sym); return "done"; }
@@ -355,8 +355,9 @@ async function main() {
   }
   console.log(`ESEF: ${saved} written, ${same} unchanged, ${failed.length} failed${failed.length ? ` (${failed.join(" ")})` : ""}, ${unmatched.length} not found (${unmatched.join(" ")}), ${stale.length} too old (${stale.join(" ")})${more ? `, ${left.length} left for the next run` : ""}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `more=${more && saved > 0 ? "yes" : "no"}\n`);
-  if (failed.length) console.log(`::warning title=${answers ? "filings.xbrl.org answered only in part" : "filings.xbrl.org is down"}::${failed.length} companies not read (${lastWhy}). Their saved figures stay; the next daily run tries again.`);
-  const late = owedOnly ? [] : overdue(failed.concat(left), ix);
+  const open = failed.concat(left);
+  if (open.length && lastWhy) console.log(`::warning title=${answers ? "filings.xbrl.org answered only in part" : "filings.xbrl.org is down"}::${open.length} companies not read (${lastWhy}). Their saved figures stay; the next daily run tries again.`);
+  const late = owedOnly ? [] : overdue(open, ix);
   if (late.length) { console.log(`::error::not read for over ${ALERT_DAYS} days: ${late.join(" ")}`); process.exit(1); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main().catch(e => { console.error(e.message); process.exit(1); });
