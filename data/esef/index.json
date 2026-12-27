@@ -6,7 +6,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:43:32.000Z"
   },
   "CS.PA": {
    "lei": "F5WCUMTUM4RKZ1MAIE39",
@@ -14,7 +15,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "DG.PA": {
    "lei": "213800WFQ334R8UXUG83",
@@ -22,7 +24,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "HO.PA": {
    "lei": "529900FNDVTQJOVVPZ19",
@@ -30,7 +33,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "SU.PA": {
    "lei": "969500A1YF1XUYYXS284",
@@ -38,7 +42,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:46:19.000Z"
   },
   "TTE.PA": {
    "lei": "529900S21EQ1BO4ESM68",
@@ -46,7 +51,8 @@
    "currency": "USD",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:46:19.000Z"
   },
   "GTT.PA": {
    "lei": "969500BVOHVZUUFWDT54",
@@ -54,7 +60,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:46:19.000Z"
   },
   "OR.PA": {
    "lei": "529900JI1GG6F7RKVI53",
@@ -62,7 +69,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:46:19.000Z"
   },
   "MC.PA": {
    "lei": "IOG4E947OATN0KJYSD45",
@@ -70,7 +78,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:46:19.000Z"
   },
   "RMS.PA": {
    "lei": "969500Y4IJGHJE2MTJ13",
@@ -78,7 +87,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:48:26.000Z"
   },
   "AZN.ST": {
    "lei": "PY6ZZQWO2IZFZC3IOL08",
@@ -86,7 +96,8 @@
    "currency": "USD",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:07:18.000Z"
   },
   "SIVE.ST": {
    "lei": "254900UBKNY2EJ588J53",
@@ -94,7 +105,8 @@
    "currency": "SEK",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:08:43.000Z"
   },
   "BESI.AS": {
    "lei": "7245007A1YFLI2GNYX06",
@@ -102,7 +114,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:09:08.000Z"
   },
   "SAN.MC": {
    "lei": "5493006QMFDDMYWIAM13",
@@ -110,7 +123,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:20:16.000Z"
   },
   "ASML.AS": {
    "lei": "724500Y6DUVHQD6OXN27",
@@ -118,7 +132,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:51:58.000Z"
   },
   "IBE.MC": {
    "lei": "5QK37QC7NWOJ8D7WVQ45",
@@ -126,7 +141,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:19:58.000Z"
   },
   "ITX.MC": {
    "lei": "549300TTCXZOGZM2EY83",
@@ -134,7 +150,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2026-01-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:20:00.000Z"
   },
   "AENA.MC": {
    "lei": "959800R7QMXKF0NFMT29",
@@ -142,7 +159,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:20:30.000Z"
   },
   "ELI.BR": {
    "lei": "549300S1MP1NFDIKT460",
@@ -150,7 +168,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:21:28.000Z"
   },
   "ABI.BR": {
    "lei": "5493008H3828EMEXB082",
@@ -158,7 +177,8 @@
    "currency": "USD",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:20:56.000Z"
   },
   "KBC.BR": {
    "lei": "213800X3Q9LSAKRUWY91",
@@ -166,7 +186,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:21:22.000Z"
   },
   "TEL.OL": {
    "lei": "549300IM1QSBY4SLPM26",
@@ -174,7 +195,8 @@
    "currency": "NOK",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:24:55.000Z"
   },
   "AIR.PA": {
    "lei": "MINO79WLOO247M1IL051",
@@ -182,7 +204,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:43:32.000Z"
   },
   "SAF.PA": {
    "lei": "969500UIC89GT3UL7L24",
@@ -190,7 +213,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "SAN.PA": {
    "lei": "549300E9PC51EN656011",
@@ -198,7 +222,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "SOI.PA": {
    "lei": "969500ZR92SQCU9TST26",
@@ -206,7 +231,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2026-03-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:45:24.000Z"
   },
   "GET.PA": {
    "lei": "9695007ZEQ7M0OE74G82",
@@ -214,7 +240,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:48:26.000Z"
   },
   "BVI.PA": {
    "lei": "969500TPU5T3HA5D1F11",
@@ -222,7 +249,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:48:26.000Z"
   },
   "EDEN.PA": {
    "lei": "9695006LOD5B2D7Y0N70",
@@ -230,7 +258,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-13T23:48:26.000Z"
   },
   "EQNR.OL": {
    "lei": "OW6OFBNCKXC4US5C7523",
@@ -238,7 +267,8 @@
    "currency": "USD",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:23:40.000Z"
   },
   "DNB.OL": {
    "lei": "549300GKFG0RYRRQ1414",
@@ -246,7 +276,8 @@
    "currency": "NOK",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:23:52.000Z"
   },
   "KOG.OL": {
    "lei": "5967007LIEEXZXJ9HK73",
@@ -254,7 +285,8 @@
    "currency": "NOK",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:24:05.000Z"
   },
   "AKRBP.OL": {
    "lei": "549300NFTY73920OYK69",
@@ -262,7 +294,8 @@
    "currency": "USD",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:24:30.000Z"
   },
   "UCG.MI": {
    "lei": "549300TRUWO2CD2G5692",
@@ -270,7 +303,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:15:11.000Z"
   },
   "MAIRE.MI": {
    "lei": "815600D85A61200A1B83",
@@ -278,7 +312,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:29:46.000Z"
   },
   "DLG.MI": {
    "lei": "8156000E09A52C4F8A38",
@@ -286,7 +321,8 @@
    "currency": "EUR",
    "years": 3,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-20T13:30:24.000Z"
   },
   "ENEL.MI": {
    "lei": "WOCMU6HCI0OJWNPRZS33",
@@ -294,7 +330,8 @@
    "currency": "EUR",
    "years": 5,
    "last": "2024-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:15:35.000Z"
   },
   "ENI.MI": {
    "lei": "BUCRF72VH5RBN7X3VL35",
@@ -302,7 +339,8 @@
    "currency": "EUR",
    "years": 7,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:16:29.000Z"
   },
   "G.MI": {
    "lei": "549300X5UKJVE386ZB61",
@@ -310,7 +348,8 @@
    "currency": "EUR",
    "years": 6,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:17:52.000Z"
   },
   "RACE.MI": {
    "lei": "984500Y7F9EB3DRC4406",
@@ -318,13 +357,17 @@
    "currency": null,
    "years": 3,
    "last": "2025-12-31",
-   "matched": "name"
+   "matched": "name",
+   "read": "2026-12-23T14:14:28.000Z"
   }
  },
- "unmatched": [],
+ "unmatched": [
+  "C50.PA",
+  "EUDV.PA"
+ ],
  "stale": [],
  "left_for_next_run": [],
- "updated": "2026-12-27T14:36:27.531Z",
+ "updated": "2026-12-23T14:22:14.458Z",
  "note": "unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
