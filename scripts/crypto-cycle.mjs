@@ -59,7 +59,8 @@ export function cycleReading(rows, cols) {   // rows: [date, ...METRICS]
     const adr = R.map(r => r[c.AdrActCnt]), a30 = adr.slice(-30), a30y = adr.slice(i - 394, i - 364);
     const adg = a30.every(v => v) && a30y.length === 30 && a30y.every(v => v) ? (a30.reduce((p, q) => p + q, 0) / a30y.reduce((p, q) => p + q, 0) - 1) * 100 : null;
     const past = pastEpisodes(ph, R, c, "accumulation"), L = past.map(e => e.days).sort((a, b) => a - b);
-    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_pct_4y: cur ? Math.round(mp * 100) : null, realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_today: ph[i], days_outside: cur ? daysOutside(ph, cur) : null, phase_source: "own on-chain data",
+    const m7 = M.slice(-7).filter(v => v != null);   // the weekly value: average of the last 7 days, only when all 7 are known (27 Dec 2026)
+    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_7d: m7.length === 7 ? +(m7.reduce((a, v) => a + v, 0) / 7).toFixed(3) : null, mvrv_pct_4y: cur ? Math.round(mp * 100) : null, realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_today: ph[i], days_outside: cur ? daysOutside(ph, cur) : null, phase_source: "own on-chain data",
       phase_age: phaseAge(ph, R, c, i, cur), adr_growth_1y: adg != null ? +adg.toFixed(1) : null,
       past_accumulation: { episodes: past, median_days: L.length ? L[Math.floor((L.length - 1) / 2)] : null, min_days: L[0] ?? null, max_days: L.at(-1) ?? null } });
   }

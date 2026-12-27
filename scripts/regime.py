@@ -210,6 +210,7 @@ def btc_cycle(A, funding=None, fng=None):
     v30 = lambda k: sd([math.log(P[j] / P[j - 1]) for j in range(k - 29, k + 1)]) * math.sqrt(365) * 100
     vol = v30(n); vh = [v30(k) for k in range(n - 364, n + 1, 7)]; volp = sum(1 for x in vh if x < vol) / len(vh)
     mv = M[n]; mh = [x for x in M[:n + 1] if x is not None]; mvp = sum(1 for x in mh if x < mv) / len(mh) if mv is not None else None
+    m7 = [x for x in M[-7:] if isinstance(x, (int, float)) and x > 0]; mv7 = sum(m7) / 7 if mv is not None and len(m7) == 7 else None   # 7-day average (27 Dec 2026, owner request): shown only, no rule reads it
     above10 = all(P[j] > ma(200, j) for j in range(n - 9, n + 1))
     stressed1y = False
     for j in range(n - 365, n - 10, 5):
@@ -243,7 +244,7 @@ def btc_cycle(A, funding=None, fng=None):
             "note": S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", "lines": L,
             "flags": {"valuation_zone": valZ, "stress": stress, "capitulation": capit, "early_setup": early, "confirmed_recovery": recov,
                       "defensive": defen, "expansion": expan, "euphoria": euph},
-            "n": {"ath": ath, "dd": dd, "ma200": m200, "ma50": m50, "ret30": mom30, "mom90": mom90, "vol": vol, "volP": volp, "mvrv": mv, "mvrvP": mvp,
+            "n": {"ath": ath, "dd": dd, "ma200": m200, "ma50": m50, "ret30": mom30, "mom90": mom90, "vol": vol, "volP": volp, "mvrv": mv, "mvrv7": mv7, "mvrvP": mvp,
                   "funding": fa, "fng": fng}}   # the same figures as numbers (22 Dec 2026, for view.js)
 
 # ---------- on-chain flows (29 Nov 2026, context only, same rules as regime.js onchainFlows) ----------
