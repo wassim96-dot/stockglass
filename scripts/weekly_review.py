@@ -422,7 +422,7 @@ if CRY and CRY.get("assets"):
         lab = CRY["phases"][r["phase"]]["label"]
         ag, pa = r.get("phase_age") or {}, r.get("past_accumulation") or {}
         return (f'<p><b>{nm}</b>: {e(lab)}' + (f', day {ag["days"]} (since {e(fd(ag["since"]))}, price {ag["change_since_start"]:+.0f}% since)' if ag.get("days") else "")
-                + (f' · MVRV {r["mvrv"]:.2f} · average cost {r["realized_price"]:,.0f} USD · price {r["price"]:,.0f}' if r.get("mvrv") is not None else "")
+                + (f' · MVRV {r["mvrv"]:.3f}' + (f' (7-day average {r["mvrv_7d"]:.3f})' if r.get("mvrv_7d") is not None else "") + f' · average cost {r["realized_price"]:,.0f} USD · price {r["price"]:,.0f}' if r.get("mvrv") is not None else "")
                 + (f' · past accumulation phases lasted {pa["min_days"]}–{pa["max_days"]} days (median {pa["median_days"]})' if r.get("phase") == "accumulation" and pa.get("median_days") else "") + "</p>")
     btc = CRY["assets"].get("btc") or {}
     crypto_card = card("Crypto cycle", _cl("btc", "Bitcoin") + _cl("eth", "Ethereum")

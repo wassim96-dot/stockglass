@@ -522,11 +522,11 @@ import crypto_reading as C
 A = json.load(open(sys.argv[2]))["assets"]; out = {}
 for a in ("btc", "eth"):
     c = {k: i for i, k in enumerate(A[a]["columns"])}; R = [r for r in A[a]["rows"] if r[c["PriceUSD"]] is not None]; d = C.phase_series(R, c)
-    keep = lambda r: {k: r.get(k) for k in ("date", "mvrv", "phase", "phase_today", "days_outside")} | {"since": (r.get("phase_age") or {}).get("since"), "days": (r.get("phase_age") or {}).get("days")}
+    keep = lambda r: {k: r.get(k) for k in ("date", "mvrv", "mvrv_7d", "phase", "phase_today", "days_outside")} | {"since": (r.get("phase_age") or {}).get("since"), "days": (r.get("phase_age") or {}).get("days")}
     out[a] = {"day": d, "steady": C.steady_phase(d), "read": [keep(C.cycle(A[a], x[0])) for x in R[-60:]]}
 print(json.dumps(out))`, S("scripts"), P("data/crypto-history.json")], { maxBuffer: 256 << 20 }).toString());
       for (const a of ["btc", "eth"]) { const X = CH[a], c = Object.fromEntries(X.columns.map((k, i) => [k, i])), R = X.rows.filter(r => r[c.PriceUSD] != null), d = CC.phaseSeries(R, c);
-        const read = R.slice(-60).map(x => { const r = CC.cycleReading(R.filter(y => y[0] <= x[0]), X.columns); return { date: r.date, mvrv: r.mvrv, phase: r.phase, phase_today: r.phase_today, days_outside: r.days_outside, since: r.phase_age?.since, days: r.phase_age?.days }; });
+        const read = R.slice(-60).map(x => { const r = CC.cycleReading(R.filter(y => y[0] <= x[0]), X.columns); return { date: r.date, mvrv: r.mvrv, mvrv_7d: r.mvrv_7d, phase: r.phase, phase_today: r.phase_today, days_outside: r.days_outside, since: r.phase_age?.since, days: r.phase_age?.days }; });
         const df = same(norm({ day: d, steady: CC.steadyPhase(d), read }), py[a], `coin phase ${a}`); log(`${df ? "FAIL" : "ok  "} crypto-cycle.mjs ↔ skill crypto_reading.py, ${a}: ${d.length} days`); if (df) problems.push(df); } }
     // Long-term volatility (6 Dec 2026): index.html ltVol = skill ltvol.py lt_vol on series that cross the 27/105/157-week limits, the floors and every branch
     const LVf = vm.runInNewContext(html.slice(html.indexOf("const LV_W="), html.indexOf("function ltVol(")) + extract(html, "function ltVol(") + ";ltVol", {});

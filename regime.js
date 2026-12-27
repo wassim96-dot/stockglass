@@ -204,6 +204,7 @@
     const v30 = k => { const a = []; for (let j = k - 29; j <= k; j++) a.push(Math.log(P[j] / P[j - 1])); return sd(a) * Math.sqrt(365) * 100; };
     const vol = v30(n), vh = []; for (let k = n - 364; k <= n; k += 7) vh.push(v30(k)); const volp = vh.filter(x => x < vol).length / vh.length;
     const mv = M[n], mh = M.slice(0, n + 1).filter(x => x != null), mvp = mv != null ? mh.filter(x => x < mv).length / mh.length : null;
+    const m7 = M.slice(-7).filter(x => typeof x === "number" && x > 0), mv7 = mv != null && m7.length === 7 ? m7.reduce((a, x) => a + x, 0) / 7 : null;   /* 7-day average (27 Dec 2026, owner request): shown only, no rule reads it */
     let above10 = true; for (let j = n - 9; j <= n; j++) if (P[j] <= ma(200, j)) { above10 = false; break; }
     let stressed1y = false; for (let j = n - 365; j < n - 10; j += 5) { const pk = Math.max(...P.slice(0, j + 1)); if ((P[j] / pk - 1) <= -0.4 && P[j] < ma(200, j) || (M[j] != null && M[j] < 1)) { stressed1y = true; break; } }
     const f = week7(funding), fa = f ? f.reduce((a, x) => a + x[1], 0) / 7 * 365 * 100 : null;
@@ -227,7 +228,7 @@
       ["Funding & sentiment", `${isN(fa) ? `funding ${fa >= 0 ? "+" : ""}${fa.toFixed(1)}%/yr` : "funding ∅"}${fng ? ` · Fear & Greed ${fng}` : ""}`, isN(fa) && fa > 30 ? "neg" : isN(fa) && fa < 0 ? "pos" : "neu", isN(fa) && fa > 30 ? "crowded leveraged longs" : isN(fa) && fa < 0 ? "shorts pay longs: pessimism" : isN(fa) ? "no leverage excess" : "leverage not checked"]];
     return { date: R[n][0], price: px, state: S[0], col: S[1], type: S[2], note: S[3] + " Labels describe, they do not predict; only trend and MVRV have published evidence.", lines: L,
       flags: { valuation_zone: valZ, stress, capitulation: capit, early_setup: early, confirmed_recovery: recov, defensive: defen, expansion: expan, euphoria: euph },
-      n: { ath, dd, ma200: m200, ma50: m50, ret30: mom30, mom90, vol, volP: volp, mvrv: mv, mvrvP: mvp, funding: fa, fng: fng ?? null } };   /* the same figures as numbers (22 Dec 2026, for view.js) */
+      n: { ath, dd, ma200: m200, ma50: m50, ret30: mom30, mom90, vol, volP: volp, mvrv: mv, mvrv7: mv7, mvrvP: mvp, funding: fa, fng: fng ?? null } };   /* the same figures as numbers (22 Dec 2026, for view.js) */
   }
 
   /* ---------- on-chain flows (29 Nov 2026, context only, same rules as scripts/regime.py onchain_flows) ----------

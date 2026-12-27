@@ -213,7 +213,7 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
 ## Rules copied in several places: change all copies together
 | Logic | Copies |
 |---|---|
-| coin cycle phase (`phaseSeries` = one day, `steadyPhase` = shown, scored and alerted: changes only after `HOLD` = 7 days in a row outside the old phase, 27 Dec 2026, owner's request; `phase_wait` says when the newest day differs; MVRV stays daily) | `scripts/crypto-cycle.mjs` ↔ skill `scripts/crypto_reading.py` (`steady_phase`); check-copies `--skill` compares every saved day |
+| coin cycle phase (`phaseSeries` = one day, `steadyPhase` = shown, scored and alerted: changes only after `HOLD` = 7 days in a row outside the old phase, 27 Dec 2026, owner's request; `phase_wait` says when the newest day differs; MVRV stays daily, with its 7-day average `mvrv_7d` / `mvrv7` beside it, shown only) | `scripts/crypto-cycle.mjs` ↔ skill `scripts/crypto_reading.py` (`steady_phase`); check-copies `--skill` compares every saved day |
 | `creditRead` (credit window) | `today.html`, `scripts/weekly_review.py` (`credit_read`); index.html and the skill read the same rules from `view.js` |
 | fear / zones / rates / inflation / BTC cycle / on-chain flows (`onchainFlows`) / S&P 500 trend (`spxStats`) | `regime.js` ↔ `scripts/regime.py` (copy of skill `scripts/regime.py`); `week7` also in `scripts/crypto-cycle.mjs` |
 | both methods (`both`, `BOTH_MIN`) | `view.js` ↔ `scripts/weekly_review.py` and skill `scripts/score.py` (`both_read`); fixtures in check-copies |
