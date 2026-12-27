@@ -997,7 +997,7 @@ async function wkTask(sym,g){
  addStat("wk","5-year weekly");
  try{const{j}=await cached("yw_"+sym,12*36e5,()=>race(yCh(sym,"5y","1wk"),j=>j.chart&&j.chart.result&&j.chart.result[0]));
   if(g!==S.gen)return;const r=j.chart.result[0],ts=r.timestamp||[],q=(r.indicators.quote||[{}])[0],ad=((r.indicators.adjclose||[])[0]||{}).adjclose;
-  const A_=adjOrRaw(ad,q.close);S.wkAdj=A_.adj;S.wk=[];ts.forEach((t,i)=>{const c=A_.c[i];if(c!=null)S.wk.push({t:t*1e3,c})});wkDedupe(S.wk);stat("wk").className=S.wk.length>100?"st ok":"st nf"}catch(e){if(g===S.gen)stat("wk").className="st nf"}soon()}
+  const A_=adjOrRaw(ad,q.close);S.wkAdj=A_.adj;S.wk=[];ts.forEach((t,i)=>{const c=A_.c[i],p=(q.close||[])[i];if(c!=null)S.wk.push({t:t*1e3,c,p:p>0?p:null})});wkDedupe(S.wk);stat("wk").className=S.wk.length>100?"st ok":"st nf"}catch(e){if(g===S.gen)stat("wk").className="st nf"}soon()}
 const sma=(a,n)=>a.length<n?null:sum(a.slice(-n))/n;
 /* (18 Dec 2026, audit 10) Yahoo's weekly chart adds the latest quote as an extra point in the current week (162 of 169 saved files ended
    with the same close twice, dated Monday and Saturday): keep one point per Monday-based week, the later one. tf(x) = time in ms. */
@@ -1571,9 +1571,11 @@ let GLO={},VW=null;const GXK=k=>k==="e200"?"s200":k,row_=(...a)=>SGView.row(...a
 const dOnly=t=>DMY(t),hm=t=>{const x=DMYT(t).split(" ");return x[1]||x[0]},liveTag=t=>t&&nyDate(t)===nyDate(Date.now())?"live "+hm(t):t?dOnly(t):"";
 /* change over a period: null (shown ∅) when the price history is shorter than the period */
 function perfOf(p){const c=S.closes||[];if(S.price==null||c.length<2)return null;let b=null;if(p==="1D")b=S.prevC===0?null:S.prevC>0?{c:S.prevC}:c[c.length-2];else{const tg=last(c).t-PER[p]*864e5;for(const x of c){if(x.t<=tg)b=x;else break}}return b?(S.price/b.c-1)*100:null}
+/* 5-year line (27 Dec 2026): weekly closes without dividends (`p`), as the other periods; the scores keep reading `c`, with dividends */
+function line5(){const w=(S.wk||[]).filter(x=>x.p>0).map(x=>[x.t,x.p]),c=S.closes||[],z=c.length?last(c).t:0;if(w.length&&S.price!=null&&z>last(w)[0])w.push([z,S.price]);return w}
 function idCard(chips){const c=S.closes||[],y=c.filter(x=>x.t>last(c).t-365*864e5),full=c.length&&c[0].t<=last(c).t-360*864e5,W=(S.wk||[]).length?w200Core(S.wk.map(x=>x.c),S.price):null;
  return{identity:SGView.identity({name:S.name||S.sym||"",sub:[S.sym,S.sector&&S.sector!==S.name?S.sector:null].filter(Boolean).join(", "),price:S.price,cur:S.cur,when:S.qt?liveTag(S.qt):"",chips:chips||chipsHTML(),
-  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.flatMap((x,i)=>i===c.length-1&&S.prevC>0&&S.prevC!==c[i-1].c?[[x.t-864e5,S.prevC],[x.t,x.c]]:[[x.t,x.c]]),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W?"":S.loading?"Loading":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
+  perf:["1D","1W","1M","6M","1Y"].map(p=>[p,perfOf(p)]),line:c.flatMap((x,i)=>i===c.length-1&&S.prevC>0&&S.prevC!==c[i-1].c?[[x.t-864e5,S.prevC],[x.t,x.c]]:[[x.t,x.c]]),line5:line5(),lo:full&&S.price!=null?Math.min(...y.map(x=>x.l??x.c),S.price):null,hi:full&&S.price!=null?Math.max(...y.map(x=>x.h??x.c),S.price):null,w200:W,w200none:W?"":S.loading?"Loading":`needs 200 weeks, has ${(S.wk||[]).length}`})}}
 function decCard(){return S.dec?SGView.decision(S.dec,{edit:!BATCH,cur:S.dec.when.cur,price_date:S.qt?dOnly(S.qt):"",year:perfOf("1Y"),filed:(f=>f.length?DMY(f[f.length-1]):S.dec.when.price||"")((S.fil&&S.fil.rows||[]).map(x=>x.filed).filter(Boolean).sort()),notes:(S.splitNotes||[]).filter(x=>!S.dec.notes.includes(x))}):null}
 /* both methods together (26 Dec 2026): the rule and the words are in view.js */
 function bothCard(){if(!S.dec&&S.score==null)return null;const g=S.gate;return SGView.bothCard({d:S.dec,lt:S.score,prov:!!(S.score!=null&&g&&g.provisional),label:S.sent?S.sent[0]:"",why:S.score==null&&g?(g.sector?"Not scored: this sector needs its own model.":(g.reasons||[]).join("; ")):S.score!=null?[g&&g.provisional?`Provisional: built on ${S.covPct}% of the data. Short of a full score: ${g.reasons.join("; ")}.`:"",`Data confidence: ${S.conf} (${S.covPct}% coverage${S.nEst?`, ${S.nEst} estimated input${S.nEst>1?"s":""} not counted`:""}).`]:"",px:S.price!=null?pence(S.cur)?S.price/100:S.price:null,tm:S.tscore,tmLabel:S.tsent?S.tsent[0]:"",date:S.qt?dOnly(S.qt):""})}
@@ -1647,7 +1649,7 @@ function viewSave(sym,list){const day=S.qt?DMY(S.qt):"",keep=list.filter(x=>x[2]
 const waitWord=()=>{const h=S.hold,off=S.stale;return S.loading||off?`<span class="wait" role="status"><b>${off?"Not updated":h?"Updating…":"Loading…"}</b>${h?`<small aria-label="This page was made on ${DMYT(h.t)}">${DMY(h.t)}<span> ${DMYT(h.t).slice(-5)}</span></small>`:""}</span>`:""};
 const chipsHTML=()=>wlHTML()+waitWord();
 function waitId(){if(S.price!=null&&S.closes.length)return idCard();const d="…",bar=n=>`<div class="v-bar"><div>${n}</div><div class="l"><b>${d}</b></div><div class="t"></div><div class="f">Loading</div></div>`;
- return{identity:`<div class="v-l1"><div class="v-nm"><div><h1>${esc(S.name||S.sym)}</h1><small>${esc(S.sym)}</small></div><div><div class="px">${d}</div><small>&nbsp;</small></div></div><div class="v-chips">${chipsHTML()}</div></div><div class="v-ch"><div><div class="e">Loading the price line</div><div class="v-dt"></div></div><div class="v-pf">${["1D","1W","1M","6M","1Y"].map(p=>`<div>${p}<b>${d}</b></div>`).join("")}</div></div><div class="v-l2">${bar("1-year low and high")}${bar("200-week average")}</div>`}}
+ return{identity:`<div class="v-l1"><div class="v-nm"><div><h1>${esc(S.name||S.sym)}</h1><small>${esc(S.sym)}</small></div><div><div class="px">${d}</div><small>&nbsp;</small></div></div><div class="v-chips">${chipsHTML()}</div></div><div class="v-ch"><div><div class="e">Loading the price line</div><div class="v-dt"></div></div><div class="v-pf">${["1D","1W","1M","6M","1Y","5Y"].map(p=>`<div>${p}<b>${d}</b></div>`).join("")}</div></div><div class="v-l2">${bar("1-year low and high")}${bar("200-week average")}</div>`}}
 function waitList(m,b){const k=S.kind||(S.sym.startsWith("^")?"index":/-[A-Z]{3}$/.test(S.sym)&&/-(USD|EUR)$/.test(S.sym)?"crypto":"equity"),eq=k==="equity",d="…",t="Loading",shut=(id,t)=>({id,t,s:"Loading",c:"n",rows:[],folds:[]}),
   G=eq?GR_S:k==="fund"?GR_F:k==="crypto"?GR_C:GR_M,L=eq?LW_S:k==="fund"?LW_F:k==="crypto"?LW_C:LW_M,wait=(id,n)=>({id,n,s:d,c:"n",t,rows:[]});
  const sc=SGView.scores({groups:G.map(([k,n])=>({k,n,s:null,c:"n",alt:d,sub:t,rows:[]})),checks:[wait("tt","Minervini check"),...(eq?[wait("au","Aurelion check")]:[])],gates:wait("gates","Screening gates"),stock:eq,s:"Loading"});if(!eq)sc.rows=["Long-term score","Trend strength"].map(n=>SGView.row(n,t,d));
@@ -1744,7 +1746,7 @@ const r2=(v,d=2)=>isN(v)?+v.toFixed(d):null;
 function batchFiles(){
  const day=(t,off)=>new Date(t+(off||0)*1e3).toISOString().slice(0,10),wd=x=>new Date(x.t+12*36e5).toISOString().slice(0,10),r=v=>isN(v)?Math.round(v*1e4)/1e4:null;
  const daily=(S.closes||[]).map(x=>({d:day(x.t,S.gmtOff),o:r(x.o),h:r(x.h),l:r(x.l),c:r(x.c),v:isN(x.v)?x.v:null})).filter(x=>!S.openDay||x.d<S.openDay).slice(-320);   /* never an unfinished day saved as a close */
- const weekly=cutWeek((S.wk||[]).map(x=>({d:wd(x),c:r(x.c)})),!!S.openDay);
+ const weekly=cutWeek((S.wk||[]).map(x=>({d:wd(x),c:r(x.c),...(x.p>0?{p:r(x.p)}:{})})),!!S.openDay);
  const bars=daily.length||weekly.length?{symbol:S.sym,currency:S.cur||null,splits:S.splits??null,unfinished_day_left_out:S.openDay||null,daily,weekly,weekly_adjusted:S.wkAdj??null,
   sector:S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk}:null}:null;
  const fund=S.secWk&&S.via&&S.via.secwk?{symbol:S.via.secwk,name:S.secWkN||S.via.secwk,weekly:cutWeek(S.secWk.map(x=>({d:wd(x),c:r(x.c)})),!!S.secWk.open)}:null;
