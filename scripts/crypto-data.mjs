@@ -3,7 +3,7 @@
 // Writes data/crypto-history.json. Exchange flows (FlowInExNtv / FlowOutExNtv / SplyExNtv) feed the on-chain flow lines (regime.js onchainFlows).
 import fs from "node:fs";
 import path from "node:path";
-import { cycleReading, week7 } from "./crypto-cycle.mjs";
+import { cycleReading, week7, HOLD } from "./crypto-cycle.mjs";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36";
 const get = async (u, t = 30000) => { const r = await fetch(u, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(t) }); if (!r.ok) throw Error("HTTP " + r.status + " " + (await r.text()).slice(0, 200)); return r.json(); };
@@ -51,6 +51,7 @@ fs.writeFileSync(path.join(ROOT, "data", "crypto-history.json"), JSON.stringify(
 // Phase from MVRV (market value / realised value = price / average cost of all coins) and the 200-day average:
 //   accumulation: MVRV <= 1 (price below holders' average cost) · distribution: MVRV in the top 10% of its last 4 years
 //   bull: price above its 200-day average · bear: price below it. Coins without on-chain data use Bitcoin's phase.
+//   The phase changes only after HOLD (7) days in a row outside the old one (27 Dec 2026).
 // Scores (backtest 2012–2026 BTC, 2017–2026 ETH, see the skill's references/crypto.md; shrunk towards 5 for few cycles):
 export const CPH = {
   accumulation: { lt: 6, tm: 5.5, label: "Accumulation", note: "Price is below the average cost of all coins (MVRV ≤ 1): holders are at a loss on average. In 2012–2026 Bitcoin was higher one year later on 98–100% of such days, but those days come from few bear markets: counted once per episode, it was higher in 5 of 7 cases, Ethereum in 4 of 11. The phase can last months." },
@@ -58,10 +59,11 @@ export const CPH = {
   bear: { lt: 3.5, tm: 4, label: "Bear market", note: "Price below its 200-day average while holders are still in profit on average (MVRV > 1): historically weak — Bitcoin's median one-year return from such days was −9%, Ethereum's −26%. The cycle usually ends with a drop into accumulation (price under the average cost)." },
   distribution: { lt: 3.5, tm: 5, label: "Distribution", note: "MVRV in the top 10% of its last 4 years: holders sit on large profits and long-term holders sell into strength. Momentum can carry prices higher for weeks, but one-year returns from here have been poor since 2019." }
 };
-const RD = { updated: out.updated, method: "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 6, bull 6, bear 3.5, distribution 3.5; timing: 5.5, 6, 4, 5.", phases: CPH, assets: {} };
+const RD = { updated: out.updated, method: "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. The phase changes only after 7 days in a row outside the old one. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 6, bull 6, bear 3.5, distribution 3.5; timing: 5.5, 6, 4, 5.", phases: CPH, assets: {} };
 for (const [a, A] of Object.entries(out.assets)) RD.assets[a] = cycleReading(A.rows, A.columns);
 const btc = RD.assets.btc;
-for (const a of Object.keys(RD.assets)) { const r = RD.assets[a]; if (r && !r.phase && btc?.phase) Object.assign(r, { phase: btc.phase, phase_source: "Bitcoin's cycle (no on-chain data for this coin)" }); }
+for (const r of Object.values(RD.assets)) if (r?.phase && r.days_outside > 0) r.phase_wait = `The newest day alone reads ${CPH[r.phase_today].label} (day ${r.days_outside} of the ${HOLD} in a row needed to change the phase).`;
+for (const a of Object.keys(RD.assets)) { const r = RD.assets[a]; if (r && !r.phase && btc?.phase) Object.assign(r, { phase: btc.phase, ...(btc.phase_wait ? { phase_wait: btc.phase_wait } : {}), phase_source: "Bitcoin's cycle (no on-chain data for this coin)" }); }
 for (const [a, v] of Object.entries(out.funding)) { const last = week7(v), f = last && last.reduce((p, q) => p + q[1], 0) / 7 * 365 * 100; if (RD.assets[a] && last) RD.assets[a].funding_annual = +f.toFixed(1); }   // paid over 7 days, whatever the number of settlements a day (audit F47)
 for (const a of Object.keys(RD.assets)) {   // coins without on-chain data: Bitcoin's phase age, but their own price change since it began
   const r = RD.assets[a]; if (!r || r.mvrv != null || !btc?.phase_age) continue;

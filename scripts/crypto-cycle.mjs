@@ -1,10 +1,12 @@
 // Crypto cycle phase (pure functions, no network): used by scripts/crypto-data.mjs; same rule in the skill's crypto_reading.py.
 // Phase from MVRV (market value / realised value = price / average cost of all coins) and the 200-day average:
 //   accumulation: MVRV <= 1 · distribution: MVRV in the top 10% of its last 4 years · bull: price above its 200-day
-//   average · bear: below it. Phase age: days since the current phase began, ignoring interruptions shorter than
+//   average · bear: below it. That is the reading of ONE day (phaseSeries). The phase that is shown, scored and alerted is the
+//   steady one (steadyPhase, 27 Dec 2026): it changes only after HOLD days in a row outside the old phase, because MVRV sits on
+//   its limit for days (1.009 then 0.997 on 25 and 26 Dec 2026: two alerts in two days). Phase age: days since the current phase began, ignoring interruptions shorter than
 //   GAP days (MVRV often crosses 1 back and forth). Past accumulation phases (merged the same way, at least 5 days)
 //   are listed so the current one can be compared with them.
-export const GAP = 14, MIN_DAYS = 365;   // MIN_DAYS (third audit, Q07): days since the first known ratio before a rank over them means anything
+export const HOLD = 7, GAP = 14, MIN_DAYS = 365;   // MIN_DAYS (third audit, Q07): days since the first known ratio before a rank over them means anything
 const ratios = (R, c) => R.map(r => r[c.CapMVRVCur]).map(v => typeof v === "number" && v > 0 ? v : null);   // (third audit, Q08) a ratio of two values is positive: anything else is a wrong figure and counts as missing
 const pctOf = (arr, x) => arr.filter(a => a < x).length / arr.length;
 export function phaseSeries(R, c) {
@@ -18,10 +20,17 @@ export function phaseSeries(R, c) {
   }
   return out;
 }
+/* the steady phase of each day: the old one stays until HOLD days in a row read something else, then the reading of that day. A day without a reading has none and is not counted */
+export function steadyPhase(ph) {
+  let cur = null, out = 0;
+  return ph.map(x => { if (x == null) return null; if (cur == null || x === cur) { cur = x; out = 0; } else if (++out >= HOLD) { cur = x; out = 0; } return cur; });
+}
+/* days in a row, up to the last one, that read something else than the steady phase (0 = they agree) */
+export function daysOutside(ph, cur) { let n = 0; for (let k = ph.length - 1; k >= 0 && ph[k] !== cur; k--) if (ph[k] != null) n++; return n; }
 /* the settlements of the last 7 days (25 Dec 2026, audit F47): a contract can settle every 8, 4 or 1 hours, so the days count, not the number of payments */
 export const week7 = v => { const e = v.length ? v[v.length - 1][0] : 0, w = v.filter(x => x[0] > e - 7 * 864e5); return w.length >= 7 && v[0][0] <= e - 6.6 * 864e5 && w[0][0] <= e - 5.9 * 864e5 && w.every((x, i) => !i || x[0] - w[i - 1][0] <= 1.1 * 864e5) ? w : null; };
-export function phaseAge(ph, R, c, i = ph.length - 1) {
-  const cur = ph[i]; if (!cur) return null;
+export function phaseAge(ph, R, c, i = ph.length - 1, cur = ph[i]) {   // cur = the steady phase: its last day can be up to HOLD - 1 days back
+  if (!cur || !ph[i]) return null;
   let s = i, miss = 0;
   for (let k = i - 1; k >= 0 && ph[k] != null; k--) { if (ph[k] === cur) { s = k; miss = 0; } else if (++miss >= GAP) break; }
   const d0 = Date.parse(R[s][0]), d1 = Date.parse(R[i][0]), p0 = R[s][c.PriceUSD], p1 = R[i][c.PriceUSD];
@@ -46,12 +55,12 @@ export function cycleReading(rows, cols) {   // rows: [date, ...METRICS]
   const out = { date: x[0], price: px, ma200: +ma200.toPrecision(6), above_200d: px > ma200, ret_1y: R[i - 365] ? +((px / R[i - 365][c.PriceUSD] - 1) * 100).toFixed(1) : null };
   const M = ratios(R, c);
   if (M[i] != null && R.length > 730) {   // the same first day as phaseSeries (audit F46)
-    const ph = phaseSeries(R, c), cur = ph[i], hist = M.slice(Math.max(0, i - 1460), i + 1).filter(v => v != null), mp = pctOf(hist, M[i]);
+    const ph = phaseSeries(R, c), cur = steadyPhase(ph)[i], hist = M.slice(Math.max(0, i - 1460), i + 1).filter(v => v != null), mp = pctOf(hist, M[i]);
     const adr = R.map(r => r[c.AdrActCnt]), a30 = adr.slice(-30), a30y = adr.slice(i - 394, i - 364);
     const adg = a30.every(v => v) && a30y.length === 30 && a30y.every(v => v) ? (a30.reduce((p, q) => p + q, 0) / a30y.reduce((p, q) => p + q, 0) - 1) * 100 : null;
     const past = pastEpisodes(ph, R, c, "accumulation"), L = past.map(e => e.days).sort((a, b) => a - b);
-    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_pct_4y: cur ? Math.round(mp * 100) : null, realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_source: "own on-chain data",
-      phase_age: phaseAge(ph, R, c), adr_growth_1y: adg != null ? +adg.toFixed(1) : null,
+    Object.assign(out, { mvrv: +M[i].toFixed(3), mvrv_pct_4y: cur ? Math.round(mp * 100) : null, realized_price: +(px / M[i]).toPrecision(6), phase: cur, phase_today: ph[i], days_outside: cur ? daysOutside(ph, cur) : null, phase_source: "own on-chain data",
+      phase_age: phaseAge(ph, R, c, i, cur), adr_growth_1y: adg != null ? +adg.toFixed(1) : null,
       past_accumulation: { episodes: past, median_days: L.length ? L[Math.floor((L.length - 1) / 2)] : null, min_days: L[0] ?? null, max_days: L.at(-1) ?? null } });
   }
   return out;
