@@ -12,7 +12,7 @@
 // API: https://filings.xbrl.org/api/filings (JSON:API; filter[country], include=entity, page[size] up to 1000, sort).
 // 27 Dec 2026: the site is often down for hours (front server answers, then cuts the connection). A company whose reading fails is tried again in the same run (PASSES), what was
 // read is kept filing by filing, and a run that read nothing writes nothing: "updated" and symbols[].read are dates of a real reading. An outage is a warning in the run;
-// the job fails (phone alert) only on the full run, when a company has not been read for ALERT_DAYS. The weekday run (ESEF_OWED=yes) takes only what is still owed.
+// the job fails (phone alert) only on the full run, when a company has not been read for ALERT_DAYS. The other scheduled runs (ESEF_OWED=yes: weekday mornings, every evening) take only what is still owed.
 // Usage: node scripts/esef-statements.mjs [SYM ...]   (no arguments = European symbols of watchlist.txt)
 import fs from "node:fs";
 import path from "node:path";
@@ -341,7 +341,7 @@ async function main() {
     }
     for (const [cc, l] of [...lists]) if (!l.F) lists.delete(cc);
     todo = next;
-    if (answers === before) break;   // not one answer in a whole pass: the site is down, tomorrow's run tries again
+    if (answers === before) break;   // not one answer in a whole pass: the site is down, the next scheduled run tries again
   }
   const failed = [...todo.values()].flat();
   // a symbol this run could not judge keeps what an earlier run found out about it
@@ -356,7 +356,7 @@ async function main() {
   console.log(`ESEF: ${saved} written, ${same} unchanged, ${failed.length} failed${failed.length ? ` (${failed.join(" ")})` : ""}, ${unmatched.length} not found (${unmatched.join(" ")}), ${stale.length} too old (${stale.join(" ")})${more ? `, ${left.length} left for the next run` : ""}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `more=${more && saved > 0 ? "yes" : "no"}\n`);
   const open = failed.concat(left);
-  if (open.length && lastWhy) console.log(`::warning title=${answers ? "filings.xbrl.org answered only in part" : "filings.xbrl.org is down"}::${open.length} companies not read (${lastWhy}). Their saved figures stay; the next daily run tries again.`);
+  if (open.length && lastWhy) console.log(`::warning title=${answers ? "filings.xbrl.org answered only in part" : "filings.xbrl.org is down"}::${open.length} companies not read (${lastWhy}). Their saved figures stay; the next scheduled run tries again.`);
   const late = owedOnly ? [] : overdue(open, ix);
   if (late.length) { console.log(`::error::not read for over ${ALERT_DAYS} days: ${late.join(" ")}`); process.exit(1); }
 }

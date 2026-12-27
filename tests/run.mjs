@@ -651,6 +651,8 @@ section("ESEF: the filings site is down or unstable");
   const ix = { unmatched: ["U"], symbols: { A: { read: day(1) }, B: { read: day(1) }, C: { read: day(8) }, E: { read: day(1) }, G: { read: day(22) } } };
   ok(E.owed(["A", "B", "C", "D", "E", "U"], ix, s => F[s] || null, now).join() === "B,C,D", "weekday run: only companies read by an older parser, over 7 days ago, or never; names not found wait for Sunday");
   ok(E.overdue(["A", "C", "G", "D"], ix, now).join() === "G", "alert only for a known company not read for 21 days");
+  const wf = fs.readFileSync(P(".github/workflows/esef-statements.yml"), "utf8"), cr = [...wf.matchAll(/^ {4}- cron: "([^"]+)"/gm)].map(x => x[1]);
+  ok(cr.join("|") === "10 7 * * 0|10 7 * * 1-6|10 19 * * *" && wf.includes("github.event.schedule != '10 7 * * 0'"), "ESEF job: Sunday morning reads everything, the other mornings and every evening only what is owed");
   const sv = J("data/esef/index.json"); ok(Object.values(sv.symbols).every(v => /^\d{4}-/.test(v.read || "")), "every saved European company has the date of its last reading");
 }
 

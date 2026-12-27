@@ -1,16 +1,17 @@
 name: ESEF statements
 
-# Weekly (Sunday 07:10 UTC; GitHub may start it hours late), on the other days only for what is still owed, and by hand ("Run workflow", also in the GitHub mobile app):
+# Weekly (Sunday 07:10 UTC; GitHub may start it hours late), twice a day only for what is still owed, and by hand ("Run workflow", also in the GitHub mobile app):
 # annual IFRS figures of the European watchlist companies from their ESEF annual reports at filings.xbrl.org (XBRL
 # International, free, no key) → data/esef/ (scripts/esef-statements.mjs). The page uses them before Yahoo's for European
 # listings. Annual reports come once a year (mostly March–April), so a weekly run is enough; already-read filings are not
 # downloaded again. data/esef/index.json lists the companies matched and the symbols not found.
 # 27 Dec 2026: filings.xbrl.org is often down for hours. That is a warning in the run, not a failed job: the saved figures stay and the
-# next day tries again. The job fails (phone alert) only on the full run, when a company has not been read for 21 days.
+# next run tries again (morning and evening, about 12 hours apart: the site goes up and down within the hour, and GitHub starts jobs hours late). The job fails (phone alert) only on the full run, when a company has not been read for 21 days.
 on:
   schedule:
     - cron: "10 7 * * 0"      # every company
     - cron: "10 7 * * 1-6"    # only what an earlier run could not read; stops at once when nothing is owed
+    - cron: "10 19 * * *"     # the same in the evening (27 Dec 2026)
   push:                    # 22 Dec 2026: a change of the job itself reads the filings again as soon as it is merged
     branches: [main]
     paths: ["scripts/esef-statements.mjs"]
@@ -39,7 +40,7 @@ jobs:
         timeout-minutes: 38
         env:
           SEC_UA: ${{ secrets.SEC_UA }}   # the same "name + e-mail" is sent as contact, as filings.xbrl.org asks
-          ESEF_OWED: ${{ github.event.schedule == '10 7 * * 1-6' && 'yes' || '' }}
+          ESEF_OWED: ${{ github.event_name == 'schedule' && github.event.schedule != '10 7 * * 0' && 'yes' || '' }}   # every scheduled run but Sunday morning's
         run: node scripts/esef-statements.mjs
 
       - name: Commit results
