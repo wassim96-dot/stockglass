@@ -426,9 +426,9 @@ if CRY and CRY.get("assets"):
                 + (f' · past accumulation phases lasted {pa["min_days"]}–{pa["max_days"]} days (median {pa["median_days"]})' if r.get("phase") == "accumulation" and pa.get("median_days") else "") + "</p>")
     btc = CRY["assets"].get("btc") or {}
     crypto_card = card("Crypto cycle", _cl("btc", "Bitcoin") + _cl("eth", "Ethereum")
-        + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"])}</p>' if btc.get("phase") else "")
+        + (f'<p class="sub">{e(CRY["phases"][btc["phase"]]["note"] + (" " + btc["phase_wait"] if btc.get("phase_wait") else ""))}</p>' if btc.get("phase") else "")
         + (f'<p class="sub">Crypto Fear &amp; Greed {CRY["fng"]["value"]} ({e(fd(CRY["fng"]["date"]))}), context only.</p>' if CRY.get("fng") else ""),
-        "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
+        "Phase from on-chain data (Coin Metrics): accumulation = price below holders' average cost (MVRV ≤ 1), distribution = MVRV in the top 10% of 4 years, else bull or bear by the 200-day average. It changes only after 7 days in a row outside the old phase. Scored in the crypto long-term and timing scores; other coins use Bitcoin's phase.")
 # ---- page (26 Dec 2026, owner's pick "six tiles"): search · one filter (readings, this week, sectors) · one card per ticker with six tiles
 # (decision, long-term, price range, trend, Minervini full check, Aurelion), three dated prices and "Full analysis" · folded market cards. Same card in history.html ----
 KB = {"fund": "ETF", "index": "Index", "crypto": "Crypto"}

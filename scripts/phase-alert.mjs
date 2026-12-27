@@ -56,6 +56,7 @@ if (kind === "crypto") {
         [`**${nm} cycle phase changed: ${prev.label} → ${lab}** (data of ${r.date})`, "",
          r.mvrv != null ? `- MVRV ${r.mvrv} · holders' average cost ${Math.round(r.realized_price).toLocaleString("en-US")} USD · price ${Math.round(r.price).toLocaleString("en-US")} USD · 200-day average ${Math.round(r.ma200).toLocaleString("en-US")} USD` : null,
          r.phase === "accumulation" && r.past_accumulation?.median_days ? `- Past accumulation phases for ${nm} lasted ${r.past_accumulation.min_days}–${r.past_accumulation.max_days} days (median ${r.past_accumulation.median_days}); prices often kept falling during them.` : null,
+         "- The phase changes only after 7 days in a row outside the old one, so this is not a one-day move.",
          "", copp(a, r.phase) || null, "", c.phases[r.phase].note, "",
          `StockGlass: ${SITE} · Rule-based screen on public data, not investment advice.`, "", "@wassim96-dot"].filter(x => x != null).join("\n")]);
     }

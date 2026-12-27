@@ -253,7 +253,7 @@ M("beta3","risk","Beta 3y",v=>v.toFixed(2),null,"Sensitivity to the fund's bench
 /* crypto: cycle phase from on-chain data (data/crypto.json, Coin Metrics Community), see the skill's references/crypto.md */
 const CPH_LT={accumulation:6,bull:6,bear:3.5,distribution:3.5},CPH_TM={accumulation:5.5,bull:6,bear:4,distribution:5};
 const REG_C=[
-M("cyc","chain","Cycle phase (1-year view)",v=>String(v),null,"Accumulation (price below holders' average cost, MVRV ≤ 1), bull (above the 200-day average), bear (below it) or distribution (MVRV in the top 10% of 4 years). Counted per episode, one-year results after accumulation were close to those of any day (BTC 5 of 7 higher, ETH 4 of 11); after bear and distribution they were the weakest."),
+M("cyc","chain","Cycle phase (1-year view)",v=>String(v),null,"Accumulation (price below holders' average cost, MVRV ≤ 1), bull (above the 200-day average), bear (below it) or distribution (MVRV in the top 10% of 4 years). It changes only after 7 days in a row outside the old phase. Counted per episode, one-year results after accumulation were close to those of any day (BTC 5 of 7 higher, ETH 4 of 11); after bear and distribution they were the weakest."),
 M("cycT","chain","Cycle phase (3-month view)",v=>String(v),null,"Same phase, scored for the next 2–12 weeks: bull leans a little positive, accumulation about neutral, bear negative; distribution can still run on momentum."),
 M("mvrv","chain","MVRV (price / average cost)",v=>v.toFixed(2),[[.6,9],[.8,8.5],[1,8],[1.5,6.5],[2.5,4.5],[3.5,2],[5,1]],"Market value / realised value: price divided by the average price at which all coins last moved. Below 1, holders are at a loss on average; above 3.5, euphoric profits."),
 M("mvrvP","chain","MVRV vs its last 4 years",v=>v.toFixed(0)+"th pct",null,"Where today's MVRV sits among the last 4 years; peaks have shrunk each cycle, so the rank adapts. Context: the level and the phase carry the signal."),
@@ -1079,7 +1079,7 @@ function calcFund(){
  /* crypto cycle (data/crypto.json): own on-chain phase for BTC/ETH; other coins get Bitcoin's phase, shrunk halfway to neutral */
  S.cr=null;if(K==="crypto"){const b=String(S.sym||"").replace(/-USD$/i,"").toLowerCase(),r=CR&&CR.assets&&CR.assets[b],own=r&&r.mvrv>0,bt=CR&&CR.assets&&CR.assets.btc;
   const ph=r&&r.phase&&!(r.mvrv<=0)?r.phase:bt&&bt.phase,lab=CR&&ph?CR.phases[ph].label:null,sh=v=>own?v:5+(v-5)/2,src=own?"own on-chain data (Coin Metrics)":"Bitcoin's cycle, shrunk halfway to neutral (no on-chain data for this coin)";
-  S.cr=ph?{ph,lab,own,r:r||null,btc:bt||null,note:CR.phases[ph].note,src,fng:CR.fng||null,age:(r&&r.phase_age)||(bt&&bt.phase_age)||null,pa:(r&&r.past_accumulation)||(bt&&bt.past_accumulation)||null}:null;
+  S.cr=ph?{ph,lab,own,r:r||null,btc:bt||null,note:CR.phases[ph].note+((w=>w?" "+w:"")((r&&r.phase?r:bt||{}).phase_wait)),src,fng:CR.fng||null,age:(r&&r.phase_age)||(bt&&bt.phase_age)||null,pa:(r&&r.past_accumulation)||(bt&&bt.past_accumulation)||null}:null;
   if(ph){set("cyc",lab,{force:sh(CPH_LT[ph]),dd:lab,src});set("cycT",lab,{force:sh(CPH_TM[ph]),dd:lab,src})}else{set("cyc",null);set("cycT",null)}
   set("mvrv",own?r.mvrv:null,own?{src:`realised price ${money(r.realized_price,"USD")}`}:{});set("mvrvP",own?r.mvrv_pct_4y:null);set("adg",r?r.adr_growth_1y:null);
   set("fund",r?r.funding_annual:null,{src:"OKX perpetual swaps"});set("cfng",CR&&CR.fng?CR.fng.value:null,CR&&CR.fng?{src:CR.fng.date}:{})}
