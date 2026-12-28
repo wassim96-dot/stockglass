@@ -1,78 +1,78 @@
 {
-  "checked": "2026-12-21T19:05:00Z",
+  "checked": "2026-12-28T20:06:17Z",
   "note": "status 000 = no answer; CORS = Access-Control-Allow-Origin sent to a browser from the site",
   "sources": [
     {
       "source": "SEC companyfacts AAPL",
       "status": "200",
       "cors": "",
-      "size": "",
+      "size": "277466",
       "last_modified": "",
-      "time_s": "0.570350",
-      "checked": "2026-12-21T19:05:00Z"
+      "time_s": "0.167002",
+      "checked": "2026-12-28T20:06:17Z"
     },
     {
       "source": "SEC companyfacts.zip",
       "status": "200",
       "cors": "",
-      "size": "1432481847",
-      "last_modified": "Sat, 19 Dec 2026 05:55:36 GMT",
-      "time_s": "0.286796",
-      "checked": "2026-12-21T19:05:02Z"
+      "size": "1432752181",
+      "last_modified": "Sat, 26 Dec 2026 05:12:37 GMT",
+      "time_s": "0.065855",
+      "checked": "2026-12-28T20:06:18Z"
     },
     {
       "source": "SEC submissions.zip",
       "status": "200",
       "cors": "",
-      "size": "1586836656",
-      "last_modified": "Sat, 19 Dec 2026 06:02:27 GMT",
-      "time_s": "0.120462",
-      "checked": "2026-12-21T19:05:03Z"
+      "size": "1587786616",
+      "last_modified": "Sat, 26 Dec 2026 05:19:05 GMT",
+      "time_s": "1.225986",
+      "checked": "2026-12-28T20:06:20Z"
     },
     {
       "source": "filings.xbrl.org API",
-      "status": "200",
-      "cors": "",
-      "size": "",
-      "last_modified": "",
-      "time_s": "11.576500",
-      "checked": "2026-12-21T19:05:16Z"
-    },
-    {
-      "source": "Yahoo chart (direct)",
-      "status": "200",
-      "cors": "",
-      "size": "1750",
-      "last_modified": "",
-      "time_s": "0.183652",
-      "checked": "2026-12-21T19:05:17Z"
-    },
-    {
-      "source": "ECB CISS euro area",
       "status": "000",
       "cors": "",
       "size": "",
       "last_modified": "",
       "time_s": "0",
-      "checked": "2026-12-21T19:05:48Z"
+      "checked": "2026-12-28T20:06:51Z"
+    },
+    {
+      "source": "Yahoo chart (direct)",
+      "status": "200",
+      "cors": "",
+      "size": "1726",
+      "last_modified": "",
+      "time_s": "0.081374",
+      "checked": "2026-12-28T20:06:53Z"
+    },
+    {
+      "source": "ECB CISS euro area",
+      "status": "200",
+      "cors": "*",
+      "size": "",
+      "last_modified": "Mon, 28 Dec 2026 11:33:34 GMT",
+      "time_s": "11.657310",
+      "checked": "2026-12-28T20:07:05Z"
     },
     {
       "source": "ECB FX history zip",
       "status": "200",
       "cors": "",
       "size": "",
-      "last_modified": "Mon, 21 Dec 2026 14:56:23 GMT",
-      "time_s": "0.582116",
-      "checked": "2026-12-21T19:05:49Z"
+      "last_modified": "Mon, 28 Dec 2026 14:56:27 GMT",
+      "time_s": "0.279212",
+      "checked": "2026-12-28T20:07:07Z"
     },
     {
       "source": "Cboe VIX CSV",
       "status": "200",
       "cors": "",
       "size": "",
-      "last_modified": "Mon, 21 Dec 2026 02:51:04 GMT",
-      "time_s": "0.380826",
-      "checked": "2026-12-21T19:05:51Z"
+      "last_modified": "Mon, 28 Dec 2026 19:30:49 GMT",
+      "time_s": "0.202513",
+      "checked": "2026-12-28T20:07:08Z"
     },
     {
       "source": "DataHub Shiller CSV",
@@ -80,8 +80,8 @@
       "cors": "*",
       "size": "125488",
       "last_modified": "Sun, 06 Dec 2026 20:14:55 GMT",
-      "time_s": "0.770703",
-      "checked": "2026-12-21T19:05:53Z"
+      "time_s": "0.545642",
+      "checked": "2026-12-28T20:07:09Z"
     },
     {
       "source": "FRED API STLFSI4",
@@ -90,16 +90,16 @@
       "size": "",
       "last_modified": "",
       "time_s": "0",
-      "checked": "2026-12-21T19:05:54Z"
+      "checked": "2026-12-28T20:07:10Z"
     },
     {
       "source": "FRED graph CSV",
-      "status": "403",
+      "status": "200",
       "cors": "",
-      "size": "405",
-      "last_modified": "",
-      "time_s": "0.078114",
-      "checked": "2026-12-21T19:05:55Z"
+      "size": "994",
+      "last_modified": "Wed, 23 Dec 2026 16:01:38 GMT",
+      "time_s": "0.403653",
+      "checked": "2026-12-28T20:07:12Z"
     },
     {
       "source": "iShares DVY holdings",
@@ -107,17 +107,17 @@
       "cors": "",
       "size": "471",
       "last_modified": "",
-      "time_s": "0.335963",
-      "checked": "2026-12-21T19:05:56Z"
+      "time_s": "0.053430",
+      "checked": "2026-12-28T20:07:13Z"
     },
     {
       "source": "SSGA SPY holdings",
       "status": "200",
       "cors": "*",
-      "size": "54455",
-      "last_modified": "Mon, 21 Dec 2026 18:03:19 GMT",
-      "time_s": "0.612245",
-      "checked": "2026-12-21T19:05:58Z"
+      "size": "54465",
+      "last_modified": "Mon, 28 Dec 2026 13:42:08 GMT",
+      "time_s": "0.363680",
+      "checked": "2026-12-28T20:07:14Z"
     },
     {
       "source": "Amundi factsheet PDF",
@@ -125,8 +125,8 @@
       "cors": "",
       "size": "486237",
       "last_modified": "",
-      "time_s": "1.261202",
-      "checked": "2026-12-21T19:06:00Z"
+      "time_s": "0.964405",
+      "checked": "2026-12-28T20:07:16Z"
     }
   ]
 }
