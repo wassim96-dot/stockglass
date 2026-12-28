@@ -44,6 +44,8 @@ BXB.AX
 # --- ETFs ---
 C50.PA    # Amundi Core EURO STOXX 50 UCITS ETF EUR Acc (LU1681047236)
 EUDV.PA   # SPDR S&P Euro Dividend Aristocrats UCITS ETF Dist (IE00B5M1WJ87)
+XDWH.DE   # Xtrackers MSCI World Health Care UCITS ETF 1C (IE00BM67HK77)
+W1TB.DE   # WisdomTree Cybersecurity UCITS ETF USD Acc (IE00BLPK3577)
 
 # --- Indices ---
 ^GSPC     # S&P 500 (shown as ^SPX)
