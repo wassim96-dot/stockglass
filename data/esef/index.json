@@ -43,7 +43,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:46:19.000Z"
+   "read": "2026-12-29T02:25:42.093Z"
   },
   "TTE.PA": {
    "lei": "529900S21EQ1BO4ESM68",
@@ -52,7 +52,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:46:19.000Z"
+   "read": "2026-12-29T02:26:15.674Z"
   },
   "GTT.PA": {
    "lei": "969500BVOHVZUUFWDT54",
@@ -88,7 +88,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:48:26.000Z"
+   "read": "2026-12-29T02:27:36.554Z"
   },
   "AZN.ST": {
    "lei": "PY6ZZQWO2IZFZC3IOL08",
@@ -250,7 +250,7 @@
    "years": 7,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:48:26.000Z"
+   "read": "2026-12-29T02:26:59.897Z"
   },
   "EDEN.PA": {
    "lei": "9695006LOD5B2D7Y0N70",
@@ -367,18 +367,14 @@
  ],
  "stale": [],
  "left_for_next_run": [
-  "C50.PA",
-  "EUDV.PA",
-  "SU.PA",
-  "TTE.PA",
-  "BVI.PA",
-  "RMS.PA",
-  "SAF.PA",
   "DLG.MI",
   "SIVE.ST",
-  "AENA.MC"
+  "SAF.PA",
+  "AENA.MC",
+  "XDWH.DE",
+  "W1TB.DE"
  ],
- "updated": "2026-12-27T16:36:24.354Z",
+ "updated": "2026-12-29T02:37:50.948Z",
  "note": "read: the last time every report of the company was read; updated: the last run that read something. unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
@@ -627,6 +623,56 @@
     "schneiderelectric:IncreaseDecreaseInOtherFinancialDebt",
     "ifrs-full:DisclosureOfBorrowingsExplanatory",
     "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory"
+   ]
+  },
+  "TTE.PA": {
+   "op": [
+    "ifrs-full:OtherOperatingIncomeExpense",
+    "ifrs-full:MiscellaneousOtherOperatingIncome",
+    "ifrs-full:MiscellaneousOtherOperatingExpense",
+    "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "ifrs-full:OtherComprehensiveIncomeNetOfTaxExchangeDifferencesOnTranslationOtherThanTranslationOfForeignOperations",
+    "tot:OtherNonCurrentFinancialAssetsExcludingLoansAdvancesAndOtherOperationalFinancialAssets"
+   ],
+   "pretax": [
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesFromInvestmentsInEquityInstruments",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxExchangeDifferencesOnTranslation",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxCashFlowHedges",
+    "ifrs-full:OtherComprehensiveIncomeBeforeTaxChangeInValueOfForeignCurrencyBasisSpreads",
+    "ifrs-full:OtherComponentsOfOtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossBeforeTax"
+   ],
+   "capex": [
+    "tot:PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssets"
+   ]
+  },
+  "BVI.PA": {
+   "capex": [],
+   "ca": [],
+   "cl": []
+  },
+  "SAF.PA": {
+   "op": [
+    "safran:OtherOperatingRevenue",
+    "safran:OtherIncomesExpensesOperatingRecurring",
+    "safran:ProfitLossFromOrdinaryActivitiesAfterShareOfProfitLossOfAssociatesAndJointVenturesInOperatingActivity",
+    "safran:OtherNonRecurringOperatingIncomeExpenses",
+    "safran:ProfitLossFromOperatingActivitiesAfterShareOfProfitLossOfAssociatesAndJointVenturesInOperatingActivity",
+    "ifrs-full:IncomeTaxExpenseContinuingOperations"
+   ],
+   "capex": [
+    "safran:PaymentsForThePurchaseOfIntangibleAssetsNet",
+    "safran:PaymentsForThePurchaseOfPropertyPlantEndEquipmentNet"
+   ],
+   "ca": [],
+   "cl": [],
+   "debt": [
+    "safran:BorrowingSubjectToSpecificConditions",
+    "ifrs-full:RepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",
+    "ifrs-full:DisclosureOfBorrowingsExplanatory",
+    "ifrs-full:DescriptionOfAccountingPolicyForBorrowingsExplanatory",
+    "safran:DisclosureOfBorrowingSubjectAtSpecificConditions"
    ]
   }
  }
