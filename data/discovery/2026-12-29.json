@@ -1,0 +1,249 @@
+{
+ "date": "2026-12-29",
+ "run_at": "2026-12-29T01:22:29.458Z",
+ "rule": "both methods: decision state below or in_range, long-term score >= 7.5 (full)",
+ "results": [
+  {
+   "sym": "NTNX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Nutanix, Inc.",
+   "status": "scored",
+   "state": "unsafe",
+   "exp": 0.0863028,
+   "over": -0.0542,
+   "why": "Share count grows at most 3% a year (3 years): not met",
+   "lt": 6.6,
+   "st": 4.7,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 7,
+    "total": 7,
+    "stage": "s3"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "CLF",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Cleveland-Cliffs Inc.",
+   "status": "scored",
+   "state": "unsafe",
+   "exp": 0.0541496,
+   "over": 0.3551,
+   "why": "Earns cash after investment and stock pay (3 years): not met",
+   "lt": 2.9,
+   "st": 4.9,
+   "lt_label": "Poor long-term profile",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "DBX",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Dropbox, Inc.",
+   "status": "scored",
+   "state": "none",
+   "exp": 0.0864333,
+   "over": -0.0374,
+   "why": "not enough data: more cash than debt, or operating profit at least 3 times interest",
+   "lt": 8,
+   "st": 7.1,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "met": 7,
+    "total": 7,
+    "stage": "s3"
+   },
+   "intraday": null,
+   "passes": [
+    "score"
+   ]
+  },
+  {
+   "sym": "NEU",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "NewMarket Corporation",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0430383,
+   "over": 0.5793,
+   "why": null,
+   "lt": 7.1,
+   "st": 4.6,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s2"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "PNC",
+   "region": "us",
+   "slot": "new",
+   "sector": "Finance",
+   "name": "The PNC Financial Services Group, Inc.",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "GLE.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Société Générale Société anonyme",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "no bank figures for this company yet: own capital requirement, capital ratio and loan losses are only in its own reports",
+   "lt": null,
+   "st": null,
+   "lt_label": "Not scored (sector model)",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "GSK.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "GSK plc",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0523024,
+   "over": 0.2988,
+   "why": null,
+   "lt": 7.7,
+   "st": 6,
+   "lt_label": "Strong long-term profile",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "market cap about $98.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": [
+    "score"
+   ]
+  },
+  {
+   "sym": "BESI.AS",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "BE Semiconductor Industries N.V.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.097764,
+   "over": 5.85,
+   "why": null,
+   "lt": 6.2,
+   "st": 3.5,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "PUM.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "PUMA SE",
+   "status": "timing only",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": null,
+   "st": null,
+   "lt_label": "Insufficient data",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "trap"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "YAR.OL",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Yara International ASA",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.6,
+   "st": 4.1,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "met": 3,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null,
+   "passes": []
+  }
+ ],
+ "alerts": [
+  "DBX",
+  "GSK.L"
+ ]
+}
