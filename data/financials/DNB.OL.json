@@ -77,7 +77,8 @@
   "end": "2026-09-30",
   "cet1": 0.173,
   "cet1_req": 0.153,
-  "npl": 0.0086
+  "npl": 0.0086,
+  "lcr": 1.25
  },
  "sources": [
   {
@@ -119,6 +120,7 @@
  "notes": [
   "profit after the interest of the AT1 bonds; equity of the shareholders without those bonds",
   "share count = share capital ÷ 12.50 NOK a share",
-  "the core capital ratio is compared with the supervisor's current requirement of 15.3%; with its expected extra margin it is 16.3%"
+  "the core capital ratio is compared with the supervisor's current requirement of 15.3%; with its expected extra margin it is 16.3%",
+  "liquid assets (LCR) 125% at 30/09/2026: Q3 2026 report and factbook table 1.7.6, read on 29/12/2026"
  ]
 }
