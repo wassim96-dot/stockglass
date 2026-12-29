@@ -1,28 +1,28 @@
 {
- "updated": "2026-12-26T11:55:42.197Z",
+ "updated": "2026-12-29T04:24:39.178Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
    "value": 4.85,
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "chg_1w": 0.04,
-   "chg_4w": 0.24,
-   "pct_3y": 95,
+   "chg_4w": 0.16,
+   "pct_3y": 94,
    "source": "US Treasury"
   },
   "y10": {
    "value": 5.04,
-   "date": "2026-12-24",
-   "chg_1w": 0.05,
-   "chg_4w": 0.19,
+   "date": "2026-12-28",
+   "chg_1w": 0.06,
+   "chg_4w": 0.1,
    "pct_3y": 96,
    "source": "US Treasury"
   },
   "real10": {
    "value": 2.87,
-   "date": "2026-12-24",
-   "chg_1w": 0.01,
-   "chg_4w": 0.14,
+   "date": "2026-12-28",
+   "chg_1w": 0.03,
+   "chg_4w": 0.08,
    "pct_3y": 97,
    "source": "US Treasury"
   }
@@ -85,23 +85,23 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.75,
-    "date": "2026-12-26",
+    "date": "2026-12-29",
     "chg_1w": 0.25,
     "chg_4w": 0.25,
     "source": "ECB"
    },
    "y2": {
-    "value": 3.03,
-    "date": "2026-12-23",
-    "chg_1w": 0.16,
-    "chg_4w": 0.06,
+    "value": 3.02,
+    "date": "2026-12-24",
+    "chg_1w": 0.05,
+    "chg_4w": -0.01,
     "source": "ECB"
    },
    "y10": {
     "value": 3.3,
-    "date": "2026-12-23",
-    "chg_1w": 0.14,
-    "chg_4w": 0.04,
+    "date": "2026-12-24",
+    "chg_1w": 0.09,
+    "chg_4w": -0.01,
     "source": "ECB"
    }
   },
@@ -134,19 +134,19 @@
    "source": "St. Louis Fed Financial Stress Index (FRED STLFSI4; 0 = normal)"
   },
   "ea": {
-   "value": 0.015,
-   "date": "2026-12-18",
-   "chg_4w": -0.008,
-   "pct": 17,
+   "value": 0.013,
+   "date": "2026-12-25",
+   "chg_4w": -0.027,
+   "pct": 15,
    "since": "1999-01-01",
-   "n": 7304,
+   "n": 7309,
    "source": "ECB Composite Indicator of Systemic Stress, euro area (CISS; 0 = no stress, 1 = maximum)"
   }
  },
  "recession": {
   "t10y3m": {
-   "value": 0.58,
-   "date": "2026-12-24",
+   "value": 0.54,
+   "date": "2026-12-28",
    "source": "US Treasury, 10-year minus 3-month"
   },
   "sahm": {
@@ -164,7 +164,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-26T08:37:02.061Z",
+  "updated": "2026-12-26T11:55:42.197Z",
   "rates": {
    "y2": {
     "value": 4.85,
