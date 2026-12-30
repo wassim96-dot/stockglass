@@ -1065,6 +1065,10 @@ section("Page design A 22 Dec 2026");
   // bitcoin
   const bt = (st, dd) => V.bitcoin({ B: { state: st, price: 50000, date: "2026-12-21", note: "", n: { ath: 1e5, dd, ma200: 6e4, ret30: -.1, mom90: -1, vol: 50, volP: .5, mvrv: .9, mvrvP: .05, funding: 4, fng: 20 } } });
   ok(bt("Capitulation", -50).c === "d" && bt("Capitulation", -50).rows[0].c === "d" && bt("Bull expansion", -5).c === "s" && bt("Bull expansion", -5).rows[0].c === "s" && V.bitcoin({ B: null }) === null, "bitcoin card: stress states and 40% under the record are purple; no data, no card");
+  // (30 Dec 2026) Binance moved about 506,000 BTC to new addresses of its own: a large fall of the coins on exchanges is then no good sign
+  const fl = n => V.bitcoin({ B: { state: "Stress", price: 50000, date: "2026-12-29", note: "", n: { ath: 1e5, dd: -50, ma200: 6e4, ret30: -.1, mom90: -1, vol: 50, volP: .5 } }, flows: { date: "2026-12-29", n } }).folds[0].rows.filter(r => /^(Coins leaving|On exchanges)/.test(r.n));
+  const fa = fl({ net_pct: -4.3, net_rank: .01, bal30: -12.2, own7: 2.4, own30: 17.5 }), fb = fl({ net_pct: -4.3, net_rank: .01, bal30: -12.2, own7: null, own30: null });
+  ok(fa.length === 2 && fa.every(r => r.c === "a" && /unclear/.test(r.t) && /no sign of buying/.test([].concat(r.x).join(" "))) && fb.every(r => r.c === "s" && !/unclear/.test(r.t)), "coins on exchanges: amber with a warning when exchanges reorganised their own wallets, green otherwise");
   // indicators: danger limits, hollow marks, values cut from their details, missing data
   const I = (k, d, v, sc, o) => V.indicator({ k, d, v, sc, ...o });
   ok(I("altman", "1.50", 1.5, 1).c === "d" && I("altman", "3.0", 3, 7).c === "s" && I("beneish", "-1.50", -1.5, 2).c === "d" && I("ndEbitda", "4.5×", 4.5, 1).c === "d" && I("intCov", "1.2×", 1.2, 0).c === "d" && I("pe", "38×", 38, 2, { ctx: true }).h === true && I("pe", "∅", null, null).v === "No data" && I("pe", "∅", null, null).c === "n", "indicators: danger limits, hollow mark for information only, missing data without colour");

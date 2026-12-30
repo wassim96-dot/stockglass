@@ -234,9 +234,13 @@
   /* ---------- on-chain flows (29 Nov 2026, context only, same rules as scripts/regime.py onchain_flows) ----------
      Exchange net flow over 7 days vs the last 3 years, coins held on exchanges and their 30-day change (Coin Metrics),
      total stablecoin supply (DefiLlama). Evidence: exchange inflows came with weaker returns over the next days
-     (Hoang & Baur 2021; Chi, Chu & Hao 2024); stablecoin issuance did not predict prices (Lyons & Viswanath-Natraj 2019). */
+     (Hoang & Baur 2021; Chi, Chu & Hao 2024); stablecoin issuance did not predict prices (Lyons & Viswanath-Natraj 2019).
+     Own wallets (30 Dec 2026): coins held must change by inflow minus outflow. The part of the daily change that the flows do not explain is
+     coins that changed label, exchanges reorganising their own wallets (Binance moved about 506,000 BTC from 6 to 12 Dec 2026). From OWN_MIN %
+     of the coins held, summed over the window, the line reads neutral and says so. In BTC since 2011: 0.7% of days over 7 days. */
+  const OWN_MIN = 1;
   function onchainFlows(A, stables, unit) {
-    const L = [], N = { net_pct: null, net_rank: null, bal30: null, stable30: null }; let date = null;
+    const L = [], N = { net_pct: null, net_rank: null, bal30: null, own7: null, own30: null, stable30: null }; let date = null;
     if (A && A.rows && A.columns.indexOf("FlowInExNtv") >= 0) {
       const c = {}; A.columns.forEach((k, i) => c[k] = i);
       const R = A.rows.filter(r => r[c.FlowInExNtv] != null && r[c.FlowOutExNtv] != null && r[c.SplyExNtv] > 0);
@@ -245,11 +249,13 @@
         const x = j => net(j) / R[j][c.SplyExNtv] * 100, xn = x(n), h = []; for (let j = Math.max(6, n - 1094); j <= n; j++) h.push(x(j));
         const p = h.filter(v => v < xn).length / h.length, nv = net(n), ex = R[n][c.SplyExNtv], sp = c.SplyCur != null ? R[n][c.SplyCur] : null;
         const ch = R[n - 30] ? (ex / R[n - 30][c.SplyExNtv] - 1) * 100 : null; date = R[n][0];
-        N.net_pct = xn; N.net_rank = p; N.bal30 = ch;
+        const own = w => { let s = 0; for (let k = Math.max(1, n - w + 1); k <= n; k++) if (Date.parse(R[k][0]) - Date.parse(R[k - 1][0]) === 864e5) s += Math.abs(R[k][c.SplyExNtv] - R[k - 1][c.SplyExNtv] - (R[k][c.FlowInExNtv] - R[k][c.FlowOutExNtv])) / R[k][c.SplyExNtv] * 100; return s; };
+        const o7 = own(7), o30 = own(30), OWN_TXT = "exchanges reorganised their own wallets: not a sign of buying or selling";
+        N.net_pct = xn; N.net_rank = p; N.bal30 = ch; N.own7 = o7 >= OWN_MIN ? o7 : null; N.own30 = o30 >= OWN_MIN ? o30 : null;
         L.push(["Exchange net flow (7 days)", `${nv >= 0 ? "+" : "−"}${Math.round(Math.abs(nv)).toLocaleString("en-US")} ${unit || "coins"} (${xn >= 0 ? "+" : "−"}${Math.abs(xn).toFixed(2)}% of exchange balances) · higher than ${Math.round(p * 100)}% of the last 3 years`,
-          p >= .9 ? "neg" : p <= .1 ? "pos" : "neu", p >= .9 ? "unusually large inflows: more coins ready to be sold" : p <= .1 ? "unusually large outflows: coins moving to long-term storage" : "normal range"]);
+          N.own7 != null ? "neu" : p >= .9 ? "neg" : p <= .1 ? "pos" : "neu", N.own7 != null ? OWN_TXT : p >= .9 ? "unusually large inflows: more coins ready to be sold" : p <= .1 ? "unusually large outflows: fewer coins ready to be sold" : "normal range"]);
         if (ch != null) L.push(["Coins on exchanges", `${Math.round(ex).toLocaleString("en-US")} ${unit || "coins"}${sp ? ` · ${(ex / sp * 100).toFixed(1)}% of supply` : ""} · ${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(1)}% over 30 days`,
-          ch <= -2 ? "pos" : ch >= 2 ? "neg" : "neu", ch <= -2 ? "exchange balances falling: less supply ready to sell" : ch >= 2 ? "exchange balances rising: more supply ready to sell" : "stable"]);
+          N.own30 != null ? "neu" : ch <= -2 ? "pos" : ch >= 2 ? "neg" : "neu", N.own30 != null ? OWN_TXT : ch <= -2 ? "exchange balances falling: less supply ready to sell" : ch >= 2 ? "exchange balances rising: more supply ready to sell" : "stable"]);
       }
     }
     if (stables && stables.length > 91) {

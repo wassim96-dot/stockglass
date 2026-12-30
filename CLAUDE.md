@@ -192,7 +192,8 @@ so that step still runs). A push that fails 3 times fails the step. Optional sec
   view.js leaves out a figure that is too old (15 days for the curve, 150 days for the monthly ones). Glossary keys `t10y3m`, `sahm`, `recprob`.
 - On-chain flows (29 Nov 2026, context only): crypto-data.mjs adds Coin Metrics FlowInExNtv / FlowOutExNtv / SplyExNtv and DefiLlama
   total stablecoin supply (`stables`, million USD, 4 years); `onchainFlows(A, stables, unit)` gives the "On-chain flows" lines in the BTC
-  Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Nansen positioning and
+  Cycle card (exchange net flow 7 days vs 3 years, coins on exchanges, stablecoin supply; ETH lines as "… · ETH"). Own wallets (30 Dec 2026): `own7` / `own30` = the change of the coins held that inflow minus outflow does
+  not explain, summed over the window; from `OWN_MIN` = 1% the line is amber and says so (Binance moved about 506,000 BTC to new addresses from 6 to 12 Dec 2026; BTC since 2011: 0.7% of days over 7 days). Nansen positioning and
   cohort flows exist only in the skill (connector at run time). The job drops a trailing day that lacks MVRV (Coin Metrics publishes price first).
 - SEC statements (4 Dec 2026, skill only): `scripts/sec-statements.mjs` (weekly `sec-statements.yml`) reads EDGAR XBRL companyfacts for
   watchlist SEC filers (`SEC_ALIAS` maps foreign symbols to US tickers) → `data/sec/<TICKER>.json` in Alpha Vantage field names +

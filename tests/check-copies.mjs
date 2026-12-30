@@ -349,6 +349,10 @@ export function fixtures() {
   }
   for (const g of [-0.07, -0.021, -0.019, 0, 0.019, 0.021, 0.06]) OC.push([null, Array.from({ length: 120 }, (_, i) => ["2026-" + String(i).padStart(3, "0"), 1000 * Math.pow(1 + g, i / 30) + 0.37]), null]);
   if (st.length) OC.push([CH.assets.btc, st, "BTC"], [null, st.slice(0, 80), null]);
+  // (30 Dec 2026) exchanges moving coins between their own wallets: just under and just over the limit, up and down, a missing day (not counted), 8 and 31 days ago (out of the window)
+  const cols = ["date", "PriceUSD", "SplyCur", "FlowInExNtv", "FlowOutExNtv", "SplyExNtv"], dayN = i => new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10);
+  for (const [at, jump, gap] of [[498, 980, 0], [498, 1030, 0], [498, -1030, 0], [498, -1030, 1], [490, 1500, 0], [465, 1500, 0], [498, 0, 0]]) { let s = 1e5; OC.push([{ columns: cols, rows: Array.from({ length: 500 }, (_, i) => {
+    s += (i % 7) * 10 - 30 + (i === at ? jump : 0); return [dayN(i + (gap && i >= at ? 1 : 0)), 100, 1e6, 200 + (i % 7) * 10, 230, s]; }) }, null, "BTC"]); }
   OC.push([null, null, null]);
   const R = MH.rows, c = Object.fromEntries(MH.columns.map((k, i) => [k, i]));
   for (let i = R.length - 60; i < R.length; i++) LIVE.push([{ columns: MH.columns, rows: R.slice(0, i) },
