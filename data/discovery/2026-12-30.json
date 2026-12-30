@@ -1,0 +1,232 @@
+{
+ "date": "2026-12-30",
+ "run_at": "2026-12-30T00:03:20.651Z",
+ "rule": "both methods: decision state below or in_range, long-term score >= 7.5 (full)",
+ "results": [
+  {
+   "sym": "MTSI",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "MACOM Technology Solutions Holdings, Inc.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.0494835,
+   "over": 1.23,
+   "why": null,
+   "lt": 6.7,
+   "st": 3.9,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Weak trend",
+   "aurelion": {
+    "na": "market cap about $17.7 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "LYB",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "LyondellBasell Industries N.V.",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.0642938,
+   "over": 0.1566,
+   "why": null,
+   "lt": 5.8,
+   "st": 4.8,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "market cap about $15.6 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "ICE",
+   "region": "us",
+   "slot": "new",
+   "sector": "Financial Services",
+   "name": "Intercontinental Exchange, Inc.",
+   "status": "scored",
+   "state": "unsafe",
+   "exp": 0.0749086,
+   "over": 0.1511,
+   "why": "Debt due in 24 months covered by cash and owner earnings: not met (the part due within 12 months is not covered by cash and one year of owner earnings)",
+   "lt": 6.4,
+   "st": 7.2,
+   "lt_label": "Favourable long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "banks, insurers and other financials: free cash flow and EBITDA do not apply"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "VMC",
+   "region": "us",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Vulcan Materials Company",
+   "status": "scored",
+   "state": "price_high",
+   "exp": -0.0222512,
+   "over": 1.9149,
+   "why": null,
+   "lt": 6,
+   "st": 6.2,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "market cap about $36.9 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "CDW",
+   "region": "us",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "CDW Corporation",
+   "status": "scored",
+   "state": "price_high",
+   "exp": 0.00211194,
+   "over": 1.3996,
+   "why": null,
+   "lt": 6.1,
+   "st": 6.9,
+   "lt_label": "Mixed long-term profile",
+   "prov": false,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "market cap about $23.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "SRT3.DE",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Healthcare",
+   "name": "Sartorius Aktiengesellschaft",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 4.3,
+   "st": 7,
+   "lt_label": "Weak long-term profile",
+   "prov": true,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "market cap about $22.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "SCA-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Basic Materials",
+   "name": "Svenska Cellulosa Aktiebolaget SCA (publ)",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 5.5,
+   "st": 5.4,
+   "lt_label": "Mixed long-term profile",
+   "prov": true,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 1,
+    "total": 7,
+    "stage": "none"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "ORA.PA",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Communication Services",
+   "name": "Orange S.A.",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.3,
+   "st": 5.7,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "na": "market cap about $49.1 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "SCT.L",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Technology",
+   "name": "Softcat plc",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.6,
+   "st": 6,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Mixed trend",
+   "aurelion": {
+    "met": 4,
+    "total": 7,
+    "stage": "s4"
+   },
+   "intraday": null,
+   "passes": []
+  },
+  {
+   "sym": "HM-B.ST",
+   "region": "eu",
+   "slot": "new",
+   "sector": "Consumer Cyclical",
+   "name": "H & M Hennes & Mauritz AB (publ)",
+   "status": "scored",
+   "state": "none",
+   "exp": null,
+   "over": null,
+   "why": "missing in the free sources: sales",
+   "lt": 7.7,
+   "st": 6.4,
+   "lt_label": "Favourable long-term profile",
+   "prov": true,
+   "st_label": "Uptrend",
+   "aurelion": {
+    "na": "market cap about $26.5 bn, outside Aurelion's $0.25–15 bn universe"
+   },
+   "intraday": null,
+   "passes": []
+  }
+ ],
+ "alerts": []
+}
