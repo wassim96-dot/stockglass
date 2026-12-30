@@ -12,6 +12,7 @@ readings (last close, a week ago) for comparison.
   onchain_flows(asset, stables, unit)  on-chain flow lines (exchange flows, stablecoin supply; unscored)
 """
 import math
+from datetime import date as _date
 _jround = lambda x: int(__import__("math").floor(x + 0.5))   # JS Math.round (Python round() goes to even: 42.5 -> 42, JS -> 43)
 
 PH = {"calm": (5, "Calm"), "early": (5, "Early fear"), "peak": (5.5, "Peak stress"), "fading": (7.5, "Fading fear (confirmed)"),
@@ -250,8 +251,9 @@ def btc_cycle(A, funding=None, fng=None):
 # ---------- on-chain flows (29 Nov 2026, context only, same rules as regime.js onchainFlows) ----------
 def _sg(x): return ("+" if x >= 0 else "−")
 def _js_round(x): return int(math.floor(x + 0.5))   # = JS Math.round
+OWN_MIN = 1   # (30 Dec 2026) % of the coins held whose daily change the flows do not explain, summed over the window: exchanges reorganising their own wallets, so the line reads neutral
 def onchain_flows(A, stables=None, unit=None):
-    L = []; N = {"net_pct": None, "net_rank": None, "bal30": None, "stable30": None}; date = None; unit = unit or "coins"
+    L = []; N = {"net_pct": None, "net_rank": None, "bal30": None, "own7": None, "own30": None, "stable30": None}; date = None; unit = unit or "coins"
     if A and A.get("rows") and "FlowInExNtv" in A["columns"]:
         c = {k: i for i, k in enumerate(A["columns"])}
         R = [r for r in A["rows"] if r[c["FlowInExNtv"]] is not None and r[c["FlowOutExNtv"]] is not None and (r[c["SplyExNtv"]] or 0) > 0]
@@ -262,14 +264,23 @@ def onchain_flows(A, stables=None, unit=None):
             xn = x(n); h = [x(j) for j in range(max(6, n - 1094), n + 1)]
             p = sum(1 for v in h if v < xn) / len(h); nv = net(n); ex = R[n][c["SplyExNtv"]]; sp = R[n][c["SplyCur"]] if "SplyCur" in c else None
             ch = (ex / R[n - 30][c["SplyExNtv"]] - 1) * 100 if n >= 30 else None; date = R[n][0]
-            N.update(net_pct=xn, net_rank=p, bal30=ch)
+            def day_(k):
+                try: return (_date.fromisoformat(R[k][0]) - _date.fromisoformat(R[k - 1][0])).days
+                except ValueError: return None
+            def own(w):
+                s = 0.0
+                for k in range(max(1, n - w + 1), n + 1):
+                    if day_(k) == 1: s += abs(R[k][c["SplyExNtv"]] - R[k - 1][c["SplyExNtv"]] - (R[k][c["FlowInExNtv"]] - R[k][c["FlowOutExNtv"]])) / R[k][c["SplyExNtv"]] * 100
+                return s
+            o7, o30 = own(7), own(30); O7, O30 = o7 >= OWN_MIN, o30 >= OWN_MIN; OWN_TXT = "exchanges reorganised their own wallets: not a sign of buying or selling"
+            N.update(net_pct=xn, net_rank=p, bal30=ch, own7=o7 if O7 else None, own30=o30 if O30 else None)
             L.append(("Exchange net flow (7 days)", f"{_sg(nv)}{_js_round(abs(nv)):,} {unit} ({_sg(xn)}{abs(xn):.2f}% of exchange balances) · higher than {_js_round(p * 100)}% of the last 3 years",
-                      "neg" if p >= .9 else "pos" if p <= .1 else "neu",
-                      "unusually large inflows: more coins ready to be sold" if p >= .9 else "unusually large outflows: coins moving to long-term storage" if p <= .1 else "normal range"))
+                      "neu" if O7 else "neg" if p >= .9 else "pos" if p <= .1 else "neu",
+                      OWN_TXT if O7 else "unusually large inflows: more coins ready to be sold" if p >= .9 else "unusually large outflows: fewer coins ready to be sold" if p <= .1 else "normal range"))
             if ch is not None:
                 L.append(("Coins on exchanges", f"{_js_round(ex):,} {unit}" + (f" · {ex / sp * 100:.1f}% of supply" if sp else "") + f" · {_sg(ch)}{abs(ch):.1f}% over 30 days",
-                          "pos" if ch <= -2 else "neg" if ch >= 2 else "neu",
-                          "exchange balances falling: less supply ready to sell" if ch <= -2 else "exchange balances rising: more supply ready to sell" if ch >= 2 else "stable"))
+                          "neu" if O30 else "pos" if ch <= -2 else "neg" if ch >= 2 else "neu",
+                          OWN_TXT if O30 else "exchange balances falling: less supply ready to sell" if ch <= -2 else "exchange balances rising: more supply ready to sell" if ch >= 2 else "stable"))
     if stables and len(stables) > 91:
         m = len(stables) - 1; v = stables[m][1]; c30 = (v / stables[m - 30][1] - 1) * 100; c90 = (v / stables[m - 90][1] - 1) * 100; N["stable30"] = c30
         L.append(("Stablecoin supply", f"{v / 1000:.0f} bn $ · {_sg(c30)}{abs(c30):.1f}% over 30 days, {_sg(c90)}{abs(c90):.1f}% over 90 days",
