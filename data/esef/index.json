@@ -106,7 +106,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-23T14:08:43.000Z"
+   "read": "2026-12-30T00:29:03.123Z"
   },
   "BESI.AS": {
    "lei": "7245007A1YFLI2GNYX06",
@@ -160,7 +160,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-20T13:20:30.000Z"
+   "read": "2026-12-30T00:30:48.764Z"
   },
   "ELI.BR": {
    "lei": "549300S1MP1NFDIKT460",
@@ -214,7 +214,7 @@
    "years": 6,
    "last": "2025-12-31",
    "matched": "name",
-   "read": "2026-12-13T23:45:24.000Z"
+   "read": "2026-12-30T00:31:58.441Z"
   },
   "SAN.PA": {
    "lei": "549300E9PC51EN656011",
@@ -363,18 +363,15 @@
  },
  "unmatched": [
   "C50.PA",
-  "EUDV.PA"
+  "EUDV.PA",
+  "W1TB.DE",
+  "XDWH.DE"
  ],
  "stale": [],
  "left_for_next_run": [
-  "DLG.MI",
-  "SIVE.ST",
-  "SAF.PA",
-  "AENA.MC",
-  "XDWH.DE",
-  "W1TB.DE"
+  "DLG.MI"
  ],
- "updated": "2026-12-29T02:37:50.948Z",
+ "updated": "2026-12-30T00:34:33.384Z",
  "note": "read: the last time every report of the company was read; updated: the last run that read something. unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
