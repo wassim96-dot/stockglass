@@ -3,13 +3,13 @@
   "v": 11,
   "companies": 935,
   "missing": 2,
-  "bulk_last_modified": "Wed, 30 Dec 2026 05:14:13 GMT",
-  "updated": "2026-12-30T17:19:05.212Z"
+  "bulk_last_modified": "Thu, 31 Dec 2026 06:10:36 GMT",
+  "updated": "2026-12-31T17:32:37.070Z"
  },
  "submissions": {
   "companies": 18,
   "kept": 0,
-  "updated": "2026-12-30T17:19:09.218Z"
+  "updated": "2026-12-31T17:32:40.620Z"
  },
  "source": "SEC EDGAR (companyfacts bulk file, submissions API), public domain; trimmed for the page by scripts/sec-bulk.mjs"
 }
