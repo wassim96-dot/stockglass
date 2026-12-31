@@ -2,8 +2,8 @@
  "what": "10-year government yields (percent) and exchange rates (units of the currency for 1 euro), each with its date; EUR = German government bonds",
  "y10": {
   "USD": {
-   "v": 5.04,
-   "date": "2026-12-28",
+   "v": 5.07,
+   "date": "2026-12-29",
    "source": "https://fred.stlouisfed.org/series/DGS10"
   },
   "EUR": {
@@ -59,29 +59,29 @@
  },
  "fx": {
   "more": {
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "source": "European Central Bank reference rates",
    "per_eur": {
     "EUR": 1,
-    "CZK": 24.544,
-    "HUF": 365.35,
-    "PLN": 4.435,
-    "RON": 5.3496,
-    "ISK": 135.6,
-    "TRY": 55.0983,
-    "BRL": 6.0564,
-    "CNY": 7.1143,
-    "IDR": 19694.42,
-    "ILS": 3.5393,
-    "INR": 99.767,
-    "KRW": 1419.4,
-    "MXN": 21.2143,
-    "MYR": 4.4349,
-    "NZD": 1.9868,
-    "PHP": 68.513,
-    "SGD": 1.3864,
-    "THB": 36.224,
-    "ZAR": 19.0686
+    "CZK": 24.489,
+    "HUF": 363.48,
+    "PLN": 4.4395,
+    "RON": 5.3497,
+    "ISK": 135.2,
+    "TRY": 54.7889,
+    "BRL": 6.0104,
+    "CNY": 7.0598,
+    "IDR": 19604.82,
+    "ILS": 3.5211,
+    "INR": 99.2725,
+    "KRW": 1413,
+    "MXN": 21.1184,
+    "MYR": 4.4163,
+    "NZD": 1.9809,
+    "PHP": 68.175,
+    "SGD": 1.38,
+    "THB": 36.035,
+    "ZAR": 19.0109
    }
   },
   "date": "2026-12-24",
@@ -100,5 +100,5 @@
    "AUD": 1.641533
   }
  },
- "saved": "2026-12-30"
+ "saved": "2026-12-31"
 }

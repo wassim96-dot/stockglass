@@ -1,28 +1,28 @@
 {
- "updated": "2026-12-30T13:07:52.410Z",
+ "updated": "2026-12-31T02:57:56.499Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
-   "value": 4.85,
-   "date": "2026-12-29",
-   "chg_1w": -0.01,
-   "chg_4w": 0.11,
-   "pct_3y": 94,
+   "value": 4.83,
+   "date": "2026-12-30",
+   "chg_1w": -0.02,
+   "chg_4w": -0.01,
+   "pct_3y": 93,
    "source": "US Treasury"
   },
   "y10": {
-   "value": 5.07,
-   "date": "2026-12-29",
-   "chg_1w": 0.05,
-   "chg_4w": 0.14,
+   "value": 5.06,
+   "date": "2026-12-30",
+   "chg_1w": 0.04,
+   "chg_4w": 0,
    "pct_3y": 96,
    "source": "US Treasury"
   },
   "real10": {
-   "value": 2.89,
-   "date": "2026-12-29",
-   "chg_1w": 0.02,
-   "chg_4w": 0.11,
+   "value": 2.9,
+   "date": "2026-12-30",
+   "chg_1w": 0.04,
+   "chg_4w": 0.02,
    "pct_3y": 98,
    "source": "US Treasury"
   }
@@ -85,7 +85,7 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.75,
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "chg_1w": 0,
     "chg_4w": 0.25,
     "source": "ECB"
@@ -125,12 +125,12 @@
  },
  "stress": {
   "us": {
-   "value": -0.236,
-   "date": "2026-12-18",
-   "chg_4w": -0.167,
-   "pct": 47,
+   "value": -0.725,
+   "date": "2026-12-25",
+   "chg_4w": -0.584,
+   "pct": 12,
    "since": "1993-12-31",
-   "n": 1721,
+   "n": 1722,
    "source": "St. Louis Fed Financial Stress Index (FRED STLFSI4; 0 = normal)"
   },
   "ea": {
@@ -146,7 +146,7 @@
  "recession": {
   "t10y3m": {
    "value": 0.6,
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "source": "US Treasury, 10-year minus 3-month"
   },
   "sahm": {
@@ -164,7 +164,7 @@
   }
  },
  "previous": {
-  "updated": "2026-12-30T09:16:30.228Z",
+  "updated": "2026-12-30T13:07:52.410Z",
   "rates": {
    "y2": {
     "value": 4.85,
