@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T08:01:36.919Z",
+ "updated": "2026-12-31T08:01:28.989Z",
  "method": "Crypto cycle phase: accumulation (MVRV ≤ 1), distribution (MVRV in the top 10% of its last 4 years), else bull (price above its 200-day average) or bear. The phase changes only after 7 days in a row outside the old one. Coins without on-chain data use Bitcoin's phase. Long-term phase scores: accumulation 6, bull 6, bear 3.5, distribution 3.5; timing: 5.5, 6, 4, 5.",
  "phases": {
   "accumulation": {
@@ -29,26 +29,26 @@
  },
  "assets": {
   "btc": {
-   "date": "2026-12-29",
-   "price": 48051.742,
-   "ma200": 68166.2,
+   "date": "2026-12-30",
+   "price": 49853.649,
+   "ma200": 68093.4,
    "above_200d": false,
-   "ret_1y": -44.9,
-   "mvrv": 0.975,
-   "mvrv_7d": 0.988,
-   "mvrv_pct_4y": 2,
-   "realized_price": 49303.4,
+   "ret_1y": -43.6,
+   "mvrv": 1.011,
+   "mvrv_7d": 0.996,
+   "mvrv_pct_4y": 3,
+   "realized_price": 49294.6,
    "phase": "accumulation",
-   "phase_today": "accumulation",
-   "days_outside": 0,
+   "phase_today": "bear",
+   "days_outside": 1,
    "phase_source": "own on-chain data",
    "phase_age": {
     "since": "2026-12-04",
-    "days": 26,
+    "days": 27,
     "price_at_start": 45168.3,
-    "change_since_start": 6.4
+    "change_since_start": 10.4
    },
-   "adr_growth_1y": 1.9,
+   "adr_growth_1y": 0.9,
    "past_accumulation": {
     "episodes": [
      {
@@ -92,29 +92,30 @@
     "min_days": 7,
     "max_days": 310
    },
-   "funding_annual": 3.6
+   "phase_wait": "The newest day alone reads Bear market (day 1 of the 7 in a row needed to change the phase).",
+   "funding_annual": 3.1
   },
   "eth": {
-   "date": "2026-12-29",
-   "price": 1536.226,
-   "ma200": 2033.27,
+   "date": "2026-12-30",
+   "price": 1588.1256,
+   "ma200": 2032.81,
    "above_200d": false,
-   "ret_1y": -47.6,
-   "mvrv": 0.808,
-   "mvrv_7d": 0.822,
-   "mvrv_pct_4y": 2,
-   "realized_price": 1900.66,
+   "ret_1y": -46.5,
+   "mvrv": 0.834,
+   "mvrv_7d": 0.826,
+   "mvrv_pct_4y": 4,
+   "realized_price": 1904.67,
    "phase": "accumulation",
    "phase_today": "accumulation",
    "days_outside": 0,
    "phase_source": "own on-chain data",
    "phase_age": {
     "since": "2026-11-08",
-    "days": 52,
+    "days": 53,
     "price_at_start": 2136.78,
-    "change_since_start": -28.1
+    "change_since_start": -25.7
    },
-   "adr_growth_1y": -1.4,
+   "adr_growth_1y": -1.8,
    "past_accumulation": {
     "episodes": [
      {
@@ -188,22 +189,23 @@
     "min_days": 6,
     "max_days": 314
    },
-   "funding_annual": 2.5
+   "funding_annual": 2.3
   },
   "near": {
-   "date": "2026-12-29",
-   "price": 2.2830837,
-   "ma200": 2.86558,
+   "date": "2026-12-30",
+   "price": 2.556315,
+   "ma200": 2.86774,
    "above_200d": false,
-   "ret_1y": 49.9,
+   "ret_1y": 68.7,
    "phase": "accumulation",
+   "phase_wait": "The newest day alone reads Bear market (day 1 of the 7 in a row needed to change the phase).",
    "phase_source": "Bitcoin's cycle (no on-chain data for this coin)",
    "funding_annual": 3.7,
    "phase_age": {
     "since": "2026-12-04",
-    "days": 26,
+    "days": 27,
     "price_at_start": 2.9375233,
-    "change_since_start": -22.3
+    "change_since_start": -13
    },
    "past_accumulation": {
     "episodes": [
@@ -251,7 +253,7 @@
   }
  },
  "fng": {
-  "date": "2026-12-30",
-  "value": 10
+  "date": "2026-12-31",
+  "value": 19
  }
 }
