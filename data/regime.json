@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T09:03:10.532Z",
+ "updated": "2027-01-02T12:37:40.422Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -164,7 +164,7 @@
   }
  },
  "previous": {
-  "updated": "2027-01-02T02:51:49.836Z",
+  "updated": "2027-01-02T09:03:10.532Z",
   "rates": {
    "y2": {
     "value": 4.98,
