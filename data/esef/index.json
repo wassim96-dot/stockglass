@@ -371,7 +371,7 @@
  "left_for_next_run": [
   "DLG.MI"
  ],
- "updated": "2026-12-30T00:34:33.384Z",
+ "updated": "2027-01-02T00:40:28.085Z",
  "note": "read: the last time every report of the company was read; updated: the last run that read something. unmatched: not found at filings.xbrl.org by name (Swiss listings have no ESEF and are not listed); stale: matched, but the latest report there is over 2 years old. Add \"SYM\": \"LEI\" to data/esef/lei-manual.json to force a match. Reports in another currency than the listing (e.g. USD for AZN.ST) are saved but not used by the page.",
  "gaps": {
   "IBE.MC": {
