@@ -8,12 +8,12 @@
   "btc": {
    "phase": "accumulation",
    "label": "Accumulation",
-   "date": "2026-12-31"
+   "date": "2027-01-01"
   },
   "eth": {
    "phase": "accumulation",
    "label": "Accumulation",
-   "date": "2026-12-31"
+   "date": "2027-01-01"
   }
  }
 }
