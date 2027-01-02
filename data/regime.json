@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T13:56:35.902Z",
+ "updated": "2027-01-02T02:51:49.836Z",
  "rates": {
   "source": "US Treasury daily par and real yield curves (fallback FRED)",
   "y2": {
@@ -85,7 +85,7 @@
    "source": "ECB Data Portal (deposit facility rate; AAA euro area government yield curve)",
    "dfr": {
     "value": 2.75,
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "chg_1w": 0,
     "chg_4w": 0.25,
     "source": "ECB"
@@ -164,7 +164,7 @@
   }
  },
  "previous": {
-  "updated": "2027-01-01T09:42:27.462Z",
+  "updated": "2027-01-01T13:56:35.902Z",
   "rates": {
    "y2": {
     "value": 4.98,
